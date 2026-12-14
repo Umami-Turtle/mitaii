@@ -110,5 +110,32 @@ jobs:
       - name: Engine tests
         run: bun run --cwd packages/engine test
 
+      # Some extension tests read the real packs (onboarding samples, the
+      # dictionary handler), so build them here too, from the same cache.
+      - name: Read the pack sources' versions
+        id: sources
+        run: |
+          lindera=$(sed -n 's/^pub const LINDERA: &str = "\(.*\)";/\1/p' crates/mitaii-pack/src/sources.rs)
+          wordfreq=$(sed -n 's/^pub const WORDFREQ: &str = "\(.*\)";/\1/p' crates/mitaii-pack/src/frequency.rs)
+          test -n "$lindera" && test -n "$wordfreq"
+          echo "pins=lindera-$lindera-wordfreq-$wordfreq" >> "$GITHUB_OUTPUT"
+          echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the pack sources
+        uses: actions/cache@v6
+        with:
+          # Unpacked copies are made again from the archives.
+          path: |
+            data/raw
+            !data/raw/*.json
+            !data/raw/cedict.txt
+            !data/raw/*.part
+          key: pack-sources-v1-${{ steps.sources.outputs.pins }}-${{ steps.sources.outputs.month }}-${{ hashFiles('crates/mitaii-pack/src/**') }}
+          restore-keys: |
+            pack-sources-v1-${{ steps.sources.outputs.pins }}-${{ steps.sources.outputs.month }}-
+
+      - name: Build the language packs
+        run: cargo run --release -p mitaii-pack
+
       - name: Extension tests
         run: bun run --cwd packages/extension test
