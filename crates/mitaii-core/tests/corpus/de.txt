@@ -1,0 +1,131 @@
+# German tokeniser corpus: separable verbs, compounds, capitalisation, inflection,
+# contractions and phrases. Format: see tests/corpus.rs.
+
+> Ich rufe dich morgen an.
+Ich{ich} rufe{anrufen} dich{du} morgen an{anrufen}
+? Ich [rufe] dich morgen an. => rufen
+
+# The prefix of a separable verb is only found at the end of its clause.
+>! Hör auf damit!
+Hör{aufhören} auf{aufhören} damit
+
+> Kommst du heute Abend mit?
+Kommst{mitkommen} du heute Abend mit{mitkommen}
+
+> Der Zug fährt um acht Uhr ab.
+Der{der} Zug fährt{abfahren} um acht Uhr ab{abfahren}
+
+> Wir haben gestern einen Krankenwagen gerufen.
+Wir{wir} haben gestern einen Krankenwagen gerufen{rufen}
+
+> Die Krankenversicherungskarte liegt auf dem Tisch.
+Die{der} Krankenversicherungskarte liegt{liegen} auf dem{der} Tisch
+= Krankenversicherungskarte: Krankenversicherung Karte
+? Die Kranken[versicherung]skarte liegt auf dem Tisch. => Versicherung
+? Die [Krankenversicherung]skarte liegt auf dem Tisch. => Krankenversicherung
+
+> Auf jeden Fall bleibe ich zu Hause.
+Auf{auf} jeden{jeder} Fall bleibe{bleiben} ich zu Hause{Haus}
++ auf jeden Fall
+? [Auf jeden Fall] bleibe ich zu Hause. => auf jeden Fall
+
+> Das ist an sich keine schlechte Idee.
+Das{das} ist{sein} an sich keine{kein} schlechte{schlecht} Idee
++ an sich
+
+> Wie geht es dir?
+Wie{wie} geht{gehen} es dir{du}
++ wie geht es dir
+
+> Ich weiß gar nicht, was ich sagen soll.
+Ich{ich} weiß gar nicht was ich sagen soll{sollen}
+
+> Sie hat sich sehr darüber gefreut.
+Sie hat{haben} sich sehr darüber gefreut{freuen}
+
+> Er ist gestern Abend spät nach Hause gekommen.
+Er ist{sein} gestern Abend spät nach Hause{Haus} gekommen{kommen}
+? Er ist gestern Abend spät nach Hause [gekommen]. => kommen
+
+> Wo warst du denn die ganze Zeit?
+Wo{wo} warst{sein} du denn die{der} ganze{ganz} Zeit
+
+> Das Wetter ist heute schön.
+Das{das} Wetter ist{sein} heute schön
+
+> Ich habe keine Lust, ins Kino zu gehen.
+Ich{ich} habe{haben} keine{kein} Lust ins Kino zu gehen
+
+> Kannst du mir bitte das Salz geben?
+Kannst{können} du mir{ich} bitte das Salz geben
+
+> Morgen fange ich mit dem Training an.
+Morgen fange{anfangen} ich mit dem{der} Training an{anfangen}
+
+> Der Hausschlüssel ist weg.
+Der{der} Hausschlüssel ist{sein} weg
+
+> Wir sehen uns später.
+Wir{wir} sehen uns{wir} später
+
+> Mach die Tür zu, es zieht!
+Mach{zumachen} die{der} Tür zu{zumachen} es zieht{ziehen}
+
+> Er stellte sich als neuer Nachbar vor.
+Er stellte{vorstellen} sich als neuer{neu} Nachbar vor{vorstellen}
+
+> Es tut mir leid, dass ich zu spät bin.
+Es{es} tut{tun} mir{ich} leid dass ich zu spät bin{sein}
++ es tut mir leid
+
+> Die Bundesregierung hat das Gesetz beschlossen.
+Die{der} Bundesregierung hat{haben} das Gesetz beschlossen
+
+> Ich glaube, er lügt.
+Ich{ich} glaube{glauben} er lügt{lügen}
+
+# At the start of a sentence "Lass" is taken for the adjective "lass" (needs frequency data).
+>! Lass uns einen Kaffee trinken gehen.
+Lass{lassen} uns{wir} einen Kaffee trinken gehen
+
+> Ich habe das Buch schon gelesen.
+Ich{ich} habe{haben} das Buch schon gelesen{lesen}
+
+> Bist du sicher?
+Bist{sein} du sicher
+
+> Na ja, das ist eben so.
+Na{na} ja das ist{sein} eben so
+
+> Das Fleisch ist gar.
+Das{das} Fleisch ist{sein} gar
+
+> Sie zieht sich warm an.
+Sie zieht{anziehen} sich warm an{anziehen}
+
+> Ich schaue mir den Film heute an.
+Ich{ich} schaue{anschauen} mir{ich} den Film heute an{anschauen}
+
+> Das Mädchen läuft schnell nach Hause.
+Das{das} Mädchen läuft{laufen} schnell nach Hause{Haus}
+? Das Mädchen [läuft] schnell nach Hause. => laufen
+
+> Ohne dich hätte ich das nie geschafft.
+Ohne{ohne} dich{du} hätte{haben} ich das nie geschafft
+
+> Gib mir mal den Schlüssel.
+Gib{geben} mir{ich} mal den Schlüssel
+
+> Er kauft im Supermarkt ein.
+Er kauft{einkaufen} im Supermarkt ein{einkaufen}
+
+> Ich hab's dir doch gesagt!
+Ich{ich} hab's dir{du} doch gesagt{sagen}
+
+> Die Kinderbetreuungskosten sind gestiegen.
+Die{der} Kinderbetreuungskosten sind{sein} gestiegen
+= Kinderbetreuungskosten: Kinderbetreuung Kosten
+
+# "geht's" is in the dictionary as a contraction, so its verb is not seen.
+>! Morgen früh geht's los.
+Morgen{morgen} früh geht's{losgehen} los{losgehen}

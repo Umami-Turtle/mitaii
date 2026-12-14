@@ -1,0 +1,50 @@
+.options {
+  box-sizing: border-box;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.options h1 { font-size: 18px; }
+.options h2 { font-size: 16px; margin-bottom: 12px; }
+.options h3 { font-size: 14px; margin: 18px 0 8px; }
+
+.sections { display: grid; grid-template-columns: 190px 1fr; gap: 24px; align-items: start; }
+.sections [data-slot="tabs-list"] { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 20px; }
+.sections [data-slot="tabs-tab"] { justify-content: flex-start; }
+
+/* Shared building blocks for sections. */
+.setting-list { display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+/* ui-sdk lays a Field out as a column; a setting row puts its text left and its control right. */
+[data-slot="field"].setting-row { flex-direction: row; }
+[data-slot="field"].setting-row > :first-child { flex: 1; min-width: 0; }
+.setting-row > [data-slot="switch"] { flex: none; }
+/* ui-sdk stretches a select across its Field; in a row it takes its own width. */
+.setting-row > [data-slot="select-trigger"] { flex: none; width: auto; min-width: 180px; max-width: 50%; }
+.section-note { font-size: 12px; color: var(--ui-muted-foreground); max-width: 560px; }
+
+/* Watching section */
+.watching { display: flex; flex-direction: column; gap: 12px; }
+.setting-slider { display: flex; flex-direction: column; gap: 4px; }
+.radio-row[data-slot="radio-group"] { flex-direction: row; gap: 16px; flex: none; }
+.colour[data-slot="color-picker"] { flex-direction: row; align-items: center; gap: 8px; width: auto; flex: none; }
+.colour [data-slot="color-picker-swatch"] { width: 22px; height: 22px; border-radius: 6px; background: var(--color-picker-color); border: 1px solid var(--ui-border); }
+.colour [data-slot="color-picker-swatches"] { display: flex; gap: 4px; align-items: center; }
+.colour [data-slot="color-picker-swatch-item"] { width: 18px; height: 18px; border-radius: 50%; background: var(--color-picker-color); border: 1px solid var(--ui-border); }
+.colour [data-slot="color-picker-input"] { width: 90px; }
+.shortcuts { width: 100%; max-width: 720px; border-collapse: collapse; font-size: 13px; }
+.shortcuts caption { text-align: left; font-weight: 600; padding: 10px 0 4px; }
+.shortcuts td { padding: 3px 6px; border-top: 1px solid var(--ui-border); }
+.shortcuts td:nth-child(2) { white-space: nowrap; }
+.shortcuts kbd { padding: 1px 6px; border-radius: 4px; border: 1px solid var(--ui-border); background: var(--ui-muted); font: inherit; font-size: 12px; }
+.shortcuts tr.clash kbd { border-color: var(--ui-destructive, #d33); }
+.clash-note { color: var(--ui-destructive, #d33); font-size: 12px; }
+.shortcut-actions { text-align: right; white-space: nowrap; }
+.site-switches { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.site-switches li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.site-switch-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.options-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }

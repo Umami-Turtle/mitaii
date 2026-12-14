@@ -1,0 +1,51 @@
+/**
+ * The `capture:*` background messages (handled in handler.ts), and the `captureOffscreen:*`
+ * messages between the background and the offscreen document that records tab sound (Chromium).
+ */
+import type { SpeechSpan } from '@mitaii/engine';
+import type { AudioClip, ClipOptions } from './clip.ts';
+import type { SpeechInput } from './speech.ts';
+import type { PlayedPiece } from './timeline.ts';
+
+/** A tab-sound clip request: the pieces of wall-clock time the line was heard in. */
+export interface TabClipRequest {
+  pieces: PlayedPiece[];
+  /** Media time of the line, on the video's clock. */
+  startMs: number;
+  endMs: number;
+  options?: ClipOptions;
+}
+
+export interface TabAudioStatus {
+  /** The browser can record a tab's sound (Chromium with tabCapture and offscreen documents). */
+  supported: boolean;
+  /** This tab's sound is being recorded now. */
+  running: boolean;
+}
+
+export type CaptureMessage =
+  | ({ type: 'capture:speech' } & SpeechInput)
+  | { type: 'capture:saveAudio'; cardId: string; sceneId: string; clip: AudioClip }
+  | { type: 'capture:markPoster'; sceneId: string }
+  | { type: 'capture:image'; url: string }
+  | { type: 'capture:tabStatus' }
+  | { type: 'capture:tabStart'; tabId?: number }
+  | { type: 'capture:tabStop'; tabId?: number }
+  | ({ type: 'capture:tabClip' } & TabClipRequest);
+
+export interface CaptureReplies {
+  'capture:speech': SpeechSpan[];
+  'capture:saveAudio': boolean;
+  'capture:markPoster': null;
+  'capture:image': string | null;
+  'capture:tabStatus': TabAudioStatus;
+  'capture:tabStart': TabAudioStatus;
+  'capture:tabStop': TabAudioStatus;
+  'capture:tabClip': AudioClip | null;
+}
+
+export type OffscreenMessage =
+  | { type: 'captureOffscreen:start'; streamId: string; tabId: number }
+  | { type: 'captureOffscreen:stop'; tabId?: number }
+  | { type: 'captureOffscreen:status' }
+  | ({ type: 'captureOffscreen:clip'; tabId: number } & TabClipRequest);

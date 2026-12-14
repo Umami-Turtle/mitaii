@@ -1,0 +1,26 @@
+{
+  "name": "@mitaii/e2e",
+  "version": "0.0.1",
+  "private": true,
+  "description": "End-to-end checks of the extension in real Chromium and Firefox: on real YouTube, and on a generated local video site.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "chromium": "node run.mjs chromium",
+    "firefox": "node run.mjs firefox",
+    "sites:chromium": "node sites.mjs chromium",
+    "sites:firefox": "node sites.mjs firefox",
+    "sources:chromium": "node sources.mjs chromium",
+    "sources:firefox": "node sources.mjs firefox",
+    "data:chromium": "node data.mjs chromium",
+    "data:firefox": "node data.mjs firefox",
+    "media:chromium": "node media.mjs chromium",
+    "media:firefox": "node media.mjs firefox"
+  },
+  "dependencies": {
+    "puppeteer-core": "^26.1.0"
+  },
+  "devDependencies": {
+    "hls.js": "^1.7.5"
+  }
+}

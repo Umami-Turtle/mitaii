@@ -1,0 +1,46 @@
+@import "@ui-sdk/core/layer.css";
+
+/* mitaii's look on top of ui-sdk's default stylesheet. */
+:root {
+  --ui-radius: 8px;
+  --ui-font-sans: system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans CJK JP", sans-serif;
+  /* Same two accents as the subtitle overlay: not yet known, and in flashcards. */
+  --accent-new: light-dark(#1f6fc4, #6cb6ff);
+  --accent-card: light-dark(#a35a00, #ffb454);
+  --mark: light-dark(#ffe2a8, #6b4a12);
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  background: var(--ui-background);
+  color: var(--ui-foreground);
+  font-family: var(--ui-font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+h1, h2, p { margin: 0; }
+
+.muted { color: var(--ui-muted-foreground); }
+
+kbd {
+  display: inline-block;
+  min-width: 1.2em;
+  padding: 0 0.35em;
+  border: 1px solid var(--ui-border);
+  border-radius: 4px;
+  background: var(--ui-muted);
+  color: var(--ui-muted-foreground);
+  font: inherit;
+  font-size: 0.78em;
+  text-align: center;
+}
+
+/* A setting: its name on the left, its control on the right. */
+[data-slot="field"].setting {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

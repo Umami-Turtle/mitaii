@@ -1,0 +1,23 @@
+{
+  "name": "@mitaii/engine",
+  "version": "0.0.1",
+  "private": true,
+  "description": "mitaii's Rust engine compiled to WebAssembly, with a typed wrapper.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./view": "./src/view.ts",
+    "./wasm": "./pkg/mitaii_wasm_bg.wasm"
+  },
+  "scripts": {
+    "build": "RUSTFLAGS='-C target-feature=+simd128' cargo build -p mitaii-wasm --release --target wasm32-unknown-unknown && wasm-bindgen --target web --omit-default-module-path --out-dir pkg ../../target/wasm32-unknown-unknown/release/mitaii_wasm.wasm && bun scripts/patch-bindings.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

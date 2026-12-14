@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "mitaii e2e: DRM spy",
+  "version": "0.0.1",
+  "description": "Test helper (packages/e2e): reports which copy-protection key systems a page asks for, its videos, subtitle requests and whether a frame can be read. Never part of mitaii.",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["spy.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true,
+      "world": "MAIN"
+    }
+  ],
+  "browser_specific_settings": { "gecko": { "id": "drm-spy@e2e.mitaii", "strict_min_version": "128.0" } }
+}

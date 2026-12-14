@@ -1,0 +1,104 @@
+import 'fake-indexeddb/auto';
+import type { Token } from '@mitaii/engine/view';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { makePackBrowser } from '../packs/fake-browser.ts';
+
+const fake = vi.hoisted(() => ({ current: undefined as unknown as ReturnType<typeof makePackBrowser> }));
+vi.mock('wxt/browser', () => ({
+  get browser() {
+    return fake.current.browser;
+  },
+}));
+
+const { voiceFor } = await import('./catalog.ts');
+const { createTtsHandler, prepareInput, speakBuiltIn } = await import('./handler.ts');
+const { closeVoiceStore, commitVoice, VOICES_DB } = await import('./store.ts');
+import type { HostMessage, HostReply } from './host.ts';
+
+const tok = (text: string, start: number, reading?: string, pos?: string): Token => ({ text, start, end: start + text.length, isWord: true, ...(reading ? { reading } : {}), ...(pos ? { pos } : {}) });
+
+beforeEach(async () => {
+  fake.current = makePackBrowser();
+  closeVoiceStore();
+  await new Promise((r) => {
+    const req = indexedDB.deleteDatabase(VOICES_DB);
+    req.onsuccess = req.onerror = () => r(undefined);
+  });
+});
+
+const install = (lang: string) => {
+  const voice = voiceFor(lang)!;
+  return commitVoice({ lang, id: voice.id, bytes: 1, installedAt: 1 }, [voice.id]);
+};
+
+describe('preparing what the voice reads', () => {
+  const analyze = vi.fn(async (lang: string, lines: string[]): Promise<Token[][]> => {
+    if (lang === 'ja') return [[tok('猫', 0, 'ねこ'), tok('が', 1, 'が', 'particle'), tok('好き', 2, 'すき')]];
+    if (lang === 'zh') return [[tok('你好', 0, 'nǐ hǎo')]];
+    return [lines.map((l, i) => tok(l, i))];
+  });
+
+  it('gives German text as it is, for eSpeak', async () => {
+    expect(await prepareInput(voiceFor('de')!, ' Guten Tag ', undefined, analyze)).toEqual({ kind: 'text', text: 'Guten Tag' });
+  });
+
+  it('uses a Chinese word’s reading, or the analysis of a sentence', async () => {
+    expect(await prepareInput(voiceFor('zh')!, '好', 'hǎo', analyze)).toEqual({ kind: 'pinyin', sentences: [['h', 'ao', '3']] });
+    expect(await prepareInput(voiceFor('zh')!, '你好', undefined, analyze)).toEqual({ kind: 'pinyin', sentences: [['n', 'i', '3', 'h', 'ao', '3']] });
+  });
+
+  it('uses a Japanese word’s reading, or the analysis of a sentence', async () => {
+    expect(await prepareInput(voiceFor('ja')!, '東京', 'とうきょう', analyze)).toEqual({ kind: 'kokoro', sentences: ['toːkʲoː'] });
+    expect(await prepareInput(voiceFor('ja')!, '猫が好き', undefined, analyze)).toEqual({ kind: 'kokoro', sentences: ['neko ɡa sɨkʲi'] });
+  });
+
+  it('has nothing to say for empty text or words without readings', async () => {
+    expect(await prepareInput(voiceFor('de')!, '  ', undefined, analyze)).toBeUndefined();
+    expect(await prepareInput(voiceFor('ja')!, '猫', undefined, async () => [[tok('猫', 0)]])).toBeUndefined();
+  });
+});
+
+describe('speaking with the built-in voice', () => {
+  const host = (reply: HostReply) => vi.fn(async (_m: HostMessage) => reply);
+  const analyze = async () => [[]];
+
+  it('answers null when no voice is downloaded for the language', async () => {
+    const callHost = host({ ok: true });
+    expect(await speakBuiltIn('de', 'Hund', undefined, { analyze, callHost })).toBeNull();
+    expect(callHost).not.toHaveBeenCalled();
+  });
+
+  it('asks the host for sound and names the voice', async () => {
+    await install('de');
+    const callHost = host({ audio: 'AAA=', sampleRate: 22050, ms: 12 });
+    expect(await speakBuiltIn('de', 'Hund', undefined, { analyze, callHost })).toEqual({ audio: 'AAA=', sampleRate: 22050, voice: 'Thorsten', ms: 12 });
+    expect(callHost).toHaveBeenCalledWith({ type: 'ttsHost:synth', request: { voiceId: voiceFor('de')!.id, input: { kind: 'text', text: 'Hund' }, speed: 0.95 } });
+  });
+
+  it('passes the host’s errors on, but a voice gone missing is just no voice', async () => {
+    await install('de');
+    await expect(speakBuiltIn('de', 'Hund', undefined, { analyze, callHost: host({ error: 'out of memory' }) })).rejects.toThrow('out of memory');
+    expect(await speakBuiltIn('de', 'Hund', undefined, { analyze, callHost: host({ error: 'not installed', notInstalled: true }) })).toBeNull();
+  });
+
+  it('handles tts:* messages: status, warm, remove', async () => {
+    await install('zh');
+    const callHost = host({ ok: true });
+    const handle = createTtsHandler(() => ({ analyze, callHost }));
+    const status = (await handle({ type: 'tts:status' }, {})) as Awaited<ReturnType<typeof import('./handler.ts').ttsStatus>>;
+    expect(status.settings).toEqual({ preferBuiltIn: false });
+    expect(status.voices.map((v) => [v.lang, v.installed])).toEqual([
+      ['de', false],
+      ['zh', true],
+      ['ja', false],
+    ]);
+    expect(status.voices[0]).toMatchObject({ name: 'Thorsten', licence: { name: 'CC0 (public domain)' }, progress: { state: 'idle' } });
+    expect(await handle({ type: 'tts:warm', lang: 'de' }, {})).toBe(false);
+    expect(await handle({ type: 'tts:warm', lang: 'zh' }, {})).toBe(true);
+    expect(callHost).toHaveBeenLastCalledWith({ type: 'ttsHost:warm', voiceId: voiceFor('zh')!.id });
+    expect(await handle({ type: 'tts:remove', lang: 'zh' }, {})).toBe(true);
+    expect(callHost).toHaveBeenLastCalledWith({ type: 'ttsHost:forget', voiceId: voiceFor('zh')!.id });
+    expect(await handle({ type: 'tts:speak', lang: 'zh', text: '你好' }, {})).toBeNull();
+    expect(handle({ type: 'other:thing' }, {})).toBeUndefined();
+  });
+});

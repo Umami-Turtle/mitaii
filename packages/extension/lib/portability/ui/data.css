@@ -1,0 +1,41 @@
+/* The "Your data" settings section (lib/portability/ui). */
+.data-section { display: flex; flex-direction: column; gap: 22px; max-width: 760px; }
+.data-panel { display: flex; flex-direction: column; gap: 10px; }
+.data-panel h3 { margin: 0; }
+.data-block { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--ui-border); }
+.data-block:first-of-type { border-top: 0; padding-top: 0; }
+.data-block h4 { margin: 0; font-size: 13px; }
+.data-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.data-field { display: flex; flex-direction: column; gap: 4px; min-width: 160px; }
+.data-inline { flex-direction: row; align-items: center; gap: 8px; }
+.data-drop { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px dashed var(--ui-border); border-radius: 8px; }
+.data-drop[data-dragging] { border-color: var(--ui-primary, currentColor); background: var(--ui-muted); }
+.data-setup { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--ui-border); border-radius: 8px; }
+.data-decks, .data-notetype { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 10px; border: 1px solid var(--ui-border); border-radius: 6px; }
+.data-decks legend, .data-notetype legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
+.data-check { display: flex; align-items: center; gap: 8px; }
+.data-mapping { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.data-preview { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+.data-preview caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
+.data-preview th, .data-preview td { text-align: left; padding: 3px 6px; border-top: 1px solid var(--ui-border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data-status p { margin: 0; }
+.data-error { color: var(--ui-destructive, #c62828); }
+.data-result { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 8px; background: var(--ui-muted); }
+.data-result p { margin: 0; }
+.data-words { font-size: 12px; word-break: break-word; margin: 4px 0 0; }
+.data-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.data-list > li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--ui-border); font-size: 13px; }
+.data-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.data-note { align-items: flex-start !important; }
+.data-note-body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.data-note-text { margin: 0; white-space: pre-wrap; }
+.data-note-edit { display: flex; flex-direction: column; gap: 6px; }
+.data-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.data-tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--ui-muted); border: 1px solid var(--ui-border); }
+.data-rule { font-size: 13px; max-width: 620px; margin: 0; }
+.data-confirm { max-width: 440px; display: flex; flex-direction: column; gap: 10px; }
+.data-confirm .data-actions { margin-top: 6px; }
+.muted { color: var(--ui-muted-foreground); }
+/* ui-sdk's file input fills its line; next to other buttons it takes only its own width. */
+.data-row > [data-slot="file-input"] { width: auto; flex: none; }
+.data-row:has(> .data-inline) { align-items: center; gap: 10px 28px; }

@@ -1,0 +1,140 @@
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-sizing: border-box;
+  max-width: 760px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 20px 24px 24px;
+}
+
+header { display: flex; align-items: center; gap: 14px; }
+header h1 { font-size: 18px; }
+
+.progress { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; margin-left: auto; }
+.progress [data-slot="progress-track"] { flex: 1; min-width: 80px; }
+.progress .muted { font-size: 12px; white-space: nowrap; }
+
+main { flex: 1; display: flex; flex-direction: column; gap: 18px; }
+
+.card { display: flex; flex-direction: column; gap: 18px; }
+.prompt { font-size: 13px; }
+
+.sentence {
+  font-size: clamp(22px, 3.4vw, 30px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.sentence:lang(ja), .sentence:lang(zh) { line-height: 1.7; }
+.sentence mark {
+  padding: 0.05em 0.15em;
+  border-radius: 5px;
+  background: var(--mark);
+  color: inherit;
+  /* The marked word reads as marked without relying on the tint alone. */
+  text-decoration: underline 2px var(--accent-card);
+  text-underline-offset: 0.2em;
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reveal { height: 44px; padding-inline: 20px; font-size: 15px; }
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ui-border);
+}
+.headline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; font-size: 22px; }
+.reading { font-size: 17px; }
+.pos { font-size: 13px; }
+.article { padding: 0 6px; border-radius: 5px; background: var(--ui-muted); font-size: 14px; font-weight: 600; }
+.gloss { margin-top: 4px; font-size: 17px; }
+.senses { margin: 6px 0 0; padding-left: 1.2em; font-size: 13px; }
+.translation { font-size: 15px; font-style: italic; }
+
+.scene { display: flex; gap: 14px; align-items: flex-start; }
+.scene img { width: min(280px, 45%); border-radius: var(--ui-radius); }
+.scene-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; font-size: 13px; }
+.scene-title { font-weight: 500; overflow-wrap: anywhere; }
+.scene-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+.answers [data-slot="button"] {
+  flex: 1 1 120px;
+  height: 56px;
+  display: grid;
+  grid-template: "label key" "interval key" / 1fr auto;
+  justify-items: start;
+  align-items: center;
+  column-gap: 8px;
+  padding-inline: 14px;
+}
+.answer-label { grid-area: label; font-size: 15px; }
+.answer-interval { grid-area: interval; font-size: 12px; font-weight: 400; opacity: 0.8; }
+.answers kbd { grid-area: key; }
+[data-variant="solid"] kbd { border-color: transparent; background: color-mix(in srgb, var(--ui-primary-foreground) 18%, transparent); color: inherit; }
+
+.state { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 28px 0; }
+.state h2 { font-size: 22px; }
+.state p { max-width: 56ch; font-size: 15px; }
+
+.summary { display: flex; gap: 28px; margin: 6px 0; }
+.summary dt { color: var(--ui-muted-foreground); font-size: 12px; }
+.summary dd { margin: 0; font-size: 24px; font-weight: 600; }
+
+footer { display: flex; align-items: center; gap: 8px; padding-top: 14px; border-top: 1px solid var(--ui-border); }
+footer .today { margin-left: auto; font-size: 12px; }
+
+header [data-slot="select-trigger"] { width: auto; min-width: 130px; }
+a[data-slot="button"] { text-decoration: none; }
+
+/* Views: review and inbox. */
+.views { display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.views [data-slot="tabs-list"] { align-self: flex-start; }
+.views [data-slot="tabs-panel"] { display: flex; flex-direction: column; flex: 1; }
+.views .count { margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--ui-muted); font-size: 12px; }
+
+.note { padding: 8px 12px; border-radius: var(--ui-radius); background: var(--ui-muted); font-size: 13px; }
+.session-detail { font-size: 12px; min-height: 1em; }
+
+.prompt { display: flex; align-items: center; gap: 8px; }
+.stage { padding: 1px 8px; border: 1px solid var(--ui-border); border-radius: 999px; font-size: 11px; }
+.prompt-word { font-size: clamp(30px, 5vw, 44px); font-weight: 600; }
+.hint { font-size: 17px; }
+.sentence .blank { letter-spacing: 0.05em; color: var(--ui-muted-foreground); }
+.reading-answer { font-size: 26px; }
+.notes { font-size: 14px; white-space: pre-wrap; border-left: 3px solid var(--ui-border); padding-left: 10px; }
+
+.sense-picker { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; font-size: 13px; }
+.sense-picker [data-slot="radio-group"] { display: flex; flex-direction: column; gap: 4px; }
+.sense-picker label { display: flex; align-items: center; gap: 8px; }
+
+.answers[data-simple] [data-slot="button"] { flex-basis: 200px; }
+
+.summary { flex-wrap: wrap; }
+.breakdown { font-size: 13px; }
+
+footer { flex-wrap: wrap; }
+
+/* Dialogs. */
+.edit-form { display: flex; flex-direction: column; gap: 12px; min-width: min(480px, 80vw); }
+.edit-form [data-slot="field"] { display: flex; flex-direction: column; gap: 4px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.form-error { color: var(--ui-destructive, #b42318); font-size: 13px; }
+.keys { display: grid; gap: 6px; margin: 12px 0; min-width: min(420px, 80vw); }
+.keys div { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; }
+.keys dt { display: flex; gap: 4px; }
+.keys dd { margin: 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Inbox. */
+.inbox { display: flex; flex-direction: column; gap: 14px; }
+.inbox-list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.inbox-item article { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+.inbox-head { display: flex; align-items: baseline; gap: 10px; font-size: 17px; }
+.inbox-sentence { font-size: 16px; }
+.inbox-sentence mark { background: var(--mark); color: inherit; border-radius: 4px; }
+.inbox-translation { font-size: 13px; font-style: italic; }
+.flags { margin: 0; padding-left: 1.2em; font-size: 13px; }

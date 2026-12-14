@@ -1,0 +1,102 @@
+/**
+ * YouTube adapter, page-world half.
+ *
+ * YouTube only serves captions to requests carrying a token its player mints per video;
+ * a plain request for a caption URL returns an empty body. So we never build caption
+ * requests from scratch: we watch the player make one, then reuse that URL (token
+ * included) for other languages of the same video.
+ */
+import { FROM_PAGE, TO_PAGE, type BridgeReply, type BridgeRequest, type CaptionTrack } from '../lib/youtube-bridge.ts';
+
+interface Player extends HTMLElement {
+  getVideoData?: () => { video_id?: string };
+  getPlayerResponse?: () => { captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: { languageCode: string; kind?: string; name?: { simpleText?: string } }[] } } };
+  getOption?: (module: string, option: string) => unknown;
+  setOption?: (module: string, option: string, value: unknown) => void;
+  loadModule?: (module: string) => void;
+  isSubtitlesOn?: () => boolean;
+  toggleSubtitlesOn?: () => void;
+}
+
+export default defineContentScript({
+  matches: ['*://*.youtube.com/*'],
+  world: 'MAIN',
+  runAt: 'document_start',
+  main() {
+    /** A caption URL the player itself requested, per video. Ads have their own video ids. */
+    const templates = new Map<string, string>();
+    const waiters = new Map<string, (() => void)[]>();
+
+    const remember = (rawUrl: string) => {
+      try {
+        const url = new URL(rawUrl, location.origin);
+        const videoId = url.searchParams.get('v');
+        if (!url.pathname.includes('/api/timedtext') || !videoId || !url.searchParams.get('pot')) return;
+        templates.set(videoId, url.href);
+        for (const wake of waiters.get(videoId) ?? []) wake();
+        waiters.delete(videoId);
+      } catch {
+        // Not a URL we understand; ignore.
+      }
+    };
+
+    const open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
+      remember(String(url));
+      return (open as (...args: unknown[]) => void).call(this, method, url, ...rest);
+    } as typeof open;
+
+    const nativeFetch = window.fetch;
+    window.fetch = function (input: RequestInfo | URL, init?: RequestInit) {
+      remember(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+      return nativeFetch.call(this, input, init);
+    };
+
+    const player = () => document.getElementById('movie_player') as Player | null;
+
+    function listTracks(p: Player): CaptionTrack[] {
+      const tracks = p.getPlayerResponse?.()?.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+      return tracks.map((t) => ({ languageCode: t.languageCode, kind: t.kind, name: t.name?.simpleText }));
+    }
+
+    /** Get a caption URL for this video, making the player request one if it has not yet. */
+    async function template(p: Player, videoId: string, track: CaptionTrack): Promise<string> {
+      const known = templates.get(videoId);
+      if (known) return known;
+      const arrived = new Promise<void>((resolve) => waiters.set(videoId, [...(waiters.get(videoId) ?? []), resolve]));
+      p.loadModule?.('captions');
+      if (!p.isSubtitlesOn?.()) p.toggleSubtitlesOn?.();
+      p.setOption?.('captions', 'track', { languageCode: track.languageCode });
+      const timeout = new Promise<void>((_, reject) => setTimeout(() => reject(new Error('the player did not request captions')), 10000));
+      await Promise.race([arrived, timeout]);
+      return templates.get(videoId)!;
+    }
+
+    async function answer(request: BridgeRequest): Promise<BridgeReply> {
+      const p = player();
+      const videoId = p?.getVideoData?.().video_id;
+      if (!p || !videoId) return { ok: false, error: 'no video player on this page' };
+      if (request.cmd === 'tracks') return { ok: true, videoId, tracks: listTracks(p) };
+
+      const url = new URL(await template(p, videoId, request.track));
+      url.searchParams.set('lang', request.track.languageCode);
+      url.searchParams.set('fmt', 'json3');
+      if (request.track.kind) url.searchParams.set('kind', request.track.kind);
+      else url.searchParams.delete('kind');
+      url.searchParams.delete('name');
+      if (request.tlang) url.searchParams.set('tlang', request.tlang);
+      else url.searchParams.delete('tlang');
+      const res = await nativeFetch(url);
+      const body = await res.text();
+      if (!res.ok || !body) return { ok: false, error: `YouTube returned no captions (HTTP ${res.status})` };
+      return { ok: true, videoId, body };
+    }
+
+    document.addEventListener(TO_PAGE, (event) => {
+      const { id, request } = JSON.parse((event as CustomEvent<string>).detail) as { id: number; request: BridgeRequest };
+      answer(request)
+        .catch((error): BridgeReply => ({ ok: false, error: error instanceof Error ? error.message : String(error) }))
+        .then((reply) => document.dispatchEvent(new CustomEvent(FROM_PAGE, { detail: JSON.stringify({ id, reply }) })));
+    });
+  },
+});

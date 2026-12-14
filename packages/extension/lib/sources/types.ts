@@ -1,0 +1,99 @@
+/**
+ * Online subtitle sources, as plug-ins behind one interface. Which sources exist, their
+ * keys and limits are researched in docs/subtitle-sources.md.
+ */
+import { t } from '../i18n/index.ts';
+
+/** What is being looked for. */
+export interface SubtitleQuery {
+  title: string;
+  year?: number;
+  season?: number;
+  episode?: number;
+  /** Primary language tag of the subtitles wanted. */
+  lang: string;
+}
+
+export interface SubtitleResult {
+  provider: string;
+  /** The provider's own id for the file, opaque to everyone else. */
+  id: string;
+  /** Release or file name, to match against the video's version. */
+  name: string;
+  lang: string;
+  /** What the provider thinks the result is: "Dark S01E01", "Frieren (2023)". */
+  title?: string;
+  hearingImpaired?: boolean;
+  downloads?: number;
+  /** Format or packaging when known ahead of the download (srt, ass, zip…). */
+  format?: string;
+}
+
+export interface Download {
+  name: string;
+  base64: string;
+}
+
+export interface ProviderContext {
+  /** The learner's key for this source, if it needs one. */
+  key?: string;
+  fetch: typeof fetch;
+}
+
+export interface SubtitleProvider {
+  id: string;
+  name: string;
+  /** Hosts the extension must be allowed to reach. */
+  hosts: string[];
+  /** `user`: works only with the learner's own key. `app`: needs mitaii's key (or the learner's, until mitaii has one). */
+  key: 'none' | 'app' | 'user';
+  /** Where to get a key, shown next to the key field. */
+  keyUrl?: string;
+  /** Languages it is worth asking for; undefined means any. */
+  languages?: string[];
+  /** Whether it can answer this query at all (e.g. TV-only sources need an episode). */
+  supports(query: SubtitleQuery): boolean;
+  search(query: SubtitleQuery, ctx: ProviderContext): Promise<SubtitleResult[]>;
+  download(result: SubtitleResult, ctx: ProviderContext): Promise<Download>;
+}
+
+/** Identifies mitaii to the sources; OpenSubtitles requires a named agent. */
+export const USER_AGENT = 'mitaii v0.0.1';
+
+export async function bytesToBase64(buffer: ArrayBuffer): Promise<string> {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+/** `attachment; filename=Dark.S01E01.de.srt` → `Dark.S01E01.de.srt` */
+export function fileNameFrom(res: Response, fallback: string): string {
+  const header = res.headers.get('content-disposition') ?? '';
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(header);
+  if (star) return decodeURIComponent(star[1]!);
+  const plain = /filename="?([^";]+)"?/i.exec(header);
+  if (plain) return plain[1]!;
+  try {
+    return decodeURIComponent(new URL(res.url).pathname.split('/').pop() || fallback);
+  } catch {
+    return fallback;
+  }
+}
+
+export async function expectOk(res: Response, source: string): Promise<Response> {
+  if (res.ok) return res;
+  let detail = '';
+  try {
+    const body = await res.text();
+    detail = (JSON.parse(body) as { message?: string; error?: string; errmsg?: string }).message ?? body.slice(0, 120);
+  } catch {
+    // No body worth showing.
+  }
+  if (res.status === 401 || res.status === 403) throw new Error(t('errors.source.refused', { source, detail: detail || String(res.status) }));
+  if (res.status === 429) throw new Error(t('errors.source.tooMany', { source }));
+  const status = String(res.status);
+  throw new Error(detail ? t('errors.source.httpDetail', { source, status, detail }) : t('errors.source.http', { source, status }));
+}
+
+export const normalizeTitle = (s: string) => s.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();

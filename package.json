@@ -1,0 +1,19 @@
+{
+  "name": "mitaii",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "engine": "bun run --cwd packages/engine build",
+    "test": "cargo test --workspace && bun run --filter '*' test",
+    "typecheck": "bun run --filter '*' typecheck",
+    "packs": "cargo run --release -p mitaii-pack --",
+    "packs:publish": "bun scripts/publish-packs.ts",
+    "dev": "bun run --cwd packages/extension dev",
+    "dev:firefox": "bun run --cwd packages/extension dev:firefox",
+    "build": "bun run engine && bun run --cwd packages/extension build && bun run --cwd packages/extension build:firefox"
+  }
+}

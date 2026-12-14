@@ -1,0 +1,363 @@
+/**
+ * Panels the overlay opens over the video: the transcript (SUB-11), the shortcut cheat
+ * sheet (UX-03), the end-of-episode word sweep (KNOW-13), "explain this line" (AI-02) and the
+ * end card with how much of the video the learner understood (DISC-01). Framework-free like the
+ * overlay itself: they live in its shadow root and must not rely on the page's CSS.
+ *
+ * Text is in the interface language (UX-01); `retranslate()` redraws a panel when it changes.
+ */
+import type { Cue } from '@mitaii/engine/view';
+import { h } from './dom.ts';
+import { t } from './i18n/core.ts';
+import { displayKey, groupLabel, SHORTCUTS, type ShortcutAction, type ShortcutGroup } from './shortcuts.ts';
+
+/** "1:02:03" or "2:03". */
+export function clock(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const mm = String(Math.floor((s % 3600) / 60));
+  const ss = String(s % 60).padStart(2, '0');
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${mm.padStart(2, '0')}:${ss}` : `${mm}:${ss}`;
+}
+
+function closeButton(label: string, onClick: () => void): HTMLElement {
+  const b = h('button', 'panel-close', '×');
+  b.setAttribute('aria-label', label);
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+/** All lines, the current one followed, click to jump, searchable. */
+export class Transcript {
+  readonly el = h('aside', 'panel transcript');
+  private readonly list = h('ol', 'transcript-list');
+  private readonly search = h('input', 'transcript-search') as HTMLInputElement;
+  private readonly follow = h('button', 'transcript-follow');
+  private readonly title = h('b');
+  private readonly close: HTMLElement;
+  private cues: Cue[] = [];
+  private current = -1;
+  private following = true;
+  /** Set while we scroll the list ourselves, so it is not taken for the learner scrolling. */
+  private autoScroll = false;
+
+  constructor(
+    private readonly onJump: (index: number) => void,
+    onClose: () => void,
+  ) {
+    this.el.hidden = true;
+    this.search.type = 'search';
+    this.close = closeButton('', onClose);
+    this.retranslate();
+    this.search.addEventListener('input', () => this.filter());
+    this.follow.hidden = true;
+    this.follow.addEventListener('click', () => {
+      this.following = true;
+      this.follow.hidden = true;
+      this.scrollToCurrent();
+    });
+    this.list.addEventListener('scroll', () => {
+      if (this.autoScroll) return;
+      this.following = false;
+      this.follow.hidden = false;
+    });
+    this.list.addEventListener('click', (e) => {
+      const row = (e.target as HTMLElement).closest('li');
+      if (row) this.onJump(Number(row.dataset.index));
+    });
+    this.list.addEventListener('keydown', (e) => {
+      const row = (e.target as HTMLElement).closest('li');
+      if (row && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.onJump(Number(row.dataset.index));
+      }
+    });
+    this.el.append(h('header', 'panel-head', this.title, this.close), this.search, this.follow, this.list);
+  }
+
+  /** Put the labels in the interface language. */
+  retranslate(): void {
+    this.el.setAttribute('aria-label', t('overlay.transcript'));
+    this.title.textContent = t('overlay.transcript');
+    this.close.setAttribute('aria-label', t('overlay.transcript.close'));
+    this.follow.textContent = t('overlay.transcript.follow');
+    this.search.placeholder = t('overlay.transcript.search');
+    this.search.setAttribute('aria-label', t('overlay.transcript.searchLabel'));
+  }
+
+  get open(): boolean {
+    return !this.el.hidden;
+  }
+
+  toggle(force?: boolean): void {
+    this.el.hidden = !(force ?? this.el.hidden);
+    if (this.open) {
+      this.following = true;
+      this.follow.hidden = true;
+      this.scrollToCurrent();
+    }
+  }
+
+  /** `at`: start time of each line on the video's clock, for the time column. */
+  setCues(cues: Cue[], at: (cue: Cue) => number): void {
+    this.cues = cues;
+    this.current = -1;
+    this.list.replaceChildren(
+      ...cues.map((cue, i) => {
+        const row = h('li', undefined, h('time', undefined, clock(at(cue))), h('span', undefined, cue.text.replace(/\n/g, ' ')));
+        row.dataset.index = String(i);
+        row.tabIndex = 0;
+        return row;
+      }),
+    );
+    this.filter();
+  }
+
+  setCurrent(index: number): void {
+    if (index === this.current) return;
+    this.list.children[this.current]?.classList.remove('current');
+    this.current = index;
+    this.list.children[index]?.classList.add('current');
+    if (this.open && this.following) this.scrollToCurrent();
+  }
+
+  private scrollToCurrent(): void {
+    const row = this.list.children[this.current] as HTMLElement | undefined;
+    if (!row || row.hidden) return;
+    this.autoScroll = true;
+    this.list.scrollTop = row.offsetTop - this.list.clientHeight / 3;
+    requestAnimationFrame(() => (this.autoScroll = false));
+  }
+
+  private filter(): void {
+    const q = this.search.value.trim().toLowerCase();
+    [...this.list.children].forEach((row, i) => {
+      (row as HTMLElement).hidden = Boolean(q) && !this.cues[i]?.text.toLowerCase().includes(q);
+    });
+  }
+}
+
+/** Every shortcut in effect, grouped; opened with one key. */
+export class CheatSheet {
+  readonly el = h('aside', 'panel cheatsheet');
+  private shown: { keys: Map<ShortcutAction, string>; siteOff: ShortcutAction[] } | null = null;
+
+  constructor(private readonly onClose: () => void) {
+    this.el.setAttribute('aria-label', t('overlay.cheat.title'));
+    this.el.hidden = true;
+  }
+
+  /** Redraw in the interface language. */
+  retranslate(): void {
+    this.el.setAttribute('aria-label', t('overlay.cheat.title'));
+    if (this.open && this.shown) this.show(this.shown.keys, this.shown.siteOff);
+  }
+
+  get open(): boolean {
+    return !this.el.hidden;
+  }
+
+  show(keys: Map<ShortcutAction, string>, siteOff: ShortcutAction[]): void {
+    this.shown = { keys, siteOff };
+    const groups = new Map<ShortcutGroup, HTMLElement>();
+    for (const s of SHORTCUTS) {
+      let list = groups.get(s.group);
+      if (!list) groups.set(s.group, (list = h('dl', 'shortcut-list')));
+      const key = keys.get(s.action);
+      const off = siteOff.includes(s.action);
+      list.append(h('dt', undefined, h('kbd', undefined, key ? displayKey(key) : off ? t('overlay.cheat.offHere') : t('overlay.cheat.off'))), h('dd', undefined, s.label));
+    }
+    this.el.replaceChildren(
+      h('header', 'panel-head', h('b', undefined, t('overlay.cheat.title')), closeButton(t('overlay.cheat.close'), this.onClose)),
+      h('div', 'cheat-groups', ...[...groups].map(([group, list]) => h('section', undefined, h('h3', undefined, groupLabel(group)), list))),
+      h('p', 'panel-note', t('overlay.cheat.note')),
+    );
+    this.el.hidden = false;
+  }
+
+  hide(): void {
+    this.el.hidden = true;
+  }
+}
+
+export interface SweepWord {
+  key: string;
+  text: string;
+  gloss?: string;
+}
+
+/**
+ * At the end of an episode: the words met in it that are still new, with "mark the rest
+ * as known". Only ever offered once playback has ended, never in the middle.
+ */
+export class Sweep {
+  readonly el = h('aside', 'panel sweep');
+  private kept = new Set<string>();
+  private words: SweepWord[] = [];
+
+  constructor(
+    private readonly onMark: (keys: string[]) => void,
+    private readonly onClose: () => void,
+  ) {
+    this.el.setAttribute('aria-label', t('overlay.sweep.label'));
+    this.el.hidden = true;
+  }
+
+  get open(): boolean {
+    return !this.el.hidden;
+  }
+
+  /** Redraw in the interface language. */
+  retranslate(): void {
+    this.el.setAttribute('aria-label', t('overlay.sweep.label'));
+    if (this.open) this.render();
+  }
+
+  show(words: SweepWord[]): void {
+    this.words = words;
+    this.kept = new Set();
+    this.render();
+    this.el.hidden = false;
+  }
+
+  hide(): void {
+    this.el.hidden = true;
+  }
+
+  private render(): void {
+    const marking = this.words.filter((w) => !this.kept.has(w.key));
+    const list = h(
+      'ul',
+      'sweep-list',
+      ...this.words.map((w) => {
+        const kept = this.kept.has(w.key);
+        const b = h('button', `sweep-word${kept ? ' kept' : ''}`, h('b', undefined, w.text), w.gloss && h('span', undefined, w.gloss));
+        b.setAttribute('aria-pressed', String(kept));
+        b.title = kept ? t('overlay.sweep.kept') : t('overlay.sweep.marking');
+        b.addEventListener('click', () => {
+          if (kept) this.kept.delete(w.key);
+          else this.kept.add(w.key);
+          this.render();
+        });
+        return h('li', undefined, b);
+      }),
+    );
+    const mark = h('button', 'primary', t('overlay.sweep.mark', { count: marking.length }));
+    mark.addEventListener('click', () => {
+      this.onMark(marking.map((w) => w.key));
+      this.hide();
+    });
+    (mark as HTMLButtonElement).disabled = !marking.length;
+    const later = h('button', undefined, t('overlay.sweep.later'));
+    later.addEventListener('click', this.onClose);
+    this.el.replaceChildren(
+      h('header', 'panel-head', h('b', undefined, t('overlay.sweep.title', { count: this.words.length })), closeButton(t('overlay.close'), this.onClose)),
+      h('p', 'panel-note', t('overlay.sweep.note')),
+      list,
+      h('div', 'panel-actions', later, mark),
+    );
+  }
+}
+
+/** "Explain this line" (AI-02): the model's reading of the line, labelled as AI. */
+export class ExplainPanel {
+  readonly el = h('aside', 'panel explain');
+  /** What is shown, to draw it again in another language. */
+  private redraw: (() => void) | null = null;
+
+  constructor(private readonly onClose: () => void) {
+    this.el.setAttribute('aria-label', t('overlay.explain.label'));
+    this.el.hidden = true;
+  }
+
+  get open(): boolean {
+    return !this.el.hidden;
+  }
+
+  /** Redraw in the interface language (the model's answer stays as it came). */
+  retranslate(): void {
+    this.el.setAttribute('aria-label', t('overlay.explain.label'));
+    if (this.open) this.redraw?.();
+  }
+
+  loading(line: string): void {
+    this.redraw = () => this.fill(line, [h('p', 'panel-note', t('overlay.explain.asking'))]);
+    this.redraw();
+  }
+
+  show(line: string, meaning: string, notes: { phrase: string; note: string }[], cached: boolean): void {
+    this.redraw = () =>
+      this.fill(line, [
+        h('p', undefined, meaning),
+        notes.length ? h('dl', 'explain-notes', ...notes.flatMap((n) => [h('dt', undefined, n.phrase), h('dd', undefined, n.note)])) : null,
+        h('p', 'panel-note', cached ? t('overlay.explain.noteCached') : t('overlay.explain.note')),
+      ]);
+    this.redraw();
+  }
+
+  /** `message`: a sentence for the learner, or a function giving it (redrawn in another language). */
+  error(line: string, message: string | (() => string)): void {
+    this.redraw = () => this.fill(line, [h('p', 'panel-note', typeof message === 'string' ? message : message())]);
+    this.redraw();
+  }
+
+  hide(): void {
+    this.el.hidden = true;
+  }
+
+  private fill(line: string, body: (Node | null)[]): void {
+    this.el.replaceChildren(h('header', 'panel-head', h('b', undefined, h('span', 'ai-label', t('ai.label')), ' ', line), closeButton(t('overlay.explain.close'), this.onClose)), ...body.filter((n): n is Node => Boolean(n)));
+    this.el.hidden = false;
+  }
+}
+
+/** Shares of known words at the start of a video and at its end (DISC-01), as percentages. */
+export interface EndCardFigures {
+  before: number;
+  now: number;
+}
+
+/**
+ * DISC-01 at the end of a video: how much of it the learner understands now, and how much when
+ * they started watching. Small and dismissible; it never pauses or stops anything.
+ */
+export class EndCard {
+  readonly el = h('aside', 'panel endcard');
+  private figures: EndCardFigures | null = null;
+
+  constructor(private readonly onClose: () => void) {
+    this.el.setAttribute('role', 'status');
+    this.el.setAttribute('aria-label', t('overlay.end.label'));
+    this.el.hidden = true;
+  }
+
+  get open(): boolean {
+    return !this.el.hidden;
+  }
+
+  show(figures: EndCardFigures): void {
+    this.figures = figures;
+    this.render();
+    this.el.hidden = false;
+  }
+
+  hide(): void {
+    this.el.hidden = true;
+  }
+
+  /** Redraw in the interface language. */
+  retranslate(): void {
+    this.el.setAttribute('aria-label', t('overlay.end.label'));
+    if (this.open) this.render();
+  }
+
+  private render(): void {
+    const f = this.figures;
+    if (!f) return;
+    const change = f.now === f.before ? t('overlay.end.same') : t('overlay.end.change', { before: f.before, now: f.now });
+    this.el.replaceChildren(
+      h('header', 'panel-head', h('b', undefined, t('overlay.end.title', { now: f.now })), closeButton(t('overlay.end.close'), this.onClose)),
+      h('p', `panel-note endcard-change${f.now > f.before ? ' up' : ''}`, change),
+    );
+  }
+}

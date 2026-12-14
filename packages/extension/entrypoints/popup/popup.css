@@ -1,0 +1,63 @@
+body { width: 300px; }
+
+.popup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  /* Room for the language list to open inside the popup window. */
+  min-height: 300px;
+  padding: 14px 16px 16px;
+}
+
+.popup h1 { font-size: 16px; }
+
+.reviews {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+}
+.reviews strong { display: block; font-size: 15px; }
+.reviews .muted { font-size: 12px; }
+
+.settings { display: flex; flex-direction: column; gap: 10px; }
+.settings [data-slot="select-trigger"] { min-width: 130px; }
+
+.status { font-size: 12px; }
+.settings [data-slot="field-label"] { white-space: nowrap; }
+.settings [data-slot="select-trigger"] { width: auto; flex: none; }
+
+.site {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+}
+.site strong { display: block; font-size: 14px; }
+.site .muted { font-size: 12px; }
+.site-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.site-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.site-hint { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--ui-border); }
+
+.popup-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.tab-sound { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.tab-sound .muted { font-size: 12px; }
+.pack-status { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+/* DISC-01: how much of this video the learner knows. */
+.estimate { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+.estimate strong { font-size: 14px; }
+.estimate .muted, .estimate-change { font-size: 12px; }
+.estimate-change { color: var(--accent-new); font-weight: 600; }
+.vocab-check { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.vocab-check .muted { font-size: 12px; }
+
+/* LANG-02: how well the chosen language is supported. */
+.tier-note { font-size: 12px; margin: -4px 0 0; }

@@ -1,0 +1,252 @@
+/**
+ * Flashcards: what is stored for each one, and the pure rules around them.
+ * Nothing here touches storage or the browser, so it can be unit tested.
+ */
+import type { CardMemory, Outcome, Rating } from '@mitaii/engine';
+
+/** Where a scene came from, with enough to return to the exact moment. */
+export interface SceneSource {
+  /** `web`: any other site, through the generic adapter. */
+  site: 'youtube' | 'web';
+  /** The site's own id for the video; for `web`, the page address without its fragment. */
+  id: string;
+  title: string;
+  url: string;
+  startMs: number;
+  endMs: number;
+}
+
+/** One moment in which a card's word or sentence was met. */
+export interface Scene {
+  id: string;
+  sentence: string;
+  /** Ranges of `sentence` (UTF-16 offsets, end exclusive) that hold the word. */
+  marks: [number, number][];
+  translation?: string;
+  source: SceneSource;
+  /** True when a frame of the video is stored for this scene. */
+  hasFrame: boolean;
+  /** Whether a clip of the line's audio was stored; absent where audio capture does not exist yet. */
+  hasAudio?: boolean;
+  at: number;
+}
+
+/** What the dictionary said when the card was made; kept so the card survives dictionary updates. */
+export interface CardEntry {
+  senses: string[];
+  gender?: string;
+}
+
+export type CardStatus = 'new' | 'review' | 'suspended';
+
+/**
+ * Why a card may need the learner's attention (the inbox). A flagged card is still a valid card:
+ * flags only point out what might be wrong.
+ * - `sense`: the meaning saved may not be the one meant in the line, or no meaning was saved;
+ * - `duplicate`: another card has the same word;
+ * - `timing`: the scene's start and end look wrong, so replaying it would miss the line;
+ * - `audio`: the line's audio could not be saved.
+ */
+export type CardFlag = 'sense' | 'duplicate' | 'timing' | 'audio';
+
+/**
+ * A word has at most one card, however many times it is mined: later scenes
+ * are added to it. A sentence card stands for a whole line.
+ */
+export interface Card {
+  id: string;
+  lang: string;
+  kind: 'word' | 'sentence';
+  /** Knowledge-model key of the word; absent on sentence cards. */
+  itemKey?: string;
+  headword: string;
+  reading?: string;
+  pos?: string;
+  gloss?: string;
+  entry?: CardEntry;
+  scenes: Scene[];
+  created: number;
+  status: CardStatus;
+  /** When the card should next be shown; for a new card, when it was made. */
+  due: number;
+  /** Absent until the first answer. */
+  memory?: CardMemory;
+  /** When the card was first answered. */
+  introduced?: number;
+  /** Dictionary entry the card was made from, for looking its senses up again. */
+  entryId?: number;
+  /** Index into `entry.senses` of the meaning this card uses; `gloss` holds its text. */
+  sense?: number;
+  /** True once the learner picked the meaning, so it is no longer in doubt. */
+  senseConfirmed?: boolean;
+  /** The dictionary marks the word as common. */
+  common?: boolean;
+  /** Frequency rank of the word (1 = most frequent), where the dictionary has one. */
+  rank?: number;
+  /** The learner's own notes, shown with the answer. */
+  notes?: string;
+  /** Not shown before this time (bury: until the next review day). */
+  buriedUntil?: number;
+  /** What may need attention; see `CardFlag`. Absent or empty when nothing does. */
+  flags?: CardFlag[];
+  /** Flags the learner dismissed: they are not raised again. */
+  dismissed?: CardFlag[];
+}
+
+export interface ReviewLogEntry {
+  cardId: string;
+  lang: string;
+  at: number;
+  rating: Rating;
+  /** How long the learner took to answer, when the review page measured it. */
+  ms?: number;
+  /** The card as it was, so the answer can be undone. */
+  before: Pick<Card, 'status' | 'due' | 'memory' | 'introduced'>;
+  after: CardMemory;
+}
+
+/** What a content script sends to make a card. */
+export interface MineRequest {
+  lang: string;
+  kind: 'word' | 'sentence';
+  itemKey?: string;
+  headword: string;
+  reading?: string;
+  pos?: string;
+  gloss?: string;
+  entryId?: number;
+  /** Index of the entry's sense the learner chose before saving; the top-ranked one when absent. */
+  sense?: number;
+  scene: Omit<Scene, 'id' | 'hasFrame' | 'at'>;
+  /** A frame of the video as a JPEG data URL. */
+  frame?: string;
+}
+
+export interface CardView {
+  card: Card;
+  /** The result of each answer if given now: again, hard, good, easy. */
+  outcomes: Outcome[];
+  /** Frames by scene id, as data URLs. */
+  frames: Record<string, string>;
+}
+
+/** A word counts as known once its card would be remembered for three weeks. */
+export const MATURE_DAYS = 21;
+/** From this stability on, a word card asks for the meaning without the scene's help. */
+export const RECALL_DAYS = 7;
+export const DAY_MS = 86_400_000;
+
+/**
+ * What a card asks, which changes as the word matures, so one card does the work of several:
+ * - `recognize`: the word marked in its scene; what does it mean here?
+ * - `recall`: the word alone; what does it mean?
+ * - `produce`: the scene with the word blanked and its meaning given; which word fits?
+ * - `reading`: (Japanese, Chinese) the written word alone; how is it read?
+ * - `sentence`: a sentence card; is the whole line understood?
+ */
+export type CardStage = 'recognize' | 'recall' | 'produce' | 'reading' | 'sentence';
+
+const READING_LANGS = new Set(['ja', 'zh']);
+
+export function cardStage(card: Pick<Card, 'kind' | 'memory' | 'lang' | 'reading' | 'headword' | 'scenes'>): CardStage {
+  if (card.kind === 'sentence') return 'sentence';
+  const stability = card.memory?.stability ?? 0;
+  if (stability < RECALL_DAYS) return 'recognize';
+  if (stability < MATURE_DAYS) return 'recall';
+  if (READING_LANGS.has(card.lang) && card.reading && card.reading !== card.headword) return 'reading';
+  // Producing the word needs a scene in which it is marked, to blank it.
+  return card.scenes.some((s) => s.marks.length > 0) ? 'produce' : 'recall';
+}
+
+/** A sentence with its marked ranges hidden, for asking for the word. */
+export function blankedRuns(sentence: string, marks: [number, number][]): { text: string; blank: boolean }[] {
+  return markedRuns(sentence, marks).map((run) => (run.marked ? { text: '＿'.repeat(Math.max(2, Math.min(6, [...run.text].length))), blank: true } : { text: run.text, blank: false }));
+}
+
+/** When a card buried now comes back: the start of the next review day. */
+export function buryUntil(now: number): number {
+  return dayStart(now) + DAY_MS;
+}
+
+/** Shown now: not suspended and not buried. */
+export function isAvailable(card: Pick<Card, 'status' | 'buriedUntil'>, now: number): boolean {
+  return card.status !== 'suspended' && !((card.buriedUntil ?? 0) > now);
+}
+
+/**
+ * Where the marked word sits in an edited sentence: the same text, found again. A mark whose text
+ * is gone is dropped rather than left pointing at the wrong letters.
+ */
+export function remark(oldSentence: string, marks: [number, number][], newSentence: string): [number, number][] {
+  const out: [number, number][] = [];
+  let from = 0;
+  for (const [start, end] of [...marks].sort((a, b) => a[0] - b[0])) {
+    const text = oldSentence.slice(start, end);
+    if (!text) continue;
+    const at = newSentence.indexOf(text, from);
+    if (at < 0) continue;
+    out.push([at, at + text.length]);
+    from = at + text.length;
+  }
+  return out;
+}
+/** The review day turns over at 4 am, so a late-night session belongs to the day before. */
+const DAY_START_HOUR = 4;
+
+export function dayStart(now: number): number {
+  const d = new Date(now);
+  d.setHours(d.getHours() - DAY_START_HOUR);
+  d.setHours(DAY_START_HOUR, 0, 0, 0);
+  return d.getTime();
+}
+
+const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/** FNV-1a, enough to key a sentence. */
+function hash(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+export function cardId(request: Pick<MineRequest, 'lang' | 'kind' | 'itemKey' | 'headword'>): string {
+  return request.kind === 'word' ? `w:${request.lang}:${request.itemKey ?? request.headword}` : `s:${request.lang}:${hash(squash(request.headword))}`;
+}
+
+/** Whether the card already holds this sentence, whatever the spacing. */
+export function hasScene(card: Card, sentence: string): boolean {
+  const wanted = squash(sentence);
+  return card.scenes.some((s) => squash(s.sentence) === wanted);
+}
+
+/** A sentence cut into plain and marked runs for display. */
+export function markedRuns(sentence: string, marks: [number, number][]): { text: string; marked: boolean }[] {
+  const runs: { text: string; marked: boolean }[] = [];
+  let at = 0;
+  for (const [start, end] of [...marks].sort((a, b) => a[0] - b[0])) {
+    if (start < at || end <= start || end > sentence.length) continue;
+    if (start > at) runs.push({ text: sentence.slice(at, start), marked: false });
+    runs.push({ text: sentence.slice(start, end), marked: true });
+    at = end;
+  }
+  if (at < sentence.length) runs.push({ text: sentence.slice(at), marked: false });
+  return runs;
+}
+
+/** Order in which due cards are shown: the ones closest to being forgotten first. */
+export function byRisk(a: { retrievability: number; due: number }, b: { retrievability: number; due: number }): number {
+  return a.retrievability - b.retrievability || a.due - b.due;
+}
+
+/**
+ * A card answered "again" comes back in the same session once its short wait
+ * is over; anything further out belongs to another day.
+ */
+export const SESSION_HORIZON_MS = 20 * 60_000;
+
+export function returnsThisSession(due: number, now: number): boolean {
+  return due - now <= SESSION_HORIZON_MS;
+}

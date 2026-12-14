@@ -1,0 +1,8 @@
+/** The learner's own language for meanings (lib/gloss-language.ts, lib/gloss-language-setting.tsx). */
+export const glossLanguage = {
+  'gloss.label': 'Your language',
+  'gloss.description': 'Meanings are shown in this language where the dictionary has them, and in English otherwise.',
+  'gloss.browserDefault': 'Same as the browser ({language})',
+  'gloss.monolingualLabel': 'Definitions in the language you are learning',
+  'gloss.monolingualDescription': 'Where the dictionary has them (German today), show definitions written in the language itself instead of translations.',
+} as const;

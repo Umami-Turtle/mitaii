@@ -1,0 +1,31 @@
+/* The Dictionaries section (Dictionaries.tsx). */
+.dictionaries h3:first-of-type { margin-top: 8px; }
+.dictionary-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.dictionary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+}
+.dictionary-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dictionary-controls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.dictionaries .drop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px dashed var(--ui-border);
+  border-radius: 8px;
+}
+.dictionaries .drop[data-dragging] { border-color: var(--ui-ring); }
+.import-progress { display: flex; flex-direction: column; gap: 6px; }
+.dictionaries .error { color: var(--ui-destructive, #c33); }
+.site-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-width: 560px; }
+
+/* Word audio (DictionariesAudio.tsx). */
+.dictionaries h4 { margin: 12px 0 4px; font-size: 14px; }
+.custom-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 720px; }
+.custom-audio > :nth-child(2) { flex: 1 1 260px; }

@@ -1,0 +1,18 @@
+[package]
+name = "mitaii-pack"
+description = "Builds mitaii's language packs from openly licensed dictionaries."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+mitaii-core = { path = "../mitaii-core", features = ["codec-lz4", "codec-deflate", "codec-zstd"] }
+serde.workspace = true
+serde_json.workspace = true
+fst = "0.4.7"
+flate2 = "1"
+zstd = "0.14"
+lz4_flex = "0.14"
+miniz_oxide = "0.9"
+sha1_smol = "1"
+sha2 = "0.10"

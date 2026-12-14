@@ -1,0 +1,309 @@
+/**
+ * Dictionary settings: the dictionaries the word panel shows and their order (DICT-03), importing
+ * Yomitan dictionaries (DICT-05), word audio (DICT-09) and lookup on ordinary web pages (DICT-14).
+ * Imported dictionaries live in their own database (lib/dictionaries/store.ts); the choices here in
+ * `storage.local.dictionaries` (lib/dictionaries/settings.ts).
+ */
+import { Button } from '@ui-sdk/react/button';
+import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
+import { FileInput, FileInputDropzone, FileInputTrigger, formatFileSize } from '@ui-sdk/react/file-input';
+import { Input } from '@ui-sdk/react/input';
+import { Progress, ProgressIndicator, ProgressTrack } from '@ui-sdk/react/progress';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
+import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { importZipFile, type ImportProgress } from '../../../lib/dictionaries/importer.ts';
+import {
+  DEFAULT_DICTIONARY_SETTINGS,
+  loadDictionarySettings,
+  moveInOrder,
+  orderFor,
+  updateDictionarySettings,
+  watchDictionarySettings,
+  type DictionarySettings,
+  type LookupModifier,
+} from '../../../lib/dictionaries/settings.ts';
+import { deleteDictionary, listDictionaries, updateDictionary } from '../../../lib/dictionaries/store.ts';
+import { PACK_ID, type DictionaryInfo } from '../../../lib/dictionaries/types.ts';
+import { formatPercent, languageName } from '../../../lib/i18n/format.ts';
+import { getLocale, t } from '../../../lib/i18n/index.ts';
+import { useT } from '../../../lib/i18n/react.tsx';
+import { LANGUAGES, loadSettings } from '../../../lib/protocol.ts';
+import { WordAudioSection } from './DictionariesAudio.tsx';
+import { VoicesSettings } from '../../../lib/tts/VoicesSettings.tsx';
+import './Dictionaries.css';
+
+/** What a dictionary holds: "12,345 entries · frequency · pitch accent". */
+function kinds(d: DictionaryInfo): string {
+  return [
+    d.counts.terms && t('dictSettings.entries', { count: d.counts.terms }),
+    d.has.freq && t('dictSettings.frequency'),
+    d.has.pitch && t('dictSettings.pitch'),
+    d.has.ipa && t('dictSettings.ipa'),
+    d.counts.kanji && t('dictSettings.characters', { count: d.counts.kanji }),
+  ]
+    .filter(Boolean)
+    .join(t('common.separator'));
+}
+
+/** The import language choice that lets the dictionary's index (or its words) decide. */
+const AUTO = 'auto';
+
+const MODIFIERS: LookupModifier[] = ['Shift', 'Alt', 'Control', 'Meta'];
+
+function savingText(p: ImportProgress): string {
+  return t('dictSettings.saving', { percent: formatPercent(Math.floor((100 * p.done) / Math.max(1, p.total)) / 100), entries: t('dictSettings.entries', { count: p.rows }) });
+}
+
+/** A host name from what the learner typed: a bare name, or an address. */
+export function siteFrom(input: string): string | undefined {
+  const text = input.trim().toLowerCase();
+  if (!text) return undefined;
+  try {
+    const host = new URL(text.includes('://') ? text : `https://${text}`).hostname;
+    return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(host) || host === 'localhost' ? host : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+type ImportState = { phase: 'idle' } | { phase: 'running'; progress: ImportProgress; name: string } | { phase: 'done'; message: string } | { phase: 'error'; message: string };
+
+export function DictionariesSection() {
+  useT();
+  const [settings, setSettings] = useState<DictionarySettings>(DEFAULT_DICTIONARY_SETTINGS);
+  const [dictionaries, setDictionaries] = useState<DictionaryInfo[]>([]);
+  const [targetLang, setTargetLang] = useState('de');
+  const [importLang, setImportLang] = useState<string>(AUTO);
+  const [state, setState] = useState<ImportState>({ phase: 'idle' });
+  const [busy, setBusy] = useState<string | undefined>();
+  const [site, setSite] = useState('');
+  const abort = useRef<AbortController | undefined>(undefined);
+
+  const refresh = useCallback(async () => setDictionaries(await listDictionaries().catch(() => [])), []);
+
+  useEffect(() => {
+    void loadDictionarySettings().then(setSettings);
+    void loadSettings().then((s) => setTargetLang(s.targetLang));
+    void refresh();
+    return watchDictionarySettings(setSettings);
+  }, [refresh]);
+
+  const change = (patch: (s: DictionarySettings) => Partial<DictionarySettings>) => {
+    setSettings((s) => ({ ...s, ...patch(s) }));
+    void updateDictionarySettings(patch);
+  };
+
+  const ready = dictionaries.filter((d) => d.status === 'ready');
+  const langs = [...new Set([targetLang, ...ready.map((d) => d.lang)])];
+  const languageOptions = [...new Set([...LANGUAGES.map((l) => l.code), ...langs])];
+
+  async function onFile(file: File) {
+    const controller = new AbortController();
+    abort.current = controller;
+    setState({ phase: 'running', progress: { done: 0, total: 1, rows: 0 }, name: file.name });
+    try {
+      const info = await importZipFile(file, {
+        lang: importLang === AUTO ? undefined : importLang,
+        fallbackLang: targetLang,
+        signal: controller.signal,
+        onProgress: (progress) => setState({ phase: 'running', progress, name: file.name }),
+      });
+      setState({ phase: 'done', message: t('dictSettings.imported', { title: info.title, kinds: kinds(info) || t('dictSettings.empty') }) });
+    } catch (error) {
+      setState({ phase: 'error', message: error instanceof Error ? error.message : String(error) });
+    } finally {
+      abort.current = undefined;
+      await refresh();
+    }
+  }
+
+  async function remove(d: DictionaryInfo) {
+    setBusy(d.id);
+    try {
+      await deleteDictionary(d.id);
+      change((s) => ({ order: s.order.filter((id) => id !== d.id), disabled: s.disabled.filter((id) => id !== d.id), collapsed: s.collapsed.filter((id) => id !== d.id) }));
+    } finally {
+      setBusy(undefined);
+      await refresh();
+    }
+  }
+
+  function addSite() {
+    const host = siteFrom(site);
+    if (!host) return;
+    change((s) => ({ alwaysOn: [...new Set([...s.alwaysOn, host])].sort() }));
+    setSite('');
+  }
+
+  return (
+    <div className="setting-list dictionaries">
+      <p className="section-note">{t('dictSettings.intro')}</p>
+
+      {langs.map((lang) => {
+        const ids = orderFor(lang, dictionaries, settings);
+        return (
+          <section key={lang} aria-labelledby={`dictionaries-${lang}`}>
+            <h3 id={`dictionaries-${lang}`}>{languageName(lang)}</h3>
+            <ol className="dictionary-list">
+              {ids.map((id, index) => {
+                const d = ready.find((x) => x.id === id);
+                const title = id === PACK_ID ? t('dictSettings.pack') : (d?.title ?? id);
+                const shown = !settings.disabled.includes(id);
+                return (
+                  <li key={id} className="dictionary-row">
+                    <div className="dictionary-text">
+                      <b>{title}</b>
+                      <span className="section-note">
+                        {id === PACK_ID
+                          ? t('dictSettings.packNote')
+                          : d && [kinds(d), d.revision && t('dictSettings.version', { version: d.revision }), formatFileSize(d.size, getLocale())].filter(Boolean).join(t('common.separator'))}
+                      </span>
+                      {d?.attribution && <span className="section-note">{d.attribution}</span>}
+                    </div>
+                    <div className="dictionary-controls">
+                      <Switch checked={shown} aria-label={t('dictSettings.show', { title })} onCheckedChange={(on) => change((s) => ({ disabled: on ? s.disabled.filter((x) => x !== id) : [...s.disabled, id] }))}>
+                        <SwitchThumb />
+                      </Switch>
+                      <Button data-variant="ghost" aria-label={t('dictSettings.moveUp', { title })} disabled={index === 0} focusableWhenDisabled onClick={() => change((s) => ({ order: moveInOrder(s.order, ids, id, -1) }))}>
+                        ↑
+                      </Button>
+                      <Button data-variant="ghost" aria-label={t('dictSettings.moveDown', { title })} disabled={index === ids.length - 1} focusableWhenDisabled onClick={() => change((s) => ({ order: moveInOrder(s.order, ids, id, 1) }))}>
+                        ↓
+                      </Button>
+                      {d && (
+                        <>
+                          <Select value={d.lang} onValueChange={(v) => v && void updateDictionary(d.id, { lang: String(v) }).then(refresh)}>
+                            <SelectTrigger aria-label={t('dictSettings.language', { title })}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {languageOptions.map((code) => (
+                                <SelectItem key={code} value={code}>
+                                  {languageName(code)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Button data-variant="ghost" aria-label={t('dictSettings.removeName', { title })} disabled={busy === d.id} focusableWhenDisabled onClick={() => void remove(d)}>
+                            {busy === d.id ? t('dictSettings.removing') : t('dictSettings.remove')}
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        );
+      })}
+
+      <h3>{t('dictSettings.importTitle')}</h3>
+      <p className="section-note">{t('dictSettings.importNote')}</p>
+      <Field className="setting-row">
+        <FieldLabel>{t('dictSettings.importLanguage')}</FieldLabel>
+        <Select value={importLang} onValueChange={(v) => v && setImportLang(String(v))}>
+          <SelectTrigger aria-label={t('dictSettings.importLanguage')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={AUTO}>{t('dictSettings.autoLanguage')}</SelectItem>
+            {languageOptions.map((code) => (
+              <SelectItem key={code} value={code}>
+                {languageName(code)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      {state.phase === 'running' ? (
+        <div className="import-progress">
+          <Progress value={state.progress.done} max={Math.max(1, state.progress.total)} aria-label={t('dictSettings.importing', { name: state.name })} getValueLabel={() => savingText(state.progress)}>
+            <ProgressTrack>
+              <ProgressIndicator />
+            </ProgressTrack>
+          </Progress>
+          <span className="section-note" role="status">
+            {state.name}: {savingText(state.progress)}
+          </span>
+          <Button data-variant="ghost" onClick={() => abort.current?.abort()}>
+            {t('dictSettings.cancel')}
+          </Button>
+        </div>
+      ) : (
+        <FileInput accept=".zip,application/zip" onValueChange={(files) => files[0] && void onFile(files[0])}>
+          <FileInputDropzone className="drop">
+            <span>{t('dictSettings.drop')}</span> <FileInputTrigger>{t('dictSettings.choose')}</FileInputTrigger>
+          </FileInputDropzone>
+        </FileInput>
+      )}
+      {(state.phase === 'done' || state.phase === 'error') && (
+        <p className={`section-note ${state.phase === 'error' ? 'error' : ''}`} role={state.phase === 'error' ? 'alert' : 'status'}>
+          {state.message}
+        </p>
+      )}
+
+      <WordAudioSection />
+      <VoicesSettings />
+
+      <h3>{t('dictSettings.pageTitle')}</h3>
+      <Field>
+        <div className="setting-row">
+          <FieldLabel>{t('dictSettings.pageLookup')}</FieldLabel>
+          <Switch checked={settings.pageLookup} onCheckedChange={(on) => change(() => ({ pageLookup: Boolean(on) }))}>
+            <SwitchThumb />
+          </Switch>
+        </div>
+        <FieldDescription className="section-note">{t('dictSettings.pageNote')}</FieldDescription>
+      </Field>
+      <Field className="setting-row">
+        <FieldLabel>{t('dictSettings.modifier')}</FieldLabel>
+        <Select value={settings.modifier} disabled={!settings.pageLookup} onValueChange={(v) => v && change(() => ({ modifier: v as LookupModifier }))}>
+          <SelectTrigger aria-label={t('dictSettings.modifier')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {MODIFIERS.map((m) => (
+              <SelectItem key={m} value={m}>
+                {t(`dictSettings.modifier.${m}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Field>
+      <Field>
+        <FieldLabel>{t('dictSettings.alwaysOn')}</FieldLabel>
+        <div className="setting-row">
+          <Input
+            value={site}
+            aria-label={t('dictSettings.site')}
+            placeholder="example.com"
+            disabled={!settings.pageLookup}
+            onValueChange={setSite}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') addSite();
+            }}
+            spellCheck={false}
+          />
+          <Button disabled={!settings.pageLookup || !siteFrom(site)} onClick={addSite}>
+            {t('dictSettings.addSite')}
+          </Button>
+        </div>
+        <FieldDescription className="section-note">{t('dictSettings.alwaysOnNote')}</FieldDescription>
+      </Field>
+      {settings.alwaysOn.length > 0 && (
+        <ul className="site-list" aria-label={t('dictSettings.alwaysOn')}>
+          {settings.alwaysOn.map((host) => (
+            <li key={host} className="setting-row">
+              <span>{host}</span>
+              <Button data-variant="ghost" aria-label={t('dictSettings.removeSite', { host })} onClick={() => change((s) => ({ alwaysOn: s.alwaysOn.filter((h) => h !== host) }))}>
+                {t('dictSettings.remove')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

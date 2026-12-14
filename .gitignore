@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.output/
+.wxt/
+*.log
+.DS_Store
+
+# Built language packs and their raw sources (large, rebuilt with `bun run packs`)
+data/
+packages/extension/public/packs/
+
+# Local browser profiles used by end-to-end tests
+.e2e-profile/
+
+# Rust
+target/
+packages/engine/pkg/
+
+# Development keys for subtitle sources (see .env.example)
+.env.local
+.env.*.local

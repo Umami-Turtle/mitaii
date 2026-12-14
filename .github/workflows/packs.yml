@@ -1,0 +1,80 @@
+# Builds the language packs from the latest dictionary data and publishes them
+# (PLAT-17): monthly, as JMdict's licence asks apps to keep its data current,
+# and on demand. It runs `bun run packs:publish`, the same command the owner
+# runs by hand (see crates/mitaii-pack/README.md).
+#
+# It lives in the code repository, not the packs repository: the builder and
+# the publishing script are here and change together, and this repository may
+# stay private while the packs repository must be public. Publishing to
+# another repository needs a token for it:
+#
+#   - repository variable PACKS_REPO: owner/name of the packs repository
+#     (the workflow does nothing until it is set);
+#   - repository secret PACKS_TOKEN: a fine-grained personal access token with
+#     "Contents: read and write" on that repository only. Without it, the
+#     workflow's own token is used, which only works when PACKS_REPO is this
+#     repository.
+#
+# The dictionary sources are not cached: every run fetches their latest
+# versions, which is the point of the monthly run.
+
+name: Language packs
+
+on:
+  schedule:
+    # 03:17 UTC on the 2nd of every month.
+    - cron: "17 3 2 * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and check everything, but publish nothing"
+        type: boolean
+        default: false
+
+# Write access is only used when PACKS_REPO is this repository.
+permissions:
+  contents: write
+
+concurrency:
+  group: packs-publish
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  publish:
+    name: Build and publish the language packs
+    if: vars.PACKS_REPO != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Build, check and publish
+        env:
+          GH_TOKEN: ${{ secrets.PACKS_TOKEN || github.token }}
+          PACKS_REPO: ${{ vars.PACKS_REPO }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: bun run packs:publish -- --repo "$PACKS_REPO" $DRY_RUN
+
+      - name: Keep the release notes, licences and index
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: packs-release-${{ github.run_id }}
+          path: |
+            dist/packs/packs.json
+            dist/packs/LICENSES.md
+            dist/packs/RELEASE_NOTES.md
+          if-no-files-found: ignore

@@ -1,0 +1,9 @@
+/* The Reviews section of the settings page (Review.tsx). */
+.review-settings { display: flex; flex-direction: column; gap: 14px; }
+.review-settings .setting-text { display: flex; flex-direction: column; gap: 2px; }
+.review-settings [data-slot="field-description"] { font-size: 12px; color: var(--ui-muted-foreground); max-width: 40ch; }
+.review-number [data-slot="number-input-group"] { display: flex; align-items: center; gap: 4px; }
+.review-number [data-slot="number-input-control"] { width: 90px; text-align: center; }
+.held { max-width: 560px; }
+.held-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.held-card { min-width: 0; overflow-wrap: anywhere; }

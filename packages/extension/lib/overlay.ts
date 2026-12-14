@@ -1,0 +1,1654 @@
+/**
+ * The interactive subtitle line shown over a video. Site adapters create one, hand it
+ * cues, and it takes care of analysis, rendering, lookups, word-state tracking, the
+ * keyboard, and the panels it opens (transcript, shortcuts, end-of-episode sweep).
+ */
+import { findCueIndex, GLANCE_MS, isNonSpeech, likelyUnderstandable, type Cue, type Entry, type KnowledgeState, type Token } from '@mitaii/engine/view';
+import { LineCapture } from './capture.ts';
+import type { MineRequest, SceneSource } from './cards.ts';
+import { h } from './dom.ts';
+import { callModule } from './modules/types.ts';
+import { send, type MineUndo } from './protocol.ts';
+import { formatOffset, type Appearance } from './overlay-appearance.ts';
+import { AiLookahead } from './ai-lookahead.ts';
+import { CheatSheet, EndCard, ExplainPanel, Sweep, Transcript, type SweepWord } from './overlay-panels.ts';
+import { errorText, failure } from './errors.ts';
+import { t, onLocaleChange } from './i18n/core.ts';
+import { perf } from './perf.ts';
+import { actionFor, displayKey, isModifierOnly, keyHint, keyName, resolveKeys, SHORTCUT_INFO, siteKey, type ShortcutAction } from './shortcuts.ts';
+import { DEFAULT_WATCHING, FONTS, modeSettings, siteMemory, type ModeSettings, type WatchSettings } from './watching.ts';
+import css from './overlay.css?inline';
+import { WORD_POPUP_CSS, WordPopup } from './word-popup.ts';
+import { activeSense } from './dictionaries/render.ts';
+import type { ResplitReply } from './overlay/handler.ts';
+import { EntryLookahead } from './overlay/lookahead.ts';
+import { comprehensionOfVideo } from './onboarding/messages.ts';
+import { ensureOverlayI18n, formatDecimal } from './overlay/i18n.ts';
+import { OVERLAY_WORDS_DEFAULTS, type OverlayWordSettings } from './overlay/settings.ts';
+import { alignParts, canResplit, countUnknown, fades, insideExpression, mineTarget, readingText, ResplitGesture, sameExpression, type Span } from './overlay/words.ts';
+
+/** Lines analysed per request; small enough that the first reply is quick. */
+const BATCH = 40;
+/** A line must stay up this long while playing before its words count as seen. */
+const EXPOSURE_MS = 600;
+/** How long the note about a saved card, and its undo, stay up. */
+const TOAST_MS = 6000;
+/** Steps of the timing keys. */
+const NUDGE_MS = 100;
+const NUDGE_LARGE_MS = 1000;
+const FLASH_MS = 1800;
+/** Auto-pause this close to the end of a line, so the last word is still heard. */
+const PAUSE_LEAD_MS = 60;
+/** Two-point sync: the two lines must be at least this far apart to give a trustworthy speed. */
+const SYNC_MIN_SPAN_MS = 60_000;
+
+/** States of words the learner does not know yet. */
+const UNKNOWN: ReadonlySet<KnowledgeState> = new Set(['new', 'seen', 'lookedUp']);
+/** A line is prepared for mining (its picture chosen and encoded) once it is this far through (MINE-02). */
+const PREPARE_AT = 0.7;
+/** A click this soon after a drag across the line belongs to the drag, not to a word. */
+const DRAG_CLICK_MS = 400;
+/** DISC-01: the end card is shown once this share of the lines has been on screen while playing… */
+const END_CARD_WATCHED = 0.6;
+/** …and stays up this long unless closed. */
+const END_CARD_MS = 20_000;
+
+/**
+ * Percent for showing, never rounded up to 100 while a word is unknown: the rule of `percentOf` in
+ * lib/onboarding/strings.ts, which the toolbar popup uses (a test keeps the two the same). Not
+ * imported from there: that module brings every page's texts into the content script.
+ */
+export function endCardPercent(ratio: number): number {
+  const p = Math.round(ratio * 100);
+  return p === 100 && ratio < 1 ? 99 : p;
+}
+
+/** A token carrying the meaning the learner picked for its card; the word popup highlights it (`activeSense`). */
+type SenseToken = Token & { sense?: number };
+
+/** Parts of speech never offered as words to learn: names and numbers. */
+const NOT_VOCABULARY = /^(name|propn|proper|num|number|symbol|punct)/i;
+
+export interface OverlayOptions {
+  video: HTMLVideoElement;
+  /** Element the overlay is placed in; must be positioned and cover the video. */
+  mount: HTMLElement;
+  lang: string;
+  /** What is playing, for the cards mined from it. Without it nothing can be mined. */
+  source?: () => Omit<SceneSource, 'startMs' | 'endMs'>;
+  /** Called when the learner changes the subtitle timing with a key. */
+  onTiming?: (timing: Timing) => void;
+  /** Called for the key that opens the subtitle manager. */
+  onOpenManager?: () => void;
+  /** Called when the learner drags the line somewhere else. */
+  onPosition?: (position: { bottom: number; x: number } | undefined) => void;
+  /** Called when the learner switches between watch and study mode with a key. */
+  onToggleMode?: () => void;
+  /**
+   * DISC-01: when the learner started watching this video, for the end card's "before" figure
+   * (`VideoSession.startedAt`). Without it no end card is shown.
+   */
+  watchStartedAt?: number;
+}
+
+/** Subtitle time → video time: `cueMs × ratio + offsetMs`. */
+export interface Timing {
+  offsetMs: number;
+  /** Speed correction from two-point sync; 1 when none. */
+  ratio: number;
+}
+
+interface Active {
+  token: Token;
+  el: HTMLElement;
+  pinned: boolean;
+  glanced: boolean;
+  /** The word's state when its popup opened, before this very look changed it. */
+  was: KnowledgeState;
+}
+
+export class SubtitleOverlay {
+  private readonly video: HTMLVideoElement;
+  private readonly lang: string;
+  private readonly host = h('div');
+  private readonly root: ShadowRoot;
+  private readonly frameEl = h('div', 'frame');
+  private readonly stack = h('div', 'stack');
+  private readonly grip = h('div', 'grip');
+  private readonly line = h('div', 'line');
+  private readonly translation = h('div', 'translation');
+  private readonly message = h('div', 'message');
+  private readonly drawer = h('div', 'drawer');
+  private readonly popup: WordPopup;
+  private readonly toast = h('div', 'toast');
+  private readonly transcript: Transcript;
+  private readonly cheatSheet: CheatSheet;
+  private readonly sweep: Sweep;
+  private readonly explainPanel: ExplainPanel;
+  private readonly endCard: EndCard;
+  private endCardOffered = false;
+  private endCardTimer = 0;
+  private readonly stopTranslating: () => void;
+  private readonly ai: AiLookahead;
+  /** Frames and the sound of lines for cards (MINE-01/04/05); only where cards can be saved. */
+  private readonly capture: LineCapture | undefined;
+  private readonly source: OverlayOptions['source'];
+  private readonly options: OverlayOptions;
+  /** Analysed lines by text, so reloading or extending a track does not analyse it again. */
+  private readonly analysed = new Map<string, Token[]>();
+  private timing: Timing = { offsetMs: 0, ratio: 1 };
+  private translationOffsetMs = 0;
+  private flashTimer = 0;
+  private messageText = '';
+  private watching: WatchSettings = DEFAULT_WATCHING;
+  private mode: ModeSettings = modeSettings(DEFAULT_WATCHING);
+  private keys = resolveKeys(DEFAULT_WATCHING.shortcuts);
+  private readonly host_ = location.hostname;
+
+  private cues: Cue[] = [];
+  private translated: Cue[] = [];
+  private tokens: (Token[] | undefined)[] = [];
+  /** Per line and token: an automatic class (name, number, interjection, junk), or null. */
+  private classes: ((string | null)[] | undefined)[] = [];
+  private readonly analysedClasses = new Map<string, (string | null)[]>();
+  private states = new Map<string, KnowledgeState>();
+  private shown = -2;
+  private shownAt = 0;
+  private exposed = new Set<number>();
+  private pendingExposure = new Set<string>();
+  private active: Active | null = null;
+  private glanceTimer = 0;
+  private hoverTimer = 0;
+  private pausedByHover = false;
+  /** When playback was paused by us or by a key, for the short rewind on resume. */
+  private pausedAt = 0;
+  private frame = 0;
+  private flushTimer = 0;
+  private alive = true;
+  private hidden = false;
+  private toastTimer = 0;
+  private undo: { data: MineUndo; itemKey?: string } | null = null;
+  private mining = false;
+  /** The word card saved last, while its note is up: V picks another of its meanings (MINE-23). */
+  private lastCard: { id: string; entryId: number; sense: number; headword: string } | null = null;
+  /** Lines already auto-paused at, so resuming does not pause again at once. */
+  private autoPaused = new Set<number>();
+  /** The line playing slowly, and the speed to go back to after it. */
+  private slow: { index: number; rate: number } | null = null;
+  private loopIndex = -1;
+  private lineMasked = false;
+  private syncPoint: { cueMs: number; videoMs: number } | null = null;
+  private sweepOffered = false;
+  private dragging = false;
+  /** How the line's words are drawn beyond the watching settings: the Chinese reading (LANG-52). */
+  private wordSettings: OverlayWordSettings = OVERLAY_WORDS_DEFAULTS;
+  /** Dragging across characters to make them one word (LANG-50); only for languages without spaces. */
+  private readonly resplittable: boolean;
+  private readonly gesture = new ResplitGesture();
+  private resplitDrag = false;
+  private dragEndedAt = 0;
+  /** The word the learner made last, while its note is up: the undo key takes it back. */
+  private lastResplit: string | null = null;
+  /** Which of a card and a re-split the undo key takes back. */
+  private lastChange: 'card' | 'resplit' | null = null;
+  /** MINE-23: the meaning picked with the meaning key for the card of the open word, before saving. */
+  private senseChoice: { token: Token; kind: 'word' | 'expression'; entryId: number; sense: number; count: number } | null = null;
+  private readonly lookahead: EntryLookahead;
+  /** Compound parts and expressions whose state was asked for (the analysis reports only the words'). */
+  private readonly statesAsked = new Set<string>();
+  /** The line whose picture was last prepared while it played. */
+  private preparedLine = -1;
+
+  constructor(options: OverlayOptions) {
+    this.video = options.video;
+    this.lang = options.lang;
+    this.source = options.source;
+    this.options = options;
+    this.host.dataset.mitaii = 'overlay';
+    this.host.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:59;';
+    this.root = this.host.attachShadow({ mode: 'open' });
+    this.popup = new WordPopup(options.lang, this.host, {
+      // The popup's own Undo (KNOW-14) changed a word's state: recolour it.
+      onStateChange: (key, state) => {
+        this.states.set(key, state);
+        this.restyle(key);
+        this.fillPopup();
+      },
+    });
+    this.transcript = new Transcript(
+      (i) => this.seekTo(i),
+      () => this.transcript.toggle(false),
+    );
+    this.cheatSheet = new CheatSheet(() => this.cheatSheet.hide());
+    this.sweep = new Sweep(
+      (keys) => void this.markAll(keys),
+      () => this.sweep.hide(),
+    );
+    this.capture = options.source ? new LineCapture(options.video) : undefined;
+    this.explainPanel = new ExplainPanel(() => this.explainPanel.hide());
+    this.endCard = new EndCard(() => this.hideEndCard());
+    this.ai = new AiLookahead(options.lang, (line) => {
+      if (line === this.shown && this.active) this.fillPopup();
+    });
+    this.lookahead = new EntryLookahead((ids) => send({ type: 'entries', lang: this.lang, ids }));
+    this.resplittable = canResplit(options.lang);
+    this.grip.title = t('overlay.grip');
+    // UX-01: the interface language comes from the background; open panels redraw when it changes.
+    void ensureOverlayI18n();
+    this.stopTranslating = onLocaleChange(() => this.retranslate());
+    this.stack.append(this.grip, this.message, this.line, this.translation);
+    this.frameEl.append(this.stack, this.popup.el, this.drawer, this.transcript.el, this.cheatSheet.el, this.sweep.el, this.explainPanel.el, this.endCard.el, this.toast);
+    this.root.append(h('style', undefined, css + WORD_POPUP_CSS), this.frameEl);
+    this.line.lang = options.lang;
+    this.line.classList.toggle('resplittable', this.resplittable);
+    options.mount.append(this.host);
+    this.drawer.hidden = true;
+    this.drawer.classList.toggle('outside', this.roomOutside());
+
+    this.line.addEventListener('mouseover', (e) => this.onHover(e));
+    this.line.addEventListener('mouseout', (e) => this.onHoverOut(e));
+    this.line.addEventListener('click', (e) => this.onClick(e));
+    if (this.resplittable) {
+      this.line.addEventListener('pointerdown', this.onPointerDown);
+      this.line.addEventListener('pointermove', this.onPointerMove);
+      this.line.addEventListener('pointerup', this.onPointerUp);
+      this.line.addEventListener('pointercancel', this.onPointerCancel);
+    }
+    this.stack.addEventListener('mouseleave', () => this.leave());
+    this.translation.addEventListener('click', () => this.translation.classList.toggle('revealed'));
+    this.grip.addEventListener('pointerdown', (e) => this.startDrag(e));
+    this.grip.addEventListener('dblclick', () => this.setPosition(undefined, true));
+    // On the window, in the capture phase: ahead of the page's own key handlers.
+    window.addEventListener('keydown', this.onKey, true);
+    this.flushTimer = window.setInterval(() => this.flushExposures(), 5000);
+    this.video.addEventListener('timeupdate', this.sync);
+    this.video.addEventListener('seeked', this.onSeeked);
+    this.video.addEventListener('play', this.onPlay);
+    this.video.addEventListener('pause', this.onPause);
+    this.video.addEventListener('ended', this.onEnded);
+    this.tick();
+  }
+
+  /**
+   * The key hints at the foot of the word popup, as the learner has the keys set (switched-off ones left out).
+   * They say what the card key saves: the expression the word is part of, or the word (MINE-12), and which
+   * meaning the card will use once one was picked (MINE-23).
+   */
+  private popupKeys(active: Active): string {
+    const hint = (action: ShortcutAction, what: string) => {
+      const key = this.keys.get(action);
+      return key ? keyHint(key, what) : undefined;
+    };
+    const target = this.targetOf(active.token, false);
+    const expression = target?.kind === 'expression';
+    const save = expression ? t('overlay.hint.saveExpression', { text: target.text }) : t('overlay.hint.save');
+    const choice = this.senseChoice?.token === active.token ? this.senseChoice : undefined;
+    const sense = target?.entryIds.length ? hint('nextSense', choice ? t('overlay.hint.meaning', { n: choice.sense + 1, count: choice.count }) : t('overlay.hint.pickMeaning')) : undefined;
+    const parts = active.pinned
+      ? [hint('mine', save), expression && hint('mineWord', t('overlay.hint.saveWord')), sense, hint('markKnown', t('overlay.hint.known')), hint('markIgnored', t('overlay.hint.ignore')), hint('markNew', t('overlay.hint.unknown')), keyHint('Escape', t('overlay.hint.close'))]
+      : [t('overlay.hint.more'), hint('mine', save), hint('markKnown', t('overlay.hint.known'))];
+    return parts.filter(Boolean).join(t('common.separator'));
+  }
+
+  /** What the card key would save for a word of the line showing (MINE-12). */
+  private targetOf(token: Token, single: boolean) {
+    const tokens = this.tokens[this.shown] ?? [];
+    const index = tokens.indexOf(token);
+    return index < 0 ? undefined : mineTarget(tokens, index, single);
+  }
+
+  /** How the line's words are drawn beyond the watching settings (Settings → General). */
+  setWordSettings(settings: OverlayWordSettings): void {
+    this.wordSettings = settings;
+    this.shown = -2;
+  }
+
+  /** UX-01: the interface language changed; redraw what is showing in it. */
+  private retranslate(): void {
+    if (!this.alive) return;
+    this.grip.title = t('overlay.grip');
+    this.transcript.retranslate();
+    this.cheatSheet.retranslate();
+    this.sweep.retranslate();
+    this.explainPanel.retranslate();
+    this.endCard.retranslate();
+    this.fillPopup();
+  }
+
+  destroy(): void {
+    this.alive = false;
+    this.stopTranslating();
+    clearTimeout(this.endCardTimer);
+    cancelAnimationFrame(this.frame);
+    clearInterval(this.flushTimer);
+    clearTimeout(this.glanceTimer);
+    clearTimeout(this.hoverTimer);
+    clearTimeout(this.toastTimer);
+    clearTimeout(this.flashTimer);
+    window.removeEventListener('keydown', this.onKey, true);
+    this.video.removeEventListener('timeupdate', this.sync);
+    this.video.removeEventListener('seeked', this.onSeeked);
+    this.video.removeEventListener('play', this.onPlay);
+    this.video.removeEventListener('pause', this.onPause);
+    this.video.removeEventListener('ended', this.onEnded);
+    if (this.slow) this.video.playbackRate = this.slow.rate;
+    this.capture?.dispose();
+    this.popup.destroy();
+    this.flushExposures();
+    this.host.remove();
+  }
+
+  /** Hide everything while the player shows something that is not the video, such as an advert. */
+  setHidden(hidden: boolean): void {
+    // Called on every change to the player, most of which are not adverts starting or
+    // ending; redrawing for those would close a popup the learner is reading.
+    if (hidden === this.hidden) return;
+    this.hidden = hidden;
+    this.host.style.display = hidden ? 'none' : '';
+    if (hidden) this.closePopup();
+    this.shown = -2;
+  }
+
+  setMessage(text: string): void {
+    this.messageText = text;
+    if (this.flashTimer) return;
+    this.message.textContent = text;
+    this.message.hidden = !text;
+  }
+
+  /** Show a note for a moment, then put back whatever message was there. */
+  flash(text: string, ms = FLASH_MS): void {
+    clearTimeout(this.flashTimer);
+    this.message.textContent = text;
+    this.message.hidden = false;
+    this.flashTimer = window.setTimeout(() => {
+      this.flashTimer = 0;
+      this.setMessage(this.messageText);
+    }, ms);
+  }
+
+  /** A note with an action button (such as Undo), in the toast. */
+  notify(title: string, detail?: string, action?: { label: string; run: () => void }, ms = TOAST_MS): void {
+    this.showToast(title, detail, action, ms);
+  }
+
+  get hasCues(): boolean {
+    return this.cues.length > 0;
+  }
+
+  get offset(): number {
+    return this.timing.offsetMs;
+  }
+
+  get currentTiming(): Timing {
+    return { ...this.timing };
+  }
+
+  get currentCues(): Cue[] {
+    return this.cues;
+  }
+
+  setOffset(ms: number, translationMs = this.translationOffsetMs): void {
+    this.setTiming({ ...this.timing, offsetMs: ms }, translationMs);
+  }
+
+  setTiming(timing: Timing, translationMs = this.translationOffsetMs): void {
+    this.timing = { offsetMs: Math.round(timing.offsetMs), ratio: timing.ratio || 1 };
+    this.translationOffsetMs = Math.round(translationMs);
+    this.shown = -2;
+    this.transcript.setCues(this.cues, (c) => this.toVideo(c.startMs));
+    this.sync();
+  }
+
+  setAppearance(a: Appearance): void {
+    this.host.style.setProperty('--mitaii-scale', String(a.scale));
+    this.host.style.setProperty('--mitaii-bottom', `${a.bottom}%`);
+    this.host.style.setProperty('--mitaii-bg', `rgba(8, 8, 8, ${a.background})`);
+    this.applyPosition();
+  }
+
+  /** Apply the watching settings: mode, colours, theme, line style, shortcuts, this site's memory. */
+  setWatching(w: WatchSettings): void {
+    this.watching = w;
+    this.mode = modeSettings(w);
+    this.keys = resolveKeys(w.shortcuts, this.host_);
+    const s = this.host.style;
+    s.setProperty('--a', w.colours.monochrome ? '#f2f2f2' : w.colours.fresh);
+    s.setProperty('--b', w.colours.monochrome ? '#f2f2f2' : w.colours.learning);
+    s.setProperty('--mitaii-font', FONTS[w.line.font]);
+    s.setProperty('--mitaii-outline', `${w.line.outline}px`);
+    s.setProperty('--mitaii-tscale', String(w.line.translationScale));
+    this.host.dataset.theme = w.theme;
+    this.host.dataset.mono = String(w.colours.monochrome);
+    this.translation.classList.toggle('clear', !this.mode.blurTranslation);
+    this.applyPosition();
+    this.shown = -2;
+  }
+
+  /** The playhead on the subtitles' own clock. */
+  private get nowMs(): number {
+    return (this.video.currentTime * 1000 - this.timing.offsetMs) / this.timing.ratio;
+  }
+
+  /** A subtitle time on the video's clock. */
+  private toVideo(cueMs: number): number {
+    return cueMs * this.timing.ratio + this.timing.offsetMs;
+  }
+
+  setTranslation(cues: Cue[]): void {
+    this.translated = cues;
+    this.shown = -2;
+  }
+
+  /** Show these cues and start analysing them, nearest to the playhead first. */
+  setCues(cues: Cue[]): void {
+    this.cues = cues;
+    this.tokens = cues.map((c) => this.analysed.get(c.text));
+    this.classes = cues.map((c) => this.analysedClasses.get(c.text));
+    this.shown = -2;
+    this.autoPaused.clear();
+    this.sweepOffered = false;
+    this.endCardOffered = false;
+    this.loopIndex = -1;
+    this.preparedLine = -1;
+    this.ai.reset();
+    this.lookahead.reset();
+    this.transcript.setCues(cues, (c) => this.toVideo(c.startMs));
+    void this.analyzeAll();
+  }
+
+  /** Analyse the lines not analysed yet, nearest the playhead first. `quiet`: leave the message line alone. */
+  private async analyzeAll(quiet = false): Promise<void> {
+    const cues = this.cues;
+    const nowMs = this.nowMs;
+    const from = Math.max(0, cues.findIndex((c) => c.endMs > nowMs));
+    const order: number[] = [];
+    for (let i = from; i < cues.length; i++) if (!this.tokens[i]) order.push(i);
+    for (let i = 0; i < from; i++) if (!this.tokens[i]) order.push(i);
+    if (!order.length && !quiet) this.setMessage('');
+
+    for (let at = 0; at < order.length; at += BATCH) {
+      const batch = order.slice(at, at + BATCH);
+      try {
+        const result = await send({ type: 'analyze', lang: this.lang, lines: batch.map((i) => cues[i]!.text) });
+        if (!this.alive || this.cues !== cues) return;
+        batch.forEach((i, n) => {
+          this.tokens[i] = result.lines[n];
+          this.classes[i] = result.classes?.[n];
+          if (result.lines[n]) this.analysed.set(cues[i]!.text, result.lines[n]!);
+          if (result.classes?.[n]) this.analysedClasses.set(cues[i]!.text, result.classes[n]!);
+        });
+        for (const [key, state] of Object.entries(result.states)) this.states.set(key, state);
+        this.askStates(batch.map((i) => this.tokens[i]));
+        if (batch.includes(this.shown)) this.render(this.shown);
+        if (at === 0 && !quiet) this.setMessage('');
+      } catch (error) {
+        this.setMessage(failure(t('overlay.fail.analyse'), error));
+        return;
+      }
+    }
+  }
+
+  /**
+   * The analysis reports the states of the lines' words only; compound parts (LANG-22) are items of their
+   * own. Ask for theirs once, and redraw what they change.
+   */
+  private askStates(lines: (Token[] | undefined)[]): void {
+    const keys = new Set<string>();
+    for (const line of lines) {
+      for (const t of line ?? []) {
+        for (const part of t.parts ?? []) {
+          if (part.itemKey && !this.states.has(part.itemKey) && !this.statesAsked.has(part.itemKey)) keys.add(part.itemKey);
+        }
+      }
+    }
+    if (!keys.size) return;
+    for (const key of keys) this.statesAsked.add(key);
+    callModule<Record<string, KnowledgeState>>({ type: 'overlay:states', lang: this.lang, keys: [...keys] }).then(
+      (states) => {
+        if (!this.alive) return;
+        for (const [key, state] of Object.entries(states)) {
+          this.states.set(key, state);
+          this.restyle(key);
+        }
+      },
+      () => {},
+    );
+  }
+
+  // ---------------------------------------------------------------- rendering
+
+  /** Show the line for the current playback time. */
+  private sync = (): number => {
+    if (this.hidden) return -1;
+    const index = findCueIndex(this.cues, this.nowMs);
+    if (index !== this.shown) this.render(index);
+    return index;
+  };
+
+  /**
+   * Animation frames keep the line in step with the video. They stop while the page is
+   * not being drawn, which is also when nothing on screen can count as seen, so exposure
+   * is only counted here; `timeupdate` keeps the line itself correct regardless.
+   */
+  private tick = (): void => {
+    if (!this.alive) return;
+    const index = this.sync();
+    if (!this.video.paused) {
+      if (index >= 0 && !this.exposed.has(index) && performance.now() - this.shownAt > EXPOSURE_MS) this.expose(index);
+      if (index >= 0 && index !== this.preparedLine) {
+        const cue = this.cues[index]!;
+        if (this.nowMs >= cue.startMs + (cue.endMs - cue.startMs) * PREPARE_AT) {
+          this.preparedLine = index;
+          this.prepareFrame(index);
+        }
+      }
+      this.lineEnds();
+    }
+    this.frame = requestAnimationFrame(this.tick);
+  };
+
+  /** What happens as a line ends while playing: looping, the end of a slow replay, auto-pause. */
+  private lineEnds(): void {
+    const now = this.nowMs;
+    const loop = this.cues[this.loopIndex];
+    if (loop && now >= loop.endMs) {
+      this.video.currentTime = this.toVideo(loop.startMs) / 1000 + 0.001;
+      return;
+    }
+    const slow = this.slow && this.cues[this.slow.index];
+    if (this.slow && (!slow || now >= slow.endMs || now < slow.startMs - 500)) {
+      this.video.playbackRate = this.slow.rate;
+      this.slow = null;
+    }
+    if (this.mode.autoPause === 'off' || this.loopIndex >= 0) return;
+    // The line that is ending: the one shown, or one that just ended in a gap.
+    const index = this.shown >= 0 ? this.shown : findCueIndex(this.cues, now - PAUSE_LEAD_MS - 50);
+    const cue = this.cues[index];
+    if (!cue || this.autoPaused.has(index) || now < cue.endMs - PAUSE_LEAD_MS || now > cue.endMs + 400) return;
+    this.autoPaused.add(index);
+    if (this.mode.autoPause === 'every' || this.hasUnknownWords(index)) {
+      this.video.pause();
+      this.pausedAt = performance.now();
+    }
+  }
+
+  /** Whether a line has words the learner does not know and has not saved a card for. */
+  private hasUnknownWords(index: number): boolean {
+    return (this.tokens[index] ?? []).some((t, i) => t.isWord && t.itemKey && UNKNOWN.has(this.stateOf(t)) && !this.notVocabulary(index, i));
+  }
+
+  /** Names, numbers, interjections and junk: not words to learn, unless the learner marked them (KNOW-18). */
+  private notVocabulary(line: number, token: number): boolean {
+    const t = this.tokens[line]?.[token];
+    if (!t) return true;
+    if (t.itemKey && this.states.has(t.itemKey) && this.states.get(t.itemKey) !== 'new' && this.states.get(t.itemKey) !== 'seen') return false;
+    return Boolean(this.classes[line]?.[token]) || NOT_VOCABULARY.test(t.pos ?? '');
+  }
+
+  private render(index: number): void {
+    const started = performance.now();
+    // The line that just went: get its picture ready, it may be mined in a moment (MINE-02).
+    if (this.shown !== index) this.prepareFrame(this.shown);
+    this.shown = index;
+    this.shownAt = started;
+    this.closePopup();
+    this.line.replaceChildren();
+    this.translation.replaceChildren();
+    this.translation.classList.remove('revealed');
+    this.transcript.setCurrent(index);
+    const cue = this.cues[index];
+    this.line.hidden = !cue;
+    if (!cue) {
+      this.translation.hidden = true;
+      return;
+    }
+    this.capture?.lineShown({ startMs: this.toVideo(cue.startMs), endMs: this.toVideo(cue.endMs) });
+    const tokens = this.tokens[index];
+    if (!tokens || isNonSpeech(cue.text)) this.line.textContent = cue.text;
+    else this.line.append(...tokens.map((t, i) => this.renderToken(t, i, index)));
+    this.line.classList.toggle('masked', this.lineMasked);
+    this.updateFade();
+
+    // Both tracks are matched on the video's clock, each with its own offset.
+    const mid = this.toVideo((cue.startMs + cue.endMs) / 2) - this.translationOffsetMs;
+    const other = this.translated[findCueIndex(this.translated, mid)];
+    this.translation.hidden = !other;
+    if (other) this.translation.textContent = other.text.replace(/\n/g, ' ');
+    if (tokens) {
+      perf.record('line', performance.now() - started);
+      void this.ai.lineShown(index, this.cues, this.tokens);
+      void this.lookahead.ahead(index, this.cues, this.tokens, (line, i) => {
+        const t = this.tokens[line]?.[i];
+        return Boolean(t && (t.expression || (UNKNOWN.has(this.stateOf(t)) && !this.notVocabulary(line, i))));
+      });
+    }
+    if (this.explainPanel.open) this.explainPanel.hide();
+  }
+
+  /** Choose and encode a line's picture while nothing else is happening (MINE-02, MINE-05). */
+  private prepareFrame(index: number): void {
+    const cue = this.cues[index];
+    if (!cue || !this.capture) return;
+    this.capture.prepareLine?.({ startMs: this.toVideo(cue.startMs), endMs: this.toVideo(cue.endMs) });
+  }
+
+  private stateOf(token: Token): KnowledgeState {
+    return (token.itemKey && this.states.get(token.itemKey)) || 'new';
+  }
+
+  /**
+   * One token of the line. Every piece carries `data-start`, its offset in the line, so a drag across
+   * characters knows where it is (LANG-50).
+   */
+  private renderToken(token: Token, index: number, line = this.shown): Node {
+    if (!token.isWord) {
+      // The space inside "auf jeden Fall" is underlined with the expression's words.
+      const gap = h('span', insideExpression(this.tokens[line] ?? [], index) ? 'gap expr' : 'gap', token.text);
+      gap.dataset.start = String(token.start);
+      return gap;
+    }
+    const state = this.stateOf(token);
+    // KNOW-18: names, numbers, interjections and junk are plain text (still looked up on hover), unless the learner marked them.
+    const auto = (state === 'new' || state === 'seen') && this.notVocabulary(line, index);
+    const classes = ['word', auto ? 'auto' : state];
+    // MINE-12: a word inside a multi-word expression gets the expression's underline.
+    if (token.expression) classes.push('expr');
+    // LANG-22: an unknown compound shows each part as the learner knows it; one of known parts reads as likely understood.
+    const parts = !auto && UNKNOWN.has(state) ? alignParts(token.text, token.parts) : undefined;
+    if (parts) {
+      classes.push('compound');
+      if (likelyUnderstandable(token, (key) => this.states.get(key))) classes.push('likely');
+    }
+    const el = h('span', classes.join(' '));
+    el.dataset.index = String(index);
+    el.dataset.start = String(token.start);
+    const unfamiliar = !auto && state !== 'known' && state !== 'ignored';
+    // Reading aids only on words not yet known, so they fade as the learner improves.
+    if (this.mode.readings && token.reading && unfamiliar && /\p{Script=Han}/u.test(token.text)) {
+      el.append(h('ruby', undefined, token.text, h('rt', undefined, readingText(token.reading, this.lang, this.wordSettings.chineseReading))));
+    } else if (parts) {
+      el.append(...parts.map((p) => h('span', `cpart ${p.part.itemKey ? (this.states.get(p.part.itemKey) ?? 'new') : 'plain'}`, p.text)));
+    } else {
+      el.textContent = token.text;
+    }
+    return el;
+  }
+
+  /** KNOW-05: a line with more than about a quarter of its words unknown draws its underlines faintly. */
+  private updateFade(): void {
+    const tokens = this.tokens[this.shown];
+    const line = this.shown;
+    const faded = Boolean(tokens) && fades(countUnknown(tokens!, (t) => this.stateOf(t), (i) => this.notVocabulary(line, i)));
+    this.line.classList.toggle('faded', faded);
+  }
+
+  private restyle(itemKey: string): void {
+    const tokens = this.tokens[this.shown];
+    if (!tokens) return;
+    for (const el of this.line.querySelectorAll<HTMLElement>('.word')) {
+      const token = tokens[Number(el.dataset.index)];
+      if (!token || (token.itemKey !== itemKey && !token.parts?.some((p) => p.itemKey === itemKey))) continue;
+      const linked = el.classList.contains('linked');
+      const cursor = el.classList.contains('cursor');
+      const fresh = this.renderToken(token, Number(el.dataset.index)) as HTMLElement;
+      if (linked) fresh.classList.add('linked');
+      if (cursor) fresh.classList.add('cursor');
+      el.replaceWith(fresh);
+      if (this.active?.token === token) this.active.el = fresh;
+    }
+    this.updateFade();
+  }
+
+  // ---------------------------------------------------------------- tracking
+
+  private expose(index: number): void {
+    this.exposed.add(index);
+    for (const t of this.tokens[index] ?? []) if (t.itemKey && !this.states.has(t.itemKey)) this.pendingExposure.add(t.itemKey);
+  }
+
+  private flushExposures(): void {
+    if (!this.pendingExposure.size) return;
+    const keys = [...this.pendingExposure];
+    this.pendingExposure.clear();
+    send({ type: 'exposures', lang: this.lang, keys }).then(
+      (states) => {
+        // Applied silently: restyling a word while it is being read would be a distraction.
+        for (const [key, state] of Object.entries(states)) this.states.set(key, state);
+      },
+      () => {},
+    );
+  }
+
+  private record(token: Token, event: 'glance' | 'lookup' | 'known' | 'ignored' | 'new'): void {
+    const key = token.itemKey;
+    if (!key) return;
+    const at = Date.now();
+    const payload = event === 'glance' || event === 'lookup' ? ({ type: event, at } as const) : ({ type: 'mark', at, state: event } as const);
+    send({ type: 'event', lang: this.lang, key, event: payload }).then(
+      (record) => {
+        this.states.set(key, record.state);
+        this.restyle(key);
+        if (this.active?.token.itemKey === key) this.fillPopup();
+      },
+      () => {},
+    );
+  }
+
+  // ---------------------------------------------------------------- pointer
+
+  private tokenAt(target: EventTarget | null): { token: Token; el: HTMLElement } | null {
+    const el = (target as HTMLElement | null)?.closest?.('.word') as HTMLElement | null;
+    const token = el && this.tokens[this.shown]?.[Number(el.dataset.index)];
+    return el && token ? { token, el } : null;
+  }
+
+  private pauseFor(reason: 'hover'): void {
+    if (this.video.paused) return;
+    this.video.pause();
+    if (reason === 'hover') this.pausedByHover = true;
+  }
+
+  /** Resume after our own pause, going back a little when the pause was long. */
+  private resume(): void {
+    this.pausedByHover = false;
+    void this.video.play();
+  }
+
+  private leave(): void {
+    clearTimeout(this.hoverTimer);
+    if (this.active?.pinned || this.dragging || this.resplitDrag) return;
+    this.closePopup();
+    if (this.pausedByHover) this.resume();
+  }
+
+  /** After resting on a word for a moment (SUB-02): its popup, and a pause if the learner wants one. */
+  private onHover(event: MouseEvent): void {
+    const hit = this.tokenAt(event.target);
+    if (!hit || this.resplitDrag || this.active?.pinned || this.active?.token === hit.token) return;
+    clearTimeout(this.hoverTimer);
+    const open = () => {
+      if (!this.alive || this.active?.pinned) return;
+      if (this.mode.hoverPause) this.pauseFor('hover');
+      this.openPopup(hit.token, hit.el, false);
+    };
+    // Moving from one word to the next while a popup is open needs no wait.
+    if (this.active) open();
+    else this.hoverTimer = window.setTimeout(open, this.watching.hoverDelayMs);
+  }
+
+  private onHoverOut(event: MouseEvent): void {
+    if (!this.tokenAt(event.relatedTarget)) clearTimeout(this.hoverTimer);
+  }
+
+  private onClick(event: MouseEvent): void {
+    // The click that ends a drag across the line is part of the drag.
+    if (this.resplitDrag || performance.now() - this.dragEndedAt < DRAG_CLICK_MS) {
+      event.stopPropagation();
+      return;
+    }
+    const hit = this.tokenAt(event.target);
+    if (!hit) return;
+    event.stopPropagation();
+    clearTimeout(this.hoverTimer);
+    this.pauseFor('hover');
+    const wasPinned = this.active?.pinned && this.active.token === hit.token;
+    if (wasPinned) return this.closePopup();
+    this.openPopup(hit.token, hit.el, true);
+    this.record(hit.token, 'lookup');
+  }
+
+  // ---------------------------------------------------------------- drag to re-split (LANG-50)
+
+  private onPointerDown = (event: PointerEvent): void => {
+    if (event.button !== 0 || !this.tokens[this.shown] || this.lineMasked) return;
+    this.gesture.down(event.clientX, event.clientY, this.spanAt(event));
+  };
+
+  private onPointerMove = (event: PointerEvent): void => {
+    // The button came up somewhere we did not hear about: a hover now must not turn into a drag.
+    if (!(event.buttons & 1)) {
+      if (this.gesture.dragging) this.onPointerCancel();
+      else this.gesture.cancel();
+      return;
+    }
+    const was = this.gesture.dragging;
+    if (!this.gesture.move(event.clientX, event.clientY, this.spanAt(event))) return;
+    if (!was) {
+      this.resplitDrag = true;
+      clearTimeout(this.hoverTimer);
+      if (!this.active?.pinned) this.closePopup();
+      try {
+        this.line.setPointerCapture(event.pointerId);
+      } catch {
+        // Not every pointer can be captured; the drag still works while it stays over the line.
+      }
+    }
+    this.showSpan(this.gesture.span);
+  };
+
+  private onPointerUp = (): void => {
+    if (!this.gesture.dragging) return this.gesture.cancel();
+    const span = this.gesture.up();
+    this.endDrag();
+    if (span) void this.resplit(span);
+  };
+
+  private onPointerCancel = (): void => {
+    this.gesture.cancel();
+    if (this.resplitDrag) this.endDrag();
+  };
+
+  private endDrag(): void {
+    this.resplitDrag = false;
+    this.dragEndedAt = performance.now();
+    this.showSpan(undefined);
+  }
+
+  /** What is under the pointer: one character, or the whole word where characters cannot be told apart. */
+  private spanAt(event: { clientX: number; clientY: number; target: EventTarget | null }): Span | undefined {
+    const char = this.charAt(event.clientX, event.clientY);
+    if (char) return char;
+    const hit = this.tokenAt(event.target);
+    return hit ? [hit.token.start, hit.token.end] : undefined;
+  }
+
+  /** The character of the line at a point, from the boxes of the characters themselves (readings left out). */
+  private charAt(x: number, y: number): Span | undefined {
+    const range = document.createRange();
+    for (const el of this.line.querySelectorAll<HTMLElement>('[data-start]')) {
+      const box = el.getBoundingClientRect();
+      if (!box.width || x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
+      let offset = Number(el.dataset.start);
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+        if (node.parentElement?.closest('rt')) continue;
+        for (let i = 0; i < node.length; i++) {
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const r = range.getBoundingClientRect();
+          if (r.width && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return [offset + i, offset + i + 1];
+        }
+        offset += node.length;
+      }
+    }
+    return undefined;
+  }
+
+  /** While dragging: the pieces of the line inside the stretch, and what letting go will do. */
+  private showSpan(span: Span | undefined): void {
+    const tokens = this.tokens[this.shown] ?? [];
+    for (const el of this.line.querySelectorAll<HTMLElement>('[data-start]')) {
+      const start = Number(el.dataset.start);
+      const end = el.dataset.index ? (tokens[Number(el.dataset.index)]?.end ?? start) : start + (el.textContent?.length ?? 0);
+      el.classList.toggle('resplit-sel', Boolean(span && start < span[1] && end > span[0]));
+    }
+    const text = span && this.cues[this.shown]?.text.slice(span[0], span[1]);
+    if (text && span[1] - span[0] >= 2) {
+      this.message.textContent = t('overlay.resplit.letGo', { text });
+      this.message.hidden = false;
+    } else if (!this.flashTimer) {
+      this.setMessage(this.messageText);
+    }
+  }
+
+  /** Make a stretch of the line one word, here and wherever it occurs (LANG-50). */
+  private async resplit(span: Span): Promise<void> {
+    const cue = this.cues[this.shown];
+    if (!cue) return;
+    const text = cue.text;
+    const word = text.slice(span[0], span[1]);
+    if (!word.trim() || /\s/.test(word)) return this.flash(t('overlay.resplit.oneWord'));
+    try {
+      const reply = await callModule<ResplitReply | null>({ type: 'overlay:resplit', lang: this.lang, line: text, start: span[0], end: span[1] });
+      if (!this.alive) return;
+      if (!reply) return this.flash(t('overlay.resplit.noDictionary'));
+      for (const [key, state] of Object.entries(reply.states)) this.states.set(key, state);
+      this.forgetAnalysis(reply.word);
+      this.analysed.set(text, reply.tokens);
+      if (reply.classes) this.analysedClasses.set(text, reply.classes);
+      this.cues.forEach((c, i) => {
+        if (c.text !== text) return;
+        this.tokens[i] = reply.tokens;
+        this.classes[i] = reply.classes;
+      });
+      this.render(this.shown);
+      void this.analyzeAll(true);
+      this.lastResplit = reply.word;
+      this.lastChange = 'resplit';
+      this.showToast(t('overlay.resplit.done', { word: reply.word }), t('overlay.resplit.doneDetail'), { label: t('overlay.undo'), key: 'undo', run: () => void this.undoResplit() });
+    } catch (error) {
+      this.showToast(t('overlay.resplit.failed'), errorText(error));
+    }
+  }
+
+  /** Take back the word the learner made last: the lines with it are split the analyser's way again. */
+  private async undoResplit(): Promise<void> {
+    const word = this.lastResplit;
+    if (!word) return;
+    this.lastResplit = null;
+    this.lastChange = this.undo ? 'card' : null;
+    try {
+      await callModule({ type: 'overlay:forgetWord', lang: this.lang, word });
+      if (!this.alive) return;
+      this.forgetAnalysis(word);
+      this.render(this.shown);
+      await this.analyzeAll(true);
+      this.showToast(t('overlay.resplit.undone', { word }));
+    } catch (error) {
+      this.showToast(t('overlay.resplit.undoFailed'), errorText(error));
+    }
+  }
+
+  /** Lines with this text are analysed again (the learner's words changed). */
+  private forgetAnalysis(word: string): void {
+    for (const text of [...this.analysed.keys()]) {
+      if (!text.includes(word)) continue;
+      this.analysed.delete(text);
+      this.analysedClasses.delete(text);
+    }
+    this.cues.forEach((c, i) => {
+      if (!c.text.includes(word)) return;
+      this.tokens[i] = undefined;
+      this.classes[i] = undefined;
+    });
+  }
+
+  // ---------------------------------------------------------------- playback events
+
+  private onPlay = (): void => {
+    const pausedFor = this.pausedAt ? performance.now() - this.pausedAt : 0;
+    this.pausedAt = 0;
+    if (this.sweep.open) this.sweep.hide();
+    if (this.endCard.open) this.hideEndCard();
+    // A long pause: go back a little so the line is heard in context again.
+    if (pausedFor > this.watching.rewindAfterMs && this.hasCues) {
+      this.video.currentTime = Math.max(0, this.video.currentTime - this.watching.rewindMs / 1000);
+    }
+  };
+
+  private onPause = (): void => {
+    this.pausedAt ||= performance.now();
+    // Paused on a line: the learner may be about to mine it.
+    if (this.shown >= 0) this.prepareFrame(this.shown);
+    this.maybeSweep();
+    this.maybeEndCard();
+  };
+
+  private onSeeked = (): void => {
+    // A seek re-arms auto-pause for the lines ahead and drops any loop elsewhere.
+    const index = findCueIndex(this.cues, this.nowMs);
+    for (const i of this.autoPaused) if (i >= index) this.autoPaused.delete(i);
+    // Moving the playhead while paused picks a new place: no rewind from there.
+    if (this.video.paused) this.pausedAt = 0;
+    this.sync();
+  };
+
+  private onEnded = (): void => {
+    this.maybeSweep(true);
+    this.maybeEndCard(true);
+  };
+
+  // ---------------------------------------------------------------- keyboard
+
+  private onKey = (event: KeyboardEvent): void => {
+    if (this.hidden || isModifierOnly(event)) return;
+    // Inside our shadow root (the transcript's search box) the event's target is our host.
+    const target = (event.composedPath()[0] ?? event.target) as HTMLElement | null;
+    if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? '')) return;
+    if (event.key === 'Escape' && this.closeTopPanel()) return this.consume(event);
+    const action = actionFor(this.keys, keyName(event));
+    if (!action || !this.allowed(action)) return;
+    this.consume(event);
+    this.run(action);
+  };
+
+  private consume(event: KeyboardEvent): void {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+
+  /** Keys are only taken when their action can do something (SUB-66). */
+  private allowed(action: ShortcutAction): boolean {
+    const scope = SHORTCUT_INFO[action].scope;
+    if (scope === 'always') return action !== 'openManager' || Boolean(this.options.onOpenManager);
+    if (!this.cues.length) return false;
+    // The meaning is picked in the full entry, where the senses are listed.
+    if (action === 'nextSense') return Boolean(this.active?.pinned && this.source);
+    if (scope === 'word') return Boolean(this.active);
+    switch (action) {
+      case 'undo':
+        return Boolean(this.undo || this.lastResplit || (this.active?.pinned && this.popup.canUndo));
+      case 'cycleSense':
+        return Boolean(this.lastCard);
+      case 'mine':
+      case 'mineWord':
+        return Boolean(this.source && this.cues[this.shown]);
+      default:
+        return true;
+    }
+  }
+
+  private run(action: ShortcutAction): void {
+    switch (action) {
+      case 'playPause':
+        if (this.video.paused) this.resume();
+        else {
+          this.video.pause();
+          this.pausedAt = performance.now();
+        }
+        break;
+      case 'prevLine':
+        return this.seekLine(-1);
+      case 'replayLine':
+        return this.seekLine(0);
+      case 'nextLine':
+        return this.seekLine(1);
+      case 'slowReplay':
+        return this.slowReplay();
+      case 'loopLine':
+        return this.toggleLoop();
+      case 'revealTranslation':
+        this.translation.classList.toggle('revealed');
+        break;
+      case 'revealLine':
+        this.lineMasked = !this.lineMasked;
+        this.line.classList.toggle('masked', this.lineMasked);
+        this.flash(this.lineMasked ? t('overlay.textHidden', { key: displayKey(this.keys.get('revealLine') ?? SHORTCUT_INFO.revealLine.key) }) : t('overlay.textShown'));
+        break;
+      case 'prevWord':
+        return this.moveCursor(-1);
+      case 'nextWord':
+        return this.moveCursor(1);
+      case 'pinWord':
+        if (this.active) {
+          const { token, el } = this.active;
+          this.pauseFor('hover');
+          this.openPopup(token, el, !this.active.pinned);
+          if (this.active?.pinned) this.record(token, 'lookup');
+        }
+        break;
+      case 'markKnown':
+      case 'markIgnored':
+      case 'markNew':
+        if (this.active) this.record(this.active.token, action === 'markKnown' ? 'known' : action === 'markIgnored' ? 'ignored' : 'new');
+        break;
+      case 'mine':
+        return void this.mine(false);
+      case 'mineWord':
+        return void this.mine(true);
+      case 'undo':
+        // The open entry's own Undo first (an automatic change of the word's state), then the last card or re-split.
+        if (this.active?.pinned && this.popup.canUndo) return void this.popup.undo();
+        return void (this.lastChange === 'resplit' && this.lastResplit ? this.undoResplit() : this.undoMine());
+      case 'nextSense':
+        return void this.nextSense();
+      case 'cycleSense':
+        return void this.cycleSense();
+      case 'delayEarlier':
+        return this.nudge(-NUDGE_MS);
+      case 'delayLater':
+        return this.nudge(NUDGE_MS);
+      case 'delayEarlierLarge':
+        return this.nudge(-NUDGE_LARGE_MS);
+      case 'delayLaterLarge':
+        return this.nudge(NUDGE_LARGE_MS);
+      case 'lineStartsNow':
+        return this.syncLineNow(0);
+      case 'nextLineStartsNow':
+        return this.syncLineNow(1);
+      case 'syncPoint':
+        return this.twoPointSync();
+      case 'explainLine':
+        return void this.explainLine();
+      case 'transcript':
+        return this.transcript.toggle();
+      case 'cheatSheet':
+        if (this.cheatSheet.open) this.cheatSheet.hide();
+        else this.cheatSheet.show(this.keys, this.watching.shortcuts.sitesOff[siteKey(this.host_)] ?? []);
+        break;
+      case 'toggleMode':
+        return this.options.onToggleMode?.();
+      case 'openManager':
+        return this.options.onOpenManager?.();
+      case 'openReviews':
+        return void send({ type: 'openReviews' }).catch(() => {});
+    }
+  }
+
+  /** Escape closes the topmost thing we opened, if any. */
+  private closeTopPanel(): boolean {
+    if (this.cheatSheet.open) this.cheatSheet.hide();
+    else if (this.endCard.open) this.hideEndCard();
+    else if (this.explainPanel.open) this.explainPanel.hide();
+    else if (this.sweep.open) this.sweep.hide();
+    else if (this.active) this.closePopup();
+    else if (this.transcript.open) this.transcript.toggle(false);
+    else return false;
+    return true;
+  }
+
+  /** The word cursor: walk the words of the line with the keyboard, the popup following. */
+  private moveCursor(delta: -1 | 1): void {
+    const tokens = this.tokens[this.shown];
+    if (!tokens) return;
+    const words = [...this.line.querySelectorAll<HTMLElement>('.word')];
+    if (!words.length) return;
+    const at = this.active ? words.findIndex((el) => el === this.active!.el) : -1;
+    const next = at < 0 ? (delta > 0 ? 0 : words.length - 1) : Math.min(words.length - 1, Math.max(0, at + delta));
+    const el = words[next]!;
+    const token = tokens[Number(el.dataset.index)];
+    if (!token) return;
+    this.pauseFor('hover');
+    this.openPopup(token, el, false);
+  }
+
+  private changeTiming(timing: Timing, note?: string): void {
+    this.setTiming(timing);
+    this.flash(note ?? t('overlay.timing', { offset: formatOffset(this.timing.offsetMs) }));
+    this.options.onTiming?.(this.currentTiming);
+  }
+
+  private nudge(deltaMs: number): void {
+    this.changeTiming({ ...this.timing, offsetMs: this.timing.offsetMs + deltaMs });
+  }
+
+  /** The line `which` refers to: the current one (0) or the next (1), or the nearest ones in a gap. */
+  private lineIndex(which: 0 | 1): number {
+    const nowMs = this.nowMs;
+    let index = findCueIndex(this.cues, nowMs);
+    if (index < 0) {
+      const next = this.cues.findIndex((c) => c.startMs > nowMs);
+      index = which === 1 ? next : (next < 0 ? this.cues.length : next) - 1;
+    } else if (which === 1) {
+      index += 1;
+    }
+    return index;
+  }
+
+  /**
+   * "This line starts now": the current line (0) or the next one (1) is moved to start at
+   * the playhead, for when the learner hears it begin.
+   */
+  private syncLineNow(which: 0 | 1): void {
+    const cue = this.cues[this.lineIndex(which)];
+    if (!cue) return;
+    this.changeTiming({ ...this.timing, offsetMs: this.video.currentTime * 1000 - cue.startMs * this.timing.ratio });
+  }
+
+  /**
+   * Two-point sync: the learner fixes one line where it is heard, then another far from it;
+   * the two points give both the offset and the speed (a framerate mismatch).
+   */
+  private twoPointSync(): void {
+    const cue = this.cues[this.lineIndex(0)];
+    if (!cue) return;
+    const point = { cueMs: cue.startMs, videoMs: this.video.currentTime * 1000 };
+    const first = this.syncPoint;
+    if (!first || first.cueMs === point.cueMs) {
+      this.syncPoint = point;
+      this.changeTiming({ ...this.timing, offsetMs: point.videoMs - point.cueMs * this.timing.ratio }, t('overlay.sync.first'));
+      return;
+    }
+    const span = point.cueMs - first.cueMs;
+    const ratio = (point.videoMs - first.videoMs) / span;
+    if (Math.abs(span) < SYNC_MIN_SPAN_MS || !(ratio > 0.9 && ratio < 1.1)) {
+      this.syncPoint = point;
+      this.flash(Math.abs(span) < SYNC_MIN_SPAN_MS ? t('overlay.sync.tooClose') : t('overlay.sync.noFit'), 3000);
+      return;
+    }
+    this.syncPoint = null;
+    const offsetMs = first.videoMs - first.cueMs * ratio;
+    const same = Math.abs(ratio - 1) < 0.0005;
+    const offset = formatOffset(Math.round(offsetMs));
+    const note = same ? t('overlay.sync.done', { offset }) : t('overlay.sync.doneSpeed', { offset, speed: formatDecimal(ratio, { min: 4, max: 4 }) });
+    this.changeTiming({ offsetMs, ratio: same ? 1 : ratio }, note);
+  }
+
+  /** Jump to the previous (-1), current (0) or next (1) line and play it. */
+  private seekLine(delta: -1 | 0 | 1): void {
+    const nowMs = this.nowMs;
+    let index = findCueIndex(this.cues, nowMs);
+    if (index < 0) {
+      const next = this.cues.findIndex((c) => c.startMs > nowMs);
+      index = delta > 0 ? next - 1 : (next < 0 ? this.cues.length : next) - (delta === 0 ? 1 : 0);
+    }
+    this.seekTo(index + delta);
+  }
+
+  private seekTo(index: number): void {
+    const cue = this.cues[index];
+    if (!cue) return;
+    this.pausedByHover = false;
+    this.pausedAt = 0;
+    this.autoPaused.delete(index);
+    this.video.currentTime = this.toVideo(cue.startMs) / 1000 + 0.001;
+    void this.video.play();
+  }
+
+  private slowReplay(): void {
+    const index = this.lineIndex(0);
+    if (!this.cues[index]) return;
+    const rate = this.slow?.rate ?? this.video.playbackRate;
+    this.seekTo(index);
+    this.slow = { index, rate };
+    this.video.playbackRate = this.watching.slowRate;
+    this.flash(t('overlay.slow', { rate: formatDecimal(this.watching.slowRate) }));
+  }
+
+  private toggleLoop(): void {
+    if (this.loopIndex >= 0) {
+      this.loopIndex = -1;
+      this.flash(t('overlay.loopOff'));
+      return;
+    }
+    const index = this.lineIndex(0);
+    if (!this.cues[index]) return;
+    this.loopIndex = index;
+    this.flash(t('overlay.loopOn', { key: displayKey(this.keys.get('loopLine') ?? SHORTCUT_INFO.loopLine.key) }));
+    if (this.video.paused) this.seekTo(index);
+  }
+
+  /** AI-02: the line explained, from the lines up to it only. */
+  private async explainLine(): Promise<void> {
+    const index = this.lineIndex(0);
+    const cue = this.cues[index];
+    if (!cue) return;
+    if (this.explainPanel.open) return this.explainPanel.hide();
+    const text = cue.text.replace(/\n/g, ' ');
+    this.pauseFor('hover');
+    this.explainPanel.loading(text);
+    const answer = await this.ai.explain(index, this.cues).catch((e: unknown) => ({ state: 'error' as const, error: e instanceof Error ? e.message : String(e) }));
+    if (!this.alive || !this.explainPanel.open) return;
+    if (answer.state === 'ok') this.explainPanel.show(text, answer.explanation.meaning, answer.explanation.notes, answer.cached);
+    else if (answer.state === 'off') this.explainPanel.error(text, () => t('ai.off'));
+    else if (answer.state === 'unconfigured') this.explainPanel.error(text, answer.reason);
+    else if (answer.state === 'limit') this.explainPanel.error(text, () => t('ai.limit'));
+    else this.explainPanel.error(text, answer.error);
+  }
+
+  /** AI help was turned on or off, or its settings changed. */
+  refreshAi(): void {
+    void this.ai.refresh();
+  }
+
+  // ---------------------------------------------------------------- position
+
+  private startDrag(event: PointerEvent): void {
+    event.preventDefault();
+    this.dragging = true;
+    this.grip.setPointerCapture(event.pointerId);
+    const bounds = this.frameEl.getBoundingClientRect();
+    let position: { bottom: number; x: number } | undefined;
+    const move = (e: PointerEvent) => {
+      const x = Math.min(95, Math.max(5, ((e.clientX - bounds.left) / bounds.width) * 100));
+      const bottom = Math.min(90, Math.max(0, ((bounds.bottom - e.clientY) / bounds.height) * 100 - 2));
+      position = { bottom: Math.round(bottom * 10) / 10, x: Math.round(x * 10) / 10 };
+      this.applyPosition(position);
+    };
+    const up = () => {
+      this.dragging = false;
+      this.grip.removeEventListener('pointermove', move);
+      this.grip.removeEventListener('pointerup', up);
+      this.grip.removeEventListener('pointercancel', up);
+      if (position) this.setPosition(position, true);
+    };
+    this.grip.addEventListener('pointermove', move);
+    this.grip.addEventListener('pointerup', up);
+    this.grip.addEventListener('pointercancel', up);
+  }
+
+  private setPosition(position: { bottom: number; x: number } | undefined, save: boolean): void {
+    const host = siteKey(this.host_);
+    this.watching = { ...this.watching, sites: { ...this.watching.sites, [host]: { ...this.watching.sites[host], position } } };
+    this.applyPosition();
+    if (save) this.options.onPosition?.(position);
+  }
+
+  /** The line's place: dragged on this site, or the default height above the bottom. */
+  private applyPosition(position = siteMemory(this.watching, this.host_).position): void {
+    if (position) {
+      this.stack.style.bottom = `${position.bottom}%`;
+      this.stack.style.left = `${position.x}%`;
+    } else {
+      this.stack.style.bottom = '';
+      this.stack.style.left = '';
+    }
+  }
+
+  /** Room beside the video for the pinned panel, so it covers none of the picture (SUB-03). */
+  private roomOutside(): boolean {
+    if (this.options.mount.dataset.mitaii !== 'stage') return false;
+    const r = this.options.mount.getBoundingClientRect();
+    return innerWidth - r.right >= 340;
+  }
+
+  // ---------------------------------------------------------------- mining
+
+  /**
+   * Save a flashcard without stopping anything: the open word in its sentence, or the whole sentence when
+   * no word is open. A word inside a multi-word expression saves the expression, unless `single` asks for
+   * the word alone (MINE-12); a separated verb is saved as its verb. A meaning picked with the meaning key
+   * goes with it (MINE-23).
+   */
+  private async mine(single: boolean): Promise<void> {
+    const cue = this.cues[this.shown];
+    if (!cue || !this.source || this.mining) return;
+    const started = performance.now();
+    const active = this.active;
+    const target = active ? this.targetOf(active.token, single) : undefined;
+    // Offsets stay valid: a line break and the space replacing it are one character each.
+    const sentence = cue.text.replace(/\n/g, ' ');
+    const scene: MineRequest['scene'] = {
+      sentence,
+      marks: target?.marks ?? [],
+      translation: (!this.translation.hidden && this.translation.textContent) || undefined,
+      // Stored on the video's clock, so "replay the moment" lands on the line.
+      source: { ...this.source(), startMs: Math.round(this.toVideo(cue.startMs)), endMs: Math.round(this.toVideo(cue.endMs)) },
+    };
+    // The meaning the learner picked (MINE-23), else the one AI help chose for this sentence when it is on (AI-01).
+    const picked = target && this.senseChoice?.token === active!.token && this.senseChoice.kind === target.kind ? this.senseChoice : undefined;
+    const choice = target?.kind === 'word' ? this.ai.choice(this.shown, target.head) : undefined;
+    const card: MineRequest = target
+      ? {
+          lang: this.lang,
+          kind: 'word',
+          itemKey: target.itemKey,
+          headword: target.headword,
+          reading: target.reading,
+          pos: target.pos,
+          gloss: target.gloss,
+          entryId: picked?.entryId ?? choice?.entryId ?? target.entryIds[0],
+          sense: picked?.sense ?? choice?.sense,
+          scene,
+        }
+      : { lang: this.lang, kind: 'sentence', headword: sentence, scene };
+    this.mining = true;
+    try {
+      // The frame from mid-line now; the line's sound once it has been heard to its end.
+      const captured = await this.capture?.captureLine({ startMs: scene.source.startMs, endMs: scene.source.endMs });
+      card.frame = captured?.frame;
+      const result = await send({ type: 'mine', card });
+      perf.record('mine', performance.now() - started);
+      if (!this.alive) return;
+      if (captured && result.outcome !== 'duplicate' && result.undo) {
+        const { cardId, sceneId } = result.undo;
+        if (captured.frameSource === 'poster') void this.capture!.markPoster(sceneId).catch(() => {});
+        void this.capture!.saveAudio(captured.audio, cardId, sceneId).then((note) => note && this.alive && this.flash(t('overlay.note', { note }), 4000));
+      }
+      if (captured?.notes.length) this.flash(t('overlay.note', { note: captured.notes.join(' ') }), 6000);
+      // A line jumped into partway: its sound is only complete if the learner replays it (MINE-26).
+      // Never replayed on its own: playback only moves when the learner asks.
+      else if (captured?.needsReplay) this.flash(t('overlay.replayForSound', { key: displayKey(this.keys.get('replayLine') ?? SHORTCUT_INFO.replayLine.key) }), 6000);
+      const name = target ? card.headword : t('overlay.card.sentence');
+      if (result.outcome === 'duplicate') return this.showToast(t('overlay.card.duplicate', { name }));
+      if (result.card.itemKey && result.state) {
+        this.states.set(result.card.itemKey, result.state);
+        this.restyle(result.card.itemKey);
+        if (this.active?.token.itemKey === result.card.itemKey) this.fillPopup();
+      }
+      this.undo = result.undo ? { data: result.undo, itemKey: result.card.itemKey } : null;
+      if (this.undo) this.lastChange = 'card';
+      this.lastCard = target && card.entryId != null ? { id: result.card.id, entryId: card.entryId, sense: card.sense ?? 0, headword: card.headword } : null;
+      const title = result.outcome === 'sceneAdded' ? t('overlay.card.sceneAdded', { name, n: result.card.scenes.length }) : t('overlay.card.saved', { name });
+      const gloss = picked ? this.lookahead.get(picked.entryId)?.senses[picked.sense]?.glosses.join('; ') : card.gloss;
+      this.showToast(title, target && gloss ? gloss : undefined, this.undo ? { label: t('overlay.undo'), key: 'undo', run: () => void this.undoMine() } : undefined);
+    } catch (error) {
+      this.showToast(t('overlay.card.failed'), errorText(error));
+    } finally {
+      this.mining = false;
+    }
+  }
+
+  private async undoMine(): Promise<void> {
+    const undo = this.undo;
+    if (!undo) return;
+    this.undo = null;
+    this.lastCard = null;
+    this.lastChange = this.lastResplit ? 'resplit' : null;
+    try {
+      const { state } = await send({ type: 'unmine', undo: undo.data });
+      if (!this.alive) return;
+      if (undo.itemKey && state) {
+        if (state === 'new') this.states.delete(undo.itemKey);
+        else this.states.set(undo.itemKey, state);
+        this.restyle(undo.itemKey);
+        if (this.active?.token.itemKey === undo.itemKey) this.fillPopup();
+      }
+      this.showToast(t('overlay.card.removed'));
+    } catch (error) {
+      this.showToast(t('overlay.card.removeFailed'), errorText(error));
+    }
+  }
+
+  /**
+   * MINE-23, before saving: in the open word's full entry, pick the next meaning of what the card key
+   * would save. The entry highlights it, the key hint and a note say which, and the card takes it.
+   */
+  private async nextSense(): Promise<void> {
+    const active = this.active;
+    if (!active?.pinned) return;
+    const target = this.targetOf(active.token, false);
+    if (!target) return;
+    const prior = this.senseChoice?.token === active.token && this.senseChoice.kind === target.kind ? this.senseChoice : undefined;
+    const choice = target.kind === 'word' ? this.ai.choice(this.shown, target.head) : undefined;
+    const entryId = prior?.entryId ?? choice?.entryId ?? target.entryIds[0];
+    if (entryId == null) return this.flash(t('overlay.sense.none'));
+    let entry: Entry | undefined;
+    try {
+      entry = await this.lookahead.load(entryId);
+    } catch (error) {
+      return this.flash(failure(t('overlay.sense.loadFailed'), error));
+    }
+    if (!this.alive || this.active?.token !== active.token) return;
+    if (!entry || entry.senses.length < 2) return this.flash(t('overlay.sense.onlyOne'));
+    // Start from the meaning the entry shows as the one in use.
+    const from = prior?.sense ?? (choice?.entryId === entryId ? choice.sense : target.kind === 'word' && entryId === target.entryIds[0] ? activeSense(active.token, entry) : 0);
+    const sense = (from + 1) % entry.senses.length;
+    this.senseChoice = { token: active.token, kind: target.kind, entryId, sense, count: entry.senses.length };
+    if (target.kind === 'word') (active.token as SenseToken).sense = sense;
+    this.fillPopup();
+    this.flash(t('overlay.sense.picked', { n: sense + 1, count: entry.senses.length, meaning: entry.senses[sense]!.glosses.join('; ') }), 3000);
+  }
+
+  /** Forget a meaning picked for a word whose popup closed. */
+  private dropSenseChoice(): void {
+    if (!this.senseChoice) return;
+    delete (this.senseChoice.token as SenseToken).sense;
+    this.senseChoice = null;
+  }
+
+  /** MINE-23: give the card just saved the next meaning of its word, without opening anything. */
+  private async cycleSense(): Promise<void> {
+    const last = this.lastCard;
+    if (!last) return;
+    try {
+      const [entry] = await send({ type: 'entries', lang: this.lang, ids: [last.entryId] });
+      if (!entry?.senses.length || !this.alive) return;
+      const sense = (last.sense + 1) % entry.senses.length;
+      await callModule({ type: 'reviews:setSense', id: last.id, sense });
+      if (this.lastCard?.id !== last.id) return;
+      last.sense = sense;
+      const keep = this.lastCard;
+      this.showToast(t('overlay.sense.changed', { word: last.headword, n: sense + 1, count: entry.senses.length }), entry.senses[sense]!.glosses.join('; '), this.undo ? { label: t('overlay.undo'), key: 'undo', run: () => void this.undoMine() } : undefined);
+      this.lastCard = keep;
+    } catch (error) {
+      this.showToast(t('overlay.sense.failed'), errorText(error));
+    }
+  }
+
+  private showToast(title: string, detail?: string, action?: { label: string; run: () => void; key?: ShortcutAction }, ms = TOAST_MS): void {
+    clearTimeout(this.toastTimer);
+    const key = action?.key && this.keys.get(action.key);
+    const button = action && h('button', 'undo', action.label, key ? h('kbd', undefined, key) : null);
+    if (button)
+      button.addEventListener('click', () => {
+        this.toast.classList.remove('open');
+        action!.run();
+      });
+    this.toast.replaceChildren(h('div', 'toast-text', h('b', undefined, title), detail && h('span', undefined, detail)), ...(button ? [button] : []));
+    this.toast.classList.add('open');
+    this.toastTimer = window.setTimeout(() => {
+      this.toast.classList.remove('open');
+      this.undo = null;
+      this.lastCard = null;
+      this.lastResplit = null;
+      this.lastChange = null;
+    }, ms);
+  }
+
+  // ---------------------------------------------------------------- end of episode
+
+  /**
+   * KNOW-13: once the episode is over (it ended, or the learner paused in the credits after
+   * the last line), list the words met in it that are still new. Never mid-playback.
+   */
+  private maybeSweep(ended = false): void {
+    if (!this.watching.sweep || this.sweepOffered || !this.cues.length) return;
+    const last = this.cues[this.cues.length - 1]!;
+    const remaining = (this.video.duration || 0) - this.video.currentTime;
+    if (!ended && !(this.nowMs > last.endMs && remaining < 180)) return;
+    const words = this.stillNew();
+    if (!words.length) return;
+    this.sweepOffered = true;
+    this.closePopup();
+    this.sweep.show(words);
+  }
+
+  private stillNew(): SweepWord[] {
+    const seen = new Map<string, SweepWord>();
+    this.tokens.forEach((tokens, line) => {
+      for (const [i, t] of (tokens ?? []).entries()) {
+        if (!t.isWord || !t.itemKey || seen.has(t.itemKey) || this.notVocabulary(line, i)) continue;
+        const state = this.stateOf(t);
+        if (state === 'new' || state === 'seen') seen.set(t.itemKey, { key: t.itemKey, text: t.lemma ?? t.text, gloss: t.gloss });
+      }
+    });
+    return [...seen.values()];
+  }
+
+  private async markAll(keys: string[]): Promise<void> {
+    try {
+      const states = await send({ type: 'markItems', lang: this.lang, keys, state: 'known' });
+      for (const [key, state] of Object.entries(states)) this.states.set(key, state);
+      this.shown = -2;
+      this.showToast(t('overlay.marked', { count: keys.length }));
+    } catch (error) {
+      this.showToast(t('overlay.markFailed'), errorText(error));
+    }
+  }
+
+  // ---------------------------------------------------------------- end of the video: comprehension (DISC-01)
+
+  /**
+   * DISC-01: once the video is over (it ended, or the learner paused in the credits after the last line),
+   * a small card with how much of it the learner understands now and did when they started watching. Only
+   * after most of it was watched (lines seen while playing, not skipped to the end); never pauses anything.
+   * The figures come from the same count as the toolbar popup's (`onboarding:videoComprehension`).
+   */
+  private maybeEndCard(ended = false): void {
+    const since = this.options.watchStartedAt;
+    if (since === undefined || this.endCardOffered || !this.cues.length) return;
+    const last = this.cues[this.cues.length - 1]!;
+    const remaining = (this.video.duration || 0) - this.video.currentTime;
+    if (!ended && !(this.nowMs > last.endMs && remaining < 180)) return;
+    if (this.exposed.size < this.cues.length * END_CARD_WATCHED) return;
+    this.endCardOffered = true;
+    this.flushExposures();
+    const cues = this.cues;
+    void comprehensionOfVideo(this.lang, cues.map((c) => c.text), since).then(
+      ({ now, before }) => {
+        if (!this.alive || this.cues !== cues || !now.total) return;
+        const after = endCardPercent(now.ratio);
+        this.showEndCard(before.total ? endCardPercent(before.ratio) : after, after);
+      },
+      () => {},
+    );
+  }
+
+  /** Shown next to the sweep when both are up; closes by itself after a while. */
+  private showEndCard(before: number, now: number): void {
+    this.endCard.show({ before, now });
+    clearTimeout(this.endCardTimer);
+    this.endCardTimer = window.setTimeout(() => this.hideEndCard(), END_CARD_MS);
+  }
+
+  private hideEndCard(): void {
+    clearTimeout(this.endCardTimer);
+    this.endCard.hide();
+  }
+
+  // ---------------------------------------------------------------- popup
+
+  private openPopup(token: Token, el: HTMLElement, pinned: boolean): void {
+    const started = performance.now();
+    clearTimeout(this.glanceTimer);
+    this.line.querySelectorAll('.linked, .cursor').forEach((e) => e.classList.remove('linked', 'cursor'));
+    const was = this.active?.token === token ? this.active.was : this.stateOf(token);
+    if (this.senseChoice && this.senseChoice.token !== token) this.dropSenseChoice();
+    this.active = { token, el, pinned, glanced: pinned, was };
+    el.classList.add('cursor');
+    for (const other of this.linkedTokens(token)) other.classList.add('linked');
+    this.dock(pinned);
+    this.fillPopup();
+    perf.record('popup', performance.now() - started);
+    if (!pinned) {
+      this.glanceTimer = window.setTimeout(() => {
+        if (this.active?.token !== token || this.active.glanced) return;
+        this.active.glanced = true;
+        this.record(token, 'glance');
+      }, GLANCE_MS);
+    }
+  }
+
+  /** A pinned popup moves into the side drawer (SUB-03); a quick one sits above its word. */
+  private dock(pinned: boolean): void {
+    const parent = pinned ? this.drawer : this.frameEl;
+    if (this.popup.el.parentElement !== parent) parent.append(this.popup.el);
+    this.drawer.hidden = !pinned;
+    if (pinned) this.drawer.classList.toggle('outside', this.roomOutside());
+    this.frameEl.classList.toggle('drawer-open', pinned && !this.drawer.classList.contains('outside'));
+  }
+
+  /** Elements showing the same word as `token`: a separated verb and its prefix, the other words of its expression. */
+  private linkedTokens(token: Token): HTMLElement[] {
+    const tokens = this.tokens[this.shown] ?? [];
+    const index = tokens.indexOf(token);
+    const head = token.partOf ?? index;
+    return [...this.line.querySelectorAll<HTMLElement>('.word')].filter((el) => {
+      const i = Number(el.dataset.index);
+      return i !== index && (i === head || tokens[i]?.partOf === head || sameExpression(tokens[i], token));
+    });
+  }
+
+  private closePopup(): void {
+    clearTimeout(this.glanceTimer);
+    this.dropSenseChoice();
+    this.active = null;
+    this.popup.hide();
+    this.dock(false);
+    this.line.querySelectorAll('.linked, .cursor').forEach((e) => e.classList.remove('linked', 'cursor'));
+  }
+
+  private fillPopup(): void {
+    const active = this.active;
+    if (!active) return;
+    // Looking at a word marks it as looked up at once; the label still says what it was
+    // before, or a first look would read "looked up before".
+    const now = this.stateOf(active.token);
+    const target = this.targetOf(active.token, false);
+    const undoKey = this.keys.get('undo');
+    this.popup.show(
+      {
+        token: active.token,
+        pinned: active.pinned,
+        state: now === 'lookedUp' ? active.was : now,
+        keys: this.popupKeys(active),
+        // AI help's meaning for the word in this line (AI-01), when it is on and has answered.
+        ai: this.ai.choice(this.shown, active.token.partOf ?? target?.head ?? -1),
+        undoKey: undoKey ? displayKey(undoKey) : undefined,
+      },
+      active.el,
+    );
+  }
+}

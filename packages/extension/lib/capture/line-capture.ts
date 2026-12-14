@@ -1,0 +1,330 @@
+/**
+ * Everything a mined card needs from the video, for the overlay (MINE-01, -04, -05, -06, -07, -19, -26).
+ *
+ * Created once per video session; from then on it listens to the video's sound (into a rolling
+ * buffer) and watches its pictures, so mining needs no replay, pause or dialog:
+ *
+ * ```ts
+ * const capture = new LineCapture(video);            // when the session starts
+ * capture.lineShown({ startMs, endMs });             // whenever a new line is shown (video clock)
+ * const { frame, frameSource, audio, notes } = await capture.captureLine({ startMs, endMs });
+ * // ...send the card with `frame`, get back cardId and sceneId, then:
+ * capture.saveAudio(audio, cardId, sceneId).then((note) => note && showToast(note));
+ * capture.dispose();                                 // when the session ends
+ * ```
+ *
+ * `captureLine` returns at once (it waits only for a poster the first time a protected video's
+ * frame is black). `audio` settles once the line's end, plus a little padding, has been heard; if
+ * the learner paused on the line, that is when they resume. Protected videos record through the
+ * tab's sound in Chromium (started from the toolbar button; see tab-audio.ts) and have no audio in
+ * Firefox.
+ */
+import { callModule, type ModuleMessage } from '../modules/types.ts';
+import { AudioTap, isProtected } from './audio-tap.ts';
+import { buildClip, CLIP_DEFAULTS, type AudioClip, type ClipOptions, type ClipTools } from './clip.ts';
+import { encodeClip } from './encode.ts';
+import { canvasSource, FramePicker, type FrameSource, type LineRange } from './frames.ts';
+import type { CaptureMessage, CaptureReplies, TabAudioStatus } from './messages.ts';
+import { posterUrl } from './poster.ts';
+import { cutRecording } from './recording.ts';
+import { CAPTURE_DEFAULTS, loadCaptureSettings, saveCaptureSettings, type CaptureSettings, type SettingsStore } from './settings.ts';
+import { packSpeech } from './speech.ts';
+import { CAPTURE_TEXT } from './strings.ts';
+import { errorText } from '../errors.ts';
+import { Timeline, wallNow, type PlayedPiece } from './timeline.ts';
+
+export type { LineRange } from './frames.ts';
+
+export interface AudioOutcome {
+  clip?: AudioClip;
+  /** Why there is no clip, or something worth knowing about it; for a toast. */
+  note?: string;
+}
+
+export interface CaptureResult {
+  /** JPEG data URL: the video's frame from mid-line, or the title's poster when the video was black. */
+  frame?: string;
+  frameSource?: 'video' | 'poster';
+  /** Settles when the line has been heard to its end (or cannot be). */
+  audio: Promise<AudioOutcome>;
+  /** For the learner, once: e.g. why the picture is the poster. */
+  notes: string[];
+  /**
+   * The video is paused inside a line it jumped into partway, so the line's sound will only be
+   * complete if the learner plays it from the start (the overlay offers its replay key) (MINE-26).
+   */
+  needsReplay?: boolean;
+}
+
+export interface CaptureOptions {
+  /**
+   * When the line's sound is not in the buffer (it played before recording started, or was skipped),
+   * seek back, play it, and return to where the learner was. Visible, so off unless asked for.
+   */
+  replay?: boolean;
+}
+
+export interface LineCaptureOptions {
+  /** Sends a `capture:*` message to the background (default: `callModule`). */
+  send?: <K extends CaptureMessage['type']>(message: Extract<CaptureMessage, { type: K }>) => Promise<CaptureReplies[K]>;
+  settings?: Partial<CaptureSettings>;
+  settingsStore?: SettingsStore;
+  frameSource?: FrameSource;
+  encode?: ClipTools['encode'];
+  tap?: AudioTap;
+  now?: () => number;
+  /** Longest wait for a line to finish playing before giving up on its sound. */
+  maxWaitMs?: number;
+  /** Poll interval for the video clock and pictures. */
+  intervalMs?: number;
+  /** See `cutRecording`. */
+  latencyMs?: number;
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Sound kept before and after the line while waiting and cutting: room for padding, speech running over, and the detector's warm-up. */
+const LEAD_MS = 700;
+const TAIL_MS = 700;
+
+export class LineCapture {
+  readonly timeline = new Timeline();
+  readonly picker: FramePicker;
+  private tap: AudioTap | undefined;
+  private settings: CaptureSettings;
+  private readonly ready: Promise<void>;
+  private readonly send: NonNullable<LineCaptureOptions['send']>;
+  private readonly now: () => number;
+  private readonly timer: ReturnType<typeof setInterval>;
+  private poster: Promise<string | undefined> | undefined;
+  private alive = true;
+  private replaying = false;
+  private readonly onEvent = () => this.observe();
+  private readonly onGesture = () => void this.startAudio();
+  private static readonly EVENTS = ['play', 'playing', 'pause', 'seeking', 'seeked', 'ratechange', 'waiting', 'emptied'] as const;
+
+  constructor(
+    private readonly video: HTMLVideoElement,
+    private readonly options: LineCaptureOptions = {},
+  ) {
+    this.send = options.send ?? (((message: ModuleMessage) => callModule(message)) as NonNullable<LineCaptureOptions['send']>);
+    this.now = options.now ?? wallNow;
+    this.settings = { ...CAPTURE_DEFAULTS, ...options.settings };
+    this.picker = new FramePicker(video, options.frameSource ?? canvasSource(video));
+    this.tap = options.tap;
+    for (const type of LineCapture.EVENTS) video.addEventListener(type, this.onEvent);
+    // An AudioContext only starts after the learner has interacted with the page.
+    video.ownerDocument.defaultView?.addEventListener('pointerdown', this.onGesture, { capture: true, passive: true });
+    video.ownerDocument.defaultView?.addEventListener('keydown', this.onGesture, { capture: true, passive: true });
+    this.timer = setInterval(() => this.observe(), options.intervalMs ?? 100);
+    this.ready = (async () => {
+      const saved: CaptureSettings = await loadCaptureSettings(options.settingsStore).catch(() => CAPTURE_DEFAULTS);
+      this.settings = { ...saved, ...options.settings };
+      if (isProtected(video)) this.poster ??= this.fetchPoster();
+      await this.startAudio();
+    })();
+  }
+
+  /** The overlay shows a new line (times on the video's clock, with any subtitle offset applied). */
+  lineShown(range: LineRange): void {
+    this.picker.lineShown(range);
+  }
+
+  /**
+   * Choose and encode the line's picture when the page is idle, so mining it later is instant (MINE-02).
+   * The overlay calls this as a line nears its end, when it ends, and when the video pauses on it.
+   */
+  prepareLine(range: LineRange): void {
+    if (!this.alive) return;
+    const run = () => this.alive && this.picker.prepare(range);
+    const view = this.video.ownerDocument.defaultView as (Window & { requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number }) | null;
+    if (view?.requestIdleCallback) view.requestIdleCallback(run, { timeout: 400 });
+    else setTimeout(run, 0);
+  }
+
+  /** Grab the line's picture now and start getting its sound. */
+  async captureLine(range: LineRange, options: CaptureOptions = {}): Promise<CaptureResult> {
+    const notes: string[] = [];
+    let frame: string | undefined;
+    let frameSource: CaptureResult['frameSource'];
+    const picked = this.picker.pick(range);
+    if (picked.frame) {
+      frame = picked.frame;
+      frameSource = 'video';
+    } else if (picked.black) {
+      this.poster ??= this.fetchPoster();
+      frame = await this.poster;
+      if (frame) frameSource = 'poster';
+      await this.ready;
+      if (!this.settings.explainedBlackFrames) {
+        notes.push(CAPTURE_TEXT.blackFrame);
+        this.settings.explainedBlackFrames = true;
+        void saveCaptureSettings({ explainedBlackFrames: true }, this.options.settingsStore).catch(() => {});
+      }
+    }
+    const needsReplay = !options.replay && this.jumpedInto(range);
+    return { frame, frameSource, notes, needsReplay, audio: this.recordLine(range, options) };
+  }
+
+  /** Store a line's sound with its scene once ready. Resolves to a note for the learner, if any. */
+  async saveAudio(audio: Promise<AudioOutcome>, cardId: string, sceneId: string): Promise<string | undefined> {
+    const outcome = await audio;
+    if (!outcome.clip) return outcome.note;
+    try {
+      await this.send({ type: 'capture:saveAudio', cardId, sceneId, clip: outcome.clip });
+      return outcome.note;
+    } catch (error) {
+      return CAPTURE_TEXT.saveFailed(errorText(error));
+    }
+  }
+
+  /** Mark a scene's frame as the poster, after the card was saved with `frameSource: 'poster'`. */
+  markPoster(sceneId: string): Promise<null> {
+    return this.send({ type: 'capture:markPoster', sceneId });
+  }
+
+  /** What is recording the sound now: for a status line or tests. */
+  get audioState(): { state: AudioTap['state'] | 'off' | 'tab'; problem?: string } {
+    if (!this.settings.audio) return { state: 'off' };
+    if (isProtected(this.video)) return { state: 'tab' };
+    return { state: this.tap?.state ?? 'idle', problem: this.tap?.problem };
+  }
+
+  dispose(): void {
+    this.alive = false;
+    clearInterval(this.timer);
+    for (const type of LineCapture.EVENTS) this.video.removeEventListener(type, this.onEvent);
+    this.video.ownerDocument.defaultView?.removeEventListener('pointerdown', this.onGesture, { capture: true });
+    this.video.ownerDocument.defaultView?.removeEventListener('keydown', this.onGesture, { capture: true });
+    this.tap?.dispose();
+    this.picker.dispose();
+  }
+
+  // ---------------------------------------------------------------- internals
+
+  /**
+   * Paused inside the line with what came before the pause point unheard: the video jumped in.
+   * A line heard from its start and paused by the hover just finishes when playback resumes.
+   */
+  private jumpedInto(range: LineRange): boolean {
+    const position = this.video.currentTime * 1000;
+    const headMs = position - range.startMs;
+    if (!this.video.paused || headMs <= 0 || position > range.endMs) return false;
+    return this.timeline.cover(range.startMs, position).coveredMs < headMs * 0.5;
+  }
+
+  private observe(): void {
+    if (!this.alive) return;
+    const video = this.video;
+    const playing = !video.paused && !video.seeking && video.readyState > 2;
+    this.timeline.observe(this.now(), video.currentTime * 1000, video.playbackRate, playing);
+    if (playing) this.picker.tick(video.currentTime * 1000);
+  }
+
+  private async startAudio(): Promise<void> {
+    if (!this.alive || !this.settings.audio || isProtected(this.video)) return;
+    this.tap ??= new AudioTap(this.video, this.timeline, { mode: this.settings.tap });
+    if (this.tap.state === 'idle' || this.tap.state === 'suspended') await this.tap.start();
+  }
+
+  private fetchPoster(): Promise<string | undefined> {
+    const url = posterUrl(this.video);
+    if (!url) return Promise.resolve(undefined);
+    return this.send({ type: 'capture:image', url })
+      .then((data) => data ?? undefined)
+      .catch(() => undefined);
+  }
+
+  private clipOptions(): ClipOptions {
+    return {
+      padBeforeMs: this.settings.padBeforeMs,
+      padAfterMs: this.settings.padAfterMs,
+      targetLufs: this.settings.normalise ? CLIP_DEFAULTS.targetLufs : null,
+    };
+  }
+
+  private async recordLine(range: LineRange, options: CaptureOptions): Promise<AudioOutcome> {
+    await this.ready;
+    if (!this.settings.audio) return {};
+    if (isProtected(this.video)) return this.recordFromTab(range, options);
+    await this.startAudio();
+    const tap = this.tap;
+    if (!tap || tap.state === 'unavailable') return { note: CAPTURE_TEXT.audioUnavailable };
+    if (tap.state === 'suspended') return { note: CAPTURE_TEXT.audioWaitingForClick };
+
+    const pieces = await this.waitForLine(range, options);
+    if (!pieces) return { note: CAPTURE_TEXT.noAudioYet };
+    if (!tap.ring) return { note: CAPTURE_TEXT.audioUnavailable };
+    // The tap delivers sound in blocks (~85 ms): wait for the block holding the tail.
+    const until = pieces[pieces.length - 1]!.wallTo + (this.options.latencyMs ?? 0);
+    for (const deadline = this.now() + 1000; (tap.ring.latest ?? -Infinity) < until && this.now() < deadline; ) await sleep(50);
+    const { recording, covered } = cutRecording(tap.ring, pieces, range, 'element', this.options.latencyMs ?? 0);
+    if (!recording || covered < 0.8) return { note: CAPTURE_TEXT.noAudioYet };
+    const clip = await buildClip(recording, this.clipTools(), this.clipOptions());
+    if (!clip) return { note: CAPTURE_TEXT.audioSilent };
+    return { clip, note: clip.playbackRate !== 1 ? CAPTURE_TEXT.fastPlayback(clip.playbackRate) : undefined };
+  }
+
+  private async recordFromTab(range: LineRange, options: CaptureOptions): Promise<AudioOutcome> {
+    const status: TabAudioStatus = await this.send({ type: 'capture:tabStatus' }).catch(() => ({ supported: false, running: false }));
+    if (!status.supported) return { note: CAPTURE_TEXT.protectedFirefox };
+    if (!status.running) return { note: CAPTURE_TEXT.protectedNeedsTab };
+    const pieces = await this.waitForLine(range, options);
+    if (!pieces) return { note: CAPTURE_TEXT.noAudioYet };
+    await sleep(300); // the offscreen document buffers in blocks too
+    const clip = await this.send({ type: 'capture:tabClip', pieces, startMs: range.startMs, endMs: range.endMs, options: this.clipOptions() }).catch(() => null);
+    return clip ? { clip } : { note: CAPTURE_TEXT.audioSilent };
+  }
+
+  private clipTools(): ClipTools {
+    return {
+      detectSpeech: (samples, rate) => this.send({ type: 'capture:speech', ...packSpeech(samples, rate) }),
+      encode: this.options.encode ?? encodeClip,
+    };
+  }
+
+  /**
+   * Waits until the line (with lead-in and tail) has been heard, and returns when. Gives up when the
+   * video has moved well past the line without it being heard, or after `maxWaitMs`; what was heard
+   * is still used if it covers most of the line.
+   */
+  private async waitForLine(range: LineRange, options: CaptureOptions): Promise<PlayedPiece[] | undefined> {
+    const from = range.startMs - LEAD_MS;
+    const to = range.endMs + TAIL_MS;
+    const lineLength = Math.max(1, range.endMs - range.startMs);
+    const started = this.now();
+    const maxWait = this.options.maxWaitMs ?? 120_000;
+    const lineCovered = () => this.timeline.cover(range.startMs, range.endMs).coveredMs / lineLength;
+    const position = () => this.video.currentTime * 1000;
+
+    let restore: { atMs: number; paused: boolean } | undefined;
+    // The line will not play by itself: it was before recording started, the video is elsewhere, or
+    // it is paused on a line it jumped into partway (MINE-26).
+    const elsewhere = position() > range.endMs || position() < from - 2000;
+    const jumpedIn = this.jumpedInto(range);
+    if (options.replay && !this.replaying && (elsewhere ? lineCovered() < 0.5 : jumpedIn)) {
+      restore = { atMs: position(), paused: this.video.paused };
+      this.replaying = true;
+      this.video.currentTime = Math.max(0, from) / 1000;
+      void this.video.play().catch(() => {});
+    }
+    try {
+      for (;;) {
+        this.observe();
+        const { pieces, coveredMs } = this.timeline.cover(from, to);
+        // A few tens of milliseconds can go unaccounted for around a pause: not worth waiting for.
+        if (coveredMs >= to - from - 100) return pieces;
+        const pos = position();
+        const movedOn = this.timeline.playing && (pos > to + 1500 || (restore === undefined && pos < from - 5000 && lineCovered() > 0));
+        if (!this.alive || movedOn || this.now() - started > maxWait) return lineCovered() >= 0.85 ? this.timeline.cover(from, to).pieces : undefined;
+        await sleep(200);
+      }
+    } finally {
+      if (restore) {
+        this.video.currentTime = restore.atMs / 1000;
+        if (restore.paused) this.video.pause();
+        this.replaying = false;
+      }
+    }
+  }
+}

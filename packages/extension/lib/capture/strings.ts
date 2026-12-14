@@ -1,0 +1,47 @@
+/**
+ * Everything capture says to the learner, in the interface language (`capture.*`).
+ * Short enough for the overlay's toast.
+ */
+import { t } from '../i18n/core.ts';
+
+/** Notes and errors of capturing pictures and sound. */
+export const CAPTURE_TEXT = {
+  get blackFrame() {
+    return t('capture.blackFrame');
+  },
+  get noAudioYet() {
+    return t('capture.noAudioYet');
+  },
+  get audioOff() {
+    return t('capture.audioOff');
+  },
+  get audioWaitingForClick() {
+    return t('capture.audioWaitingForClick');
+  },
+  get audioUnavailable() {
+    return t('capture.audioUnavailable');
+  },
+  get audioSilent() {
+    return t('capture.audioSilent');
+  },
+  get protectedNeedsTab() {
+    return t('capture.protectedNeedsTab');
+  },
+  get protectedFirefox() {
+    return t('capture.protectedFirefox');
+  },
+  get tabAudioUnsupported() {
+    return t('capture.tabAudioUnsupported');
+  },
+  get tabAudioNotInvoked() {
+    return t('capture.tabAudioNotInvoked');
+  },
+  get noTab() {
+    return t('capture.noTab');
+  },
+  fastPlayback: (rate: number) => t('capture.fastPlayback', { rate }),
+  saveFailed: (detail: string) => t('capture.saveFailed', { detail }),
+  get replaying() {
+    return t('capture.replaying');
+  },
+};

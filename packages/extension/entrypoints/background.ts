@@ -1,0 +1,156 @@
+import { alignToReference, applyAlignment, classifyTokens, parseYouTubeJson3, type KnowledgeState } from '@mitaii/engine';
+import { browser, type Browser } from 'wxt/browser';
+import { dropLegacyDictionaries, knowledgeFor, recordEvents } from '../lib/db.ts';
+import { analyzeLines, engineReady, entriesById, packStatus } from '../lib/languages.ts';
+import { LANGUAGES, type AnalyzeResult, type Request, type Responses } from '../lib/protocol.ts';
+import { answer, cardView, mine, openReviews, reviewCounts, reviewQueue, suspendCard, undoAnswer, unmine } from '../lib/reviews.ts';
+import { forgetTab, openManager, updateSession, watchManagerWindows } from '../lib/session-registry.ts';
+import { ALL_HOSTS, migrateSites, originPattern, siteActive, startInGrantedTabs, syncSites, updateSites } from '../lib/sites.ts';
+import { downloadSubtitle, identifyToSources, searchSubtitles } from '../lib/sources/search.ts';
+import { parseSegments, parseText, readFile } from '../lib/subtitle-files.ts';
+import { MODULE_HANDLERS } from '../lib/modules/index.ts';
+import type { ModuleMessage } from '../lib/modules/types.ts';
+import { startBackupSchedule } from '../lib/portability/backup-schedule.ts';
+
+async function analyze(lang: string, lines: string[]): Promise<AnalyzeResult> {
+  const tokens = await analyzeLines(lang, lines);
+
+  const keys = new Set<string>();
+  for (const t of tokens.flat()) if (t.itemKey) keys.add(t.itemKey);
+  const states: Record<string, KnowledgeState> = {};
+  for (const [key, record] of await knowledgeFor(lang, [...keys])) states[key] = record.state;
+  let classes: AnalyzeResult['classes'];
+  try {
+    classes = classifyTokens(tokens);
+  } catch {
+    // Classification is a refinement; the line works without it.
+  }
+  return { lines: tokens, states, classes };
+}
+
+async function handle(request: Request, sender: Browser.runtime.MessageSender): Promise<Responses[Request['type']]> {
+  switch (request.type) {
+    case 'analyze':
+      return analyze(request.lang, request.lines);
+    case 'entries':
+      return entriesById(request.lang, request.ids);
+    case 'event':
+      return (await recordEvents(request.lang, [request.key], request.event))[0]!;
+    case 'exposures': {
+      const records = await recordEvents(request.lang, request.keys, { type: 'exposure', at: Date.now() });
+      return Object.fromEntries(records.map((r) => [r.key, r.state]));
+    }
+    case 'markItems': {
+      const records = await recordEvents(request.lang, request.keys, { type: 'mark', at: Date.now(), state: request.state });
+      return Object.fromEntries(records.map((r) => [r.key, r.state]));
+    }
+    case 'alignSubtitles':
+      await engineReady();
+      {
+        const alignment = alignToReference(request.cues, request.reference);
+        return { alignment, cues: applyAlignment(request.cues, alignment) };
+      }
+    case 'packStatus':
+      return packStatus(request.lang);
+    case 'cues':
+      await engineReady();
+      return parseYouTubeJson3(request.body);
+    case 'mine':
+      return mine(request.card);
+    case 'unmine':
+      return unmine(request.undo);
+    case 'reviewCounts':
+      return reviewCounts(request.lang);
+    case 'reviewQueue':
+      return reviewQueue(request.lang, request.extraNew);
+    case 'cardView':
+      return cardView(request.id);
+    case 'answer':
+      return answer(request.id, request.rating);
+    case 'undoAnswer':
+      return undoAnswer(request.logId);
+    case 'suspendCard':
+      return suspendCard(request.id, request.suspended);
+    case 'openReviews':
+      return openReviews();
+    case 'readSubtitleFile':
+      await engineReady();
+      return readFile(request.base64, request.name);
+    case 'parseSubtitles':
+      await engineReady();
+      return parseText(request.text, request.name);
+    case 'parseSegments':
+      await engineReady();
+      return parseSegments(request.segments);
+    case 'sessionUpdate':
+      if (sender.tab?.id != null) await updateSession(sender.tab.id, sender.frameId ?? 0, request.state);
+      return null;
+    case 'openSubtitleManager': {
+      const tabId = request.tabId ?? sender.tab?.id;
+      if (tabId == null) throw new Error('no tab to manage subtitles for');
+      await openManager(tabId);
+      return null;
+    }
+    case 'syncSites':
+      return syncSites(request.tabId);
+    case 'siteActive':
+      return siteActive(sender.tab?.url);
+    case 'setSite': {
+      const { host, on, everywhere } = request;
+      await updateSites((c) => ({
+        all: everywhere !== undefined ? everywhere && on : c.all,
+        hosts: !host ? c.hosts : on ? [...c.hosts, host] : c.hosts.filter((h) => h !== host),
+      }));
+      // Turning a site off gives back its own permission; a grant of every host stays for the other sites.
+      const pattern = host && !on ? originPattern(`https://${host}/`) : undefined;
+      if (pattern && pattern !== ALL_HOSTS) await browser.permissions.remove({ origins: [pattern] }).catch(() => false);
+      return null;
+    }
+    case 'searchSubtitles':
+      return searchSubtitles(request.query);
+    case 'downloadSubtitle': {
+      const file = await downloadSubtitle(request.result);
+      await engineReady();
+      return readFile(file.base64, file.name, { lang: request.result.lang, season: request.season, episode: request.episode });
+    }
+  }
+}
+
+export default defineBackground(() => {
+  // Daily backups of the learner's data (DATA-06), checked hourly with `browser.alarms`.
+  startBackupSchedule();
+  browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+    // Feature modules first (`<module>:<action>` messages), then the core messages.
+    let work: Promise<unknown> | undefined;
+    for (const moduleHandler of MODULE_HANDLERS) {
+      work = moduleHandler(message as ModuleMessage, _sender);
+      if (work) break;
+    }
+    (work ?? handle(message as Request, _sender)).then(
+      (value) => sendResponse({ ok: true, value }),
+      (error) => {
+        console.error('[mitaii]', error);
+        sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) });
+      },
+    );
+    return true; // keep the channel open for the async reply
+  });
+  browser.runtime.onInstalled.addListener(() => {
+    void dropLegacyDictionaries(LANGUAGES.map((l) => l.code));
+    // Updates clear run-time registered scripts.
+    void migrateSites().then(() => syncSites());
+  });
+  // W8 (ONB-01): a first install opens the welcome page (language, vocabulary check, beginner path).
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === 'install') void browser.tabs.create({ url: (browser.runtime.getURL as (path: string) => string)('/onboarding.html') }).catch(() => {});
+  });
+  browser.runtime.onStartup.addListener(() => void migrateSites().then(() => syncSites()));
+  browser.permissions.onAdded.addListener((added) => void startInGrantedTabs(added.origins ?? []));
+  browser.permissions.onRemoved.addListener(() => void syncSites());
+  browser.tabs.onRemoved.addListener((tabId) => void forgetTab(tabId));
+  watchManagerWindows();
+  void identifyToSources().catch((error) => console.warn('[mitaii] could not set the User-Agent rule', error));
+  browser.commands?.onCommand.addListener((command) => {
+    if (command === 'open-reviews') void openReviews();
+  });
+});

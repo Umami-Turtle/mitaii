@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "mitaii",
+    "description": "The extension’s name."
+  },
+  "extDescription": {
+    "message": "Learn languages from the videos you already watch: interactive subtitles, instant lookups, word tracking.",
+    "description": "The extension’s description in the browser and the add-on stores."
+  }
+}

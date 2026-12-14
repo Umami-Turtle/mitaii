@@ -1,0 +1,193 @@
+//! Who made each dataset the packs are built from, the terms it is shared
+//! under, and the credit those terms ask for. These records are written into
+//! every pack's manifest, and the extension's "About and licences" screen
+//! shows them.
+//!
+//! Every dataset here may be redistributed; see `docs/data-licences.md` for
+//! the audit, including what was left out and why.
+
+use mitaii_core::dict::Source;
+
+const CC_BY_SA_4: &str = "https://creativecommons.org/licenses/by-sa/4.0/";
+const CC_BY_SA_3: &str = "https://creativecommons.org/licenses/by-sa/3.0/";
+
+fn source(name: &str, license: &str, license_url: &str, url: &str, used_for: &str) -> Source {
+    Source {
+        name: name.into(),
+        license: license.into(),
+        license_url: Some(license_url.into()),
+        url: url.into(),
+        used_for: Some(used_for.into()),
+        ..Default::default()
+    }
+}
+
+fn with(mut source: Source, version: Option<String>, attribution: &str) -> Source {
+    source.version = version;
+    if !attribution.is_empty() {
+        source.attribution = Some(attribution.into());
+    }
+    source
+}
+
+const WIKTEXTRACT: &str = "Extracted with wiktextract by kaikki.org. Tatu Ylonen: Wiktextract: \
+Wiktionary as Machine-Readable Structured Data, Proceedings of the 13th Conference on Language \
+Resources and Evaluation (LREC), pp. 1317–1325, Marseille, 2022.";
+
+pub fn english_wiktionary(version: Option<String>) -> Source {
+    with(
+        source(
+            "Wiktionary (English edition), extracted by kaikki.org",
+            "CC BY-SA 4.0",
+            CC_BY_SA_4,
+            "https://kaikki.org/dictionary/German/",
+            "German words: English meanings, word forms, gender, pronunciation, and the names of Wikimedia Commons recordings of them",
+        ),
+        version,
+        &format!("Wiktionary contributors, https://en.wiktionary.org/. {WIKTEXTRACT}"),
+    )
+}
+
+pub fn german_wiktionary(version: Option<String>) -> Source {
+    with(
+        source(
+            "Wiktionary (German edition), extracted by kaikki.org",
+            "CC BY-SA 4.0",
+            CC_BY_SA_4,
+            "https://kaikki.org/dewiktionary/Deutsch/",
+            "German words: definitions in German, translations into other languages, and noun gender and plurals missing from the English edition",
+        ),
+        version,
+        &format!("Wiktionary contributors, https://de.wiktionary.org/. {WIKTEXTRACT}"),
+    )
+}
+
+/// The Chinese words of the English Wiktionary: only the names of their
+/// Mandarin recordings on Wikimedia Commons are kept (DICT-09). Each
+/// recording has its own licence, which the extension shows when it plays.
+pub fn chinese_wiktionary_audio(version: Option<String>) -> Source {
+    with(
+        source(
+            "Wiktionary (English edition), extracted by kaikki.org",
+            "CC BY-SA 4.0",
+            CC_BY_SA_4,
+            "https://kaikki.org/dictionary/Chinese/",
+            "Chinese words: the names of Wikimedia Commons recordings of them (each recording's own licence is shown when it plays)",
+        ),
+        version,
+        &format!("Wiktionary contributors, https://en.wiktionary.org/. {WIKTEXTRACT}"),
+    )
+}
+
+pub const JMDICT_CREDIT: &str = "This publication has included material from the JMdict \
+(EDICT, etc.) dictionary files in accordance with the licence provisions of the Electronic \
+Dictionaries Research Group. See https://www.edrdg.org/ and \
+https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project.";
+
+pub fn jmdict(version: Option<String>, used_for: &str) -> Source {
+    let mut s = with(
+        source(
+            "JMdict, by the Electronic Dictionary Research and Development Group (EDRDG), in the jmdict-simplified edition",
+            "CC BY-SA 4.0 (EDRDG licence)",
+            "https://www.edrdg.org/edrdg/licence.html",
+            "https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project",
+            used_for,
+        ),
+        version,
+        JMDICT_CREDIT,
+    );
+    s.attribution = Some(format!(
+        "{JMDICT_CREDIT} Converted to JSON by jmdict-simplified, https://github.com/scriptin/jmdict-simplified."
+    ));
+    s
+}
+
+pub fn cc_cedict(version: Option<String>) -> Source {
+    with(
+        source(
+            "CC-CEDICT, published by MDBG",
+            "CC BY-SA 4.0",
+            CC_BY_SA_4,
+            "https://www.mdbg.net/chinese/dictionary?page=cc-cedict",
+            "Chinese words: English meanings, pinyin and Traditional characters",
+        ),
+        version,
+        "CC-CEDICT, a continuation of the CEDICT project started by Paul Denisowski, published by MDBG, https://www.mdbg.net/.",
+    )
+}
+
+pub fn handedict(version: Option<String>) -> Source {
+    with(
+        source(
+            "HanDeDict, a community Chinese–German dictionary, published by Gábor L Ugray (Zydeo)",
+            "CC BY-SA 3.0",
+            CC_BY_SA_3,
+            "https://handedict.zydeo.net/",
+            "Chinese words: German meanings",
+        ),
+        version,
+        "HanDeDict, originally created with the support of the Chinesisch-Deutsche Gesellschaft e.V. Hamburg, led by Dr. Michael Klaus Engel and Jan Hefti; maintained by its community at https://handedict.zydeo.net/.",
+    )
+}
+
+pub fn cfdict(version: Option<String>) -> Source {
+    with(
+        source(
+            "CFDICT, a free Chinese–French dictionary by Chine Informations",
+            "CC BY-SA 3.0",
+            CC_BY_SA_3,
+            "https://chine.in/mandarin/dictionnaire/CFDICT/",
+            "Chinese words: French meanings",
+        ),
+        version,
+        "CFDICT by David Houstin and contributors, Chine Informations, https://chine.in.",
+    )
+}
+
+pub fn ipadic() -> Source {
+    with(
+        source(
+            "mecab-ipadic 2.7.0-20070801 (NAIST), as built by Lindera",
+            "NAIST/ICOT licence (free redistribution with its notice)",
+            "https://github.com/lindera/lindera/blob/main/lindera-ipadic/NOTICE.txt",
+            "https://github.com/lindera/lindera",
+            "Japanese: splitting sentences into words",
+        ),
+        Some(format!("Lindera {}", crate::sources::LINDERA)),
+        "Copyright Nara Institute of Science and Technology (NAIST); a large portion of the entries originate from ICOT Free Software. Provided without any warranty; the full notice, including its NO WARRANTY section, is in tokenizer/NOTICE.txt in this pack.",
+    )
+}
+
+pub fn jieba() -> Source {
+    with(
+        source(
+            "mecab-jieba 0.1.3, as built by Lindera (from jieba, CC-CEDICT and UD Chinese GSD)",
+            "MIT (jieba, mecab-jieba); CC BY-SA 4.0 (CC-CEDICT, UD Chinese GSD)",
+            "https://github.com/lindera/lindera/blob/main/lindera-jieba/NOTICE.txt",
+            "https://github.com/lindera/lindera",
+            "Chinese: splitting sentences into words",
+        ),
+        Some(format!("Lindera {}", crate::sources::LINDERA)),
+        "Copyright (c) 2026 Lindera; jieba copyright (c) 2013 Sun Junyi; word costs trained on UD Chinese GSD and GSDSimp. The full notices are in tokenizer/NOTICE.txt in this pack.",
+    )
+}
+
+pub fn wordfreq() -> Source {
+    with(
+        source(
+            "wordfreq, by Robyn Speer and contributors",
+            "CC BY-SA 4.0",
+            CC_BY_SA_4,
+            "https://github.com/rspeer/wordfreq",
+            "How common each word is (frequency rank)",
+        ),
+        Some(crate::frequency::WORDFREQ.into()),
+        "wordfreq data, https://github.com/rspeer/wordfreq (Robyn Speer, 2022). It contains data from \
+Google Books Ngrams (http://books.google.com/ngrams), the Leeds Internet Corpus, Wikipedia, ParaCrawl, \
+OPUS OpenSubtitles 2018 (http://opus.nlpl.eu/OpenSubtitles.php, originating from \
+http://www.opensubtitles.org/), and the SUBTLEX word lists SUBTLEX-CH and SUBTLEX-DE by Marc Brysbaert \
+et al. (Cai & Brysbaert 2010, PLoS ONE 5(6): e10729; Brysbaert et al. 2011, Experimental Psychology \
+58: 412–424), which are freely available at http://crr.ugent.be/programs-data/subtitle-frequencies. \
+mitaii keeps only each word's rank.",
+    )
+}

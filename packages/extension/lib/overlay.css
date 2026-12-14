@@ -1,0 +1,311 @@
+:host {
+  --a: #6cb6ff; /* not yet known */
+  --b: #ffb454; /* in flashcards */
+  --ink: #fff;
+  /* Panels (popup, drawer, transcript, toast): opaque enough to read over any picture. */
+  --panel: rgba(18, 20, 24, 0.96);
+  --panel-ink: #eef1f5;
+  --panel-muted: #9aa5b3;
+  --panel-raised: #262b33;
+  --panel-border: #3a424e;
+  --focus: #6cb6ff;
+  font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'Noto Sans CJK JP', sans-serif;
+}
+/* Light panels for those who prefer them; the subtitle line keeps its own dark box. */
+:host([data-theme='light']) {
+  --panel: rgba(250, 251, 252, 0.97);
+  --panel-ink: #1b1f24;
+  --panel-muted: #57606a;
+  --panel-raised: #eaeef2;
+  --panel-border: #c9d1d9;
+  --focus: #0969da;
+}
+
+[hidden] { display: none !important; }
+
+/* Sizes below are relative to the player, not the browser window. */
+.frame {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+}
+
+.stack {
+  position: absolute;
+  left: 50%;
+  bottom: var(--mitaii-bottom, 11%);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 88%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+
+.line, .translation, .message {
+  color: var(--ink);
+  background: var(--mitaii-bg, rgba(8, 8, 8, 0.72));
+  border-radius: 6px;
+  padding: 0.15em 0.55em;
+  text-align: center;
+  white-space: pre-line;
+}
+
+.line {
+  font-family: var(--mitaii-font, inherit);
+  -webkit-text-stroke: var(--mitaii-outline, 0) #000;
+  paint-order: stroke fill;
+  font-size: calc(clamp(16px, 2.5cqw, 40px) * var(--mitaii-scale, 1));
+  line-height: 1.55;
+  cursor: default;
+  user-select: text;
+}
+
+.line:lang(ja), .line:lang(zh) { line-height: 1.9; }
+
+.translation {
+  font-family: var(--mitaii-font, inherit);
+  font-size: calc(clamp(12px, 1.5cqw, 24px) * var(--mitaii-scale, 1) * var(--mitaii-tscale, 1));
+  opacity: 0.9;
+  filter: blur(6px);
+  transition: filter 120ms;
+  cursor: pointer;
+}
+.translation:hover, .translation.revealed, .translation.clear { filter: none; }
+/* Listening practice: the line is hidden until hovered or shown again. */
+.line.masked { filter: blur(9px); transition: filter 120ms; }
+.line.masked:hover { filter: none; }
+
+/* Drag handle at the left of the line. */
+.grip {
+  position: absolute;
+  left: -22px;
+  top: 50%;
+  width: 14px;
+  height: 28px;
+  transform: translateY(-50%);
+  border-radius: 4px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.75) 1.2px, transparent 1.6px) 0 0 / 7px 7px;
+  opacity: 0;
+  cursor: grab;
+  transition: opacity 120ms;
+  touch-action: none;
+}
+.stack:hover .grip { opacity: 0.8; }
+.grip:active { cursor: grabbing; }
+
+.message { font-size: 14px; opacity: 0.85; }
+
+/* Word states are told apart by underline shape; colour only reinforces it. */
+.word {
+  cursor: pointer;
+  border-radius: 3px;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: transparent;
+}
+.word.new { text-decoration-color: var(--a); }
+.word.seen { text-decoration-color: color-mix(in srgb, var(--a) 45%, transparent); }
+.word.lookedUp { text-decoration-color: var(--a); text-decoration-style: dashed; }
+.word.learning { text-decoration-color: var(--b); text-decoration-style: dotted; text-decoration-thickness: 3px; }
+.word.ignored { opacity: 0.75; }
+.word:hover, .word.linked, .word.cursor { background: rgba(255, 255, 255, 0.2); }
+.word.cursor { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* Monochrome: states differ by underline shape alone (KNOW-04). */
+:host([data-mono='true']) .word.new { text-decoration-style: solid; }
+:host([data-mono='true']) .word.seen { text-decoration-style: solid; text-decoration-thickness: 1px; }
+:host([data-mono='true']) .word.lookedUp { text-decoration-style: dashed; }
+:host([data-mono='true']) .word.learning { text-decoration-style: dotted; }
+:host([data-mono='true']) .word.ignored { text-decoration-line: line-through; text-decoration-color: rgba(255, 255, 255, 0.35); text-decoration-thickness: 1px; }
+
+/*
+ * KNOW-18: names, numbers, interjections and junk read as plain text (still looked up on hover).
+ * Set after the state rules so it wins over them, and over the monochrome ones.
+ */
+.word.auto, :host([data-mono='true']) .word.auto { text-decoration-line: none; opacity: 1; }
+
+/*
+ * MINE-12: words of a multi-word expression share a thin line under the state underline (an inset shadow,
+ * so it never fights the word's own underline or hover background); the gaps between them carry it too.
+ */
+.expr { box-shadow: inset 0 -1.5px 0 rgba(255, 255, 255, 0.38); }
+.gap.expr { border-radius: 0; }
+
+/*
+ * LANG-22: an unknown compound shows each part as the learner knows it: the word's own underline goes, and
+ * each part takes the underline of its state. A compound of known parts gets a faint dotted line instead:
+ * likely understood without looking it up.
+ */
+.word.compound { text-decoration-color: transparent; text-decoration-style: solid; }
+.word.compound.likely { text-decoration-color: color-mix(in srgb, var(--a) 40%, transparent); text-decoration-style: dotted; text-decoration-thickness: 1.5px; }
+.cpart { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 0.22em; text-decoration-color: transparent; }
+.cpart.new { text-decoration-color: var(--a); }
+.cpart.seen { text-decoration-color: color-mix(in srgb, var(--a) 45%, transparent); }
+.cpart.lookedUp { text-decoration-color: var(--a); text-decoration-style: dashed; }
+.cpart.learning { text-decoration-color: var(--b); text-decoration-style: dotted; text-decoration-thickness: 3px; }
+.cpart.ignored { opacity: 0.75; }
+/* A thin gap between parts shows where one ends. */
+.cpart + .cpart { margin-left: 0.04em; }
+
+/*
+ * KNOW-05: a line that is mostly unknown words draws its underlines faintly (a wall of underlines says
+ * nothing); the word under the pointer or the word cursor still shows its own.
+ */
+.line.faded .word, .line.faded .cpart { text-decoration-thickness: 1px; }
+.line.faded .word.new, .line.faded .word.lookedUp, .line.faded .cpart.new, .line.faded .cpart.lookedUp { text-decoration-color: color-mix(in srgb, var(--a) 40%, transparent); }
+.line.faded .word.seen, .line.faded .cpart.seen { text-decoration-color: color-mix(in srgb, var(--a) 22%, transparent); }
+.line.faded .word.learning, .line.faded .cpart.learning { text-decoration-color: color-mix(in srgb, var(--b) 45%, transparent); text-decoration-thickness: 2px; }
+.line.faded .word.compound:not(.likely) { text-decoration-color: transparent; }
+.line.faded .expr { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.22); }
+.line.faded .word:is(.new, .seen, .lookedUp):not(.compound):is(:hover, .cursor) { text-decoration-color: var(--a); text-decoration-thickness: 2px; }
+.line.faded .word.learning:is(:hover, .cursor) { text-decoration-color: var(--b); text-decoration-thickness: 3px; }
+
+/* LANG-50: in Chinese and Japanese a drag across characters makes them one word, so it does not select text. */
+.line.resplittable { user-select: none; -webkit-user-select: none; touch-action: none; }
+.resplit-sel { background: color-mix(in srgb, var(--focus) 40%, transparent); border-radius: 2px; }
+
+rt { font-size: 0.5em; opacity: 0.9; user-select: none; }
+/* Pinyin is wider than the character it sits on; keep neighbours from running together. */
+.line:lang(zh) rt { font-size: 0.42em; padding: 0 0.25em; }
+
+/* The note that a card was saved: out of the way of the line and the popup above it. */
+.toast {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 12px;
+  max-width: min(520px, 80%);
+  padding: 8px 10px 8px 14px;
+  border-radius: 10px;
+  border-left: 3px solid var(--b);
+  background: var(--panel);
+  color: var(--panel-ink);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  font-size: 14px;
+  line-height: 1.35;
+  pointer-events: auto;
+}
+.toast.open { display: flex; }
+.toast-text { display: flex; flex-direction: column; min-width: 0; }
+.toast-text span { color: var(--panel-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 4px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel-raised);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.undo:hover { filter: brightness(1.15); }
+.undo:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+kbd { padding: 0 5px; border-radius: 4px; background: #3a424e; font: inherit; font-size: 11px; }
+
+/* The pinned word panel (SUB-03): docked at the side, beside the video when there is room. */
+.drawer {
+  position: absolute;
+  top: 3%;
+  right: 1.5%;
+  bottom: 3%;
+  width: min(360px, 34%);
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+}
+.drawer.outside { left: calc(100% + 10px); right: auto; width: 320px; }
+.drawer .popup {
+  position: static !important;
+  max-width: none !important;
+  max-height: 100% !important;
+  width: 100% !important;
+}
+/* With the panel inside the video, the line moves left so the panel covers none of it. */
+.frame.drawer-open .stack { left: calc((100% - min(360px, 34%)) / 2); max-width: 60%; }
+
+.panel {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--panel-ink);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: auto;
+}
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.panel-note { margin: 0; color: var(--panel-muted); font-size: 12px; }
+.panel button {
+  padding: 4px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel-raised);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.panel button.primary { background: var(--focus); border-color: var(--focus); color: #fff; }
+.panel button:disabled { opacity: 0.5; cursor: default; }
+.panel button.panel-close { padding: 0 8px; font-size: 18px; line-height: 1.2; border: none; background: none; }
+.panel :focus-visible, .undo:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.panel-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.transcript { top: 3%; left: 1.5%; bottom: 3%; width: min(340px, 32%); }
+.transcript-search {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel-raised);
+  color: inherit;
+  font: inherit;
+}
+.transcript-list { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; position: relative; }
+.transcript-list li { display: flex; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.transcript-list li:hover { background: var(--panel-raised); }
+.transcript-list li.current { background: color-mix(in srgb, var(--focus) 25%, transparent); }
+.transcript-list time { flex: none; color: var(--panel-muted); font-size: 12px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.transcript-follow { align-self: flex-start; }
+
+.cheatsheet { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(720px, 92%); max-height: 90%; overflow-y: auto; }
+.cheat-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 20px; }
+.cheat-groups h3 { margin: 6px 0 4px; font-size: 13px; color: var(--panel-muted); }
+/* Not `.keys`: the word popup shares this shadow root and has a `.keys` hint line of its own. */
+.shortcut-list { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 0; }
+.shortcut-list dt { text-align: right; }
+.shortcut-list dd { margin: 0; }
+.panel kbd { background: var(--panel-raised); border: 1px solid var(--panel-border); }
+
+.sweep { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(560px, 90%); max-height: 86%; }
+.sweep-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.sweep-word { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.sweep-word span { color: var(--panel-muted); font-size: 12px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sweep-word.kept { border-color: var(--a); box-shadow: inset 0 0 0 1px var(--a); }
+
+/* DISC-01: how much of the video was understood, in a corner beside the sweep; never in the way. */
+.endcard { top: 4%; right: 2%; width: min(300px, 40%); }
+.endcard .panel-head b { font-size: 14px; }
+.endcard-change.up { color: var(--panel-ink); }
+
+.explain { left: 50%; top: 4%; transform: translateX(-50%); width: min(560px, 88%); max-height: 62%; overflow-y: auto; }
+.explain-notes { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.explain-notes dt { font-weight: 600; }
+.explain-notes dd { margin: 0; }
+.ai-label { display: inline-block; padding: 0 5px; border-radius: 4px; background: var(--panel-raised); border: 1px solid var(--panel-border); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; vertical-align: 2px; }

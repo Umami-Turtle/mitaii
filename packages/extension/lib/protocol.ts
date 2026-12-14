@@ -1,0 +1,244 @@
+import { browser } from 'wxt/browser';
+import type { PackInfo } from './packs/types.ts';
+import type { Rating } from '@mitaii/engine';
+import type { Alignment, Cue, Entry, KnowledgeEvent, KnowledgeRecord, KnowledgeState, Token } from '@mitaii/engine/view';
+import type { Card, CardView, MineRequest } from './cards.ts';
+import { DEFAULT_APPEARANCE, type Appearance } from './overlay-appearance.ts';
+import type { SearchOutcome } from './sources/search.ts';
+import type { SubtitleQuery, SubtitleResult } from './sources/types.ts';
+import type { TitleGuess } from './title-guess.ts';
+
+/** Messages from pages and content scripts to the background service. */
+export type Request =
+  | { type: 'analyze'; lang: string; lines: string[] }
+  | { type: 'entries'; lang: string; ids: number[] }
+  | { type: 'event'; lang: string; key: string; event: KnowledgeEvent }
+  | { type: 'exposures'; lang: string; keys: string[] }
+  /** Marks many items at once (the end-of-episode sweep). */
+  | { type: 'markItems'; lang: string; keys: string[]; state: 'known' | 'ignored' | 'new' }
+  /** Lines up a subtitle track with a reference track of the same video (any language). */
+  | { type: 'alignSubtitles'; cues: Cue[]; reference: Cue[] }
+  | { type: 'packStatus'; lang: string }
+  /** Parses a caption file (YouTube's json3 format) into timed lines. */
+  | { type: 'cues'; body: string }
+  | { type: 'mine'; card: MineRequest }
+  | { type: 'unmine'; undo: MineUndo }
+  | { type: 'reviewCounts'; lang: string }
+  | { type: 'reviewQueue'; lang: string; extraNew?: number }
+  | { type: 'cardView'; id: string }
+  | { type: 'answer'; id: string; rating: Rating }
+  | { type: 'undoAnswer'; logId: number }
+  | { type: 'suspendCard'; id: string; suspended: boolean }
+  | { type: 'openReviews' }
+  /** Reads a subtitle file from disk or a download: decodes it and parses it. */
+  | { type: 'readSubtitleFile'; base64: string; name: string }
+  /** Parses subtitle text in any supported format. */
+  | { type: 'parseSubtitles'; text: string; name?: string }
+  /** Parses the pieces of a segmented track and joins them on one clock. */
+  | { type: 'parseSegments'; segments: { text: string; shiftMs: number }[] }
+  /** A content script reporting the state of the video it handles; null when it is gone. */
+  | { type: 'sessionUpdate'; state: SessionState | null }
+  /** Opens the subtitle manager for a tab: the sender's when no tab is given. */
+  | { type: 'openSubtitleManager'; tabId?: number }
+  /** Brings the registered any-site scripts in line with the granted site permissions, and starts them in a tab. */
+  | { type: 'syncSites'; tabId?: number }
+  /** From any-site scripts: is the site of the tab they run in turned on? */
+  | { type: 'siteActive' }
+  /** Turn a site (or, with `everywhere`, every site) on or off. */
+  | { type: 'setSite'; host?: string; on: boolean; everywhere?: boolean }
+  /** Searches the online subtitle sources the learner has allowed. */
+  | { type: 'searchSubtitles'; query: SubtitleQuery }
+  /** Downloads one search result and reads it like a file. */
+  | { type: 'downloadSubtitle'; result: SubtitleResult; season?: number; episode?: number };
+
+export interface AnalyzeResult {
+  lines: Token[][];
+  /** Per token: names, numbers, interjections and junk, never counted or offered as words to learn (KNOW-18). */
+  classes?: (string | null)[][];
+  /** State of every item that appears in `lines`; absent means never met. */
+  states: Record<string, KnowledgeState>;
+}
+
+export interface PackStatus {
+  /** `none`: no pack exists for this language, only word splitting is available. */
+  state: 'ready' | 'none';
+  /** Where the pack comes from, whether a newer one or a download exists, and its progress (lib/packs). */
+  pack?: PackInfo;
+}
+
+/** Everything needed to take a mined card back. */
+export interface MineUndo {
+  cardId: string;
+  sceneId: string;
+  /** The word's knowledge record before mining; null when there was none. */
+  previous?: KnowledgeRecord | null;
+}
+
+export interface MineResult {
+  /** `duplicate`: this word already has a card with this sentence, nothing was saved. */
+  outcome: 'created' | 'sceneAdded' | 'duplicate';
+  card: Card;
+  /** The word's state after mining. */
+  state?: KnowledgeState;
+  undo?: MineUndo;
+}
+
+export interface ReviewCounts {
+  /** Cards whose review is due now. */
+  due: number;
+  /** New cards that today's allowance still lets in. */
+  fresh: number;
+  /** New cards held back for later days. */
+  waiting: number;
+  total: number;
+  reviewedToday: number;
+  /** When the next card comes due, if none is due now. */
+  nextDue?: number;
+}
+
+export interface ReviewQueue extends ReviewCounts {
+  /** Card ids in the order to show them: due cards first, most at risk first, then new ones. */
+  ids: string[];
+}
+
+export interface AnswerResult {
+  card: Card;
+  logId: number;
+  /** The word's state after the answer. */
+  state?: KnowledgeState;
+}
+
+export interface ParsedSubtitles {
+  cues: Cue[];
+  format: string;
+  /** Text encoding the file was read in. */
+  encoding?: string;
+  /** Language guessed from the text, when it could be. */
+  lang?: string;
+  /** What reading skipped, merged or assumed, in words for the learner. */
+  notes?: string[];
+}
+
+/** Where a subtitle track came from. */
+export type SourceOrigin = 'site' | 'page' | 'network' | 'file' | 'online';
+
+export interface SourceInfo {
+  id: string;
+  label: string;
+  lang?: string;
+  origin: SourceOrigin;
+  /** Number of lines, once loaded. */
+  lines?: number;
+  error?: string;
+}
+
+export type SubtitleRole = 'subtitles' | 'translation';
+
+/** What a content script reports about the video it handles, for the subtitle manager. */
+export interface SessionState {
+  title: string;
+  pageUrl: string;
+  sources: SourceInfo[];
+  subtitles?: string;
+  translation?: string;
+  offsetMs: number;
+  translationOffsetMs: number;
+  message?: string;
+  /** What the page seems to be playing, for searching subtitle sites. */
+  guess?: TitleGuess;
+  /** The site's own caption element is picked and hidden while ours show (SUB-63). */
+  hidesSiteCaptions?: boolean;
+  /** Other videos in the same frame the learner could switch to (SUB-60). */
+  otherVideos?: number;
+}
+
+/** Commands from the subtitle manager to the content script of one frame. */
+export type SessionCommand =
+  | { type: 'session:state' }
+  | { type: 'session:select'; role: SubtitleRole; id: string | null }
+  | { type: 'session:load'; role: SubtitleRole; label: string; origin: SourceOrigin; parsed: ParsedSubtitles }
+  | { type: 'session:offset'; role: SubtitleRole; ms: number }
+  /** Let the learner point at the site's own captions to hide them on this site; `clear` shows them again. */
+  | { type: 'session:hideSiteCaptions'; clear?: boolean }
+  /** Move the subtitles to the next video in the same frame. */
+  | { type: 'session:nextVideo' };
+
+export interface Responses {
+  analyze: AnalyzeResult;
+  entries: Entry[];
+  event: KnowledgeRecord;
+  exposures: Record<string, KnowledgeState>;
+  markItems: Record<string, KnowledgeState>;
+  alignSubtitles: { alignment: Alignment; cues: Cue[] };
+  packStatus: PackStatus;
+  cues: Cue[];
+  mine: MineResult;
+  unmine: { state?: KnowledgeState };
+  reviewCounts: ReviewCounts;
+  reviewQueue: ReviewQueue;
+  cardView: CardView;
+  answer: AnswerResult;
+  undoAnswer: { card: Card };
+  suspendCard: { card: Card };
+  openReviews: null;
+  readSubtitleFile: ParsedSubtitles;
+  parseSubtitles: ParsedSubtitles;
+  parseSegments: ParsedSubtitles;
+  sessionUpdate: null;
+  openSubtitleManager: null;
+  syncSites: { origins: string[] };
+  siteActive: boolean;
+  setSite: null;
+  searchSubtitles: SearchOutcome;
+  downloadSubtitle: ParsedSubtitles & { name: string };
+}
+
+export interface Settings {
+  enabled: boolean;
+  /** Language being learned (BCP 47 primary tag). */
+  targetLang: string;
+  /** The learner's own language, used for meanings and the translation line. */
+  nativeLang: string;
+  showTranslation: boolean;
+  /** Share of reviews the learner wants to get right; higher means more reviews. */
+  retention: number;
+  /** New cards introduced per day. */
+  newPerDay: number;
+  appearance: Appearance;
+}
+
+// WXT_DEFAULT_TARGET lets a test build start in another language: Firefox's
+// automation protocol cannot open extension pages to change the setting.
+export const DEFAULT_SETTINGS: Settings = {
+  enabled: true,
+  targetLang: import.meta.env.WXT_DEFAULT_TARGET || 'de',
+  nativeLang: 'en',
+  showTranslation: true,
+  retention: 0.9,
+  newPerDay: 10,
+  appearance: DEFAULT_APPEARANCE,
+};
+
+export const LANGUAGES: { code: string; name: string }[] = [
+  { code: 'de', name: 'German' },
+  { code: 'ja', name: 'Japanese' },
+  { code: 'zh', name: 'Chinese' },
+];
+
+export async function send<T extends Request>(request: T): Promise<Responses[T['type']]> {
+  const reply = (await browser.runtime.sendMessage(request)) as { ok: true; value: Responses[T['type']] } | { ok: false; error: string };
+  if (!reply?.ok) throw new Error(reply?.error ?? 'no reply from the background service');
+  return reply.value;
+}
+
+export async function loadSettings(): Promise<Settings> {
+  const stored = await browser.storage.local.get('settings');
+  const saved = stored.settings as Partial<Settings> | undefined;
+  return { ...DEFAULT_SETTINGS, ...saved, appearance: { ...DEFAULT_APPEARANCE, ...saved?.appearance } };
+}
+
+export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
+  const next = { ...(await loadSettings()), ...patch };
+  await browser.storage.local.set({ settings: next });
+  return next;
+}

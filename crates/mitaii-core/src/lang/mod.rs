@@ -1,0 +1,162 @@
+//! Turning subtitle lines into words the learner can look up.
+
+pub mod de;
+pub mod deinflect;
+pub mod expressions;
+pub mod generic;
+pub mod ja;
+pub mod lookup;
+pub mod resplit;
+pub mod zh;
+pub mod zhuyin;
+
+mod support;
+
+pub use support::{LanguageInfo, Tier, language_info};
+pub(crate) use support::{LanguageSupport, WordMatch, support_for};
+
+use crate::dict::{Entry, SHORT_GLOSS, short_gloss};
+use crate::knowledge::KnowledgeState;
+use serde::{Deserialize, Serialize};
+use std::rc::Rc;
+
+/// A piece of a subtitle line: a word, or the punctuation and spaces between
+/// words.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Token {
+    pub text: String,
+    /// UTF-16 offsets into the line.
+    pub start: u32,
+    pub end: u32,
+    pub is_word: bool,
+    /// Dictionary form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lemma: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reading: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pos: Option<String>,
+    /// Matching dictionary entries, best guess first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry_ids: Option<Vec<u32>>,
+    /// Short meaning for the quick popup.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gloss: Option<String>,
+    /// Identity of the thing the learner knows or doesn't: see [`item_key`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_key: Option<String>,
+    /// How the surface form breaks down: conjugation chain, compound parts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parts: Option<Vec<TokenPart>>,
+    /// Index of the token this one belongs to (a separated verb prefix points
+    /// at its verb).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub part_of: Option<u32>,
+    /// The multi-word expression this word is part of ("auf jeden Fall",
+    /// "よろしくお願いします", "不好意思"). Every word of the expression carries
+    /// the same value; the words keep their own analysis as well.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expression: Option<Expression>,
+}
+
+/// A dictionary phrase found across several tokens of a line.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Expression {
+    /// UTF-16 offsets into the line: from the first word's start to the last
+    /// word's end.
+    pub start: u32,
+    pub end: u32,
+    /// The expression as written in the line.
+    pub text: String,
+    /// Its dictionary form.
+    pub lemma: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reading: Option<String>,
+    /// Matching dictionary entries, best guess first.
+    pub entry_ids: Vec<u32>,
+    pub gloss: String,
+    /// The expression's own knowledge item, separate from its words'.
+    pub item_key: String,
+}
+
+impl Token {
+    pub fn new(text: &str, start: u32, is_word: bool) -> Self {
+        Token {
+            text: text.to_owned(),
+            start,
+            end: start + crate::text::utf16_len(text),
+            is_word,
+            ..Default::default()
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TokenPart {
+    pub text: String,
+    /// What this piece contributes, such as "past" or "causative", or a
+    /// compound part's meaning.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lemma: Option<String>,
+    /// A compound part's own knowledge item, so each part can be coloured by
+    /// what the learner knows of it. Absent for conjugation endings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub item_key: Option<String>,
+    /// A compound part's dictionary entries, best guess first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry_ids: Option<Vec<u32>>,
+}
+
+/// A compound is likely understandable without a lookup when the learner
+/// knows every one of its parts. Parts the learner ignores (too easy to
+/// track) count as understood, but at least one part must be known.
+/// `part_states` holds the state of each part's item, `None` for parts with
+/// no record yet.
+pub fn likely_understandable(part_states: &[Option<KnowledgeState>]) -> bool {
+    use KnowledgeState::{Ignored, Known};
+    part_states.contains(&Some(Known))
+        && part_states
+            .iter()
+            .all(|s| matches!(s, Some(Known) | Some(Ignored)))
+}
+
+/// A unit of morphological analysis as Lindera produces it (IPADIC-style
+/// fields).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Morpheme {
+    pub surface: String,
+    pub pos: String,
+    pub pos2: String,
+    pub conj_type: String,
+    pub conj_form: String,
+    pub base: String,
+    pub reading: String,
+}
+
+/// Knowledge is tracked per (lemma, reading or part of speech), never per
+/// surface form, so "ging" and "gehen" are one item while "Morgen" (noun) and
+/// "morgen" (adverb) are two.
+pub fn item_key(lemma: &str, discriminator: Option<&str>) -> String {
+    match discriminator {
+        Some(d) if !d.is_empty() => format!("{lemma}|{d}"),
+        _ => lemma.to_owned(),
+    }
+}
+
+/// Attaches the best-matching entries to a token. `ranked` must be best first.
+pub(crate) fn apply_entries(token: &mut Token, ranked: &[Rc<Entry>]) {
+    let Some(best) = ranked.first() else { return };
+    token.entry_ids = Some(ranked.iter().map(|e| e.id).collect());
+    token.lemma = Some(best.headword.clone());
+    token.pos = best.pos.first().cloned();
+    if let Some(reading) = best.reading.as_deref().filter(|r| !r.is_empty()) {
+        token.reading = Some(reading.to_owned());
+    }
+    token.gloss = Some(short_gloss(best, SHORT_GLOSS));
+}

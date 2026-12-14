@@ -1,0 +1,114 @@
+# Checks every push and pull request: the Rust engine with the tokeniser
+# corpus on real language packs (LANG-16), and the WebAssembly engine, type
+# checks and unit tests of the TypeScript packages.
+#
+# The packs are built from openly licensed dictionaries that `mitaii-pack`
+# downloads (about 450 MB: Wiktionary extracts, JMdict, CC-CEDICT, HanDeDict,
+# CFDICT, wordfreq and the Lindera tokeniser dictionaries). The downloads are
+# cached; building the packs from them takes under a minute.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust tests and tokeniser corpus
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # The cache key names the pinned sources (the Lindera release, which must
+      # match the `lindera` crate, and the wordfreq tag) and the month: the
+      # other sources are fetched as "latest", so they are refreshed monthly.
+      # A change to the pack builder restores the month's downloads and only
+      # fetches what is new.
+      - name: Read the pack sources' versions
+        id: sources
+        run: |
+          lindera=$(sed -n 's/^pub const LINDERA: &str = "\(.*\)";/\1/p' crates/mitaii-pack/src/sources.rs)
+          wordfreq=$(sed -n 's/^pub const WORDFREQ: &str = "\(.*\)";/\1/p' crates/mitaii-pack/src/frequency.rs)
+          test -n "$lindera" && test -n "$wordfreq"
+          echo "pins=lindera-$lindera-wordfreq-$wordfreq" >> "$GITHUB_OUTPUT"
+          echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the pack sources
+        uses: actions/cache@v6
+        with:
+          # Unpacked copies are made again from the archives.
+          path: |
+            data/raw
+            !data/raw/*.json
+            !data/raw/cedict.txt
+            !data/raw/*.part
+          key: pack-sources-v1-${{ steps.sources.outputs.pins }}-${{ steps.sources.outputs.month }}-${{ hashFiles('crates/mitaii-pack/src/**') }}
+          restore-keys: |
+            pack-sources-v1-${{ steps.sources.outputs.pins }}-${{ steps.sources.outputs.month }}-
+
+      - name: Build the language packs
+        run: cargo run --release -p mitaii-pack
+
+      - name: Rust tests (with the corpus on the real packs)
+        run: cargo test --workspace
+        env:
+          MITAII_CORPUS_REQUIRE: "1"
+
+  web:
+    name: Engine, type checks and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      # Also caches ~/.cargo/bin, so wasm-bindgen is installed once.
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-bindgen (the version in Cargo.lock)
+        run: |
+          version=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/"/, "", $3); print $3; exit }' Cargo.lock)
+          test -n "$version"
+          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen $version" ]; then
+            cargo install --locked --force wasm-bindgen-cli --version "$version"
+          fi
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Install packages
+        run: bun install --frozen-lockfile
+
+      - name: Build the WebAssembly engine
+        run: bun run engine
+
+      - name: Type checks
+        run: bun run typecheck
+
+      - name: Engine tests
+        run: bun run --cwd packages/engine test
+
+      - name: Extension tests
+        run: bun run --cwd packages/extension test

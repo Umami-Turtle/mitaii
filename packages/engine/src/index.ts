@@ -1,0 +1,514 @@
+/**
+ * Typed access to mitaii's Rust engine (WebAssembly).
+ *
+ * Call `initEngine` once with the module's bytes or URL before anything else.
+ * Pages that only need the types and the small view helpers should import
+ * `@mitaii/engine/view` instead, which does not load WebAssembly.
+ */
+import init, * as wasm from '../pkg/mitaii_wasm.js';
+import type {
+  AlignOptions,
+  Alignment,
+  ArchiveEntry,
+  ArchiveKind,
+  AutoIgnore,
+  CardHistory,
+  Comprehension,
+  Cue,
+  DecodedText,
+  Entry,
+  Explanation,
+  KnowledgeEvent,
+  KnowledgeRecord,
+  KnowledgeRules,
+  KnowledgeState,
+  LanguageInfo,
+  LookupResult,
+  PackManifest,
+  ParsedSubtitles,
+  SpeechSpan,
+  SubtitleFile,
+  Token,
+} from './view.ts';
+
+export * from './view.ts';
+
+let ready: Promise<unknown> | undefined;
+
+/** Loads the WebAssembly module. Safe to call more than once. */
+export function initEngine(source: string | URL | Request | Response | BufferSource | WebAssembly.Module): Promise<unknown> {
+  ready ??= init({ module_or_path: source });
+  return ready;
+}
+
+// ---------------------------------------------------------- crash recovery
+
+/*
+ * A crash (a Rust panic, or running out of memory) traps the WebAssembly instance and can leave
+ * it broken: its stack pointer, heap and locks are wherever the panic left them. So after a trap
+ * the wrapper starts a fresh instance of the same compiled module (PLAT-21). Objects that live in
+ * the old instance's memory cannot move: schedulers and speech detectors are remade on their next
+ * use (a detector starts over), and languages must be loaded again: their owner learns of it
+ * through `onEngineReset`, and an old `Language` throws `EngineRestartedError`.
+ */
+
+/** Bumped every time a fresh instance replaces a crashed one. */
+let generation = 0;
+
+/** Every object the wrapper made in the current instance, so a restart can cut them loose. */
+const live = new Set<WeakRef<object>>();
+const resetListeners = new Set<() => void>();
+
+function track<T extends object>(object: T): T {
+  if (live.size >= 256) for (const ref of live) if (!ref.deref()) live.delete(ref);
+  live.add(new WeakRef(object));
+  return object;
+}
+
+/** Thrown by a `Language` loaded before the engine restarted: load it again. */
+export class EngineRestartedError extends Error {
+  constructor() {
+    super('the language engine restarted after a crash; the language has to be loaded again');
+    this.name = 'EngineRestartedError';
+  }
+}
+
+/**
+ * Calls `listener` each time the engine restarts after a crash, once the fresh instance can be
+ * used (`await initEngine(...)` first to be sure). Languages loaded before are gone: forget them
+ * and load them again on next use. Returns a function that removes the listener.
+ */
+export function onEngineReset(listener: () => void): () => void {
+  resetListeners.add(listener);
+  return () => resetListeners.delete(listener);
+}
+
+/** How many times the engine has restarted after a crash in this process. */
+export function engineRestarts(): number {
+  return generation;
+}
+
+function restartEngine(): void {
+  // Detach the old instance's objects without calling into it (wasm-bindgen's own
+  // `__destroy_into_raw` also unregisters their finalizers), so that neither they nor a
+  // finalizer later free memory in the new instance.
+  for (const ref of live) (ref.deref() as { __destroy_into_raw?: () => number } | undefined)?.__destroy_into_raw?.();
+  live.clear();
+  const module = wasm.__mitaiiReset();
+  generation++;
+  if (!module) {
+    ready = undefined;
+  } else {
+    try {
+      // Synchronous, so the very next call works. Should a host refuse to instantiate a large
+      // module synchronously, the asynchronous path below takes over and `initEngine` waits for it.
+      wasm.initSync({ module });
+      ready = Promise.resolve();
+    } catch {
+      ready = init({ module_or_path: module });
+    }
+  }
+  for (const listener of resetListeners) {
+    try {
+      listener();
+    } catch (error) {
+      console.error('[mitaii engine] reset listener failed', error);
+    }
+  }
+}
+
+/** Panics inside the engine on purpose, for tests of the recovery. Always throws. */
+export function crashEngineForTesting(): never {
+  guarded(() => wasm.crashForTesting());
+  throw new Error('the engine did not crash');
+}
+
+// ------------------------------------------------------------------ scheduling
+
+export type Rating = 'again' | 'hard' | 'good' | 'easy';
+export const RATINGS: readonly Rating[] = ['again', 'hard', 'good', 'easy'];
+
+/** What the scheduler remembers about a card between reviews. Times are epoch milliseconds. */
+export interface CardMemory {
+  stability: number;
+  difficulty: number;
+  stabilityFast: number;
+  lastReview: number;
+  due: number;
+  reps: number;
+  lapses: number;
+}
+
+export interface Outcome {
+  rating: Rating;
+  memory: CardMemory;
+  intervalDays: number;
+}
+
+export interface Scheduler {
+  /** The result of each possible answer, in the order again, hard, good, easy. */
+  outcomes(card: CardMemory | undefined, now: number): Outcome[];
+  review(card: CardMemory | undefined, rating: Rating, now: number): CardMemory;
+  /** Estimated chance (0 to 1) of recalling the card at `now`. */
+  retrievability(card: CardMemory, now: number): number;
+}
+
+/**
+ * @param retention target share of reviews answered correctly (0.7 to 0.99)
+ * @param parameters the learner's fitted FSRS weights; empty for the defaults
+ */
+export function createScheduler(retention = 0.9, parameters: number[] = []): Scheduler {
+  // Remade in a fresh engine after a crash: it holds only its settings.
+  let inner = track(guarded(() => new wasm.SrsScheduler(new Float32Array(parameters), retention)));
+  let made = generation;
+  const current = () => {
+    if (made !== generation) {
+      inner = track(guarded(() => new wasm.SrsScheduler(new Float32Array(parameters), retention)));
+      made = generation;
+    }
+    return inner;
+  };
+  const json = (card: CardMemory | undefined) => (card ? JSON.stringify(card) : undefined);
+  return {
+    outcomes: (card, now) => JSON.parse(guarded(() => current().outcomes(json(card), now))) as Outcome[],
+    review: (card, rating, now) => JSON.parse(guarded(() => current().review(json(card), rating, now))) as CardMemory,
+    retrievability: (card, now) => guarded(() => current().retrievability(JSON.stringify(card), now)),
+  };
+}
+
+// -------------------------------------------------------------------- language
+
+/**
+ * Runs an engine call. A bug in the engine surfaces as a bare WebAssembly trap
+ * ("unreachable"); this turns it into an error that says what happened.
+ */
+function guarded<T>(call: () => T): T {
+  try {
+    return call();
+  } catch (error) {
+    if (!(error instanceof WebAssembly.RuntimeError)) throw error;
+    let reason = '';
+    try {
+      reason = wasm.takePanic();
+    } catch {
+      // The module is past saving; the trap's own message will have to do.
+    }
+    // This call is lost, but the next one runs in a fresh instance (PLAT-21).
+    try {
+      restartEngine();
+    } catch (restartError) {
+      console.error('[mitaii engine] could not restart after a crash', restartError);
+    }
+    throw new Error(`the language engine crashed: ${reason || error.message}`, { cause: error });
+  }
+}
+
+/** The file a language's dictionary is shipped as, and the manifest copied next to it. */
+export const PACK_FILE = 'dictionary.pack';
+export const MANIFEST_FILE = 'dictionary.json';
+
+/** Lines handed to the engine per call. */
+const ANALYZE_CHUNK = 256;
+
+/** One language, ready to analyse text. */
+export interface Language {
+  readonly lang: string;
+  readonly manifest: PackManifest;
+  /** Which analyser is in use: the language's own, or `generic` when it has none or its tokeniser files were not given. */
+  readonly analyzer: 'de' | 'ja' | 'zh' | 'generic';
+  /** Splits each line into tokens and attaches dictionary entries. */
+  analyze(lines: string[]): Token[][];
+  /** The entries with these ids; unknown ids are skipped. */
+  entries(ids: number[]): Entry[];
+  /** Entries listed under each written form; forms with no entry are absent. */
+  lookup(keys: string[]): Map<string, Entry[]>;
+  /** True when the dictionary lists this written form. */
+  has(key: string): boolean;
+  /** What the engine offers for this language with the files it was given: support tier, tokeniser, readings. */
+  info(): LanguageInfo;
+  /**
+   * Yomitan-style lookup at a cursor: the longest text starting at UTF-16 `offset` that the dictionary knows,
+   * inflected forms included, independent of how `analyze` split the line. Works on any text, such as a web
+   * page's (only a window around the cursor is read). Undefined when the cursor is not on a letter or nothing
+   * matches. Spaced languages start at the word under the cursor (phrases first, then the word, then its longest
+   * known piece); Japanese and Chinese start at the character under the cursor.
+   */
+  lookupAt(text: string, offset: number): LookupResult | undefined;
+  /** The tokens of `line` with the text between UTF-16 offsets `start` and `end` made one word (the learner dragged across it). */
+  resplit(line: string, start: number, end: number): Token[];
+  /**
+   * Sets the spans the learner marked as words; `analyze` keeps each one together wherever it occurs (which also
+   * splits a word the analyser joined). Replaces the previous list. Set it again after reloading the language.
+   */
+  setUserWords(words: string[]): void;
+  /** Releases the language's memory. The object must not be used afterwards. */
+  free(): void;
+}
+
+/**
+ * Loads a language from its files. Nothing is installed or copied to a
+ * database: the pack is used as it is.
+ *
+ * @param pack contents of `dictionary.pack`
+ * @param tokenizer for packs whose manifest lists tokeniser files: each file's
+ *   contents by name. Without them the language falls back to generic
+ *   analysis.
+ */
+export function loadLanguage(pack: Uint8Array, tokenizer?: Record<string, Uint8Array>): Language {
+  const builder = track(guarded(() => new wasm.LanguageBuilder(pack)));
+  for (const [name, bytes] of Object.entries(tokenizer ?? {})) guarded(() => builder.addTokenizerFile(name, bytes));
+  const loaded = track(guarded(() => builder.build()));
+  const made = generation;
+  // A language lives in the instance that loaded it; after a crash it has to be loaded again.
+  const inner = () => {
+    if (made !== generation) throw new EngineRestartedError();
+    return loaded;
+  };
+  const manifest = JSON.parse(inner().manifest()) as PackManifest;
+  return {
+    lang: manifest.lang,
+    manifest,
+    analyzer: inner().analyzer() as Language['analyzer'],
+    analyze: (lines) => {
+      // A whole subtitle track may arrive at once. Passing it on in pieces keeps the
+      // engine's peak memory flat, and costs nothing: it remembers lookups between calls.
+      const out: Token[][] = [];
+      for (let at = 0; at < lines.length; at += ANALYZE_CHUNK) {
+        const chunk = JSON.stringify(lines.slice(at, at + ANALYZE_CHUNK));
+        out.push(...(JSON.parse(guarded(() => inner().analyze(chunk))) as Token[][]));
+      }
+      return out;
+    },
+    entries: (ids) => JSON.parse(guarded(() => inner().entries(new Uint32Array(ids)))) as Entry[],
+    lookup: (keys) => new Map(Object.entries(JSON.parse(guarded(() => inner().lookup(JSON.stringify(keys)))) as Record<string, Entry[]>)),
+    has: (key) => guarded(() => inner().has(key)),
+    info: () => JSON.parse(guarded(() => inner().info())) as LanguageInfo,
+    lookupAt: (text, offset) => (JSON.parse(guarded(() => inner().lookupAt(text, offset))) as LookupResult | null) ?? undefined,
+    resplit: (line, start, end) => JSON.parse(guarded(() => inner().resplit(line, start, end))) as Token[],
+    setUserWords: (words) => guarded(() => inner().setUserWords(JSON.stringify(words))),
+    free: () => {
+      if (made === generation) loaded.free();
+    },
+  };
+}
+
+/**
+ * What the engine offers for `lang` (a BCP 47 tag) before anything is loaded: support tier, tokeniser, readings.
+ * The engine is the single source of truth for tiers.
+ * @param hasPack a dictionary pack for the language is installed
+ * @param hasTokenizer its tokeniser files are installed too (Japanese and Chinese need them)
+ */
+export function languageInfo(lang: string, hasPack: boolean, hasTokenizer = hasPack): LanguageInfo {
+  return JSON.parse(guarded(() => wasm.languageInfo(lang, hasPack, hasTokenizer))) as LanguageInfo;
+}
+
+/** Word splitting alone, for a language that has no dictionary pack yet. */
+export function splitWords(lines: string[]): Token[][] {
+  return JSON.parse(guarded(() => wasm.splitWords(JSON.stringify(lines)))) as Token[][];
+}
+
+/** A meaning short enough for the quick popup. */
+export function shortGloss(entry: Entry, maxLength = 80): string {
+  return guarded(() => wasm.shortGloss(JSON.stringify(entry), maxLength));
+}
+
+// ------------------------------------------------------------------- knowledge
+
+export function emptyRecord(lang: string, key: string, at: number): KnowledgeRecord {
+  return JSON.parse(guarded(() => wasm.emptyRecord(lang, key, at))) as KnowledgeRecord;
+}
+
+/**
+ * The record as it is after `event`. The record passed in is not changed. Throws for events that
+ * cancel earlier ones (`undo`, `cardRemoved`; see `needsHistory`): replay the item's log with
+ * `replayEvents` instead.
+ */
+export function applyEvent(record: KnowledgeRecord, event: KnowledgeEvent, rules?: KnowledgeRules): KnowledgeRecord {
+  return JSON.parse(guarded(() => wasm.applyEvent(JSON.stringify(record), JSON.stringify(event), rules && JSON.stringify(rules)))) as KnowledgeRecord;
+}
+
+/** Share of word tokens the learner is taken to know; ignored items do not count either way. */
+export function comprehension(states: (KnowledgeState | undefined)[]): Comprehension {
+  return JSON.parse(guarded(() => wasm.comprehension(JSON.stringify(states.map((s) => s ?? null))))) as Comprehension;
+}
+
+// ------------------------------------------------------------------- subtitles
+
+/** Parses YouTube's `fmt=json3` caption format. Throws when the body is not JSON. */
+export function parseYouTubeJson3(body: string): Cue[] {
+  return JSON.parse(guarded(() => wasm.parseYouTubeJson3(body))) as Cue[];
+}
+
+/** Parses WebVTT or SubRip (SRT). */
+export function parseVttOrSrt(body: string): Cue[] {
+  return JSON.parse(guarded(() => wasm.parseVttOrSrt(body))) as Cue[];
+}
+
+/** Strips markup (VTT/SRT tags, ASS override blocks) and tidies white space. */
+export function cleanText(text: string): string {
+  return guarded(() => wasm.cleanText(text));
+}
+
+// -------------------------------------------------------------- subtitle files
+
+/**
+ * Decodes a subtitle file to text: byte-order mark, UTF-16 without one, UTF-8, otherwise the legacy
+ * encoding detected from the bytes (Mozilla's detector).
+ * @param hint the subtitle's language (`de`, `ja`, `zh-TW`, ...) or a country domain (`cn`); it decides
+ *   between encodings the bytes fit equally well, e.g. GBK and Big5.
+ */
+export function decodeSubtitleBytes(bytes: Uint8Array, hint?: string): DecodedText {
+  return JSON.parse(guarded(() => wasm.decodeSubtitleBytes(bytes, hint))) as DecodedText;
+}
+
+/**
+ * Parses subtitle text in any supported format, recognised by content; the file name is only a hint.
+ * Throws when the text is not a subtitle format the engine reads.
+ * @param options.framerate frames per second for frame-timed files (MicroDVD); otherwise the file's own
+ *   or 23.976, reported in `framerateAssumed`.
+ */
+export function parseSubtitles(text: string, filename?: string, options: { framerate?: number } = {}): ParsedSubtitles {
+  return JSON.parse(guarded(() => wasm.parseSubtitles(text, filename, options.framerate))) as ParsedSubtitles;
+}
+
+/** `decodeSubtitleBytes` and `parseSubtitles` in one call. Throws for archives: list them first. */
+export function readSubtitleFile(bytes: Uint8Array, filename?: string, options: { lang?: string; framerate?: number } = {}): SubtitleFile {
+  return JSON.parse(guarded(() => wasm.readSubtitleFile(bytes, filename, options.lang, options.framerate))) as SubtitleFile;
+}
+
+/** The kind of archive the bytes are, or undefined for anything else. */
+export function archiveKind(bytes: Uint8Array): ArchiveKind | undefined {
+  return (guarded(() => wasm.archiveKind(bytes)) ?? undefined) as ArchiveKind | undefined;
+}
+
+/** Files in a zip, gzip or tar(.gz) archive. Throws a clear error for RAR, 7-Zip, bzip2 and xz. */
+export function listArchive(bytes: Uint8Array): ArchiveEntry[] {
+  return JSON.parse(guarded(() => wasm.listArchive(bytes))) as ArchiveEntry[];
+}
+
+/** One file from an archive, by the name `listArchive` gave. At most 64 MB. */
+export function extractArchive(bytes: Uint8Array, name: string): Uint8Array {
+  return guarded(() => wasm.extractArchive(bytes, name));
+}
+
+/** Every cue (and word) moved by `offsetMs`; positive is later. */
+export function shiftCues(cues: Cue[], offsetMs: number): Cue[] {
+  return JSON.parse(guarded(() => wasm.shiftCues(JSON.stringify(cues), offsetMs))) as Cue[];
+}
+
+/** Every time stretched by `ratio` around `anchorMs`: `t → anchor + (t − anchor) × ratio`. See `framerateRatio`. */
+export function retimeCues(cues: Cue[], ratio: number, anchorMs = 0): Cue[] {
+  return JSON.parse(guarded(() => wasm.retimeCues(JSON.stringify(cues), ratio, anchorMs))) as Cue[];
+}
+
+/**
+ * Synchronises `cues` to a reference track in any language (the stream's own track, or YouTube's
+ * auto-captions): framerate, offset, and different offsets where the cut differs. Only timing is
+ * compared. Sound descriptions such as "[music]" are ignored on both sides.
+ */
+export function alignToReference(cues: Cue[], reference: Cue[], options?: AlignOptions): Alignment {
+  return JSON.parse(
+    guarded(() => wasm.alignToReference(JSON.stringify(cues), JSON.stringify(reference), options && JSON.stringify(options))),
+  ) as Alignment;
+}
+
+/** Synchronises `cues` to spans of detected speech (see `detectSpeech` and `createSpeechDetector`). */
+export function alignToSpeech(cues: Cue[], spans: SpeechSpan[], options?: AlignOptions): Alignment {
+  return JSON.parse(
+    guarded(() => wasm.alignToSpeech(JSON.stringify(cues), JSON.stringify(spans), options && JSON.stringify(options))),
+  ) as Alignment;
+}
+
+/** The cues moved as an alignment says; each line moves as a whole, by the segment it starts in. */
+export function applyAlignment(cues: Cue[], alignment: Alignment): Cue[] {
+  return JSON.parse(guarded(() => wasm.applyAlignment(JSON.stringify(cues), JSON.stringify(alignment)))) as Cue[];
+}
+
+/**
+ * Spans of speech in a whole recording: mono samples in [-1, 1] at `sampleRate` Hz, from time 0.
+ * The first 320 ms are not reported (the detector settles in that time).
+ */
+export function detectSpeech(samples: Float32Array, sampleRate: number): SpeechSpan[] {
+  return JSON.parse(guarded(() => wasm.detectSpeech(samples, sampleRate))) as SpeechSpan[];
+}
+
+/** Finds speech in audio fed as it plays. */
+export interface SpeechDetector {
+  /** Feeds more mono samples in [-1, 1], continuing in time from the last call; returns spans completed so far. */
+  push(samples: Float32Array): SpeechSpan[];
+  /** Ends the audio; returns the spans still open. */
+  finish(): SpeechSpan[];
+  /** Starts over at `atMs` (after a seek); speech in progress is dropped. */
+  reset(atMs: number): void;
+  /** Releases the detector's memory. The object must not be used afterwards. */
+  free(): void;
+}
+
+export function createSpeechDetector(sampleRate: number): SpeechDetector {
+  // After an engine crash the detector is remade and starts over: speech in progress is lost.
+  let inner = track(guarded(() => new wasm.SpeechDetector(sampleRate)));
+  let made = generation;
+  const current = () => {
+    if (made !== generation) {
+      inner = track(guarded(() => new wasm.SpeechDetector(sampleRate)));
+      made = generation;
+    }
+    return inner;
+  };
+  return {
+    push: (samples) => JSON.parse(guarded(() => current().push(samples))) as SpeechSpan[],
+    finish: () => JSON.parse(guarded(() => current().finish())) as SpeechSpan[],
+    reset: (atMs) => guarded(() => current().reset(atMs)),
+    free: () => {
+      if (made === generation) inner.free();
+    },
+  };
+}
+
+// ------------------------------------------------- knowledge: log and reasons
+
+/**
+ * Rebuilds an item's record from its whole log (KNOW-02): every event stored for it, in any order
+ * (they are taken in time order). Extra fields such as `lang` and `key` are ignored, and entries
+ * of a kind this engine does not know are skipped. Undefined when nothing usable was given.
+ */
+export function replayEvents(lang: string, key: string, events: readonly object[], rules?: KnowledgeRules): KnowledgeRecord | undefined {
+  const json = guarded(() => wasm.replayEvents(lang, key, JSON.stringify(events), rules && JSON.stringify(rules)));
+  return (JSON.parse(json) as KnowledgeRecord | null) ?? undefined;
+}
+
+/**
+ * The `card` events an item's word cards stand for that its log lacks (DATA-02): one when a card was
+ * made and one per answer, as live reviews record them; a logged card event at the same time is the
+ * same answer. `log` is the item's stored entries, `cards` its word cards. In time order.
+ */
+export function cardHistoryEvents(log: readonly object[], cards: readonly CardHistory[]): Extract<KnowledgeEvent, { type: 'card' }>[] {
+  return JSON.parse(guarded(() => wasm.cardHistoryEvents(JSON.stringify(log), JSON.stringify(cards)))) as Extract<KnowledgeEvent, { type: 'card' }>[];
+}
+
+/**
+ * Why an item is in its state, in plain words, and the undo for an automatic change (KNOW-14).
+ * @param record the item's record; undefined when it has none
+ * @param autoIgnore the word's class from `classifyTokens`, to mention that it is not counted
+ */
+export function explainState(record: KnowledgeRecord | undefined, autoIgnore?: AutoIgnore | null): Explanation {
+  return JSON.parse(
+    guarded(() => wasm.explainState(record && JSON.stringify(record), autoIgnore ?? undefined)),
+  ) as Explanation;
+}
+
+/** Names, numbers, interjections and junk in analysed lines (KNOW-18): a class or null for each token. */
+export function classifyTokens(lines: Token[][]): (AutoIgnore | null)[][] {
+  return JSON.parse(guarded(() => wasm.classifyTokens(JSON.stringify(lines)))) as (AutoIgnore | null)[][];
+}
+
+/**
+ * How much of these analysed lines the learner understands (KNOW-18): the share of word
+ * occurrences that are known, leaving out ignored words and, unless the learner marked them,
+ * names, numbers, interjections and junk.
+ * @param records the learner's records by item key (as `knowledgeFor` returns them); missing keys have none
+ */
+export function linesComprehension(lines: Token[][], records: ReadonlyMap<string, KnowledgeRecord> | Readonly<Record<string, KnowledgeRecord>>): Comprehension {
+  const byKey = records instanceof Map ? Object.fromEntries(records) : records;
+  return JSON.parse(guarded(() => wasm.linesComprehension(JSON.stringify(lines), JSON.stringify(byKey)))) as Comprehension;
+}

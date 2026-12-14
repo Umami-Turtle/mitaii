@@ -1,0 +1,146 @@
+/**
+ * AI help settings, under their own `storage.local` key (`ai`), and today's usage (`aiUsage`).
+ *
+ * The API key stays in `storage.local` (never `storage.sync`, which would copy it to the
+ * learner's browser account) and is sent only to the provider it was pasted for.
+ */
+import { browser } from 'wxt/browser';
+import { t } from '../i18n/core.ts';
+import { AI_TEXT } from './strings.ts';
+import type { AiSettings, AiUsage, ProviderId, ProviderSettings } from './types.ts';
+
+export const SETTINGS_KEY = 'ai';
+export const USAGE_KEY = 'aiUsage';
+
+export const DEFAULT_PROVIDERS: Record<ProviderId, ProviderSettings> = {
+  anthropic: { baseUrl: 'https://api.anthropic.com', apiKey: '', wordModel: 'claude-haiku-5-5', explainModel: 'claude-sonnet-5-5' },
+  // Covers OpenAI and the many services and local servers (llama.cpp, LM Studio) that copy its API.
+  openai: { baseUrl: 'https://api.openai.com/v1', apiKey: '', wordModel: '', explainModel: '' },
+  ollama: { baseUrl: 'http://localhost:11434', apiKey: '', wordModel: '', explainModel: '' },
+};
+
+export const DEFAULT_AI_SETTINGS: AiSettings = {
+  enabled: false,
+  provider: 'anthropic',
+  providers: DEFAULT_PROVIDERS,
+  precompute: true,
+  dailyLimit: 1000,
+};
+
+/** Providers' names in the interface language. */
+export const PROVIDER_NAMES: Readonly<Record<ProviderId, string>> = {
+  get anthropic() {
+    return t('ai.provider.anthropic');
+  },
+  get openai() {
+    return t('ai.provider.openai');
+  },
+  get ollama() {
+    return t('ai.provider.ollama');
+  },
+};
+
+export async function loadAiSettings(): Promise<AiSettings> {
+  const stored = (await browser.storage.local.get(SETTINGS_KEY))[SETTINGS_KEY] as Partial<AiSettings> | undefined;
+  const providers = { ...DEFAULT_PROVIDERS };
+  for (const id of Object.keys(providers) as ProviderId[]) providers[id] = { ...DEFAULT_PROVIDERS[id], ...stored?.providers?.[id] };
+  // Anthropic's address is fixed: a key pasted for Claude goes nowhere else.
+  providers.anthropic.baseUrl = DEFAULT_PROVIDERS.anthropic.baseUrl;
+  return { ...DEFAULT_AI_SETTINGS, ...stored, providers };
+}
+
+let writing: Promise<unknown> = Promise.resolve();
+
+/** Change the settings; writes are queued so two quick changes do not lose one. */
+export function updateAiSettings(change: (settings: AiSettings) => AiSettings): Promise<AiSettings> {
+  const run = writing.then(async () => {
+    const next = change(await loadAiSettings());
+    await browser.storage.local.set({ [SETTINGS_KEY]: next });
+    return next;
+  });
+  writing = run.catch(() => {});
+  return run;
+}
+
+/** The active provider's settings. */
+export function activeProvider(settings: AiSettings): ProviderSettings & { id: ProviderId } {
+  return { id: settings.provider, ...settings.providers[settings.provider] };
+}
+
+/** The host permission a provider address needs, e.g. `https://api.anthropic.com/*`. Ports are left out: a pattern matches every port. */
+export function providerOrigin(baseUrl: string): string | undefined {
+  try {
+    const url = new URL(baseUrl);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+    return `${url.protocol}//${url.hostname}/*`;
+  } catch {
+    return undefined;
+  }
+}
+
+/** What stops the provider from being used, ignoring the site permission; undefined when ready. */
+export function settingsProblem(settings: AiSettings): string | undefined {
+  const p = activeProvider(settings);
+  if (!p.baseUrl.trim()) return AI_TEXT.noAddress;
+  if (!providerOrigin(p.baseUrl)) return AI_TEXT.badAddress;
+  if (p.id === 'anthropic' && !p.apiKey.trim()) return AI_TEXT.noKey;
+  if (!p.wordModel.trim() || !p.explainModel.trim()) return AI_TEXT.noModel;
+  return undefined;
+}
+
+/** Whether the browser lets mitaii reach the active provider. */
+export async function providerPermitted(settings: AiSettings): Promise<boolean> {
+  const origin = providerOrigin(activeProvider(settings).baseUrl);
+  if (!origin) return false;
+  try {
+    return await browser.permissions.contains({ origins: [origin] });
+  } catch {
+    return false;
+  }
+}
+
+// ----- usage -----
+
+/** Prices in US dollars per million tokens (input, output), for the cost estimate shown in settings. */
+const PRICES: Record<string, [number, number]> = {
+  'claude-haiku-5-5': [0.1, 0.5],
+  'claude-sonnet-5-5': [2, 10],
+  'claude-opus-5-5': [4, 20],
+};
+
+export function today(now = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+export async function loadUsage(): Promise<AiUsage> {
+  const stored = (await browser.storage.local.get(USAGE_KEY))[USAGE_KEY] as AiUsage | undefined;
+  const day = today();
+  return stored?.day === day ? stored : { day, requests: 0, inputTokens: 0, outputTokens: 0, costUsd: 0 };
+}
+
+let counting: Promise<unknown> = Promise.resolve();
+
+/** Count one request and its tokens against today. */
+export function recordUsage(model: string, inputTokens: number, outputTokens: number): Promise<AiUsage> {
+  const run = counting.then(async () => {
+    const usage = await loadUsage();
+    const price = PRICES[model];
+    const next: AiUsage = {
+      day: usage.day,
+      requests: usage.requests + 1,
+      inputTokens: usage.inputTokens + inputTokens,
+      outputTokens: usage.outputTokens + outputTokens,
+      costUsd: (usage.costUsd ?? 0) + (price ? (inputTokens * price[0] + outputTokens * price[1]) / 1e6 : 0),
+    };
+    await browser.storage.local.set({ [USAGE_KEY]: next });
+    return next;
+  });
+  counting = run.catch(() => {});
+  return run;
+}
+
+/** Whether today's limit still allows a request. */
+export async function underLimit(settings: AiSettings): Promise<boolean> {
+  if (!settings.dailyLimit) return true;
+  return (await loadUsage()).requests < settings.dailyLimit;
+}

@@ -1,0 +1,112 @@
+# Bundled data: licences and attribution
+
+The audit for DICT-04, LEGAL-02 and LEGAL-03 (December 2026). Every dataset mitaii ships or
+downloads into a language pack is listed here with its terms, what we must do to meet them, and
+how we do it. The credits themselves live in `crates/mitaii-pack/src/licenses.rs`, are written
+into each pack's manifest (inside `dictionary.pack` and in `dictionary.json`), and are shown on
+the extension's **About and licences** screen (`entrypoints/options/sections/About.tsx`).
+
+Status words: **Documented** (read in the source's own licence text, linked), **Assumed** (our
+reading, not confirmed by the rights holder).
+
+## In the packs
+
+| Dataset | Version used | Licence | Used for | Pack |
+| --- | --- | --- | --- | --- |
+| [Wiktionary, English edition](https://en.wiktionary.org/), extracted by [kaikki.org](https://kaikki.org/dictionary/German/) (wiktextract) | download date (2026-12-11) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (Wiktionary text is CC BY-SA and GFDL) | German entries, English meanings, forms, gender, IPA | de |
+| [Wiktionary, German edition](https://de.wiktionary.org/), extracted by [kaikki.org](https://kaikki.org/dewiktionary/Deutsch/) | download date (2026-12-14) | CC BY-SA 4.0 | German definitions (monolingual), translations into 13 languages, missing noun gender/plural/genitive | de |
+| [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) (EDRDG), JSON by [jmdict-simplified](https://github.com/scriptin/jmdict-simplified) | JMdict 2026-12-07 (jmdict-simplified 3.6.2) | [EDRDG licence](https://www.edrdg.org/edrdg/licence.html): CC BY-SA 4.0 plus conditions | Japanese entries; meanings in English, German, French, Russian, Spanish, Dutch, Hungarian, Swedish, Slovenian | ja |
+| [mecab-ipadic](https://sourceforge.net/projects/mecab/) 2.7.0-20070801 (NAIST, ICOT), built by [Lindera](https://github.com/lindera/lindera) 7.4.2 | 2.7.0 | NAIST/ICOT licence (free redistribution, notice must accompany) | Splitting Japanese into words | ja |
+| [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) (MDBG) | 2026-12-11 | CC BY-SA 4.0 | Chinese entries, English meanings, pinyin | zh |
+| [HanDeDict](https://handedict.zydeo.net/) (Zydeo community) | 2026-12-14 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | German meanings for Chinese words | zh |
+| [CFDICT](https://chine.in/mandarin/dictionnaire/CFDICT/) (Chine Informations) | 2024-12-14 (final) | CC BY-SA 3.0 | French meanings for Chinese words | zh |
+| mecab-jieba 0.1.3, built by Lindera 7.4.2, from [jieba](https://github.com/fxsjy/jieba), CC-CEDICT and UD Chinese GSD | 0.1.3 | MIT (jieba, mecab-jieba); CC BY-SA 4.0 (CC-CEDICT, UD Chinese GSD/GSDSimp) | Splitting Chinese into words | zh |
+| [wordfreq](https://github.com/rspeer/wordfreq) `large_de`, `large_ja`, `large_zh` | v3.2 (data of 3.0, 2021) | CC BY-SA 4.0, with source credits (below) | Frequency rank of each entry | all |
+
+## What each licence asks, and how we meet it
+
+- **CC BY-SA (3.0 and 4.0)** — Wiktionary, JMdict, CC-CEDICT, HanDeDict, CFDICT, wordfreq,
+  UD Chinese GSD. *Documented.* Credit the authors, link the licence, say that the data was
+  changed, and share adaptations under the same licence. Each source's credit, licence and link
+  are in the pack manifest and on the About screen; the packs are adaptations (reformatted,
+  selected, merged) and are themselves shared under CC BY-SA 4.0. CC BY-SA 3.0 material
+  (HanDeDict, CFDICT) is kept in its own gloss files and may be adapted under "a later version
+  of this licence" (3.0 §4(b)), so 4.0 is compatible. The data is separate from mitaii's
+  AGPL-3.0 code: a pack is an aggregate the code reads, not part of the program.
+- **EDRDG (JMdict)** — *Documented* ([licence](https://www.edrdg.org/edrdg/licence.html)): an
+  app must acknowledge the use and source of the files on a separate screen reachable from a menu
+  ("About", "Sources"), with links to the licence; and **must have a procedure for regular
+  updating** from the latest versions ("failure to keep the versions up-to-date is a violation").
+  We show the EDRDG's sample acknowledgement on the About screen; downloaded packs check the
+  release index daily and update themselves, so meeting the update rule needs packs to be rebuilt
+  and published regularly (monthly; see `crates/mitaii-pack/README.md`). Bundled builds update
+  with each extension release.
+- **CFDICT** — *Documented* (its page and file header): the official site (https://chine.in) must
+  be mentioned in the application and on its presentation pages. It is credited in the manifest
+  and on the About screen; **the owner should also name it on the store listing and website**
+  once the Chinese pack offers French.
+- **wordfreq** — *Documented* (its README, "License"): data under CC BY-SA 4.0; credit Google
+  Books Ngrams, the Leeds Internet Corpus, Wikipedia, ParaCrawl, OPUS OpenSubtitles 2018 /
+  OpenSubtitles, and the SUBTLEX authors (Brysbaert et al.; SUBTLEX-CH and -DE are among the
+  inputs for Chinese and German), keeping it clear that SUBTLEX is freely available data. All of
+  these are named in the wordfreq credit. wordfreq asks that its data not be stripped of its
+  credits (the reason it gives for not offering a CSV); our packs keep only ranks and carry the
+  credit inside the pack file. *Assumed*: storing ranks with an embedded credit meets that wish.
+  The raw SUBTLEX lists are **not** redistributable on their own and are not used directly; only
+  wordfreq's merged list, which its author distributes with Marc Brysbaert's written permission.
+- **mecab-ipadic (NAIST/ICOT)** — *Documented* (Lindera's `NOTICE.txt`): free redistribution
+  provided the "NO WARRANTY" section always accompanies the data. The notice is copied into each
+  pack's `tokenizer/NOTICE.txt` (also uploaded with the release) and summarised on the About
+  screen.
+- **MIT (jieba, mecab-jieba)** — the copyright and permission notice must be included: they are
+  in `tokenizer/NOTICE.txt` of the Chinese pack.
+- **kaikki.org / wiktextract** — asks (does not require) citing Ylonen (LREC 2022) and linking
+  kaikki.org; both are in the Wiktionary credits.
+
+## In published releases (PLAT-17)
+
+Downloaded packs are published as GitHub releases (`bun run packs:publish`, see
+`crates/mitaii-pack/README.md`). Every release carries the terms with the data, generated from the
+same manifests the About screen reads, so they cannot drift apart:
+
+- **`LICENSES.md`**, a file of every dated release: which licence each file is shared under,
+  every source's licence (linked), version, use and credit, and each tokeniser's
+  `tokenizer/NOTICE.txt` **in full** (the NAIST/ICOT "NO WARRANTY" section and the MIT notices
+  must accompany the data; the notice files are also published as pack files).
+- **The release notes**: the same credits and licences for every pack, and where the notices are.
+- **What stays under what:** `dictionary.pack` and `dictionary.json` are adaptations of CC BY-SA
+  data and are shared under **CC BY-SA 4.0**; each gloss file under its own sources' licence, so
+  HanDeDict and CFDICT meanings stay **CC BY-SA 3.0**; tokeniser files under their notices
+  (NAIST/ICOT; MIT plus CC BY-SA 4.0 for jieba's costs). The CC BY-SA "indicate changes" duty is
+  met by saying the files are reformatted, selected and merged, with frequency ranks added.
+- **Redistribution check (December 2026):** every dataset in the packs allows redistribution,
+  including from a third-party host: CC BY-SA 3.0/4.0 (Wiktionary, CC-CEDICT, HanDeDict, CFDICT,
+  wordfreq, UD Chinese GSD) on the attribution and share-alike terms above; the EDRDG licence
+  (JMdict) is CC BY-SA 4.0 plus the acknowledgement and regular-update conditions; NAIST/ICOT
+  (mecab-ipadic) allows free redistribution with the notice; MIT (jieba) with its notice.
+  *Documented* in each licence text linked above. Compression (gzip) changes only the transport,
+  not the data. Word recordings (DICT-09) are **not** in the packs: the German and Chinese packs
+  keep only Wikimedia Commons file names, taken from Wiktionary (CC BY-SA 4.0), and each
+  recording's own licence is shown when it plays.
+- **JMdict's update rule:** the workflow `.github/workflows/packs.yml` rebuilds the packs from the
+  newest sources and publishes them on the 2nd of every month (once the owner turns it on), and
+  installed extensions check the index daily. *Assumed:* monthly is "regular" enough; EDRDG
+  publishes JMdict daily but does not name a minimum interval.
+- **CFDICT's site mention** (chine.in) is in the credit in both the release notes and
+  `LICENSES.md`.
+
+## Removed or not used
+
+Nothing that was bundled before this audit had to be removed: every earlier source (Wiktionary
+via kaikki, JMdict, CC-CEDICT, Lindera's IPADIC and jieba dictionaries) is redistributable. The
+manifests previously said "see NOTICE in the Lindera release" for the tokenisers without shipping
+the notice; the notice now ships with them.
+
+Not bundled, by decision (LEGAL-03; user import only, e.g. through Yomitan dictionaries):
+
+- **SUBTLEX** lists (DE, CH, US…): academic-use downloads without a redistribution grant.
+- **JPDB** frequency data and **BCCWJ** lists (NINJAL): no redistribution licence.
+- **Leipzig Corpora Collection** word lists: considered for German frequency; their terms of use
+  differ between corpora and were not clear enough to bundle; wordfreq covers the need.
+- **KANJIDIC**: not used yet (EDRDG licence, would be fine to add with the same credit).
+- **Tatoeba** sentences: not used yet (CC BY 2.0 FR / CC0, would be fine to add with credit).

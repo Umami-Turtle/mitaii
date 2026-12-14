@@ -1,0 +1,227 @@
+/**
+ * Any-site adapter, page-world half.
+ *
+ * Watches the page's own requests for subtitle files and for streaming manifests (HLS,
+ * DASH) that list subtitle tracks. Subtitle files are kept as the page received them, so
+ * nothing has to be fetched again without the page's cookies or tokens; tracks that are
+ * only listed are fetched on request, from inside the page.
+ *
+ * It also asks known players (lib/players.ts) for their subtitle lists.
+ *
+ * Registered at run time for the hosts the learner granted (see lib/sites.ts). With players
+ * embedded from other hosts that means every host, so until the extension-world half says the
+ * tab's site is on, requests are only watched; if it is off, the page is left alone.
+ */
+import {
+  dashTextTracks,
+  fileLabel,
+  FROM_PAGE,
+  hlsSegments,
+  hlsSubtitleMedia,
+  isSubtitlePlaylist,
+  looksLikeDash,
+  looksLikeHls,
+  looksLikeSubtitles,
+  looksLikeThumbnails,
+  timestampMapSeconds,
+  TO_PAGE,
+  TRACK_FOUND,
+  type PageReply,
+  type PageRequest,
+  type PageTrack,
+  type TrackSegment,
+} from '../lib/page-tracks.ts';
+import { PLAYERS, type PlayerAdapter } from '../lib/players.ts';
+
+/** Larger bodies are not subtitles. */
+const MAX_BODY = 8 * 1024 * 1024;
+/** Files kept before the site is known to be on: enough for a player's languages. */
+const MAX_EARLY_FILES = 40;
+const PLAYER_POLL_MS = 2000;
+
+export default defineContentScript({
+  matches: [],
+  registration: 'runtime',
+  world: 'MAIN',
+  runAt: 'document_start',
+  main() {
+    const win = window as unknown as { __mitaiiPage?: boolean };
+    if (win.__mitaiiPage) return;
+    win.__mitaiiPage = true;
+
+    const nativeFetch = window.fetch.bind(window);
+    const tracks = new Map<string, PageTrack & { text?: string; player?: PlayerAdapter; key?: string }>();
+    /** Undefined until the extension-world half says whether this tab's site is on. */
+    let active: boolean | undefined;
+    const seenUrls = new Set<string>();
+    /** Segment addresses of known HLS subtitle playlists: their files are parts, not tracks. */
+    const segmentUrls = new Set<string>();
+    let nextId = 1;
+
+    function add(track: Omit<PageTrack, 'id'> & { text?: string; player?: PlayerAdapter; key?: string }): void {
+      if (active === false || seenUrls.has(track.url)) return;
+      if (active === undefined && tracks.size >= MAX_EARLY_FILES) return;
+      seenUrls.add(track.url);
+      const full = { ...track, id: `p${nextId++}` };
+      tracks.set(full.id, full);
+      const { text: _text, player: _player, key: _key, ...visible } = full;
+      document.dispatchEvent(new CustomEvent(TRACK_FOUND, { detail: JSON.stringify(visible) }));
+    }
+
+    function fileName(url: string): string {
+      try {
+        return decodeURIComponent(new URL(url).pathname.split('/').pop() || url);
+      } catch {
+        return url;
+      }
+    }
+
+    async function inspectHls(url: string, text: string): Promise<void> {
+      for (const media of hlsSubtitleMedia(text, url)) {
+        add({ kind: 'hls', url: media.url, lang: media.lang, label: [media.name, media.forced && '(forced)'].filter(Boolean).join(' ') || undefined });
+      }
+      if (isSubtitlePlaylist(text, url)) {
+        for (const s of hlsSegments(text, url)) segmentUrls.add(s);
+        add({ kind: 'hls', url });
+      }
+    }
+
+    function inspect(url: string, contentType: string, text: string): void {
+      if (!text || text.length > MAX_BODY) return;
+      if (looksLikeHls(url, contentType) || text.startsWith('#EXTM3U')) return void inspectHls(url, text);
+      if (looksLikeDash(url, contentType)) {
+        try {
+          for (const t of dashTextTracks(text, url)) add({ kind: 'file', url: t.url, lang: t.lang, label: t.label });
+        } catch {
+          // Not a manifest we can read.
+        }
+        return;
+      }
+      if (!looksLikeSubtitles(url, contentType) || segmentUrls.has(url)) return;
+      // A piece of a segmented track, met before its playlist: wait for the playlist.
+      if (timestampMapSeconds(text) !== undefined || looksLikeThumbnails(text)) return;
+      add({ kind: 'file', url, label: fileLabel(url), text });
+    }
+
+    const interesting = (url: string, type = '') => active !== false && (looksLikeSubtitles(url, type) || looksLikeHls(url, type) || looksLikeDash(url, type));
+
+    /** Players found in this frame, and their tracks as sources. */
+    function pollPlayers(): string | undefined {
+      if (active === false) return undefined;
+      let found: string | undefined;
+      for (const player of PLAYERS) {
+        try {
+          if (!player.present()) continue;
+          found ??= player.name;
+          for (const t of player.tracks()) {
+            if (t.url) add({ kind: 'file', url: t.url, lang: t.lang, label: t.label });
+            else add({ kind: 'player', url: `player:${t.key}`, lang: t.lang, label: t.label, player, key: t.key });
+          }
+        } catch {
+          // A player in a state we do not understand: never break the page.
+        }
+      }
+      return found;
+    }
+    let playerTimer: ReturnType<typeof setInterval> | undefined = setInterval(pollPlayers, PLAYER_POLL_MS);
+
+
+    window.fetch = function (input: RequestInfo | URL, init?: RequestInit) {
+      const promise = nativeFetch(input, init);
+      promise.then(
+        (res) => {
+          const type = res.headers.get('content-type') ?? '';
+          const url = res.url || (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+          if (!interesting(url, type)) return;
+          const size = Number(res.headers.get('content-length') ?? 0);
+          if (size > MAX_BODY) return;
+          res
+            .clone()
+            .text()
+            .then((text) => inspect(url, type, text), () => {});
+        },
+        () => {},
+      );
+      return promise;
+    } as typeof window.fetch;
+
+    const open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
+      const href = String(url);
+      this.addEventListener('load', () => {
+        try {
+          const finalUrl = this.responseURL || new URL(href, location.href).href;
+          const type = this.getResponseHeader('content-type') ?? '';
+          if (!interesting(finalUrl, type)) return;
+          let text = '';
+          if (this.responseType === '' || this.responseType === 'text') text = this.responseText;
+          else if (this.responseType === 'arraybuffer' && this.response) text = new TextDecoder().decode(this.response as ArrayBuffer);
+          else if (this.responseType === 'blob' && this.response) return void (this.response as Blob).text().then((t) => inspect(finalUrl, type, t));
+          inspect(finalUrl, type, text);
+        } catch {
+          // Never break the page's own request.
+        }
+      });
+      return (open as (...args: unknown[]) => void).call(this, method, url, ...rest);
+    } as typeof open;
+
+    async function loadHls(url: string): Promise<TrackSegment[]> {
+      const playlist = await (await nativeFetch(url, { credentials: 'include' })).text();
+      const urls = hlsSegments(playlist, url);
+      if (!urls.length) throw new Error('the subtitle playlist is empty');
+      const bodies: string[] = new Array(urls.length);
+      let next = 0;
+      async function worker() {
+        while (next < urls.length) {
+          const i = next++;
+          bodies[i] = await (await nativeFetch(urls[i]!, { credentials: 'include' })).text();
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(6, urls.length) }, worker));
+      // Segment times are moved onto the video's clock, taking the first segment as zero
+      // the way players do; a constant error is fixed by the timing offset.
+      const shifts = bodies.map((b) => timestampMapSeconds(b));
+      const base = shifts.find((s) => s !== undefined) ?? 0;
+      return bodies.map((text, i) => ({ text, shiftMs: Math.round(((shifts[i] ?? base) - base) * 1000) }));
+    }
+
+    async function answer(request: PageRequest): Promise<PageReply> {
+      switch (request.cmd) {
+        case 'active':
+          active = request.active;
+          if (!active) {
+            tracks.clear();
+            seenUrls.clear();
+            clearInterval(playerTimer);
+            playerTimer = undefined;
+          } else {
+            playerTimer ??= setInterval(pollPlayers, PLAYER_POLL_MS);
+          }
+          return { ok: true };
+        case 'list': {
+          const player = pollPlayers();
+          return { ok: true, player, tracks: [...tracks.values()].map(({ text: _t, player: _p, key: _k, ...t }) => t) };
+        }
+        case 'fetch':
+          return { ok: true, name: fileName(request.url), text: await (await nativeFetch(request.url, { credentials: 'include' })).text() };
+        case 'playerCaptions':
+          for (const player of PLAYERS) if (player.present()) player.setCaptionsHidden(request.hidden);
+          return { ok: true };
+      }
+      const track = tracks.get(request.id);
+      if (!track) return { ok: false, error: 'that track is gone' };
+      const name = track.label ?? fileName(track.url);
+      if (track.kind === 'player') return { ok: true, name, cues: await track.player!.load(track.key!) };
+      if (track.kind === 'hls') return { ok: true, name, segments: await loadHls(track.url) };
+      const text = track.text ?? (await (await nativeFetch(track.url, { credentials: 'include' })).text());
+      return { ok: true, name, text };
+    }
+
+    document.addEventListener(TO_PAGE, (event) => {
+      const { id, request } = JSON.parse((event as CustomEvent<string>).detail) as { id: number; request: PageRequest };
+      answer(request)
+        .catch((error): PageReply => ({ ok: false, error: error instanceof Error ? error.message : String(error) }))
+        .then((reply) => document.dispatchEvent(new CustomEvent(FROM_PAGE, { detail: JSON.stringify({ id, reply }) })));
+    });
+  },
+});
