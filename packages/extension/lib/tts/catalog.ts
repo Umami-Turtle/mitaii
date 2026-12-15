@@ -64,8 +64,16 @@ export interface VoiceInfo {
   terms?: VoiceTerms;
   /** The language's preselected voice, when it has several (otherwise the first one listed). */
   preferred?: boolean;
-  /** Who made the voice, shown where it is named. */
+  /**
+   * Who made the voice and under which licence, in full, shown in Settings next to the voice. For a
+   * Creative Commons voice this is the attribution its licence asks for (CC BY-NC-SA 4.0 §3(a)): the
+   * creators, the licence, a link to the material, and whether it was changed.
+   */
   credit?: string;
+  /** Links that go with the credit: the material, what it was made from, and their licences. */
+  creditLinks?: { name: string; url: string }[];
+  /** A short credit shown in the word panel each time the voice speaks (its licence travels with the sound). */
+  panelCredit?: string;
   /** Supertonic: the language tag it reads, denoising steps. */
   supertonic?: { lang: string; steps: number };
 }
@@ -148,7 +156,20 @@ const ALL_VOICES: readonly VoiceInfo[] = [
     source: { name: 'Piper voices (Hi-Fi-CAPTAIN corpus, NICT)', url: 'https://huggingface.co/rhasspy/piper-voices/blob/main/ja/ja_JP/hi_fi_captain/medium/MODEL_CARD' },
     terms: 'non-commercial',
     preferred: true,
-    credit: 'Hi-Fi-CAPTAIN corpus by NICT (ast-astrec.nict.go.jp), as a Piper voice (rhasspy/piper-voices)',
+    // Attribution for CC BY-NC-SA 4.0 §3(a)(1) and, for the base model, CC BY 4.0 §3(a)(1). The model card
+    // names no copyright notice, so none is invented here. mitaii downloads the files unchanged.
+    credit:
+      'Voice “ja_JP-hi_fi_captain-medium” from the Piper voices (rhasspy/piper-voices), trained on the Hi-Fi-CAPTAIN corpus by the National Institute of Information and Communications Technology (NICT), licensed under CC BY-NC-SA 4.0. ' +
+      'It was fine-tuned from a Piper voice trained on the Hi-Fi TTS dataset (E. Bakhturina, V. Lavrukhin, B. Ginsburg and Y. Zhang, 2021; reader Cori Samuel), licensed under CC BY 4.0. ' +
+      'mitaii uses the voice unchanged. The voice and the speech it makes are offered as is, without warranties, for non-commercial use only.',
+    creditLinks: [
+      { name: 'Voice and model card', url: 'https://huggingface.co/rhasspy/piper-voices/tree/main/ja/ja_JP/hi_fi_captain/medium' },
+      { name: 'Hi-Fi-CAPTAIN corpus (NICT)', url: 'https://ast-astrec.nict.go.jp/en/release/hi-fi-captain/' },
+      { name: 'CC BY-NC-SA 4.0', url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
+      { name: 'Hi-Fi TTS dataset', url: 'https://www.openslr.org/109/' },
+      { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
+    ],
+    panelCredit: 'Hi-Fi-CAPTAIN corpus, NICT · CC BY-NC-SA 4.0 · non-commercial',
   },
   {
     id: 'ja-supertonic3-f1-1',
@@ -162,6 +183,7 @@ const ALL_VOICES: readonly VoiceInfo[] = [
     source: SUPERTONIC_SOURCE,
     terms: 'openrail-m',
     credit: 'Supertonic 3 by Supertone Inc.',
+    panelCredit: 'Supertonic 3, Supertone Inc. · OpenRAIL-M',
   },
   {
     id: 'de-supertonic3-f1-1',
@@ -175,6 +197,7 @@ const ALL_VOICES: readonly VoiceInfo[] = [
     source: SUPERTONIC_SOURCE,
     terms: 'openrail-m',
     credit: 'Supertonic 3 by Supertone Inc.',
+    panelCredit: 'Supertonic 3, Supertone Inc. · OpenRAIL-M',
   },
 ];
 

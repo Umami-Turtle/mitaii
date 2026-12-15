@@ -39,6 +39,7 @@ export interface VoiceStatus {
   terms?: VoiceTerms;
   accepted?: boolean;
   credit?: string;
+  creditLinks?: { name: string; url: string }[];
   /** The language's preselected voice. */
   preferred?: boolean;
 }
@@ -55,6 +56,8 @@ export interface BuiltInSpeech {
   sampleRate: number;
   /** The voice's name for the label. */
   voice: string;
+  /** The short credit its licence asks to go with the sound (`VoiceInfo.panelCredit`). */
+  credit?: string;
   /** Time the synthesis took (ms). */
   ms: number;
 }
@@ -138,6 +141,7 @@ export async function ttsStatus(): Promise<TtsStatus> {
       engine: v.engine,
       ...(v.terms ? { terms: v.terms, accepted: Boolean(accepted[v.id]) } : {}),
       ...(v.credit ? { credit: v.credit } : {}),
+      ...(v.creditLinks ? { creditLinks: v.creditLinks } : {}),
       preferred: voiceFor(v.lang)?.id === v.id,
     })),
   };
@@ -157,7 +161,7 @@ export async function speakBuiltIn(lang: string, text: string, reading: string |
   const input = await prepareInput(voice, text, reading, deps.analyze, deps.accents);
   if (!input) throw new Error('nothing in this text can be said');
   const reply = await deps.callHost({ type: 'ttsHost:synth', request: { voiceId: voice.id, input, speed: 0.95 } });
-  if ('audio' in reply) return { audio: reply.audio, sampleRate: reply.sampleRate, voice: voice.name, ms: reply.ms };
+  if ('audio' in reply) return { audio: reply.audio, sampleRate: reply.sampleRate, voice: voice.name, ...(voice.panelCredit ? { credit: voice.panelCredit } : {}), ms: reply.ms };
   if ('error' in reply) {
     if (reply.notInstalled) return null;
     throw new Error(reply.error);

@@ -82,5 +82,20 @@ export function VoiceTermsBox({ voice, accepted, onAccept }: { voice: VoiceStatu
 export function VoiceCredit({ voice }: { voice: VoiceStatus }) {
   const t = useT();
   if (!voice.credit) return null;
-  return <div className="section-note">{t('voiceChoice.credit', { credit: voice.credit })}</div>;
+  return (
+    <div className="section-note">
+      {t('voiceChoice.credit', { credit: voice.credit })}
+      {voice.creditLinks?.length ? (
+        <ul>
+          {voice.creditLinks.map((link) => (
+            <li key={link.url}>
+              <a href={link.url} target="_blank" rel="noreferrer">
+                {link.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
 }

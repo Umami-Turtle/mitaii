@@ -67,6 +67,13 @@ describe('which computer voice speaks', () => {
     expect(spoken).toEqual([]);
   });
 
+  it('names the voice’s licence next to it when the voice asks for credit', async () => {
+    stubSynth([]);
+    const { deps: d } = deps({ builtIn: { ...speech, voice: 'Hi-Fi-CAPTAIN', credit: 'Hi-Fi-CAPTAIN corpus, NICT · CC BY-NC-SA 4.0 · non-commercial' } });
+    const result = await speak('ja', '雨', { deps: d });
+    expect(result.label).toBe('Computer voice (built-in, Hi-Fi-CAPTAIN), not a recording · Hi-Fi-CAPTAIN corpus, NICT · CC BY-NC-SA 4.0 · non-commercial');
+  });
+
   it('works where the browser has no speech synthesis at all', async () => {
     const { deps: d, played } = deps();
     expect((await speak('ja', '猫', { deps: d })).builtIn).toBe(true);

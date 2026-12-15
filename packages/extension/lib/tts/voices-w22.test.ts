@@ -84,6 +84,12 @@ describe('the catalog', () => {
   it('marks each voice’s terms and credits the ones that need it', () => {
     expect(captain).toMatchObject({ terms: 'non-commercial', licence: { name: 'CC BY-NC-SA 4.0' }, engine: 'piper-japanese', sampleRate: 22050 });
     expect(captain.credit).toContain('Hi-Fi-CAPTAIN');
+    // CC BY-NC-SA 4.0 §3(a): creators, licence, link to the material, whether it was changed; the base model's CC BY 4.0 too.
+    for (const part of ['NICT', 'CC BY-NC-SA 4.0', 'Hi-Fi TTS', 'CC BY 4.0', 'unchanged', 'non-commercial']) expect(captain.credit).toContain(part);
+    expect(captain.creditLinks?.map((l) => l.url)).toEqual(
+      expect.arrayContaining(['https://creativecommons.org/licenses/by-nc-sa/4.0/', 'https://creativecommons.org/licenses/by/4.0/', 'https://ast-astrec.nict.go.jp/en/release/hi-fi-captain/']),
+    );
+    expect(captain.panelCredit).toMatch(/NICT.*CC BY-NC-SA 4\.0/);
     for (const v of [supertonicJa, supertonicDe]) {
       expect(v).toMatchObject({ terms: 'openrail-m', licence: { name: 'OpenRAIL-M' }, engine: 'supertonic', sampleRate: 44100 });
       expect(v.credit).toContain('Supertone');
@@ -172,11 +178,19 @@ describe('the background', () => {
     expect(byId[kokoro.id]!.terms).toBeUndefined();
   });
 
+  it('sends the licence credit with the sound of a voice that asks for one', async () => {
+    await commitVoice({ lang: 'ja', id: captain.id, bytes: 1, installedAt: 1 }, [captain.id]);
+    const callHost = vi.fn(async (_m: HostMessage): Promise<HostReply> => ({ audio: 'AAAA', sampleRate: 22050, ms: 5 }));
+    const spoken = await speakBuiltIn('ja', '雨', 'あめ', { analyze, callHost });
+    expect(spoken).toMatchObject({ voice: 'Hi-Fi-CAPTAIN', credit: captain.panelCredit });
+  });
+
   it('speaks with the voice that is downloaded, even when it is not the preselected one', async () => {
     await commitVoice({ lang: 'ja', id: kokoro.id, bytes: 1, installedAt: 1 }, [kokoro.id]);
     const callHost = vi.fn(async (_m: HostMessage): Promise<HostReply> => ({ audio: 'AAAA', sampleRate: 24000, ms: 5 }));
     const spoken = await speakBuiltIn('ja', '雨', 'あめ', { analyze, callHost });
     expect(spoken).toMatchObject({ voice: kokoro.name, sampleRate: 24000 });
+    expect(spoken).not.toHaveProperty('credit');
     expect(callHost.mock.calls[0]![0]).toMatchObject({ type: 'ttsHost:synth', request: { voiceId: kokoro.id, input: { kind: 'kokoro' } } });
   });
 });

@@ -293,6 +293,8 @@ const CAPTAIN = 'ja-hi-fi-captain-medium-1';
 const SUPERTONIC_JA = 'ja-supertonic3-f1-1';
 const SUPERTONIC_DE = 'de-supertonic3-f1-1';
 const CAPTAIN_LABEL = /Computer voice \(built-in, Hi-Fi-CAPTAIN\), not a recording/;
+// The panel names the voice's licence with its sound (CC BY-NC-SA 4.0 asks for credit).
+const CAPTAIN_PANEL = /Computer voice \(built-in, Hi-Fi-CAPTAIN\), not a recording · Hi-Fi-CAPTAIN corpus, NICT · CC BY-NC-SA 4\.0/;
 const SUPERTONIC_LABEL = /Computer voice \(built-in, Supertonic 3 \(F1\)\), not a recording/;
 const MB = (bytes) => `${(bytes / 1e6).toFixed(1)} MB`;
 
@@ -805,7 +807,7 @@ try {
     assert.equal(box?.checked, 'false', `the box: ${JSON.stringify(box)}`);
     assert.ok(download?.disabled, `Download is not disabled before “I accept”: ${JSON.stringify(download)}`);
     assert.match(row.text, /Accept the voice’s terms above to download it\./);
-    assert.match(row.text, /Credit: Hi-Fi-CAPTAIN corpus by NICT/);
+    assert.match(row.text, /Credit: Voice “ja_JP-hi_fi_captain-medium”.*Hi-Fi-CAPTAIN corpus by the National Institute/);
     // A click on the disabled button (sent past the harness's own disabled check) starts nothing.
     await h.evaluate(SETTINGS, () => { [...document.querySelectorAll('.voices-settings [data-slot="button"]')].find((x) => /^Download the Japanese voice/.test(x.getAttribute('aria-label') ?? '')).click(); return 1; });
     await sleep(1500);
@@ -883,7 +885,7 @@ try {
     h.say('Hi-Fi-CAPTAIN download', `76.8 MB in ${dl.seconds} s${dl.byMessage ? ' (started by message after the button’s refusal)' : ' from the button'}, progress at ${dl.distinct} points (page: ${dl.ui.slice(0, 5).join('%, ')}%), browser memory peak ${dl.peakMB} MB; stored and hashed: ${files}`);
     row = await h.until(async () => { const r = await h.evaluate(SETTINGS, ROW, 'ja'); return /Downloaded/.test(r.text) && control(r, 'button', /^Test the Japanese voice/) ? r : null; }, 'the row does not say Downloaded');
     assert.match(row.text, /Plays: the built-in voice \(Hi-Fi-CAPTAIN\)/);
-    assert.match(row.text, /Credit: Hi-Fi-CAPTAIN corpus/);
+    assert.match(row.text, /Credit: Voice “ja_JP-hi_fi_captain-medium”.*Hi-Fi-CAPTAIN corpus by the National Institute.*CC BY-NC-SA 4\.0.*Hi-Fi TTS dataset.*CC BY 4\.0/);
 
     // The accent list: in the build, next to the background code that loads it, and fetched there.
     const built = accentInBuild();
@@ -921,9 +923,9 @@ try {
     await unloadVoices();
     await pinOn('voices-ja.html', '天気');
     if (chromium) await inContentScript('voices-ja.html', HOOK);
-    const first = await playInPanel('voices-ja.html', CAPTAIN_LABEL);
+    const first = await playInPanel('voices-ja.html', CAPTAIN_PANEL);
     await sleep(800);
-    const again = await playInPanel('voices-ja.html', CAPTAIN_LABEL);
+    const again = await playInPanel('voices-ja.html', CAPTAIN_PANEL);
     const panelText = await h.evaluate('voices-ja.html', () => document.querySelector('[data-mitaii="overlay"]').shadowRoot.querySelector('.popup')?.textContent ?? '');
     let sound = 'Firefox: content-script sound not observable (the background’s samples are checked above)';
     if (chromium) {

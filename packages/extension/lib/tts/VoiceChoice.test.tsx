@@ -31,6 +31,7 @@ function statusOf(over: Record<string, Partial<VoiceStatus>> = {}): TtsStatus {
       preferred: voiceFor(v.lang)!.id === v.id,
       ...(v.terms ? { terms: v.terms, accepted: false } : {}),
       ...(v.credit ? { credit: v.credit } : {}),
+      ...(v.creditLinks ? { creditLinks: v.creditLinks } : {}),
       ...over[v.id],
     })),
   };
@@ -59,7 +60,9 @@ describe('Settings → computer voices, a language with several voices', () => {
     // The recommended voice is listed first (found in a real browser: it came second, after Kokoro).
     expect(within(group).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(['Hi-Fi-CAPTAIN (recommended)', 'Alpha (Kokoro)', 'Supertonic 3 (F1)']);
     expect(within(group).getByRole('radio', { name: 'Hi-Fi-CAPTAIN (recommended)' }).getAttribute('aria-checked')).toBe('true');
-    expect(within(row).getByText(/^Credit: Hi-Fi-CAPTAIN corpus by NICT/)).toBeTruthy();
+    expect(within(row).getByText(/^Credit: Voice “ja_JP-hi_fi_captain-medium”.*Hi-Fi-CAPTAIN corpus by the National Institute/)).toBeTruthy();
+    expect(within(row).getByRole('link', { name: 'Hi-Fi-CAPTAIN corpus (NICT)' }).getAttribute('href')).toBe('https://ast-astrec.nict.go.jp/en/release/hi-fi-captain/');
+    expect(within(row).getByRole('link', { name: 'CC BY 4.0' })).toBeTruthy();
     expect(within(row).getByText(/Free for non-commercial use only \(CC BY-NC-SA 4\.0\)/)).toBeTruthy();
     expect(within(row).getByRole('link', { name: 'Read the full licence (CC BY-NC-SA 4.0)' }).getAttribute('href')).toContain('creativecommons.org/licenses/by-nc-sa/4.0');
 

@@ -293,6 +293,34 @@ describe('overlay', () => {
     expect(button.hasAttribute('data-pointer')).toBe(false);
   });
 
+  it('keeps the release of a key it took from the page, so the player cannot toggle play back', () => {
+    // YouTube in Firefox toggles play on Space's keyup: without this, Space paused and resumed at once.
+    const pageSaw: string[] = [];
+    const listener = (e: KeyboardEvent) => pageSaw.push(`${e.type} ${e.key}`);
+    document.addEventListener('keyup', listener);
+    document.addEventListener('keypress', listener);
+    try {
+      const wasPaused = state.paused;
+      press(' ', { code: 'Space' });
+      expect(state.paused).toBe(!wasPaused);
+      document.dispatchEvent(new KeyboardEvent('keypress', { key: ' ', code: 'Space', bubbles: true, cancelable: true }));
+      const up = new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true, cancelable: true });
+      document.dispatchEvent(up);
+      expect(pageSaw).toEqual([]);
+      expect(up.defaultPrevented).toBe(true);
+      // Holding Space does not flip play back and forth.
+      press(' ', { code: 'Space', repeat: true });
+      expect(state.paused).toBe(!wasPaused);
+      // A key the overlay did not take still reaches the page, release and all.
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space', bubbles: true }));
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'k', code: 'KeyK', bubbles: true }));
+      expect(pageSaw).toEqual(['keyup k']);
+    } finally {
+      document.removeEventListener('keyup', listener);
+      document.removeEventListener('keypress', listener);
+    }
+  });
+
   it('opens the cheat sheet on one key and closes it with Escape', () => {
     press('?', { shiftKey: true });
     const sheet = root().querySelector<HTMLElement>('.cheatsheet')!;

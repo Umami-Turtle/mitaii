@@ -5,6 +5,7 @@
  */
 export const tts = {
   'tts.label.builtIn': 'Computer voice (built-in, {name}), not a recording',
+  'tts.label.builtInCredit': 'Computer voice (built-in, {name}), not a recording · {credit}',
   'tts.label.preparing': 'Getting the built-in voice ready…',
   'tts.label.none': 'No computer voice for this language on this device. You can download one in Settings → Dictionaries → Computer voices.',
   'tts.label.failed': 'The built-in voice could not speak: {reason}',

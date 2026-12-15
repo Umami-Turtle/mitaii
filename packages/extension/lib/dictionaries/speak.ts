@@ -32,7 +32,7 @@ export const AUDIO_TEXT = {
   },
   recording: (r: Recording) => t('dict.audio.recording', { author: r.author, license: r.license }),
   voice: (name?: string) => (name ? t('dict.audio.voiceNamed', { name }) : t('dict.audio.voice')),
-  builtIn: (name: string) => t('tts.label.builtIn', { name }),
+  builtIn: (name: string, credit?: string) => (credit ? t('tts.label.builtInCredit', { name, credit }) : t('tts.label.builtIn', { name })),
   get none() {
     return t('dict.audio.none');
   },
@@ -146,7 +146,7 @@ export async function speak(lang: string, text: string, options: SpeakOptions = 
       if (!speech) continue;
       globalThis.speechSynthesis?.cancel();
       await deps.play(speech.audio, speech.sampleRate);
-      return { kind: 'voice', builtIn: true, label: AUDIO_TEXT.builtIn(speech.voice) };
+      return { kind: 'voice', builtIn: true, label: AUDIO_TEXT.builtIn(speech.voice, speech.credit) };
     } catch (error) {
       failure = error instanceof Error ? error.message : String(error);
     }

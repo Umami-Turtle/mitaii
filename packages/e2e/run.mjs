@@ -112,6 +112,31 @@ try {
   assert.match((await key('e')).toast ?? '', /saved/i, 'mining the sentence again after undo');
   say('mining', mined.toast.slice(0, 80));
 
+  // ---- Space plays and pauses once: YouTube in Firefox toggles on Space's keyup too, which undid our pause
+  step = 'space';
+  const spaced = await b.evaluate(YT, async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const v = document.querySelector('video'); const p = document.querySelector('#movie_player');
+    p.focus();
+    const out = [];
+    for (let i = 0; i < 2; i++) {
+      const before = v.paused; const events = [];
+      const log = (e) => events.push(e.type);
+      v.addEventListener('play', log); v.addEventListener('pause', log);
+      const opts = { key: ' ', code: 'Space', keyCode: 32, which: 32, bubbles: true, composed: true, cancelable: true };
+      const t = document.activeElement ?? document.body;
+      if (t.dispatchEvent(new KeyboardEvent('keydown', opts))) t.dispatchEvent(new KeyboardEvent('keypress', { ...opts, charCode: 32 }));
+      await sleep(50);
+      t.dispatchEvent(new KeyboardEvent('keyup', opts));
+      await sleep(1000);
+      v.removeEventListener('play', log); v.removeEventListener('pause', log);
+      out.push({ before, after: v.paused, events });
+    }
+    return out;
+  });
+  for (const s of spaced) assert.ok(s.before !== s.after && s.events.length === 1, `Space should toggle play once: ${JSON.stringify(spaced)}`);
+  say('space', spaced.map((s) => s.events.join('')).join(' then '));
+
   // ---- review: the overlay's own shortcut opens the page
   step = 'review';
   await key({ key: 'R', shift: true });

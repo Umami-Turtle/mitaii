@@ -180,6 +180,26 @@ Bahnhof? **Verified** (the machine was busy, so the times are rough):
   **Documented**: [MODEL_CARD](https://huggingface.co/rhasspy/piper-voices/blob/main/ja/ja_JP/hi_fi_captain/medium/MODEL_CARD).
   Shown as "Free for non-commercial use only (CC BY-NC-SA 4.0)". Users download it themselves
   from Hugging Face; mitaii never ships it.
+- **Attribution (owner decision 2026-12-15: "do whatever's necessary to comply").** CC BY-NC-SA 4.0
+  §3(a)(1) asks whoever shares the material to name its creators, keep any copyright notice, name
+  the licence with a link, link to the material, and say whether it was changed; "in any
+  reasonable manner based on the medium". The voice was fine-tuned from a Piper voice trained on
+  the Hi-Fi TTS dataset (CC BY 4.0, same clause), so that is credited too. **Documented**:
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode),
+  [MODEL_CARD](https://huggingface.co/rhasspy/piper-voices/blob/main/ja/ja_JP/hi_fi_captain/medium/MODEL_CARD),
+  [OpenSLR 109](https://www.openslr.org/109/). The model card gives no copyright notice, so none
+  is shown. (The NICT corpus page was down for maintenance on 2026-12-15 and could not be
+  re-read.) mitaii shows:
+  - in Settings, next to the voice: the full credit (`credit` in `lib/tts/catalog.ts`): the
+    voice, NICT's corpus and its licence, the Hi-Fi TTS dataset and its authors and licence,
+    "used unchanged", "as is, without warranties, for non-commercial use only", with links to the
+    model card, the corpus page, both licences and the dataset (`creditLinks`);
+  - in the word panel, every time it speaks: "Hi-Fi-CAPTAIN corpus, NICT · CC BY-NC-SA 4.0 ·
+    non-commercial" after the voice's name (`panelCredit`), so the credit goes with the sound.
+  **Tested**: unit tests and `voices.mjs` (`terms`, `captain`) in Chromium and Firefox.
+  Non-commercial use holds while mitaii is free; `OFFER_NON_COMMERCIAL_VOICES` turns the voice off
+  otherwise. ShareAlike only binds adaptations someone shares; mitaii shares neither the model nor
+  a changed copy.
 - **Config.** `phoneme_type: japanese`, two speakers (female is `sid` 0), 22,050 Hz, noise 0.5,
   length 1, noise_w 0.333. **Verified** in the `.onnx.json`.
 - **Phonemes.** Piper ≥ 1.7 turns OpenJTalk's full-context labels into IPA plus prosody marks:

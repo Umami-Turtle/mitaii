@@ -3,6 +3,7 @@ import type { Translation } from '../../types.ts';
 
 export const tts: Translation<typeof en> = {
   'tts.label.builtIn': 'Computerstimme (eingebaut, {name}), keine Aufnahme',
+  'tts.label.builtInCredit': 'Computerstimme (eingebaut, {name}), keine Aufnahme · {credit}',
   'tts.label.preparing': 'Die eingebaute Stimme wird vorbereitet …',
   'tts.label.none': 'Keine Computerstimme für diese Sprache auf diesem Gerät. Du kannst eine unter Einstellungen → Wörterbücher → Computerstimmen herunterladen.',
   'tts.label.failed': 'Die eingebaute Stimme konnte nicht sprechen: {reason}',

@@ -261,6 +261,8 @@ export class SubtitleOverlay {
     this.grip.addEventListener('dblclick', () => this.setPosition(undefined, true));
     // On the window, in the capture phase: ahead of the page's own key handlers.
     window.addEventListener('keydown', this.onKey, true);
+    window.addEventListener('keyup', this.onKeyUp, true);
+    window.addEventListener('keypress', this.onKeyUp, true);
     this.flushTimer = window.setInterval(() => this.flushExposures(), 5000);
     this.video.addEventListener('timeupdate', this.sync);
     this.video.addEventListener('seeked', this.onSeeked);
@@ -327,6 +329,8 @@ export class SubtitleOverlay {
     clearTimeout(this.toastTimer);
     clearTimeout(this.flashTimer);
     window.removeEventListener('keydown', this.onKey, true);
+    window.removeEventListener('keyup', this.onKeyUp, true);
+    window.removeEventListener('keypress', this.onKeyUp, true);
     this.video.removeEventListener('timeupdate', this.sync);
     this.video.removeEventListener('seeked', this.onSeeked);
     this.video.removeEventListener('play', this.onPlay);
@@ -993,6 +997,8 @@ export class SubtitleOverlay {
   // ---------------------------------------------------------------- keyboard
 
   private onKey = (event: KeyboardEvent): void => {
+    // A press we let through also lets its release through, even if an earlier one went astray.
+    if (!event.repeat) this.taken.delete(event.code || event.key);
     if (this.hidden || isModifierOnly(event)) return;
     // Inside our shadow root (the transcript's search box) the event's target is our host.
     const target = (event.composedPath()[0] ?? event.target) as HTMLElement | null;
@@ -1005,7 +1011,21 @@ export class SubtitleOverlay {
     const action = actionFor(this.keys, keyName(event));
     if (!action || !this.allowed(action)) return;
     this.consume(event);
+    this.taken.add(event.code || event.key);
+    // Holding a key down repeats it: a toggle would flip back and forth while it is held.
+    if (event.repeat && action === 'playPause') return;
     this.run(action);
+  };
+
+  /** Keys whose press we took. Their release is ours too: some players (YouTube in Firefox) toggle play on
+   *  Space's keyup, which would undo our pause straight away. */
+  private taken = new Set<string>();
+
+  private onKeyUp = (event: KeyboardEvent): void => {
+    const id = event.code || event.key;
+    if (!this.taken.has(id)) return;
+    if (event.type === 'keyup') this.taken.delete(id);
+    this.consume(event);
   };
 
   private consume(event: KeyboardEvent): void {
