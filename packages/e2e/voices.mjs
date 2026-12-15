@@ -18,14 +18,15 @@
 // - reload:   the voice comes back after the page it runs in went away (Firefox: background script
 //             terminated as when idle; Chromium: the offscreen document closed).
 // - remove:   Remove in settings forgets the voice and its files.
-// - terms:    (W22 voices) the Japanese voice choice (radio group) and the terms box: Download disabled
+// - terms:    (W22 voices) the Japanese voices, one row each (W28), and the terms box: Download disabled
 //             until “I accept”, kept over a reload, withdrawn again; `tts:install` refuses without it.
 // - captain:  Piper Hi-Fi-CAPTAIN, the recommended Japanese voice: download from the row, the accent
 //             list in the build and in use in the background (橋 and 箸 differ), first word, first
 //             sentence, repeat, Test, the word panel on the Japanese video page.
-// - supertonic: Supertonic 3 (399 MB, Japanese then German): download, storage estimate, memory of
-//             the browser's processes, timings, the panel, Remove frees the storage. Heavy (about
-//             800 MB): runs only when named in --only.
+// - supertonic: Supertonic 3 (399 MB, Japanese, then German from the same stored files, W28):
+//             download, storage estimate, memory of the browser's processes, timings, the panel, Use
+//             for German without a download, Remove frees the storage once both are removed. Heavy
+//             (about 400 MB): runs only when named in --only.
 //
 //   node voices.mjs <chromium|firefox> [--shots <dir>] [--visible] [--only start,settings,...] [--no-build]
 //
@@ -263,14 +264,19 @@ const STORED = async (lang) => {
   const db = await new Promise((res, rej) => { const r = indexedDB.open('mitaii-voices'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const get = (store, key) => new Promise((res, rej) => { const r = db.transaction(store).objectStore(store)[key === undefined ? 'getAll' : 'get'](key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   try {
+    // Version 2 (W28): the language's voice in `voices`, its files listed in `downloaded`, stored by checksum in `blobs`.
     const record = await get('voices', lang);
-    const files = (await get('files')).filter((f) => f.voice.startsWith(`${lang}-`));
+    const downloaded = (await get('downloaded')).filter((v) => v.lang === lang);
+    const refs = downloaded.find((v) => v.id === record?.id)?.files ?? [];
     const out = [];
-    for (const f of files) {
-      const digest = await crypto.subtle.digest('SHA-256', f.data);
-      out.push({ role: f.role, bytes: f.data.byteLength, sha256: f.sha256, computed: [...new Uint8Array(digest)].map((x) => x.toString(16).padStart(2, '0')).join('') });
+    for (const f of refs) {
+      const blob = await get('blobs', f.sha256);
+      if (!blob) continue;
+      const digest = await crypto.subtle.digest('SHA-256', blob.data);
+      out.push({ role: f.role, bytes: blob.data.byteLength, sha256: f.sha256, computed: [...new Uint8Array(digest)].map((x) => x.toString(16).padStart(2, '0')).join('') });
     }
-    return { record: record ?? null, files: out };
+    const blobs = await new Promise((res, rej) => { const r = db.transaction('blobs').objectStore('blobs').getAllKeys(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    return { record: record ?? null, files: out, downloaded: downloaded.map((v) => v.id), blobs: blobs.length };
   } finally { db.close(); }
 };
 
@@ -335,9 +341,12 @@ const extensionRss = (m) => (m.top.find((p) => p.kind === 'extension renderer' |
 /** The origin's stored bytes, from an extension page. */
 const estimate = () => h.inExtension(async () => { const e = await navigator.storage.estimate(); return { usage: e.usage, quota: e.quota, idb: e.usageDetails?.indexedDB ?? null }; });
 
-/** Page-side: the Japanese row of Settings → Computer voices: its text and its controls, with roles and names as written in the DOM. */
+/**
+ * Page-side: a language's block of Settings → Computer voices (W28: a heading and one row per voice):
+ * its text, its controls with roles and names as written in the DOM, and each voice row.
+ */
 const ROW = (lang) => {
-  const row = document.getElementById(`voice-${lang}`)?.closest('.voice-row');
+  const row = document.getElementById(`voice-${lang}`)?.closest('.voice-language');
   if (!row) return null;
   const text = (el) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
   const name = (el) => el.getAttribute('aria-label') || (el.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean).map((id) => text(document.getElementById(id))).join(' ') || text(el.closest('label')) || text(el);
@@ -348,12 +357,14 @@ const ROW = (lang) => {
     disabled: el.getAttribute('aria-disabled') === 'true' || el.disabled === true,
     href: el.getAttribute('href') ?? undefined,
   }));
-  return { text: text(row), controls, alert: text(row.querySelector('[role="alert"]')), status: text(row.querySelector('[role="status"]')) };
+  const voices = [...row.querySelectorAll('[data-voice-row]')].map((li) => ({ id: li.dataset.voiceRow, name: text(li.querySelector('.voice-name')), state: li.dataset.state, recommended: Boolean(li.querySelector('.voice-tag')), text: text(li) }));
+  const said = (role) => [...row.querySelectorAll(`[role="${role}"]`)].map(text).filter(Boolean).join(' ');
+  return { text: text(row), controls, voices, alert: said('alert'), status: said('status') };
 };
 
 /** Page-side: clicks the control (radio, checkbox) of the row whose name matches. */
 const PICK = ([lang, role, pattern]) => {
-  const row = document.getElementById(`voice-${lang}`)?.closest('.voice-row');
+  const row = document.getElementById(`voice-${lang}`)?.closest('.voice-language');
   const re = new RegExp(pattern);
   const el = [...(row?.querySelectorAll(`[role="${role}"]`) ?? [])].find((x) => re.test(x.getAttribute('aria-label') ?? '') || re.test(x.closest('label')?.textContent ?? ''));
   if (!el) throw new Error(`no ${role} /${pattern}/ in the ${lang} row`);
@@ -394,14 +405,10 @@ async function openSettings(lang) {
   return h.until(() => h.evaluate(SETTINGS, ROW, lang), `Settings shows no ${lang} voice row`);
 }
 
-/** Picks a voice in the row's radio group (if not picked yet) and returns the row as it then is. */
-async function chooseVoice(lang, pattern) {
-  const row = await h.evaluate(SETTINGS, ROW, lang);
-  const radio = control(row, 'radio', new RegExp(pattern));
-  assert.ok(radio, `no radio /${pattern}/ in the ${lang} row: ${JSON.stringify(row.controls)}`);
-  if (radio.checked !== 'true') await h.evaluate(SETTINGS, PICK, [lang, 'radio', pattern]);
-  return h.until(async () => { const r = await h.evaluate(SETTINGS, ROW, lang); return control(r, 'radio', new RegExp(pattern))?.checked === 'true' ? r : null; }, `the ${pattern} radio did not become checked`, 10);
-}
+/** A voice's row in a language block (W28: every voice has its own row and buttons; nothing to pick first). */
+const voiceRow = (row, id) => row.voices.find((v) => v.id === id);
+/** The names the buttons use for a voice, as a pattern. */
+const NAME = { 'de-thorsten-medium-1': 'Thorsten', [CAPTAIN]: 'Hi-Fi-CAPTAIN', [SUPERTONIC_JA]: 'Supertonic 3 \\(F1\\)', [SUPERTONIC_DE]: 'Supertonic 3 \\(F1\\)', 'ja-kokoro-jf-alpha-1': 'Alpha \\(Kokoro\\)' };
 
 /** Ticks or unticks the row's “I accept” box and waits for the stored acceptance to follow. */
 async function setAccepted(lang, voiceName, voiceId, on) {
@@ -425,7 +432,7 @@ async function downloadFromRow(lang, language, voiceId) {
   // An error shown before the click (a refused `tts:install` earlier) is not this download's.
   const stale = (await h.evaluate(SETTINGS, ROW, lang))?.alert ?? '';
   const started = Date.now();
-  await h.evaluate(SETTINGS, CLICK, [`^Download the ${language} voice`, '.voices-settings']);
+  await h.evaluate(SETTINGS, CLICK, [`^Download the ${language} voice ${NAME[voiceId]} `, '.voices-settings']);
   const seen = [];
   const ui = [];
   let byMessage = false;
@@ -438,7 +445,7 @@ async function downloadFromRow(lang, language, voiceId) {
     if (v.installed) return v;
     if (v.progress.state === 'downloading') seen.push(v.progress.received);
     const row = await h.evaluate(SETTINGS, ROW, lang);
-    const m = /Downloading… ([\d.]+) ?%/.exec(row?.text ?? '');
+    const m = /Downloading…? ([\d.]+) ?%/.exec(row?.text ?? '');
     if (m) ui.push(Number(m[1]));
     if (v.progress.state === 'error' && (byMessage || v.progress.error !== stale)) return (failed = `download failed: ${v.progress.error}`);
     if (row?.alert && row.alert !== stale && !byMessage && v.progress.state !== 'downloading') {
@@ -605,7 +612,7 @@ try {
     await h.open(`${origin}/options.html#dictionaries`);
     const PAGE = 'options.html#dictionaries';
     const rows = await h.until(() => h.evaluate(PAGE, () => {
-      const items = [...document.querySelectorAll('.voice-row')].map((li) => ({ text: li.textContent, links: [...li.querySelectorAll('a')].map((a) => a.href) }));
+      const items = [...document.querySelectorAll('.voice-language')].map((li) => ({ text: li.textContent, links: [...li.querySelectorAll('a')].map((a) => a.href) }));
       return items.length >= 3 ? items : null;
     }), 'Settings → Dictionaries shows no computer voices');
     const de = rows.find((r) => /German/.test(r.text));
@@ -629,14 +636,14 @@ try {
     // Download from the button: the host permission is granted in this build, so no prompt shows.
     await h.evaluate(PAGE, HOOK);
     const started = Date.now();
-    await h.evaluate(PAGE, CLICK, ['^Download the German voice', '.voices-settings']);
+    await h.evaluate(PAGE, CLICK, ['^Download the German voice Thorsten', '.voices-settings']);
     const ui = [];
     const status = [];
     let byMessage = false;
     const done = await h.until(async () => {
       const shown = await h.evaluate(PAGE, () => {
-        const row = [...document.querySelectorAll('.voice-row')].find((li) => /German/.test(li.textContent));
-        return { text: row.textContent, bar: !!row.querySelector('[role="progressbar"]'), value: row.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow') ?? null, alert: row.querySelector('[role="alert"]')?.textContent ?? '' };
+        const row = document.querySelector('[data-voice-row="de-thorsten-medium-1"]');
+        return { text: row.textContent, state: row.dataset.state, bar: !!row.querySelector('[role="progressbar"]'), value: row.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow') ?? null, alert: row.querySelector('[role="alert"]')?.textContent ?? '' };
       });
       if (shown.alert && !byMessage) {
         // Firefox: a click sent over the debugging port is no user input, so permissions.request() refuses
@@ -649,19 +656,19 @@ try {
         await sleep(1500);
         return null;
       }
-      const m = /Downloading… ([\d.]+) ?%/.exec(shown.text);
+      const m = /Downloading…? ([\d.]+) ?%/.exec(shown.text);
       if (m) ui.push(Number(m[1]));
       const s = await h.message({ type: 'tts:status' });
-      const v = s.voices.find((x) => x.lang === 'de');
+      const v = s.voices.find((x) => x.id === 'de-thorsten-medium-1');
       if (v.progress.state === 'downloading') status.push(v.progress.received);
       if (v.progress.state === 'error') throw new Error(`download failed: ${v.progress.error}`);
-      return v.installed && /Downloaded/.test(shown.text) ? shown : null;
+      return v.installed && v.inUse && shown.state === 'inUse' && /In use/.test(shown.text) ? shown : null;
     }, 'the German voice did not finish downloading', 600);
     timings.download = (Date.now() - started) / 1000;
     const distinct = [...new Set(status)];
     assert.ok(distinct.length >= 3, `the progress did not move: ${distinct.join(', ')}`);
     h.say('download', `63 MB in ${timings.download.toFixed(1)} s${byMessage ? ' (started by message: see above)' : ' from the button'}, through ${cdn}; progress seen at ${distinct.length} points, the page showed ${[...new Set(ui)].slice(0, 6).join('%, ')}%`);
-    assert.ok(/Downloaded/.test(done.text));
+    assert.ok(/In use/.test(done.text));
 
     const stored = await h.inExtension(STORED, 'de');
     assert.equal(stored.record?.id, 'de-thorsten-medium-1', `no voice record: ${JSON.stringify(stored.record)}`);
@@ -674,7 +681,7 @@ try {
     const testStart = Date.now();
     await h.evaluate(PAGE, CLICK, ['^Test the German voice', '.voices-settings']);
     const said = await h.until(async () => {
-      const t = await h.evaluate(PAGE, () => [...document.querySelectorAll('.voice-row')].find((li) => /German/.test(li.textContent))?.querySelector('[role="status"], [role="alert"]')?.textContent ?? '');
+      const t = await h.evaluate(PAGE, () => { const li = document.querySelector('[data-voice-row="de-thorsten-medium-1"]'); return li?.querySelector('[role="alert"]')?.textContent || li?.querySelector('[role="status"]')?.textContent || ''; });
       return t && !/Speaking…/.test(t) ? t : null;
     }, 'Test did not finish', 90);
     timings.firstWord = Date.now() - testStart;
@@ -783,38 +790,33 @@ try {
   if (h.wants('terms')) {
     h.step = 'terms';
     let row = await openSettings('ja');
-    const group = row.controls.find((c) => c.role === 'radiogroup');
-    const radios = row.controls.filter((c) => c.role === 'radio');
-    assert.ok(radios.length === 3, `three Japanese voices to choose from: ${JSON.stringify(radios)}`);
-    assert.ok(control(row, 'radio', /^Hi-Fi-CAPTAIN \(recommended\)/), `Hi-Fi-CAPTAIN is not the recommended one: ${radios.map((r) => r.name)}`);
-    const installedBefore = (await h.message({ type: 'tts:status' })).voices.find((v) => v.lang === 'ja' && v.installed);
-    // With nothing downloaded the recommended voice is picked; with a voice downloaded, that one.
-    const checked = radios.find((r) => r.checked === 'true');
-    assert.match(checked?.name ?? '', installedBefore ? new RegExp(installedBefore.name.replace(/[()]/g, '\\$&')) : /Hi-Fi-CAPTAIN/, `picked first: ${checked?.name}`);
-    h.say('Japanese voice choice', `${group ? `radio group “${group.name}”` : 'radios'}: ${radios.map((r) => `“${r.name}”${r.checked === 'true' ? ' (picked)' : ''}`).join(', ')}`);
+    // W28: one row per voice, the recommended one first; a voice in use says so.
+    assert.deepEqual(row.voices.map((v) => v.name), ['Hi-Fi-CAPTAIN', 'Alpha (Kokoro)', 'Supertonic 3 (F1)'], `the Japanese voices: ${JSON.stringify(row.voices)}`);
+    assert.ok(row.voices[0].recommended && !row.voices[1].recommended, 'Hi-Fi-CAPTAIN is not the recommended one');
+    const installedBefore = (await h.message({ type: 'tts:status' })).voices.find((v) => v.lang === 'ja' && v.inUse);
+    if (installedBefore) assert.equal(voiceRow(row, installedBefore.id)?.state, 'inUse', `the voice in use: ${JSON.stringify(row.voices)}`);
+    h.say('Japanese voices', row.voices.map((v) => `“${v.name}”${v.recommended ? ' (recommended)' : ''} ${v.state}`).join(', '));
 
     // Hi-Fi-CAPTAIN: non-commercial terms, the box unticked, Download disabled.
-    row = await chooseVoice('ja', '^Hi-Fi-CAPTAIN');
     await setAccepted('ja', 'Hi-Fi-CAPTAIN', CAPTAIN, false);
     row = await h.evaluate(SETTINGS, ROW, 'ja');
     const terms = control(row, 'group', /Terms of the Hi-Fi-CAPTAIN voice/);
     const box = control(row, 'checkbox', /I accept the terms of the Hi-Fi-CAPTAIN voice/);
-    const download = control(row, 'button', /^Download the Japanese voice/);
+    const download = control(row, 'button', /^Download the Japanese voice Hi-Fi-CAPTAIN/);
     const licence = row.controls.find((c) => c.role === 'link' && /Read the full licence \(CC BY-NC-SA 4\.0\)/.test(c.name));
     assert.ok(terms, `no terms group: ${JSON.stringify(row.controls)}`);
     assert.match(row.text, /Free for non-commercial use only \(CC BY-NC-SA 4\.0\)/);
     assert.ok(licence?.href?.includes('creativecommons.org'), `no link to the licence: ${JSON.stringify(licence)}`);
     assert.equal(box?.checked, 'false', `the box: ${JSON.stringify(box)}`);
     assert.ok(download?.disabled, `Download is not disabled before “I accept”: ${JSON.stringify(download)}`);
-    assert.match(row.text, /Accept the voice’s terms above to download it\./);
+    assert.match(voiceRow(row, CAPTAIN).text, /Accept the terms below to download this voice\./);
     assert.match(row.text, /Credit: Voice “ja_JP-hi_fi_captain-medium”.*Hi-Fi-CAPTAIN corpus by the National Institute/);
     // A click on the disabled button (sent past the harness's own disabled check) starts nothing.
-    await h.evaluate(SETTINGS, () => { [...document.querySelectorAll('.voices-settings [data-slot="button"]')].find((x) => /^Download the Japanese voice/.test(x.getAttribute('aria-label') ?? '')).click(); return 1; });
+    await h.evaluate(SETTINGS, () => { [...document.querySelectorAll('.voices-settings [data-slot="button"]')].find((x) => /^Download the Japanese voice Hi-Fi-CAPTAIN/.test(x.getAttribute('aria-label') ?? '')).click(); return 1; });
     await sleep(1500);
     const afterClick = (await h.message({ type: 'tts:status' })).voices.find((v) => v.id === CAPTAIN);
     assert.equal(afterClick.progress.state, 'idle', `the disabled Download button started something: ${JSON.stringify(afterClick.progress)}`);
-    if (installedBefore) assert.match(row.text, /Downloading this voice replaces the Japanese voice you have now\./);
-    h.say('Hi-Fi-CAPTAIN terms', `group “${terms.name}”; “${download.name}” disabled; box “${box.name}” unticked; note “Accept the voice’s terms above…”; licence link ${licence.href}; credit shown${installedBefore ? '; “replaces the Japanese voice you have now” shown' : ''}`);
+    h.say('Hi-Fi-CAPTAIN terms', `group “${terms.name}”; “${download.name}” disabled; box “${box.name}” unticked; note “Accept the terms below…”; licence link ${licence.href}; credit under “About this voice”`);
     await h.shot(SETTINGS, 'terms-captain');
 
     // The background refuses too, whoever asks: the default Japanese voice, and each voice by id.
@@ -831,43 +833,45 @@ try {
     }
     const stray = (await h.inExtension(async () => {
       const db = await new Promise((res, rej) => { const r = indexedDB.open('mitaii-voices'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-      try { return await new Promise((res) => { const r = db.transaction('files').objectStore('files').getAllKeys(); r.onsuccess = () => res(r.result.map((k) => k[0])); }); } finally { db.close(); }
+      try { return await new Promise((res) => { const r = db.transaction('downloaded').objectStore('downloaded').getAllKeys(); r.onsuccess = () => res(r.result); }); } finally { db.close(); }
     })).filter((id) => [CAPTAIN, SUPERTONIC_JA, SUPERTONIC_DE].includes(id));
     assert.deepEqual(stray, [], `files of a refused voice were stored: ${stray}`);
     h.say('tts:install refused without “I accept”', 'Japanese (default), Hi-Fi-CAPTAIN, Supertonic ja and de: “This voice has terms to accept first…”, nothing stored');
 
     // Supertonic: OpenRAIL-M's restrictions listed.
-    row = await chooseVoice('ja', '^Supertonic 3');
+    row = await h.evaluate(SETTINGS, ROW, 'ja');
     const openrail = control(row, 'group', /Terms of the Supertonic 3 \(F1\) voice/);
     assert.ok(openrail, 'no Supertonic terms group');
     assert.match(row.text, /OpenRAIL-M licence, which does not allow using the voice:/);
-    const points = await h.evaluate(SETTINGS, () => document.querySelectorAll('.voice-row:has(#voice-ja) .voice-terms li').length);
+    const points = await h.evaluate(SETTINGS, (id) => document.querySelectorAll(`[data-voice-row="${id}"] .voice-terms li`).length, SUPERTONIC_JA);
     assert.equal(points, 12, `OpenRAIL-M restrictions listed: ${points}`);
     assert.match(row.text, /Credit: Supertonic 3 by Supertone Inc\./);
-    assert.ok(control(row, 'button', /^Download the Japanese voice \(399|^Download the Japanese voice \(398/)?.disabled, `Supertonic Download: ${JSON.stringify(control(row, 'button', /^Download/))}`);
-    h.say('Supertonic terms', `group “${openrail.name}”, ${points} restrictions, ${control(row, 'button', /^Download the Japanese voice/)?.name}, Download disabled, credit shown`);
+    const stDownload = control(row, 'button', /^Download the Japanese voice Supertonic 3 \(F1\) \(39[89]/);
+    // Downloaded already (its files came with the German one) is fine too: then Use waits for “I accept”.
+    const stUse = control(row, 'button', /^Use Supertonic 3 \(F1\) as the Japanese voice/);
+    assert.ok((stDownload ?? stUse)?.disabled, `Supertonic Download: ${JSON.stringify(row.controls.filter((c) => c.role === 'button'))}`);
+    h.say('Supertonic terms', `group “${openrail.name}”, ${points} restrictions (collapsed under “What the licence does not allow”), “${(stDownload ?? stUse).name}” disabled, credit under “About this voice”`);
     await h.shot(SETTINGS, 'terms-supertonic');
 
     // “I accept” turns Download on, survives a reload, and can be withdrawn.
-    row = await chooseVoice('ja', '^Hi-Fi-CAPTAIN');
     row = await setAccepted('ja', 'Hi-Fi-CAPTAIN', CAPTAIN, true);
-    assert.equal(control(row, 'button', /^Download the Japanese voice/)?.disabled, false, 'Download stays disabled after “I accept”');
-    assert.doesNotMatch(row.text, /Accept the voice’s terms above/);
+    assert.equal(control(row, 'button', /^Download the Japanese voice Hi-Fi-CAPTAIN/)?.disabled, false, 'Download stays disabled after “I accept”');
+    assert.doesNotMatch(voiceRow(row, CAPTAIN).text, /Accept the terms below/);
     await h.evaluate(SETTINGS, () => { location.reload(); return 1; });
     await sleep(1000);
     await h.until(() => h.evaluate(SETTINGS, ROW, 'ja'), 'the settings did not come back after the reload');
-    row = await chooseVoice('ja', '^Hi-Fi-CAPTAIN');
+    row = await h.evaluate(SETTINGS, ROW, 'ja');
     assert.equal(control(row, 'checkbox', /Hi-Fi-CAPTAIN/)?.checked, 'true', 'the acceptance was forgotten on reload');
-    assert.equal(control(row, 'button', /^Download the Japanese voice/)?.disabled, false, 'Download disabled after the reload');
+    assert.equal(control(row, 'button', /^Download the Japanese voice Hi-Fi-CAPTAIN/)?.disabled, false, 'Download disabled after the reload');
     row = await setAccepted('ja', 'Hi-Fi-CAPTAIN', CAPTAIN, false);
-    assert.ok(control(row, 'button', /^Download the Japanese voice/)?.disabled, 'Download enabled after withdrawing');
+    assert.ok(control(row, 'button', /^Download the Japanese voice Hi-Fi-CAPTAIN/)?.disabled, 'Download enabled after withdrawing');
     row = await setAccepted('ja', 'Hi-Fi-CAPTAIN', CAPTAIN, true);
     h.say('“I accept”', 'Download enabled once ticked, still ticked and enabled after a reload (storage ttsTerms), disabled again when unticked');
 
     if (chromium) {
-      const ax = await axLines(SETTINGS, (n) => n.role === 'listitem' && /^Japanese: /.test(n.name ?? ''));
+      const ax = await axLines(SETTINGS, (n) => n.role === 'list' && /^Japanese voices/.test(n.name ?? ''));
       h.say('accessibility tree (Chromium)', ax.join(' · '));
-      for (const re of [/^radiogroup “Voice for Japanese”/, /^radio “Hi-Fi-CAPTAIN \(recommended\)”/, /^radio “Alpha \(Kokoro\)”/, /^radio “Supertonic 3 \(F1\)”/, /^group “Terms of the Hi-Fi-CAPTAIN voice”/, /^checkbox “I accept the terms of the Hi-Fi-CAPTAIN voice”/, /^button “Download the Japanese voice/]) {
+      for (const re of [/^listitem “Hi-Fi-CAPTAIN”/, /^listitem “Alpha \(Kokoro\)”/, /^listitem “Supertonic 3 \(F1\)”/, /^group “Terms of the Hi-Fi-CAPTAIN voice”/, /^checkbox “I accept the terms of the Hi-Fi-CAPTAIN voice”/, /^button “Download the Japanese voice Hi-Fi-CAPTAIN/, /^button “About this voice: Hi-Fi-CAPTAIN, Japanese”/]) {
         assert.ok(ax.some((l) => re.test(l)), `not in the accessibility tree: ${re}`);
       }
     }
@@ -877,13 +881,32 @@ try {
   if (h.wants('captain')) {
     h.step = 'captain';
     let row = await openSettings('ja');
-    row = await chooseVoice('ja', '^Hi-Fi-CAPTAIN');
     await setAccepted('ja', 'Hi-Fi-CAPTAIN', CAPTAIN, true);
     const dl = await downloadFromRow('ja', 'Japanese', CAPTAIN);
     const files = await verifyStored('ja', CAPTAIN, ['config', 'model']);
     timings.captain = { download: dl.seconds };
     h.say('Hi-Fi-CAPTAIN download', `76.8 MB in ${dl.seconds} s${dl.byMessage ? ' (started by message after the button’s refusal)' : ' from the button'}, progress at ${dl.distinct} points (page: ${dl.ui.slice(0, 5).join('%, ')}%), browser memory peak ${dl.peakMB} MB; stored and hashed: ${files}`);
-    row = await h.until(async () => { const r = await h.evaluate(SETTINGS, ROW, 'ja'); return /Downloaded/.test(r.text) && control(r, 'button', /^Test the Japanese voice/) ? r : null; }, 'the row does not say Downloaded');
+    row = await h.until(async () => { const r = await h.evaluate(SETTINGS, ROW, 'ja'); return voiceRow(r, CAPTAIN)?.state === 'inUse' && control(r, 'button', /^Test the Japanese voice \(Hi-Fi-CAPTAIN\)/) ? r : null; }, 'the row does not say In use');
+    // W28: a voice downloaded before (Kokoro, from `cjk`) is kept; switching to it and back fetches nothing.
+    const KOKORO = 'ja-kokoro-jf-alpha-1';
+    if (voiceRow(row, KOKORO)?.state === 'downloaded') {
+      const usage = (await estimate()).usage;
+      const switchTo = async (pattern, id) => {
+        const t0 = Date.now();
+        await h.evaluate(SETTINGS, CLICK, [pattern, '.voices-settings']);
+        await h.until(async () => (voiceRow(await h.evaluate(SETTINGS, ROW, 'ja'), id)?.state === 'inUse' ? 1 : null), `${id} did not become the Japanese voice`, 20);
+        return Date.now() - t0;
+      };
+      const toKokoro = await switchTo('^Use Alpha \\(Kokoro\\) as the Japanese voice', KOKORO);
+      const kokoroSaid = await speech('ja', '天気', 'てんき');
+      assert.equal(kokoroSaid.voice, 'Alpha (Kokoro)', `after Use: ${JSON.stringify(kokoroSaid)}`);
+      const back = await switchTo('^Use Hi-Fi-CAPTAIN as the Japanese voice', CAPTAIN);
+      const s = await h.message({ type: 'tts:status' });
+      assert.ok(s.voices.every((v) => v.progress.state !== 'downloading'), 'a switch started a download');
+      assert.ok(Math.abs((await estimate()).usage - usage) < 5e6, 'the storage changed on a switch');
+      h.say('kept and switched (W28)', `Kokoro kept next to Hi-Fi-CAPTAIN; Use Kokoro in ${toKokoro} ms (spoke “${kokoroSaid.voice}”), back to Hi-Fi-CAPTAIN in ${back} ms; no download, storage unchanged (${MB(usage)}; downloaded voices take ${MB(s.storage)})`);
+      row = await h.evaluate(SETTINGS, ROW, 'ja');
+    } else h.skip('kept and switched (W28)', 'Kokoro was not downloaded before (run with cjk)');
     assert.match(row.text, /Plays: the built-in voice \(Hi-Fi-CAPTAIN\)/);
     assert.match(row.text, /Credit: Voice “ja_JP-hi_fi_captain-medium”.*Hi-Fi-CAPTAIN corpus by the National Institute.*CC BY-NC-SA 4\.0.*Hi-Fi TTS dataset.*CC BY 4\.0/);
 
@@ -947,15 +970,15 @@ try {
     const memStart = browserMemory();
     h.note(`storage before: ${MB(empty.usage)} of ${MB(empty.quota)} quota; browser memory ${Math.round(memStart.total / 1024)} MB (${memoryLine(memStart)})`);
     let row = await openSettings('ja');
-    const before = (await h.message({ type: 'tts:status' })).voices.find((v) => v.lang === 'ja' && v.installed);
-    row = await chooseVoice('ja', '^Supertonic 3');
-    if (before) assert.match(row.text, /Downloading this voice replaces the Japanese voice you have now\./, 'no replace note');
+    const before = (await h.message({ type: 'tts:status' })).voices.find((v) => v.lang === 'ja' && v.inUse);
     row = await setAccepted('ja', 'Supertonic 3 \\(F1\\)', SUPERTONIC_JA, true);
     const dl = await downloadFromRow('ja', 'Japanese', SUPERTONIC_JA);
     const files = await verifyStored('ja', SUPERTONIC_JA, ['config', 'durations', 'encoder', 'indexer', 'model', 'style', 'vocoder']);
     const full = await estimate();
     timings.supertonic = { download: dl.seconds };
-    h.say('Supertonic 3 download', `398.7 MB in ${dl.seconds} s${dl.byMessage ? ' (started by message after the button’s refusal)' : ' from the button'}, progress at ${dl.distinct} points; ${before ? `replaced ${before.name} (the note said so; its files are gone)` : 'nothing replaced'}; browser memory peak ${dl.peakMB} MB; stored and hashed: ${files}; storage ${MB(empty.usage)} → ${MB(full.usage)} (quota ${MB(full.quota)})`);
+    // W28: the voice used before stays downloaded.
+    if (before) assert.ok((await h.inExtension(STORED, 'ja')).downloaded.includes(before.id), `${before.name} was not kept`);
+    h.say('Supertonic 3 download', `398.7 MB in ${dl.seconds} s${dl.byMessage ? ' (started by message after the button’s refusal)' : ' from the button'}, progress at ${dl.distinct} points; ${before ? `${before.name} kept, no longer in use` : 'no other voice'}; browser memory peak ${dl.peakMB} MB; stored and hashed: ${files}; storage ${MB(empty.usage)} → ${MB(full.usage)} (quota ${MB(full.quota)})`);
 
     const t = await timeVoice('ja', '天気', 'てんき', '今日はいい天気ですね。');
     assert.equal(t.word.voice, 'Supertonic 3 (F1)');
@@ -973,15 +996,18 @@ try {
     h.say('Japanese panel with Supertonic 3', `“${panel.line}” in ${panel.ms} ms (the voice page was unloaded just before; warmed while the panel opened)`);
     await setTarget('de');
 
-    // German: the same files, under the German voice's own id.
+    // German: the same files (W28: stored once), so the German entry is downloaded already; Use, after its own “I accept”.
     row = await openSettings('de');
-    row = await chooseVoice('de', '^Supertonic 3');
+    assert.equal(voiceRow(row, SUPERTONIC_DE)?.state, 'downloaded', `German Supertonic after the Japanese download: ${JSON.stringify(row.voices)}`);
     row = await setAccepted('de', 'Supertonic 3 \\(F1\\)', SUPERTONIC_DE, true);
-    const dlDe = await downloadFromRow('de', 'German', SUPERTONIC_DE);
+    const useStart = Date.now();
+    await h.evaluate(SETTINGS, CLICK, ['^Use Supertonic 3 \\(F1\\) as the German voice', '.voices-settings']);
+    await h.until(async () => (voiceRow(await h.evaluate(SETTINGS, ROW, 'de'), SUPERTONIC_DE)?.state === 'inUse' ? 1 : null), 'Use did not make Supertonic the German voice', 20);
     await verifyStored('de', SUPERTONIC_DE, ['config', 'durations', 'encoder', 'indexer', 'model', 'style', 'vocoder']);
     const both = await estimate();
-    timings.supertonic.deDownload = dlDe.seconds;
-    h.say('Supertonic 3 for German', `downloaded again: ${dlDe.seconds} s; storage ${MB(full.usage)} → ${MB(both.usage)} (the same 399 MB stored twice, once per language)`);
+    timings.supertonic.deUse = (Date.now() - useStart) / 1000;
+    assert.ok(both.usage < full.usage + 50e6, `the German entry stored the files again: ${MB(full.usage)} → ${MB(both.usage)}`);
+    h.say('Supertonic 3 for German', `no download: Use took ${timings.supertonic.deUse} s; storage ${MB(full.usage)} → ${MB(both.usage)} (the files are stored once)`);
     const td = await timeVoice('de', 'Hund', undefined, 'Wir gehen morgen zusammen ins Kino.');
     timings.supertonic.de = { firstWord: td.word.roundTripMs, firstSentence: td.sentence.roundTripMs, repeat: td.repeat.roundTripMs };
     const memDe = browserMemory();
@@ -989,18 +1015,20 @@ try {
 
     // Remove frees the storage.
     row = await openSettings('ja');
-    await h.evaluate(SETTINGS, CLICK, ['^Remove the Japanese voice', '.voices-settings']);
-    await h.until(async () => (/Removed\./.test((await h.evaluate(SETTINGS, ROW, 'ja')).text) ? 1 : null), 'Remove (Japanese) did not finish');
+    await h.evaluate(SETTINGS, CLICK, ['^Remove the Japanese voice Supertonic 3', '.voices-settings']);
+    await h.until(async () => (/Supertonic 3 \(F1\) was removed\./.test((await h.evaluate(SETTINGS, ROW, 'ja')).text) ? 1 : null), 'Remove (Japanese) did not finish');
     await sleep(2000);
     const afterJa = await estimate();
-    await h.evaluate(SETTINGS, CLICK, ['^Remove the German voice', '.voices-settings']);
-    await h.until(async () => (/Removed\./.test((await h.evaluate(SETTINGS, ROW, 'de')).text) ? 1 : null), 'Remove (German) did not finish');
+    // German still uses the files.
+    assert.equal((await h.inExtension(STORED, 'de')).files.length, 7, 'removing the Japanese entry took the German one’s files');
+    await h.evaluate(SETTINGS, CLICK, ['^Remove the German voice Supertonic 3', '.voices-settings']);
+    await h.until(async () => (/Supertonic 3 \(F1\) was removed\./.test((await h.evaluate(SETTINGS, ROW, 'de')).text) ? 1 : null), 'Remove (German) did not finish');
     await sleep(2000);
     const afterDe = await estimate();
     for (const lang of ['ja', 'de']) {
       const s = await h.inExtension(STORED, lang);
-      assert.equal(s.record, null);
-      assert.equal(s.files.length, 0, `files of ${lang} left: ${s.files.map((f) => f.role)}`);
+      assert.ok(!s.downloaded.some((id) => id.includes('supertonic')), `Supertonic for ${lang} left: ${s.downloaded}`);
+      assert.ok(!String(s.record?.id).includes('supertonic'), `${lang} still uses Supertonic: ${s.record?.id}`);
     }
     // With no voice loaded any more the voice page closes and gives its memory back (W23).
     let page = '';
@@ -1114,9 +1142,9 @@ try {
     h.step = 'remove';
     await h.open(`${origin}/options.html#dictionaries`);
     const PAGE = 'options.html#dictionaries';
-    await h.until(() => h.evaluate(PAGE, () => (document.querySelector('[aria-label="Remove the German voice"]') ? 1 : null)), 'no Remove button for German');
-    await h.evaluate(PAGE, CLICK, ['^Remove the German voice', '.voices-settings']);
-    await h.until(() => h.evaluate(PAGE, () => ([...document.querySelectorAll('.voice-row')].find((li) => /German/.test(li.textContent))?.textContent.match(/Removed\.|Download \(/) ? 1 : null)), 'Remove did not finish');
+    await h.until(() => h.evaluate(PAGE, () => (document.querySelector('[aria-label="Remove the German voice Thorsten"]') ? 1 : null)), 'no Remove button for Thorsten');
+    await h.evaluate(PAGE, CLICK, ['^Remove the German voice Thorsten', '.voices-settings']);
+    await h.until(() => h.evaluate(PAGE, () => (document.querySelector('[data-voice-row="de-thorsten-medium-1"]')?.dataset.state === 'notDownloaded' ? 1 : null)), 'Remove did not finish');
     const stored = await h.inExtension(STORED, 'de');
     assert.equal(stored.record, null);
     assert.equal(stored.files.length, 0);

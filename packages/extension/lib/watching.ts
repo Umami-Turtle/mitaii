@@ -38,9 +38,15 @@ export interface Colours {
   fresh: string;
   /** Words in flashcards. */
   learning: string;
+  /**
+   * Colour nouns in the line by grammatical gender (der/die/das) where the language pack knows it
+   * (LANG-23). Off by default. The colours are fixed (`LINE_GENDER_COLOURS`), picked for contrast
+   * and colour-blind viewers, and independent of `monochrome`, which is about word states.
+   */
+  gender: boolean;
 }
 
-export const DEFAULT_COLOURS: Colours = { monochrome: false, fresh: '#6cb6ff', learning: '#ffb454' };
+export const DEFAULT_COLOURS: Colours = { monochrome: false, fresh: '#6cb6ff', learning: '#ffb454', gender: false };
 
 /** The look of the line beyond what the subtitle manager sets (size, height, background). */
 export interface LineStyle {

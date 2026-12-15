@@ -42,6 +42,7 @@ export const tts = {
   'tts.error.checksum': 'The downloaded file was damaged ({file}). Please try again.',
   'tts.error.noAccess': 'mitaii needs permission to reach Hugging Face to download the voice.',
   'tts.error.unknownLanguage': 'There is no built-in voice for this language yet.',
+  'tts.error.notDownloaded': 'This voice is not downloaded yet.',
   'tts.error.storage': 'The voice was downloaded but could not be saved: your disk may be full. Free some space and try again.',
 
   'tts.primer.builtIn': 'Heard through mitaii’s built-in computer voice: synthesised, not a recording.',

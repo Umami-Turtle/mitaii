@@ -138,3 +138,9 @@ footer { flex-wrap: wrap; }
 .inbox-sentence mark { background: var(--mark); color: inherit; border-radius: 4px; }
 .inbox-translation { font-size: 13px; font-style: italic; }
 .flags { margin: 0; padding-left: 1.2em; font-size: 13px; }
+
+/* Moving the part of the recording a card plays (ClipAdjust.tsx). */
+.clip-adjust { margin-top: 8px; }
+.clip-adjust-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.clip-adjust .clip-range { margin: 4px 0 0; font-size: 0.85em; }
+.clip-adjust .clip-range.error { color: var(--error, #c62828); }

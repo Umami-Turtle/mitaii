@@ -75,8 +75,16 @@ export interface FramePickerOptions {
 
 export interface PickedFrame {
   frame?: string;
-  /** The only frames available were black (protected video with hardware decoding). */
+  /**
+   * The only frames available were black and the video is protected (it has media keys): the
+   * browser hands extensions black pictures. A black frame from an unprotected video is kept.
+   */
   black: boolean;
+  /**
+   * The frames could not be read at all: a video from another site that does not allow it (no CORS),
+   * so the canvas is tainted (seen on Wikimedia Commons, W29). The poster can stand in, as for black frames.
+   */
+  unreadable?: boolean;
   /** Where the frame came from in the line, on the video's clock. */
   atMs?: number;
 }
@@ -186,7 +194,9 @@ export class FramePicker<S = unknown> {
     }
     const middle = (range.startMs + range.endMs) / 2;
     let sawBlack = false;
+    let sawUnreadable = false;
     let picked: PickedFrame | undefined;
+    let firstBlack: Candidate<S> | undefined;
     const remaining = [...candidates];
     while (remaining.length && !picked) {
       const index = chooseCandidate(
@@ -198,13 +208,21 @@ export class FramePicker<S = unknown> {
       if (!chosen) break;
       if (this.source.isBlack(chosen.snapshot)) {
         sawBlack = true;
+        firstBlack ??= chosen;
         continue;
       }
       const frame = this.source.encode(chosen.snapshot);
       if (frame) picked = { frame, black: false, atMs: Math.round(chosen.atMs) };
+      else sawUnreadable = true;
+    }
+    if (!picked && firstBlack && !this.video.mediaKeys) {
+      // Nothing protects this video (no Encrypted Media Extensions), so the scene itself is dark: a
+      // fade, or burned-in text on black (W29, Bilibili). The black frame is the true picture.
+      const frame = this.source.encode(firstBlack.snapshot);
+      if (frame) picked = { frame, black: false, atMs: Math.round(firstBlack.atMs) };
     }
     if (current !== undefined) this.source.release?.(current);
-    return picked ?? { black: sawBlack };
+    return picked ?? (sawUnreadable && !sawBlack ? { black: false, unreadable: true } : { black: sawBlack });
   }
 
   /** Cuts seen so far, on the video's clock (for tests and diagnostics). */

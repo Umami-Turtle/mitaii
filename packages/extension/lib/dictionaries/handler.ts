@@ -2,14 +2,17 @@
  * Background messages of the dictionaries module (`dict:*`), listed in `lib/modules/index.ts`.
  *
  * - `dict:lookup` `{lang, keys, chars?}` → `DictionaryHit[]`: the imported dictionaries, in the learner's order.
- * - `dict:chars` `{lang, chars}` → `Record<char, Entry[]>`: the bundled pack's entries for single characters.
+ * - `dict:chars` `{lang, chars}` → `Record<char, Entry[]>`: the bundled pack's entries for single characters; for Japanese,
+ *   the character's KANJIDIC entry (`pos: ['kanji']`, see kanjidic.ts) first.
  * - `dict:lookupAt` `{lang, text, offset}` → `PageLookup | null`: the word at a position in page text.
  * - `dict:audio` `{lang, term}` → `Recording | null`: a Commons recording, when the learner allowed them (see `audio:find`).
  */
 import type { Entry, KnowledgeState, LookupResult, Token } from '@mitaii/engine/view';
 import { knowledgeFor } from '../db.ts';
 import * as languages from '../languages.ts';
-import { analyzeLines, entriesById } from '../languages.ts';
+import { analyzeLines, entriesById, entriesByKey } from '../languages.ts';
+import { loadGlossSettings, ownLanguage } from '../gloss-language.ts';
+import { kanjidicEntries } from './kanjidic.ts';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
 import { findRecording } from './audio.ts';
 import { loadWordAudio } from './audio-settings.ts';
@@ -95,9 +98,13 @@ export async function characterEntries(lang: string, chars: string[]): Promise<R
   // Each character as a line of its own: the analyser looks it up as a word.
   const lines = await analyzeLines(lang, list);
   const ids = lines.map((tokens) => tokens.find((t) => t.isWord && t.text.length === 1)?.entryIds?.slice(0, 2) ?? []);
-  const entries = await entriesById(lang, [...new Set(ids.flat())]);
+  const [entries, kanji] = await Promise.all([
+    entriesById(lang, [...new Set(ids.flat())]),
+    // DICT-04: a kanji's KANJIDIC entry comes first, in the learner's language where KANJIDIC has it.
+    loadGlossSettings().then((settings) => kanjidicEntries(lang, list, entriesByKey, ownLanguage(settings))).catch(() => ({}) as Record<string, Entry>),
+  ]);
   const byId = new Map(entries.map((e) => [e.id, e]));
-  return Object.fromEntries(list.map((c, i) => [c, ids[i]!.map((id) => byId.get(id)).filter((e): e is Entry => Boolean(e))]));
+  return Object.fromEntries(list.map((c, i) => [c, [kanji[c], ...ids[i]!.map((id) => byId.get(id))].filter((e): e is Entry => Boolean(e))]));
 }
 
 /** The older single-recording answer (`dict:audio`); the word panel now uses `audio:find` (audio-handler.ts). */

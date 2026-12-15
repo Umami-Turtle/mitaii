@@ -1,16 +1,68 @@
-/* Settings → Computer voices: the voice choice and the terms box (lib/tts/VoiceChoice.tsx). */
-.voice-choice {
-  margin-block: 0.5rem;
+/* Settings → Computer voices (lib/tts/VoicesSettings.tsx, lib/tts/VoiceChoice.tsx): per language a
+   list of voice rows; each row's text on the left, its actions in one place on the right. */
+.voices-settings { max-width: 640px; }
+.voices-settings > [data-slot="field"] { margin-top: 10px; }
+.voice-storage { margin-block: 8px 4px; }
+.voice-languages { display: flex; flex-direction: column; gap: 20px; margin-top: 12px; }
+.voice-language h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.voice-language > .section-note { margin: 2px 0 8px; }
+
+.voice-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.voice-item {
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 8px;
+  background: var(--ui-background);
 }
+.voice-item:focus-visible { outline: 2px solid var(--ui-ring); outline-offset: 2px; }
+/* The voice in use: a full outline in the accent colour, and a filled state label. */
+.voice-item[data-state="inUse"] { border-color: var(--ui-primary); box-shadow: inset 0 0 0 1px var(--ui-primary); }
+
+.voice-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.voice-text { flex: 1 1 260px; min-width: 0; }
+.voice-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.voice-name { font-weight: 600; }
+.voice-meta { margin-top: 2px; font-size: 12px; color: var(--ui-muted-foreground); }
+.voice-meta a { color: inherit; }
+
+.voice-tag, .voice-state {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.voice-tag { border: 1px solid var(--ui-border); color: var(--ui-muted-foreground); }
+.voice-state { border: 1px solid var(--ui-input); color: var(--ui-muted-foreground); }
+.voice-state[data-state="downloaded"] { color: var(--ui-foreground); }
+.voice-state[data-state="downloading"] { color: var(--ui-foreground); border-style: dashed; }
+.voice-state[data-state="inUse"] { background: var(--ui-primary); border-color: var(--ui-primary); color: var(--ui-primary-foreground); font-weight: 600; }
+
+.voice-actions { flex: none; display: flex; gap: 6px; justify-content: flex-end; margin-inline-start: auto; }
+.voice-actions [data-slot="button"] { white-space: nowrap; }
+
+.voice-item [data-slot="progress"] { margin-top: 8px; min-width: 0; }
+.voice-note { margin: 6px 0 0; font-size: 12px; color: var(--ui-muted-foreground); }
+.voice-note:empty { margin: 0; }
+.voice-note.error { color: var(--ui-destructive, #d33); }
+
+/* "About this voice" and the list of licence restrictions: small toggles, collapsed by default. */
+.voice-more { margin-top: 4px; }
+.voice-more > [data-slot="collapsible-trigger"] { min-height: 24px; font-size: 12px; font-weight: 500; color: var(--ui-muted-foreground); }
+.voice-more > [data-slot="collapsible-trigger"]:hover { color: var(--ui-foreground); }
+.voice-more [data-slot="collapsible-panel"] { font-size: 12px; }
+.voice-more [data-slot="collapsible-panel"] p { margin: 2px 0; }
+.voice-more ul { margin: 2px 0 4px; padding-inline-start: 1.25rem; }
+.voice-more a { color: inherit; }
 
 .voice-terms {
-  margin-block: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-border);
   border-radius: 6px;
+  font-size: 12px;
 }
-
-.voice-terms ul {
-  margin: 0.25rem 0;
-  padding-inline-start: 1.25rem;
-}
+.voice-terms > p { margin: 0 0 4px; }
+.voice-terms a { color: inherit; }
+.voice-accept { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; }

@@ -170,6 +170,7 @@ li:not(.active) { color: var(--wp-soft); }
 .char-readings { display: flex; gap: 10px; color: var(--wp-soft); }
 .char-readings .kun { color: var(--wp-muted); }
 .char-meaning { color: var(--wp-soft); }
+.char-facts { color: var(--wp-muted); font-size: 12px; }
 
 .note:empty { display: none; }
 .note { margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: var(--wp-raised); font-size: 13px; }

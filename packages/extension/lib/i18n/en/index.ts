@@ -25,6 +25,11 @@ import { errors } from './errors.ts';
 import { wordAudio } from './wordAudio.ts';
 import { tts } from './tts.ts';
 import { ttsVoices } from './ttsVoices.ts';
+import { player } from './player.ts'; // W24 (MINE-07)
+import { clipAdjust } from './clipAdjust.ts';
+import { removals } from './removals.ts';
+import { kanji } from './kanji.ts'; // W25 (DICT-04)
+import { voiceRows } from './voiceRows.ts'; // W28
 
 /** Each area on its own (the translation files mirror these). One line per area. */
 export const EN_AREAS = {
@@ -49,6 +54,11 @@ export const EN_AREAS = {
   wordAudio,
   tts,
   ttsVoices,
+  player,
+  clipAdjust,
+  removals,
+  kanji,
+  voiceRows,
 } as const;
 
 export const en = {
@@ -73,5 +83,10 @@ export const en = {
   ...wordAudio,
   ...tts,
   ...ttsVoices,
+  ...player,
+  ...clipAdjust,
+  ...removals,
+  ...kanji,
+  ...voiceRows,
 } as const;
 

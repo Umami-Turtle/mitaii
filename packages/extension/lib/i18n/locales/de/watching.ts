@@ -40,6 +40,8 @@ export const watching: Translation<typeof en> = {
   'watching.translationScale': 'Größe der Übersetzungszeile',
   'watching.lineNote':
     'Textgröße, Höhe und Hintergrund stellst du im Untertitel-Manager ein (<kbd>{key}</kbd> beim Schauen). Zieh die Zeile am Griff links, um sie zu verschieben; jede Website merkt sich die Stelle.',
+  'watching.gender': 'Nomen nach Geschlecht färben',
+  'watching.genderHint': 'Wo das Wörterbuch es kennt: Blau für der (maskulin), Koralle für die (feminin), Limette für das (neutral). Pluralformen behalten die Farbe ihres Nomens. Die Unterstreichung zeigt weiterhin, wie gut du das Wort kennst.',
   'watching.monochrome': 'Nur Formen (keine Farben)',
   'watching.monochromeHint': 'Den Zustand eines Worts erkennst du an der Form der Unterstreichung: durchgehend, dünn, gestrichelt, gepunktet.',
   'watching.colour.fresh': 'Wörter, die du noch nicht kennst',

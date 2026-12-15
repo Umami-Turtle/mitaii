@@ -1,10 +1,14 @@
 /**
  * Background messages of the built-in voices (`tts:*`), listed in `lib/modules/index.ts`.
  *
- * - `tts:status` → `TtsStatus`: each language's voice, whether it is downloaded, download progress.
+ * - `tts:status` → `TtsStatus`: every voice, whether it is downloaded and in use, download progress,
+ *   and the space the downloaded voices take.
  * - `tts:install` `{lang, voiceId?}` → `true` once the voice (default: the language's preselected one) is
- *   downloaded. The page asked for the host first, and for a voice with terms the learner accepted them.
- * - `tts:remove` `{lang}` → `true`.
+ *   downloaded and in use. The page asked for the host first, and for a voice with terms the learner
+ *   accepted them. A voice already downloaded switches at once.
+ * - `tts:use` `{voiceId}` → `true` once that downloaded voice is its language's voice.
+ * - `tts:remove` `{lang, voiceId?}` → `true`: forgets that downloaded voice (default: the language's
+ *   voice in use) and the files no other downloaded voice uses.
  * - `tts:speak` `{lang, text, reading?}` → `BuiltInSpeech | null` (null: no voice downloaded).
  * - `tts:warm` `{lang}` → `true`: loads the voice so the next word plays at once.
  * - `tts:hostIdle` (from the voice page) → whether the page was closed to give its memory back.
@@ -14,16 +18,16 @@
  */
 import type { Token } from '@mitaii/engine/view';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
-import { VOICES, voiceById, voiceFor, voiceSize, type VoiceEngine, type VoiceInfo, type VoiceTerms } from './catalog.ts';
-import { installVoice, voiceProgress, type VoiceProgress } from './download.ts';
+import { OFFER_NON_COMMERCIAL_VOICES, VOICES, voiceById, voiceFor, voiceSize, type VoiceEngine, type VoiceInfo, type VoiceTerms } from './catalog.ts';
+import { clearVoiceError, DOWNLOAD_TEXT, downloadingFiles, installVoice, voiceProgress, type VoiceProgress } from './download.ts';
 import type { HostMessage, HostReply } from './host.ts';
 import { chinesePhonemes, japanesePhonemes, kanaToKokoro, numberedPinyin, pinyinGroup, spokenReading, toHiragana } from './phonemes.ts';
 import type { SynthInput } from './runtime.ts';
 import { loadTtsSettings, type TtsSettings } from './settings.ts';
-import { installedVoice, installedVoices, removeVoice } from './store.ts';
+import { downloadedVoices, installedVoice, installedVoices, removeVoice, storageOf, useVoice } from './store.ts';
 import { japanesePiperPhonemes, japaneseWordPhonemes, type AccentLookup } from './openjtalk-phonemes.ts';
 import { supertonicJapanese } from './supertonic-text.ts';
-import { acceptedTerms } from './terms.ts';
+import { acceptedTerms, termsAccepted } from './terms.ts';
 
 export interface VoiceStatus {
   lang: string;
@@ -32,7 +36,10 @@ export interface VoiceStatus {
   size: number;
   licence: { name: string; url: string };
   source: { name: string; url: string };
+  /** Its files are all stored. */
   installed: boolean;
+  /** The voice its language speaks with. */
+  inUse: boolean;
   progress: VoiceProgress;
   engine?: VoiceEngine;
   /** Use terms to accept before download (lib/tts/terms.ts), and whether the learner did. */
@@ -47,6 +54,8 @@ export interface VoiceStatus {
 export interface TtsStatus {
   settings: TtsSettings;
   voices: VoiceStatus[];
+  /** Bytes the downloaded voices take (shared files once). */
+  storage: number;
 }
 
 /** Sound from the built-in voice, for the page to play (lib/tts/play.ts). */
@@ -71,9 +80,14 @@ export interface TtsDeps {
   closeHost?: () => Promise<boolean>;
 }
 
-/** The accent list (lib/tts/vendor/ja-accent.txt), fetched once from the extension's own files. */
+/**
+ * The accent list (lib/tts/vendor/ja-accent.txt), fetched once from the extension's own files. Only
+ * the Japanese voice under a non-commercial licence (Hi-Fi-CAPTAIN) uses it: with those voices not
+ * offered, it is never loaded (and the bundler drops it from the build).
+ */
 let accentList: Promise<AccentLookup> | undefined;
-export function loadAccents(): Promise<AccentLookup> {
+export function loadAccents(offered: boolean = OFFER_NON_COMMERCIAL_VOICES): Promise<AccentLookup> {
+  if (!offered) return Promise.reject(new Error('the accent list is only for voices that are not offered'));
   accentList ??= (async () => {
     const [{ default: url }, { parseAccentList }] = await Promise.all([import('./vendor/ja-accent.txt?url'), import('./openjtalk-phonemes.ts')]);
     return parseAccentList(await (await fetch(url)).text());
@@ -85,7 +99,7 @@ export function loadAccents(): Promise<AccentLookup> {
 const defaultDeps = (): TtsDeps => ({
   analyze: async (lang, lines) => (await import('../languages.ts')).analyzeLines(lang, lines),
   callHost: async (message) => (await import('./bridge.ts')).callHost(message),
-  accents: loadAccents,
+  ...(OFFER_NON_COMMERCIAL_VOICES ? { accents: () => loadAccents() } : {}),
   closeHost: async () => (await import('./bridge.ts')).closeHost(),
 });
 
@@ -125,25 +139,34 @@ export async function prepareInput(voice: VoiceInfo, text: string, reading: stri
 }
 
 export async function ttsStatus(): Promise<TtsStatus> {
-  const installed = new Map((await installedVoices()).map((v) => [v.lang, v.id]));
+  const inUse = new Map((await installedVoices()).map((v) => [v.lang, v.id]));
+  const downloaded = await downloadedVoices();
+  const stored = new Set(downloaded.map((v) => v.id));
   const accepted = await acceptedTerms();
   return {
     settings: await loadTtsSettings(),
-    voices: VOICES.map((v) => ({
-      lang: v.lang,
-      id: v.id,
-      name: v.name,
-      size: voiceSize(v),
-      licence: v.licence,
-      source: v.source,
-      installed: installed.get(v.lang) === v.id,
-      progress: voiceProgress(v.lang),
-      engine: v.engine,
-      ...(v.terms ? { terms: v.terms, accepted: Boolean(accepted[v.id]) } : {}),
-      ...(v.credit ? { credit: v.credit } : {}),
-      ...(v.creditLinks ? { creditLinks: v.creditLinks } : {}),
-      preferred: voiceFor(v.lang)?.id === v.id,
-    })),
+    storage: storageOf(downloaded),
+    voices: VOICES.map((v) => {
+      const isInstalled = stored.has(v.id);
+      const progress = voiceProgress(v.lang, v.id);
+      return {
+        lang: v.lang,
+        id: v.id,
+        name: v.name,
+        size: voiceSize(v),
+        licence: v.licence,
+        source: v.source,
+        installed: isInstalled,
+        inUse: isInstalled && inUse.get(v.lang) === v.id,
+        // An installed voice has no download error to show (one left from before it was installed).
+        progress: isInstalled && progress.state === 'error' ? { state: 'idle' as const, received: 0, total: 0 } : progress,
+        engine: v.engine,
+        ...(v.terms ? { terms: v.terms, accepted: Boolean(accepted[v.id]) } : {}),
+        ...(v.credit ? { credit: v.credit } : {}),
+        ...(v.creditLinks ? { creditLinks: v.creditLinks } : {}),
+        preferred: voiceFor(v.lang)?.id === v.id,
+      };
+    }),
   };
 }
 
@@ -179,10 +202,25 @@ export function createTtsHandler(deps: () => TtsDeps = defaultDeps): ModuleHandl
         return ttsStatus();
       case 'tts:install':
         return installVoice(lang, { voiceId: str(message.voiceId) }).then(() => true);
+      case 'tts:use':
+        return (async () => {
+          const voice = voiceById(str(message.voiceId) ?? '');
+          if (!voice) throw new Error(DOWNLOAD_TEXT.unknownLanguage);
+          // Files another voice brought still wait for this voice's own "I accept".
+          if (voice.terms && !(await termsAccepted(voice))) throw new Error(DOWNLOAD_TEXT.terms);
+          const before = await usableVoice(voice.lang);
+          if (!(await useVoice(voice.id))) throw new Error(DOWNLOAD_TEXT.notDownloaded);
+          clearVoiceError(voice.lang);
+          // The voice used before gives its memory back.
+          if (before && before.id !== voice.id) await deps().callHost({ type: 'ttsHost:forget', voiceId: before.id }).catch(() => undefined);
+          return true;
+        })();
       case 'tts:remove':
         return (async () => {
-          const voice = (await usableVoice(lang)) ?? voiceFor(lang);
-          await removeVoice(voice?.lang ?? lang);
+          const id = str(message.voiceId);
+          const voice = id ? voiceById(id) : await usableVoice(lang);
+          if (voice) await removeVoice(voice.id, downloadingFiles());
+          clearVoiceError(voice?.lang ?? voiceFor(lang)?.lang ?? lang);
           if (voice) await deps().callHost({ type: 'ttsHost:forget', voiceId: voice.id }).catch(() => undefined);
           return true;
         })();

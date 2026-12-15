@@ -128,6 +128,17 @@
 .word.auto, :host([data-mono='true']) .word.auto { text-decoration-line: none; opacity: 1; }
 
 /*
+ * LANG-23: with "Colour nouns by gender" on, a noun's text takes its gender's colour (set from
+ * LINE_GENDER_COLOURS); its state keeps the underline, so both show at once. Under the pointer or the
+ * word cursor the lighter hover background would cost the colour its contrast, so the word turns
+ * back to white there; the popup then shows the article in colour.
+ */
+:host([data-gender='true']) .word.g-m { color: var(--g-m); }
+:host([data-gender='true']) .word.g-f { color: var(--g-f); }
+:host([data-gender='true']) .word.g-n { color: var(--g-n); }
+:host([data-gender='true']) .word:is(.g-m, .g-f, .g-n):is(:hover, .linked, .cursor) { color: var(--ink); }
+
+/*
  * MINE-12: words of a multi-word expression share a thin line under the state underline (an inset shadow,
  * so it never fights the word's own underline or hover background); the gaps between them carry it too.
  */

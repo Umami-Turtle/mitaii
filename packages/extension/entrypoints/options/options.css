@@ -48,3 +48,6 @@
 .site-switch-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
 .options-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+
+/* W24 (MINE-07): the header holds two links; keep them together on the right. */
+.options-head h1 { margin-right: auto; }

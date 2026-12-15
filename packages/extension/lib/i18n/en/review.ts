@@ -109,7 +109,7 @@ export const review = {
   // The inbox of cards that may need a look (MINE-10).
   'review.inbox.intro': 'New cards are ready to learn as soon as they are saved. These ones may need a look first.',
   'review.inbox.emptyTitle': 'Nothing to check',
-  'review.inbox.emptyBody': 'Cards that may have the wrong meaning, a duplicate word, odd timing or no audio show up here.',
+  'review.inbox.emptyBody': 'Cards that may have the wrong meaning, a duplicate word, two people talking at once, odd timing or no audio show up here.',
   'review.inbox.senseOf': 'Meaning of {word}',
   'review.inbox.editName': 'Edit {name}',
   'review.inbox.suspendName': 'Suspend {name}',
@@ -120,6 +120,8 @@ export const review = {
   'review.flag.senseDetail': 'The meaning saved may not be the one used in this line.',
   'review.flag.duplicate': 'Possible duplicate',
   'review.flag.duplicateDetail': 'Another card has the same word.',
+  'review.flag.speakers': 'Two people talking',
+  'review.flag.speakersDetail': 'Someone else speaks during this line, so its sound may mix two voices.',
   'review.flag.timing': 'Timing looks off',
   'review.flag.timingDetail': 'The start and end saved for this line look wrong, so replaying it may miss it.',
   'review.flag.audio': 'No audio',

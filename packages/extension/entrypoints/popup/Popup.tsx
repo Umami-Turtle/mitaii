@@ -316,6 +316,15 @@ export function Popup() {
         </Button>
       </section>
 
+      {/* W24 (MINE-07): watch a video file from the computer in the player page. */}
+      <Button
+        className="open-video"
+        data-variant="ghost"
+        onClick={() => void browser.tabs.create({ url: (browser.runtime.getURL as (path: string) => string)('/player.html') }).then(() => window.close())}
+      >
+        {t('player.open')}
+      </Button>
+
       <VocabularyCheck lang={lang} />
 
       <section className="settings" aria-label={t('popup.settings.label')}>

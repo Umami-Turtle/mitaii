@@ -5,7 +5,7 @@
 import type { Card, CardFlag, Scene } from '../cards.ts';
 
 /** In the order the inbox shows them. */
-export const FLAG_ORDER: CardFlag[] = ['sense', 'duplicate', 'timing', 'audio'];
+export const FLAG_ORDER: CardFlag[] = ['sense', 'duplicate', 'speakers', 'timing', 'audio'];
 
 /** A line shorter or longer than this is probably cut at the wrong moment. */
 const MIN_LINE_MS = 250;
@@ -87,11 +87,84 @@ function badTiming(scene: Scene): boolean {
   return !(length >= MIN_LINE_MS && length <= MAX_LINE_MS);
 }
 
+// ---------------------------------------------------------------- overlapping speakers
+
+/** Hyphen, hyphen-minus, non-breaking hyphen, en and em dash, full-width hyphen-minus. */
+const DASH = '[-\\u2010\\u2011\\u2013\\u2014\\uFF0D]';
+/** A dash opening a line, or one that follows the end of a sentence: the mark of a new speaker. */
+const DIALOGUE_DASH = new RegExp(`(^|\\n|[.!?…。！？"»”’)]\\s+)\\s*${DASH}(?!${DASH})\\s*(?=[\\p{L}\\p{N}"„«“¿¡'])`, 'gu');
+
+/**
+ * True when one subtitle holds two people's words, marked the usual way with dialogue dashes:
+ * "- Hi. - Hello.", "Hi.\n- Hello." or "– Kommst du? – Ja." A single dash opening the line is
+ * one speaker; a dash inside a sentence ("Er kam – wie immer – zu spät") is punctuation.
+ */
+export function dialogueDashes(text: string): boolean {
+  let count = 0;
+  let inside = false;
+  for (const m of text.trim().matchAll(DIALOGUE_DASH)) {
+    count++;
+    if (m.index > 0) inside = true;
+  }
+  return count >= 2 || inside;
+}
+
+/** The smallest overlap in time that counts: subtitle tools often let lines touch by a frame or two. */
+const MIN_OVERLAP_MS = 200;
+
+/** What `overlappingSpeech` needs of a cue. */
+export interface SpeechCue {
+  startMs: number;
+  endMs: number;
+  text: string;
+  style?: string;
+  speaker?: string;
+}
+
+/** ASS/SSA styles that are drawn for signs, songs and notes rather than for someone speaking. */
+const NOT_DIALOGUE_STYLE = /sign|song|lyric|karaoke|kara|title|note|caption|^(op|ed)\b|insert|screen|logo|credit/i;
+/** Sounds and music written as subtitles: "[door slams]", "(Musik)", "♪". */
+const NON_SPEECH = /^[[(（［【].*[\])）］】]$|^[♪♫\s]+$/s;
+
+function speech(cue: SpeechCue): boolean {
+  return !NON_SPEECH.test(cue.text.trim()) && !(cue.style && NOT_DIALOGUE_STYLE.test(cue.style));
+}
+
+const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);
+
+/**
+ * True when someone else speaks while `cues[index]` is said, as far as the subtitles tell: another
+ * spoken line overlaps it in time, or (in ASS/SSA files) a line given to another speaker does.
+ * Lines by the same named speaker, repeated text and roll-up captions (where a line comes back in
+ * the next cue) do not count. The mined line's audio then holds two voices.
+ */
+export function overlappingSpeech(cues: readonly SpeechCue[], index: number): boolean {
+  const cue = cues[index];
+  if (!cue || !speech(cue)) return false;
+  const mine = new Set(lines(cue.text));
+  // Cues are sorted by start; a long line far back could still overlap, so look a little way.
+  for (let i = Math.max(0, index - 8); i < Math.min(cues.length, index + 9); i++) {
+    if (i === index) continue;
+    const other = cues[i]!;
+    const overlap = Math.min(cue.endMs, other.endMs) - Math.max(cue.startMs, other.startMs);
+    if (overlap < MIN_OVERLAP_MS || !speech(other)) continue;
+    if (cue.speaker && other.speaker && cue.speaker === other.speaker) continue;
+    if (lines(other.text).some((l) => mine.has(l))) continue;
+    return true;
+  }
+  return false;
+}
+
+function overlappingSpeakers(scene: Scene): boolean {
+  return scene.overlapping === true || dialogueDashes(scene.sentence);
+}
+
 /** Every flag that applies to the card now, less those the learner dismissed. */
 export function computeFlags(card: Card, others: Pick<Card, 'id' | 'kind' | 'lang' | 'headword' | 'reading'>[] = []): CardFlag[] {
   const raised = new Set<CardFlag>();
   if (doubtfulSense(card)) raised.add('sense');
   if (duplicates(card, others)) raised.add('duplicate');
+  if (card.scenes.some(overlappingSpeakers)) raised.add('speakers');
   if (card.scenes.some(badTiming)) raised.add('timing');
   if (card.scenes.some((s) => s.hasAudio === false)) raised.add('audio');
   const dismissed = new Set(card.dismissed ?? []);

@@ -15,7 +15,7 @@ mod support;
 pub use support::{LanguageInfo, Tier, language_info};
 pub(crate) use support::{LanguageSupport, WordMatch, support_for};
 
-use crate::dict::{Entry, SHORT_GLOSS, short_gloss};
+use crate::dict::{Entry, InfoValue, SHORT_GLOSS, short_gloss};
 use crate::knowledge::KnowledgeState;
 use serde::{Deserialize, Serialize};
 use std::rc::Rc;
@@ -58,6 +58,12 @@ pub struct Token {
     /// the same value; the words keep their own analysis as well.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expression: Option<Expression>,
+    /// Grammatical gender of a noun ("m", "f", "n", ...) from the pack's
+    /// `gender` fact, so the line can colour nouns by gender (LANG-23). The
+    /// noun's own gender, also in the plural; a compound takes its last
+    /// part's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gender: Option<String>,
 }
 
 /// A dictionary phrase found across several tokens of a line.
@@ -159,4 +165,18 @@ pub(crate) fn apply_entries(token: &mut Token, ranked: &[Rc<Entry>]) {
         token.reading = Some(reading.to_owned());
     }
     token.gloss = Some(short_gloss(best, SHORT_GLOSS));
+    token.gender = noun_gender(best);
+}
+
+/// The gender a noun entry gives (its first, when it has several); None for
+/// other parts of speech and for packs without gender facts.
+pub(crate) fn noun_gender(entry: &Entry) -> Option<String> {
+    if entry.first_pos() != "noun" {
+        return None;
+    }
+    let gender = match entry.info.as_ref()?.get("gender")? {
+        InfoValue::One(g) => g.as_str(),
+        InfoValue::Many(all) => all.first()?.as_str(),
+    };
+    (!gender.is_empty()).then(|| gender.to_owned())
 }

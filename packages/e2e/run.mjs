@@ -2,7 +2,11 @@
 // states, mining and a review session.
 //
 //   node run.mjs <chromium|firefox> [--lang de|ja|zh] [--video <id>] [--seek <s>]
-//                [--word <n>] [--shots <dir>] [--visible]
+//                [--word <n>] [--shots <dir>] [--visible] [--auto]
+//
+// --auto (SUB-40): a video whose only captions in the language are YouTube's automatic ones
+// (default: a German cooking video, CALLEkocht); the script checks the player lists no
+// human-made track in the language before going on.
 //
 // It needs a full browser: YouTube serves empty captions to headless ones.
 import assert from 'node:assert/strict';
@@ -16,8 +20,11 @@ const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i
 const browserName = args[0];
 if (!['chromium', 'firefox'].includes(browserName)) { console.error('usage: node run.mjs <chromium|firefox> [--lang de] [--video id] [--seek s] [--word n] [--shots dir] [--visible]'); process.exit(2); }
 const lang = flag('lang', 'de');
-const video = flag('video', 'ftLlGV4tGVc'); // Easy German: human-made German, Japanese and Chinese tracks
-const seek = Number(flag('seek', lang === 'de' ? 95 : 120));
+const auto = args.includes('--auto');
+// Easy German: human-made German, Japanese and Chinese tracks. With --auto: German captions made by
+// YouTube's speech recognition only (CALLEkocht, a 10-minute cooking video; checked 2026-12-15).
+const video = flag('video', auto ? '9hW62Hhc3WI' : 'ftLlGV4tGVc');
+const seek = Number(flag('seek', auto ? 60 : lang === 'de' ? 95 : 120));
 const pick = Number(flag('word', 4));
 const shots = flag('shots');
 const hidden = !args.includes('--visible');
@@ -66,8 +73,16 @@ try {
   }
   assert.ok(seeked && o?.words > 2, `no subtitle line appeared (last state ${JSON.stringify(o)})`);
   const line = await b.evaluate(YT, () => { const r = document.querySelector('[data-mitaii="overlay"]').shadowRoot; return { text: r.querySelector('.line').textContent, translation: r.querySelector('.translation')?.textContent, native: getComputedStyle(document.querySelector('.ytp-caption-window-container') ?? document.body).display }; });
+  if (auto) {
+    // The player's own list: the language must have only an automatic (speech-recognition) track.
+    const tracks = await b.evaluate(YT, () => (document.querySelector('#movie_player')?.getPlayerResponse?.() ?? window.ytInitialPlayerResponse)?.captions?.playerCaptionsTracklistRenderer?.captionTracks?.map((t) => ({ lang: t.languageCode, kind: t.kind ?? 'manual', name: t.name?.simpleText ?? t.name?.runs?.[0]?.text ?? '' })) ?? null);
+    const own = (tracks ?? []).filter((t) => t.lang === lang || t.lang.startsWith(`${lang}-`));
+    assert.ok(own.length && own.every((t) => t.kind === 'asr'), `--auto needs a video whose ${lang} captions are all automatic; the player lists ${JSON.stringify(tracks)}`);
+    const session = await b.evaluate(YT, () => { const r = document.querySelector('[data-mitaii="overlay"]').shadowRoot; return { message: r.querySelector('.message')?.textContent ?? '', words: [...r.querySelectorAll('.word')].map((w) => w.textContent).join(' ') }; });
+    say('automatic captions', `the player lists ${own.map((t) => `${t.lang} “${t.name}” (${t.kind})`).join(', ')}; line “${line.text.slice(0, 60)}”${line.translation ? `; translation “${line.translation.slice(0, 50)}”` : '; no translation line'}${session.message ? `; note “${session.message}”` : ''}`);
+  }
   say('subtitles', `${o.words} words · “${line.text.slice(0, 50)}”`);
-  assert.ok(line.translation, 'the translation line is empty');
+  if (!auto) assert.ok(line.translation, 'the translation line is empty');
 
   // ---- hover a word: the video pauses and the meaning shows; click pins the full entry
   step = 'lookup';

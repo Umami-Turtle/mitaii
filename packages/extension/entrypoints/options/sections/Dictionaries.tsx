@@ -79,6 +79,10 @@ export function DictionariesSection() {
   const [busy, setBusy] = useState<string | undefined>();
   const [site, setSite] = useState('');
   const abort = useRef<AbortController | undefined>(undefined);
+  /** What was just removed, said in a status line that takes the focus when no neighbour can (UX-03). */
+  const [removed, setRemoved] = useState('');
+  const removedNote = useRef<HTMLParagraphElement>(null);
+  const focusAfter = useRef<HTMLElement | null | undefined>(undefined);
 
   const refresh = useCallback(async () => setDictionaries(await listDictionaries().catch(() => [])), []);
 
@@ -118,16 +122,31 @@ export function DictionariesSection() {
     }
   }
 
-  async function remove(d: DictionaryInfo) {
+  async function remove(d: DictionaryInfo, button?: HTMLElement) {
     setBusy(d.id);
+    // The row goes away with the dictionary: the focus moves to the next row's first control (or the
+    // one before), else to the status line.
+    const row = button?.closest('li');
+    const neighbour = row?.nextElementSibling ?? row?.previousElementSibling;
+    focusAfter.current = neighbour?.querySelector<HTMLElement>('[role="switch"], [data-slot="button"]') ?? null;
     try {
       await deleteDictionary(d.id);
       change((s) => ({ order: s.order.filter((id) => id !== d.id), disabled: s.disabled.filter((id) => id !== d.id), collapsed: s.collapsed.filter((id) => id !== d.id) }));
+      setRemoved(t('removals.dictionary', { title: d.title }));
+    } catch (error) {
+      focusAfter.current = undefined;
+      setRemoved(t('removals.failed', { error: error instanceof Error ? error.message : String(error) }));
     } finally {
       setBusy(undefined);
       await refresh();
     }
   }
+  useEffect(() => {
+    if (focusAfter.current === undefined) return;
+    const target = focusAfter.current;
+    focusAfter.current = undefined;
+    (target?.isConnected ? target : removedNote.current)?.focus();
+  }, [dictionaries]);
 
   function addSite() {
     const host = siteFrom(site);
@@ -139,6 +158,9 @@ export function DictionariesSection() {
   return (
     <div className="setting-list dictionaries">
       <p className="section-note">{t('dictSettings.intro')}</p>
+      <p className="section-note removed-note" role="status" tabIndex={-1} ref={removedNote}>
+        {removed}
+      </p>
 
       {langs.map((lang) => {
         const ids = orderFor(lang, dictionaries, settings);
@@ -185,7 +207,7 @@ export function DictionariesSection() {
                               ))}
                             </SelectContent>
                           </Select>
-                          <Button data-variant="ghost" aria-label={t('dictSettings.removeName', { title })} disabled={busy === d.id} focusableWhenDisabled onClick={() => void remove(d)}>
+                          <Button data-variant="ghost" aria-label={t('dictSettings.removeName', { title })} disabled={busy === d.id} focusableWhenDisabled onClick={(event) => void remove(d, event.currentTarget)}>
                             {busy === d.id ? t('dictSettings.removing') : t('dictSettings.remove')}
                           </Button>
                         </>

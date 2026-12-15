@@ -16,6 +16,8 @@ export interface Cue {
   words?: { text: string; startMs: number }[];
   /** The style the line is drawn in, for formats that name one (ASS/SSA): tells signs and songs from dialogue. */
   style?: string;
+  /** Who says the line, for formats that name one (the ASS/SSA `Name` field). */
+  speaker?: string;
 }
 
 // ---------------------------------------------------------- subtitle files
@@ -194,6 +196,11 @@ export interface Token {
    * Every word of the expression carries the same value; the words keep their own analysis too.
    */
   expression?: Expression;
+  /**
+   * Grammatical gender of a noun ("m", "f", "n", ...) from the pack's `gender` fact, for colouring nouns
+   * in the line (LANG-23). The noun's own gender, also in the plural; a compound takes its last part's.
+   */
+  gender?: string;
 }
 
 export interface TokenPart {

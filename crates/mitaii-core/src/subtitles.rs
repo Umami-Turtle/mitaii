@@ -35,6 +35,10 @@ pub struct Cue {
     /// Lets signs and songs be told apart from dialogue later.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style: Option<String>,
+    /// Who says the line, for formats that name one (the ASS/SSA `Name`
+    /// field). Lets lines spoken over each other be found (MINE-10).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker: Option<String>,
 }
 
 impl Cue {
@@ -45,6 +49,7 @@ impl Cue {
             text: text.into(),
             words: None,
             style: None,
+            speaker: None,
         }
     }
 }
@@ -118,6 +123,7 @@ pub fn parse_youtube_json3(body: &str) -> Result<Vec<Cue>, serde_json::Error> {
             text: clean_text(&text),
             words,
             style: None,
+            speaker: None,
         });
     }
     Ok(clamp_overlaps(cues))

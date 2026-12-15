@@ -137,6 +137,27 @@ export function panelThemeCss(): string {
   return `.popup{${variables(PANEL_THEMES.dark)}}:host([data-theme='light']) .popup,.popup[data-theme='light']{${variables(PANEL_THEMES.light)}}`;
 }
 
+// ------------------------------------------------------------------ noun gender in the line (LANG-23)
+
+/** A grammatical gender the line colours: masculine, feminine, neuter (the pack's `gender` fact). */
+export type LineGender = 'm' | 'f' | 'n';
+
+/**
+ * Text colours of nouns by gender when "Colour nouns by gender" is on (`Colours.gender`). Gender is the
+ * text colour; the word's state keeps its underline, so the two never share a channel. The line has
+ * its own dark box in both panel themes, so one set serves both. Chosen so that each colour reaches
+ * WCAG AA on that box at its default opacity over a white and a black picture, and so that the three
+ * stay well apart (CIE Lab ΔE ≥ 40) for normal vision and simulated protanopia, deuteranopia and
+ * tritanopia (Machado et al. 2009): sky blue, coral, lime rather than the usual blue, red, green,
+ * whose red and green look alike to many colour-blind viewers. Checked in test/word-popup-theme.test.ts.
+ */
+export const LINE_GENDER_COLOURS: Record<LineGender, string> = { m: '#7accff', f: '#ffada4', n: '#dbf364' };
+
+/** The class that colours a noun of this gender in the line, or undefined for other words and genders. */
+export function genderClass(gender: string | undefined): string | undefined {
+  return gender === 'm' || gender === 'f' || gender === 'n' ? `g-${gender}` : undefined;
+}
+
 // ------------------------------------------------------------------ contrast
 
 /** An sRGB colour with alpha, from `#rgb`, `#rrggbb` or `rgb()`/`rgba()`. */

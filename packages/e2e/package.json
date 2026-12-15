@@ -17,7 +17,11 @@
     "media:chromium": "node media.mjs chromium",
     "media:firefox": "node media.mjs firefox",
     "drm:chromium": "node drm.mjs chromium",
-    "drm:firefox": "node drm.mjs firefox"
+    "drm:firefox": "node drm.mjs firefox",
+    "p1:chromium": "node p1.mjs chromium",
+    "p1:firefox": "node p1.mjs firefox",
+    "packs:chromium": "node packs.mjs chromium",
+    "packs:firefox": "node packs.mjs firefox"
   },
   "dependencies": {
     "puppeteer-core": "^26.1.0"

@@ -2,7 +2,7 @@
 
 use super::generic::segment_words;
 use super::support::Features;
-use super::{LanguageSupport, Token, TokenPart, WordMatch, apply_entries, item_key};
+use super::{LanguageSupport, Token, TokenPart, WordMatch, apply_entries, item_key, noun_gender};
 use crate::dict::{Entry, Found, Lookup, short_gloss};
 use crate::text::{capitalize, is_capitalized};
 use crate::tokenizer::Tokenizer;
@@ -373,6 +373,8 @@ fn analyze_line(line: &str, found: &Found) -> Vec<Token> {
         let t = &mut tokens[i];
         t.lemma = Some(t.text.clone());
         t.pos = Some("noun".into());
+        // A compound takes the gender of its last part: die Haustür.
+        t.gender = parts.last().and_then(|e| noun_gender(e));
         t.gloss = Some(
             parts
                 .iter()
@@ -604,6 +606,31 @@ mod tests {
     #[test]
     fn treats_a_capitalised_sentence_start_as_possibly_lower_case() {
         assert_eq!(lemmas(&run("Gehe ich?"))[0], "gehen");
+    }
+
+    #[test]
+    fn gives_nouns_their_gender_also_in_the_plural_and_in_compounds() {
+        let noun = |id: u32, headword: &str, gender: &str, keys: &[&str]| Entry {
+            keys: keys.iter().map(|k| k.to_string()).collect(),
+            info: Some(Info(vec![("gender".into(), InfoValue::One(gender.into()))])),
+            ..entry(id, headword, "noun", headword)
+        };
+        let dict = MemoryDictionary::new([
+            noun(1, "Hund", "m", &["Hund", "Hunde"]),
+            noun(2, "Haus", "n", &["Haus"]),
+            noun(3, "Tür", "f", &["Tür"]),
+            entry(4, "laufen", "verb", "to run"),
+            Entry {
+                info: Some(Info(vec![(
+                    "gender".into(),
+                    InfoValue::Many(vec!["m".into(), "n".into()]),
+                )])),
+                ..entry(5, "Joghurt", "noun", "yoghurt")
+            },
+        ]);
+        let tokens = analyze(&["Hunde laufen Haustür Joghurt"], &dict).remove(0);
+        let genders: Vec<_> = words(&tokens).iter().map(|t| t.gender.as_deref()).collect();
+        assert_eq!(genders, [Some("m"), None, Some("f"), Some("m")]);
     }
 
     #[test]

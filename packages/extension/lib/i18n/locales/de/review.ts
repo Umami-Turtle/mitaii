@@ -108,7 +108,7 @@ export const review: Translation<typeof en> = {
 
   'review.inbox.intro': 'Neue Karten kannst du lernen, sobald sie gespeichert sind. Diese hier solltest du dir vielleicht vorher ansehen.',
   'review.inbox.emptyTitle': 'Nichts zu prüfen',
-  'review.inbox.emptyBody': 'Hier erscheinen Karten, die vielleicht die falsche Bedeutung, ein doppeltes Wort, eine seltsame Zeitangabe oder keinen Ton haben.',
+  'review.inbox.emptyBody': 'Hier erscheinen Karten, die vielleicht die falsche Bedeutung, ein doppeltes Wort, zwei gleichzeitig sprechende Personen, eine seltsame Zeitangabe oder keinen Ton haben.',
   'review.inbox.senseOf': 'Bedeutung von {word}',
   'review.inbox.editName': '{name} bearbeiten',
   'review.inbox.suspendName': '{name} aussetzen',
@@ -119,6 +119,8 @@ export const review: Translation<typeof en> = {
   'review.flag.senseDetail': 'Die gespeicherte Bedeutung ist vielleicht nicht die, die in dieser Zeile gemeint ist.',
   'review.flag.duplicate': 'Vielleicht doppelt',
   'review.flag.duplicateDetail': 'Eine andere Karte hat dasselbe Wort.',
+  'review.flag.speakers': 'Zwei Personen sprechen',
+  'review.flag.speakersDetail': 'Während dieser Zeile spricht noch jemand, der Ton enthält vielleicht zwei Stimmen.',
   'review.flag.timing': 'Zeit sieht falsch aus',
   'review.flag.timingDetail': 'Anfang und Ende dieser Zeile sehen falsch aus, beim Abspielen fehlt sie vielleicht.',
   'review.flag.audio': 'Kein Ton',

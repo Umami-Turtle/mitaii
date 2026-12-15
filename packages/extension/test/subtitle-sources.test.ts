@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { guessLanguage, normalizeLanguage } from '../lib/language-guess.ts';
-import { dashTextTracks, fileLabel, hlsSegments, looksLikeThumbnails, hlsSubtitleMedia, isSubtitlePlaylist, looksLikeSubtitles, timestampMapSeconds } from '../lib/page-tracks.ts';
+import { dashTextTracks, fileLabel, hlsSegments, looksLikeThumbnails, hlsSubtitleMedia, isSubtitlePlaylist, looksLikeSubtitles, looksLikeTtml, looksLikeXml, timestampMapSeconds } from '../lib/page-tracks.ts';
 import { gestdown, jimaku, openSubtitles, subdl } from '../lib/sources/providers.ts';
 import { fileNameFrom, type ProviderContext } from '../lib/sources/types.ts';
 import { guessFromStructuredData, guessFromText } from '../lib/title-guess.ts';
@@ -47,6 +47,18 @@ describe('page tracks', () => {
     expect(looksLikeSubtitles('https://cdn.example/subs/ep1_de.vtt?token=1')).toBe(true);
     expect(looksLikeSubtitles('https://cdn.example/get?id=3', 'text/vtt; charset=utf-8')).toBe(true);
     expect(looksLikeSubtitles('https://cdn.example/video.mp4')).toBe(false);
+  });
+
+  it('knows TTML served as plain XML from an address without an extension by its body (W29, ARD Mediathek)', () => {
+    const ebu = '<?xml version="1.0" encoding="UTF-8"?>\n<!--Profile: EBU-TT-D-Basic-DE-->\n<tt:tt xmlns:tt="http://www.w3.org/ns/ttml" xml:lang="de-DE"><tt:body/></tt:tt>';
+    expect(looksLikeSubtitles('https://api.ardmediathek.de/player-service/subtitle/ebutt/urn:ard:subtitle:bca3502cd1bfe43a', 'text/xml;charset=UTF-8')).toBe(false);
+    expect(looksLikeXml('text/xml;charset=UTF-8')).toBe(true);
+    expect(looksLikeXml('application/ttml+xml')).toBe(true);
+    expect(looksLikeXml('application/json')).toBe(false);
+    expect(looksLikeTtml(ebu)).toBe(true);
+    expect(looksLikeTtml('<tt xmlns="http://www.w3.org/ns/ttml"><body/></tt>')).toBe(true);
+    expect(looksLikeTtml('<?xml version="1.0"?><rss version="2.0"><channel/></rss>')).toBe(false);
+    expect(looksLikeTtml('<?xml version="1.0"?><MPD xmlns="urn:mpeg:dash:schema:mpd:2011"/>')).toBe(false);
   });
 
   it('reads subtitle renditions from an HLS master playlist', () => {

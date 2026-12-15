@@ -54,6 +54,10 @@ export function Options() {
         <Button data-variant="ghost" render={<a href="/onboarding.html?step=check" target="_blank" rel="noopener" />}>
           {t('settings.vocabCheck')}
         </Button>
+        {/* W24 (MINE-07): the player page for video files. */}
+        <Button data-variant="ghost" render={<a href="/player.html" target="_blank" rel="noopener" />}>
+          {t('player.settingsLink')}
+        </Button>
       </header>
       <Tabs className="sections" orientation="vertical" value={section} onValueChange={(v) => v && setSection(String(v))}>
         <TabsList aria-label={t('settings.sections')}>

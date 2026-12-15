@@ -373,13 +373,14 @@ export function GeneralSection() {
         <p className="section-note">
           <Rich text={t('watching.lineNote', { key: keyText(w.shortcuts.keys.openManager ?? SHORTCUT_INFO.openManager.key) })} tags={KBD} />
         </p>
+        <Toggle label={t('watching.gender')} description={t('watching.genderHint')} checked={w.colours.gender} onChange={(gender) => change((cur) => ({ ...cur, colours: { ...cur.colours, gender } }))} />
         <Toggle label={t('watching.monochrome')} description={t('watching.monochromeHint')} checked={w.colours.monochrome} onChange={(monochrome) => change((cur) => ({ ...cur, colours: { ...cur.colours, monochrome } }))} />
         {!w.colours.monochrome && (
           <>
             <Colour label={t('watching.colour.fresh')} value={w.colours.fresh} onChange={(fresh) => change((cur) => ({ ...cur, colours: { ...cur.colours, fresh } }))} />
             <Colour label={t('watching.colour.learning')} value={w.colours.learning} onChange={(learning) => change((cur) => ({ ...cur, colours: { ...cur.colours, learning } }))} />
             <div>
-              <Button data-variant="ghost" onClick={() => change((cur) => ({ ...cur, colours: { ...DEFAULT_COLOURS, monochrome: cur.colours.monochrome } }))}>
+              <Button data-variant="ghost" onClick={() => change((cur) => ({ ...cur, colours: { ...DEFAULT_COLOURS, monochrome: cur.colours.monochrome, gender: cur.colours.gender } }))}>
                 {t('watching.colour.default')}
               </Button>
             </div>

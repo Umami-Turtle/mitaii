@@ -9,6 +9,12 @@ export const CAPTURE_TEXT = {
   get blackFrame() {
     return t('capture.blackFrame');
   },
+  get crossSiteFrame() {
+    return t('capture.crossSiteFrame');
+  },
+  get crossSiteNoFrame() {
+    return t('capture.crossSiteNoFrame');
+  },
   get noAudioYet() {
     return t('capture.noAudioYet');
   },

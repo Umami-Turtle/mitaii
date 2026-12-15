@@ -1,14 +1,17 @@
 /**
- * Settings → Dictionaries → Computer voices: download or remove each language's built-in voice (size
- * and licence shown), test it, and choose whether it speaks even when the device has a voice.
- * Shows, per language, which voice the play buttons will use.
+ * Settings → Dictionaries → Computer voices: per language, its voices as one list. Each voice row
+ * shows what it is like, its size and licence, its state (not downloaded, downloading, downloaded,
+ * in use) and its actions in one place: Download, Use, Test (the voice in use), Remove. Every
+ * downloaded voice stays until it is removed, so switching back needs no new download. Also the
+ * switch for preferring the built-in voice, what the play buttons use per language, and the space
+ * the downloaded voices take.
  */
 import { Button } from '@ui-sdk/react/button';
 import { formatFileSize } from '@ui-sdk/react/file-input';
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
 import { Progress, ProgressIndicator, ProgressTrack } from '@ui-sdk/react/progress';
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { pickVoice, speak, type PlayResult } from '../dictionaries/speak.ts';
 import { getLocale } from '../i18n/core.ts';
 import { formatPercent, languageName } from '../i18n/format.ts';
@@ -18,7 +21,7 @@ import { requestVoiceAccess } from './download.ts';
 import type { TtsStatus, VoiceStatus } from './handler.ts';
 import { updateTtsSettings } from './settings.ts';
 import { setTermsAccepted } from './terms.ts';
-import { VoiceChoice, VoiceCredit, VoiceTermsBox } from './VoiceChoice.tsx';
+import { VOICE_HINTS, VoiceAbout, VoiceTermsBox } from './VoiceChoice.tsx';
 
 export interface VoicesSettingsDeps {
   call: (message: ModuleMessage) => Promise<unknown>;
@@ -54,20 +57,37 @@ function useSystemVoices(read: () => SpeechSynthesisVoice[]): SpeechSynthesisVoi
 
 const SAMPLES = { de: 'tts.settings.sample.de', ja: 'tts.settings.sample.ja', zh: 'tts.settings.sample.zh' } as const;
 
+type VoiceState = 'notDownloaded' | 'downloading' | 'downloaded' | 'inUse';
+
+const stateOf = (voice: VoiceStatus): VoiceState => (voice.progress.state === 'downloading' ? 'downloading' : voice.inUse ? 'inUse' : voice.installed ? 'downloaded' : 'notDownloaded');
+
+/** A note under a voice; `download` marks a failed download's, dropped once the voice is downloaded. */
+interface Note {
+  text: string;
+  error?: boolean;
+  download?: boolean;
+}
+
 export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsDeps> }) {
   const t = useT();
   const [deps] = useState(() => ({ ...DEFAULT_DEPS, ...given }));
   const [status, setStatus] = useState<TtsStatus | undefined>();
-  const [notes, setNotes] = useState<Record<string, { text: string; error?: boolean }>>({});
+  const [notes, setNotes] = useState<Record<string, Note>>({});
   const [busy, setBusy] = useState<string | undefined>();
-  /** The voice picked per language, before it is downloaded; and terms accepted on this page. */
-  const [chosen, setChosen] = useState<Record<string, string>>({});
+  /** Terms accepted on this page, before the next status says so. */
   const [accepted, setAccepted] = useState<Record<string, boolean>>({});
   const system = useSystemVoices(deps.systemVoices);
+  const list = useRef<HTMLDivElement>(null);
+  /** The row to give focus back to once an action redrew it (its button may have been replaced). */
+  const refocus = useRef<string | undefined>(undefined);
 
   const refresh = useCallback(async () => {
     try {
-      setStatus((await deps.call({ type: 'tts:status' })) as TtsStatus);
+      const next = (await deps.call({ type: 'tts:status' })) as TtsStatus;
+      setStatus(next);
+      // A download that failed earlier and succeeded since (here or from another page) leaves no error behind.
+      const installed = new Set(next.voices.filter((v) => v.installed).map((v) => v.id));
+      setNotes((n) => (Object.entries(n).some(([id, note]) => note.download && installed.has(id)) ? Object.fromEntries(Object.entries(n).filter(([id, note]) => !(note.download && installed.has(id)))) : n));
     } catch {
       // The background is starting: the next poll gets it.
     }
@@ -83,41 +103,80 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
     return () => clearInterval(timer);
   }, [downloading, refresh]);
 
-  const note = (lang: string, text: string, error = false) => setNotes((n) => ({ ...n, [lang]: { text, error } }));
+  useEffect(() => {
+    const id = refocus.current;
+    if (!id) return;
+    const row = list.current?.querySelector<HTMLElement>(`[data-voice-row="${CSS.escape(id)}"]`);
+    if (!row) return;
+    // Only when focus was lost with the button the click replaced, not taken elsewhere meanwhile.
+    const active = document.activeElement;
+    if (active && active !== document.body && !row.contains(active)) {
+      refocus.current = undefined;
+      return;
+    }
+    const target = row.querySelector<HTMLElement>('.voice-actions [data-slot="button"]:not([aria-disabled="true"]):not(:disabled)') ?? row;
+    target.focus();
+    refocus.current = undefined;
+  });
+
+  const note = (id: string, value: Note) => setNotes((n) => ({ ...n, [id]: value }));
+  /** A voice became its language's: what other voices of the language said before is out of date. */
+  const inUseNote = (voice: VoiceStatus) => {
+    const others = new Set((status?.voices ?? []).filter((v) => v.lang === voice.lang && v.id !== voice.id).map((v) => v.id));
+    setNotes((n) => ({ ...Object.fromEntries(Object.entries(n).filter(([id]) => !others.has(id))), [voice.id]: { text: t('voiceRow.nowInUse', { name: voice.name, language: language(voice) }) } }));
+  };
+  const language = (voice: VoiceStatus) => languageName(voice.lang);
 
   const download = async (voice: VoiceStatus) => {
     // The permission prompt must come straight from the click.
     const allowed = await deps.requestAccess().catch(() => false);
-    if (!allowed) return note(voice.lang, t('tts.settings.denied'), true);
-    note(voice.lang, '');
+    if (!allowed) return note(voice.id, { text: t('tts.settings.denied'), error: true, download: true });
+    note(voice.id, { text: '' });
+    refocus.current = voice.id;
     const work = deps.call({ type: 'tts:install', lang: voice.lang, voiceId: voice.id });
     void refresh();
     try {
       await work;
+      inUseNote(voice);
     } catch (error) {
-      note(voice.lang, error instanceof Error ? error.message : String(error), true);
+      note(voice.id, { text: error instanceof Error ? error.message : String(error), error: true, download: true });
     }
+    refocus.current = voice.id;
+    await refresh();
+  };
+
+  const use = async (voice: VoiceStatus) => {
+    setBusy(voice.id);
+    try {
+      await deps.call({ type: 'tts:use', voiceId: voice.id });
+      inUseNote(voice);
+    } catch (error) {
+      note(voice.id, { text: error instanceof Error ? error.message : String(error), error: true });
+    }
+    setBusy(undefined);
+    refocus.current = voice.id;
     await refresh();
   };
 
   const remove = async (voice: VoiceStatus) => {
-    setBusy(voice.lang);
+    setBusy(voice.id);
     try {
-      await deps.call({ type: 'tts:remove', lang: voice.lang });
-      note(voice.lang, t('tts.settings.removed'));
+      await deps.call({ type: 'tts:remove', lang: voice.lang, voiceId: voice.id });
+      note(voice.id, { text: t('voiceRow.removed', { name: voice.name }) });
     } catch (error) {
-      note(voice.lang, error instanceof Error ? error.message : String(error), true);
+      note(voice.id, { text: error instanceof Error ? error.message : String(error), error: true });
     }
     setBusy(undefined);
+    refocus.current = voice.id;
     await refresh();
   };
 
   const test = async (voice: VoiceStatus) => {
-    setBusy(voice.lang);
-    note(voice.lang, t('tts.settings.testing'));
+    setBusy(voice.id);
+    note(voice.id, { text: t('tts.settings.testing') });
     const sample = voice.lang in SAMPLES ? t(SAMPLES[voice.lang as keyof typeof SAMPLES]) : voice.name;
     const result = await deps.speak(voice.lang, sample).catch((error: unknown): PlayResult => ({ kind: 'none', label: String(error) }));
-    note(voice.lang, result.label, result.kind === 'none');
+    note(voice.id, { text: result.label, error: result.kind === 'none' });
     setBusy(undefined);
   };
 
@@ -132,18 +191,98 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
     await deps.acceptTerms(voice.id, on);
   };
 
-  /** The language's voices, in catalog order of languages. */
+  /** The language's voices, in catalog order of languages; the recommended one first. */
   const languages = new Map<string, VoiceStatus[]>();
   for (const v of status?.voices ?? []) languages.set(v.lang, [...(languages.get(v.lang) ?? []), v]);
-  // The recommended voice first, the others in catalog order (like `voicesFor`).
   for (const group of languages.values()) group.sort((a, b) => Number(Boolean(b.preferred)) - Number(Boolean(a.preferred)));
 
   /** What the play buttons use for this language now. */
-  const plays = (lang: string, installed: VoiceStatus | undefined): string => {
+  const plays = (lang: string, inUse: VoiceStatus | undefined): string => {
     const own = pickVoice(system, lang);
-    if (installed && (prefer || !own)) return t('tts.settings.playsBuiltIn', { name: installed.name });
+    if (inUse && (prefer || !own)) return t('tts.settings.playsBuiltIn', { name: inUse.name });
     if (own) return t('tts.settings.playsSystem', { name: own.name });
     return t('tts.settings.playsNothing');
+  };
+
+  const storage = status?.storage ?? 0;
+
+  const row = (voice: VoiceStatus) => {
+    const lang = language(voice);
+    const size = formatFileSize(voice.size, getLocale());
+    const state = stateOf(voice);
+    const progress = voice.progress;
+    const percent = formatPercent(progress.received / Math.max(1, progress.total));
+    const isAccepted = !voice.terms || (accepted[voice.id] ?? voice.accepted ?? false);
+    const shown: Note | undefined = notes[voice.id] ?? (progress.state === 'error' && progress.error ? { text: progress.error, error: true } : undefined);
+    const nameId = `voice-name-${voice.id}`;
+    const off = busy === voice.id;
+    const stateText = state === 'downloading' ? t('voiceRow.state.downloading', { percent }) : t(`voiceRow.state.${state}` as const);
+    return (
+      <li key={voice.id} className="voice-item" data-voice-row={voice.id} data-state={state} tabIndex={-1} aria-labelledby={nameId}>
+        <div className="voice-head">
+          <div className="voice-text">
+            <div className="voice-title">
+              <span id={nameId} className="voice-name">
+                {voice.name}
+              </span>
+              {voice.preferred && <span className="voice-tag">{t('voiceRow.recommended')}</span>}
+              <span className="voice-state" data-state={state}>
+                {stateText}
+              </span>
+            </div>
+            <div className="voice-meta">
+              {voice.engine ? `${t(VOICE_HINTS[voice.engine])} · ` : ''}
+              {size} ·{' '}
+              <a href={voice.licence.url} target="_blank" rel="noreferrer">
+                {t('voiceRow.licence', { licence: voice.licence.name })}
+              </a>
+            </div>
+          </div>
+          <div className="voice-actions">
+            {state === 'notDownloaded' || state === 'downloading' ? (
+              <Button aria-label={t('voiceRow.downloadLabel', { language: lang, name: voice.name, size })} disabled={state === 'downloading' || !isAccepted} focusableWhenDisabled onClick={() => void download(voice)}>
+                {t('voiceRow.download')}
+              </Button>
+            ) : (
+              <>
+                {state === 'downloaded' && (
+                  <Button aria-label={t('voiceRow.useLabel', { name: voice.name, language: lang })} disabled={off || !isAccepted} focusableWhenDisabled onClick={() => void use(voice)}>
+                    {t('voiceRow.use')}
+                  </Button>
+                )}
+                {state === 'inUse' && (
+                  <Button aria-label={t('voiceRow.testLabel', { language: lang, name: voice.name })} disabled={off} focusableWhenDisabled onClick={() => void test(voice)}>
+                    {t('voiceRow.test')}
+                  </Button>
+                )}
+                <Button data-variant="ghost" aria-label={t('voiceRow.removeLabel', { language: lang, name: voice.name })} disabled={off} focusableWhenDisabled onClick={() => void remove(voice)}>
+                  {t('voiceRow.remove')}
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+        {state === 'downloading' && (
+          <Progress value={progress.received} max={Math.max(1, progress.total)} aria-label={t('voiceRow.downloadLabel', { language: lang, name: voice.name, size })} getValueLabel={() => t('voiceRow.state.downloading', { percent })}>
+            <ProgressTrack>
+              <ProgressIndicator />
+            </ProgressTrack>
+          </Progress>
+        )}
+        {!isAccepted && <p className="voice-note">{t(voice.installed ? 'voiceRow.termsNeededUse' : 'voiceRow.termsNeeded')}</p>}
+        {voice.terms && (!voice.installed || !isAccepted) && <VoiceTermsBox voice={voice} language={lang} accepted={isAccepted} onAccept={(on) => void accept(voice, on)} />}
+        <VoiceAbout voice={voice} language={lang} />
+        {/* Always in the page, so screen readers announce what appears in it. */}
+        <p className="voice-note" role="status">
+          {shown && !shown.error ? shown.text : ''}
+        </p>
+        {shown?.error && shown.text && (
+          <p className="voice-note error" role="alert">
+            {shown.text}
+          </p>
+        )}
+      </li>
+    );
   };
 
   return (
@@ -159,69 +298,22 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
         </div>
         <FieldDescription className="section-note">{t('tts.settings.preferNote')}</FieldDescription>
       </Field>
-      <ul className="setting-list voice-list">
+      {status && <p className="section-note voice-storage">{storage > 0 ? t('voiceRow.storage', { size: formatFileSize(storage, getLocale()) }) : t('voiceRow.storageNone')}</p>}
+      <div className="voice-languages" ref={list}>
         {[...languages].map(([lang, group]) => {
-          const installed = group.find((v) => v.installed);
-          const preferred = group.find((v) => v.preferred) ?? group[0]!;
-          const voice = group.find((v) => v.id === (chosen[lang] ?? installed?.id)) ?? preferred;
-          const language = languageName(voice.lang);
-          const size = formatFileSize(voice.size, getLocale());
-          const progress = voice.progress;
-          const running = progress.state === 'downloading';
-          const isAccepted = !voice.terms || (accepted[voice.id] ?? voice.accepted ?? false);
-          const shown = notes[voice.lang] ?? (progress.state === 'error' && progress.error ? { text: progress.error, error: true } : undefined);
+          const name = languageName(lang);
+          const inUse = group.find((v) => v.inUse);
           return (
-            <li key={lang} className="voice-row" aria-labelledby={`voice-${lang}`}>
-              <div className="setting-row">
-                <div>
-                  <b id={`voice-${lang}`}>{t('tts.settings.language', { language, name: voice.name })}</b>
-                  <div className="section-note">
-                    {t('tts.settings.details', { size, source: voice.source.name })} ·{' '}
-                    <a href={voice.licence.url} target="_blank" rel="noreferrer">
-                      {t('tts.settings.licence', { licence: voice.licence.name })}
-                    </a>
-                  </div>
-                  <VoiceCredit voice={voice} />
-                  <div className="section-note">{t('tts.settings.plays', { what: plays(lang, installed) })}</div>
-                </div>
-                <div className="voice-controls">
-                  {voice.installed ? (
-                    <>
-                      <span className="section-note">{t('tts.settings.installed')}</span>
-                      <Button aria-label={t('tts.settings.testLabel', { language })} disabled={busy === voice.lang} focusableWhenDisabled onClick={() => void test(voice)}>
-                        {t('tts.settings.test')}
-                      </Button>
-                      <Button data-variant="ghost" aria-label={t('tts.settings.removeLabel', { language })} disabled={busy === voice.lang} focusableWhenDisabled onClick={() => void remove(voice)}>
-                        {t('tts.settings.remove')}
-                      </Button>
-                    </>
-                  ) : (
-                    <Button aria-label={t('tts.settings.downloadLabel', { language, size })} disabled={running || !isAccepted} focusableWhenDisabled onClick={() => void download(voice)}>
-                      {running ? t('tts.settings.downloading', { percent: formatPercent(progress.received / Math.max(1, progress.total)) }) : t('tts.settings.download', { size })}
-                    </Button>
-                  )}
-                </div>
-              </div>
-              {group.length > 1 && <VoiceChoice language={language} voices={group} value={voice.id} onChange={(id) => setChosen((c) => ({ ...c, [lang]: id }))} />}
-              {voice.terms && !voice.installed && <VoiceTermsBox voice={voice} accepted={isAccepted} onAccept={(on) => void accept(voice, on)} />}
-              {!voice.installed && !isAccepted && <p className="section-note">{t('voiceTerms.needed')}</p>}
-              {!voice.installed && installed && <p className="section-note">{t('voiceChoice.replaces', { language })}</p>}
-              {running && (
-                <Progress value={progress.received} max={Math.max(1, progress.total)} aria-label={t('tts.settings.downloadLabel', { language, size })} getValueLabel={() => t('tts.settings.downloading', { percent: formatPercent(progress.received / Math.max(1, progress.total)) })}>
-                  <ProgressTrack>
-                    <ProgressIndicator />
-                  </ProgressTrack>
-                </Progress>
-              )}
-              {shown?.text && (
-                <p className={`section-note ${shown.error ? 'error' : ''}`} role={shown.error ? 'alert' : 'status'}>
-                  {shown.text}
-                </p>
-              )}
-            </li>
+            <section key={lang} className="voice-language" aria-labelledby={`voice-${lang}`}>
+              <h4 id={`voice-${lang}`}>{name}</h4>
+              <p className="section-note">{t('tts.settings.plays', { what: plays(lang, inUse) })}</p>
+              <ul className="voice-items" aria-label={t('voiceRow.list', { language: name })}>
+                {group.map(row)}
+              </ul>
+            </section>
           );
         })}
-      </ul>
+      </div>
     </section>
   );
 }

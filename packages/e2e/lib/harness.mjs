@@ -93,9 +93,27 @@ export class Harness {
     return this.origin;
   }
 
+  /** Closes the welcome page the extension opened on install, so the driver's own visits to it are the only ones. */
+  async closeWelcome() {
+    await this.extensionOrigin();
+    for (let i = 0; i < 3 && (await this.b.tabs()).some((u) => u.includes('/onboarding.html')); i++) {
+      await this.b.evaluate('/onboarding.html', async () => { const api = globalThis.browser ?? chrome; const tab = await api.tabs.getCurrent(); await api.tabs.remove(tab.id); return 1; }).catch(() => {});
+      await sleep(400);
+    }
+  }
+
   /** Runs `fn` in the helper extension page (see `extensionOrigin`). */
   async inExtension(fn, arg) {
     await this.extensionOrigin();
+    if (!(await this.b.tabs()).some((u) => u.includes('e2e-helper'))) {
+      // Firefox has been seen to drop the background helper tab (W26, packs.mjs): open it again from
+      // any extension page and say so.
+      const page = (await this.b.tabs()).find((u) => u.startsWith(this.origin));
+      if (!page) throw new Error('no extension page to reopen the helper from');
+      console.log(`  (the helper tab was gone; reopened it; tabs: ${JSON.stringify(await this.b.tabs())})`);
+      await this.b.evaluate(page, async (url) => { await (globalThis.browser ?? chrome).tabs.create({ url, active: false }); return 1; }, `${this.origin}/options.html?e2e-helper`);
+      await this.until(async () => ((await this.b.tabs()).some((u) => u.includes('e2e-helper')) && (await this.b.evaluate('e2e-helper', () => document.readyState === 'complete' || null))), 'the helper extension page did not open again');
+    }
     return this.b.evaluate('e2e-helper', fn, arg);
   }
 

@@ -12,7 +12,8 @@ vi.mock('wxt/browser', () => ({
 
 const { VOICES, voiceById, voiceFor } = await import('./catalog.ts');
 const kokoro = voiceById('ja-kokoro-jf-alpha-1')!;
-const { createTtsHandler, prepareInput, speakBuiltIn } = await import('./handler.ts');
+const { createTtsHandler, loadAccents, prepareInput, speakBuiltIn } = await import('./handler.ts');
+const { installVoice, forgetVoiceDownloads } = await import('./download.ts');
 const { closeVoiceStore, commitVoice, VOICES_DB } = await import('./store.ts');
 import type { HostMessage, HostReply } from './host.ts';
 
@@ -29,7 +30,7 @@ beforeEach(async () => {
 
 const install = (lang: string) => {
   const voice = voiceFor(lang)!;
-  return commitVoice({ lang, id: voice.id, bytes: 1, installedAt: 1 }, [voice.id]);
+  return commitVoice({ lang, id: voice.id, bytes: 1, installedAt: 1 });
 };
 
 describe('preparing what the voice reads', () => {
@@ -97,6 +98,31 @@ describe('speaking with the built-in voice', () => {
     expect(callHost).toHaveBeenLastCalledWith({ type: 'ttsHost:forget', voiceId: voiceFor('zh')!.id });
     expect(await handle({ type: 'tts:speak', lang: 'zh', text: '你好' }, {})).toBeNull();
     expect(handle({ type: 'other:thing' }, {})).toBeUndefined();
+  });
+
+  it('does not show a download error on the voice once it is installed (W26)', async () => {
+    forgetVoiceDownloads();
+    const handle = createTtsHandler(() => ({ analyze, callHost: host({ ok: true }) }));
+    type Status = Awaited<ReturnType<typeof import('./handler.ts').ttsStatus>>;
+    // A refused download (no host access) leaves an error on the German row …
+    await expect(installVoice('de')).rejects.toThrow();
+    let status = (await handle({ type: 'tts:status' }, {})) as Status;
+    expect(status.voices.find((v) => v.id === voiceFor('de')!.id)!.progress.state).toBe('error');
+    // … which is not shown once the voice is there (installed by any route) …
+    await install('de');
+    status = (await handle({ type: 'tts:status' }, {})) as Status;
+    expect(status.voices.find((v) => v.id === voiceFor('de')!.id)!.progress).toMatchObject({ state: 'idle' });
+    // … nor after Remove.
+    expect(await handle({ type: 'tts:remove', lang: 'de' }, {})).toBe(true);
+    status = (await handle({ type: 'tts:status' }, {})) as Status;
+    expect(status.voices.find((v) => v.id === voiceFor('de')!.id)!.progress).toMatchObject({ state: 'idle' });
+  });
+
+  it('never loads the accent list when non-commercial voices are not offered (W26)', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    await expect(loadAccents(false)).rejects.toThrow(/not offered/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 
   it('closes the voice page when it says no voice is loaded (tts:hostIdle)', async () => {

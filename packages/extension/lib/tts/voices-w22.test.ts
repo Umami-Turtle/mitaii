@@ -130,8 +130,8 @@ describe('accepting a voice’s terms', () => {
     await expect(handle({ type: 'tts:install', lang: 'ja', voiceId: supertonicJa.id }, {}) as Promise<unknown>).rejects.toThrow(DOWNLOAD_TEXT.terms);
   });
 
-  it('lets the chosen voice download once accepted, replacing the language’s other voice', async () => {
-    await commitVoice({ lang: 'ja', id: kokoro.id, bytes: 1, installedAt: 1 }, [kokoro.id]);
+  it('lets the chosen voice download once accepted and makes it the language’s voice', async () => {
+    await commitVoice({ lang: 'ja', id: kokoro.id, bytes: 1, installedAt: 1 });
     const files = await fakeFiles(captain);
     restores.push(files.restore);
     await setTermsAccepted(captain.id, true);
@@ -169,7 +169,7 @@ describe('the background', () => {
 
   it('reports every voice with its terms, acceptance and whether it is preselected', async () => {
     await setTermsAccepted(supertonicJa.id, true);
-    await commitVoice({ lang: 'ja', id: kokoro.id, bytes: 1, installedAt: 1 }, [kokoro.id]);
+    await commitVoice({ lang: 'ja', id: kokoro.id, bytes: 1, installedAt: 1 });
     const status = await ttsStatus();
     const byId = Object.fromEntries(status.voices.map((v) => [v.id, v]));
     expect(byId[captain.id]).toMatchObject({ lang: 'ja', terms: 'non-commercial', accepted: false, preferred: true, installed: false, engine: 'piper-japanese' });
@@ -179,14 +179,14 @@ describe('the background', () => {
   });
 
   it('sends the licence credit with the sound of a voice that asks for one', async () => {
-    await commitVoice({ lang: 'ja', id: captain.id, bytes: 1, installedAt: 1 }, [captain.id]);
+    await commitVoice({ lang: 'ja', id: captain.id, bytes: 1, installedAt: 1 });
     const callHost = vi.fn(async (_m: HostMessage): Promise<HostReply> => ({ audio: 'AAAA', sampleRate: 22050, ms: 5 }));
     const spoken = await speakBuiltIn('ja', '雨', 'あめ', { analyze, callHost });
     expect(spoken).toMatchObject({ voice: 'Hi-Fi-CAPTAIN', credit: captain.panelCredit });
   });
 
   it('speaks with the voice that is downloaded, even when it is not the preselected one', async () => {
-    await commitVoice({ lang: 'ja', id: kokoro.id, bytes: 1, installedAt: 1 }, [kokoro.id]);
+    await commitVoice({ lang: 'ja', id: kokoro.id, bytes: 1, installedAt: 1 });
     const callHost = vi.fn(async (_m: HostMessage): Promise<HostReply> => ({ audio: 'AAAA', sampleRate: 24000, ms: 5 }));
     const spoken = await speakBuiltIn('ja', '雨', 'あめ', { analyze, callHost });
     expect(spoken).toMatchObject({ voice: kokoro.name, sampleRate: 24000 });

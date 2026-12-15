@@ -151,15 +151,20 @@ export class LineCapture {
     if (picked.frame) {
       frame = picked.frame;
       frameSource = 'video';
-    } else if (picked.black) {
+    } else if (picked.black || picked.unreadable) {
       this.poster ??= this.fetchPoster();
       frame = await this.poster;
       if (frame) frameSource = 'poster';
       await this.ready;
-      if (!this.settings.explainedBlackFrames) {
+      if (picked.black && !this.settings.explainedBlackFrames) {
         notes.push(CAPTURE_TEXT.blackFrame);
         this.settings.explainedBlackFrames = true;
         void saveCaptureSettings({ explainedBlackFrames: true }, this.options.settingsStore).catch(() => {});
+      } else if (picked.unreadable && !this.settings.explainedCrossSiteFrames) {
+        // A video served from another site without permission to copy it (W29, Wikimedia Commons).
+        notes.push(frame ? CAPTURE_TEXT.crossSiteFrame : CAPTURE_TEXT.crossSiteNoFrame);
+        this.settings.explainedCrossSiteFrames = true;
+        void saveCaptureSettings({ explainedCrossSiteFrames: true }, this.options.settingsStore).catch(() => {});
       }
     }
     const needsReplay = !options.replay && this.jumpedInto(range);

@@ -10,7 +10,7 @@ vi.mock('wxt/browser', () => ({
 }));
 
 const catalog = await import('./catalog.ts');
-const { installVoice, voiceProgress, forgetVoiceDownloads, requestVoiceAccess, sha256Hex, DOWNLOAD_TEXT } = await import('./download.ts');
+const { installVoice, voiceProgress, forgetVoiceDownloads, requestVoiceAccess, sha256Hex, clearVoiceError, DOWNLOAD_TEXT } = await import('./download.ts');
 const { closeVoiceStore, installedVoice, readVoiceFile, removeVoice, VOICES_DB } = await import('./store.ts');
 
 /** Fake files for the German voice: the catalog's sizes and checksums are swapped for these. */
@@ -122,9 +122,25 @@ describe('downloading a voice', () => {
   it('removes a voice and its files', async () => {
     const voice = catalog.voiceFor('de')!;
     await installVoice('de', { skipAccessCheck: true, fetch: serve({ model, config }, voice) });
-    await removeVoice('de');
+    await removeVoice(voice.id);
     expect(await installedVoice('de')).toBeUndefined();
     expect(await readVoiceFile(voice.id, 'model')).toBeUndefined();
+  });
+
+  it('forgets a failed download’s error once the voice installs, and keeps it to the voice it is about', async () => {
+    const voice = catalog.voiceFor('de')!;
+    await expect(installVoice('de', { skipAccessCheck: true, fetch: vi.fn(async () => new Response('', { status: 503 })) as unknown as typeof fetch })).rejects.toThrow(DOWNLOAD_TEXT.http(503));
+    expect(voiceProgress('de', voice.id)).toMatchObject({ state: 'error', voiceId: voice.id, error: DOWNLOAD_TEXT.http(503) });
+    // Another voice of the language does not show this voice's error.
+    expect(voiceProgress('de', 'de-some-other-voice')).toMatchObject({ state: 'idle' });
+    await installVoice('de', { skipAccessCheck: true, fetch: serve({ model, config }, voice) });
+    expect(voiceProgress('de', voice.id)).toMatchObject({ state: 'idle' });
+    expect(voiceProgress('de').error).toBeUndefined();
+    // Removing a voice clears an error left over too.
+    await removeVoice(voice.id);
+    await expect(installVoice('de', { voiceId: voice.id, fetch: serve({ model, config }, voice) })).rejects.toThrow(DOWNLOAD_TEXT.noAccess);
+    clearVoiceError('de');
+    expect(voiceProgress('de')).toMatchObject({ state: 'idle' });
   });
 
   it('has no voice for a language without one', async () => {

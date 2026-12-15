@@ -11,7 +11,7 @@ import { CAPTURE_TEXT } from '../lib/capture/strings.ts';
 const RATE = 8000;
 
 /** A video that plays in 100 ms steps, with its sound going into a ring like the real tap's. */
-function setup(options: { black?: boolean; protectedVideo?: boolean; poster?: string; send?: (m: CaptureMessage) => unknown } = {}) {
+function setup(options: { black?: boolean; unreadable?: boolean; protectedVideo?: boolean; poster?: string; send?: (m: CaptureMessage) => unknown } = {}) {
   const video = document.createElement('video');
   // The video's clock runs with the (fake) wall clock while playing.
   const clock = { media: 0, wall: Date.now(), paused: true };
@@ -50,7 +50,7 @@ function setup(options: { black?: boolean; protectedVideo?: boolean; poster?: st
     thumbnail: () => new Uint8Array(576).fill(50),
     snapshot: () => ({ atMs: state.currentTime * 1000 }),
     isBlack: () => Boolean(options.black),
-    encode: (s) => `data:image/jpeg;base64,${Math.round(s.atMs)}`,
+    encode: (s) => (options.unreadable ? undefined : `data:image/jpeg;base64,${Math.round(s.atMs)}`),
   };
   const saved: Record<string, unknown> = {};
   const settingsStore: SettingsStore = { get: async (k) => ({ [k]: saved[k] }), set: async (items) => void Object.assign(saved, items) };
@@ -132,8 +132,22 @@ describe('capturing a line', () => {
     capture.dispose();
   });
 
-  it('uses the poster for black frames and explains it once', async () => {
-    const { state, capture, run, sent, saved } = setup({ black: true, poster: 'https://img.example/p.jpg', send: (m) => (m.type === 'capture:image' ? 'data:image/jpeg;base64,POSTER' : null) });
+  it('keeps the black frame of an unprotected video: the scene is dark, nothing to explain', async () => {
+    const { state, capture, run, sent } = setup({ black: true, poster: 'https://img.example/p.jpg', send: (m) => (m.type === 'capture:image' ? 'data:image/jpeg;base64,POSTER' : null) });
+    await vi.advanceTimersByTimeAsync(0);
+    state.paused = false;
+    capture.lineShown({ startMs: 0, endMs: 1000 });
+    await run(1000);
+    const line = await capture.captureLine({ startMs: 0, endMs: 1000 });
+    expect(line.frameSource).toBe('video');
+    expect(line.frame).toMatch(/^data:image\/jpeg;base64,\d+$/);
+    expect(line.notes).toEqual([]);
+    expect(sent.filter((m) => m.type === 'capture:image')).toHaveLength(0);
+    capture.dispose();
+  });
+
+  it('uses the poster for black frames of a protected video and explains it once', async () => {
+    const { state, capture, run, sent, saved } = setup({ black: true, protectedVideo: true, poster: 'https://img.example/p.jpg', send: (m) => (m.type === 'capture:image' ? 'data:image/jpeg;base64,POSTER' : m.type === 'capture:tabStatus' ? { supported: false, running: false } : null) });
     await vi.advanceTimersByTimeAsync(0);
     state.paused = false;
     capture.lineShown({ startMs: 0, endMs: 1000 });
@@ -148,6 +162,35 @@ describe('capturing a line', () => {
     expect(second.notes).toEqual([]);
     expect(sent.filter((m) => m.type === 'capture:image')).toHaveLength(1); // fetched once
     capture.dispose();
+  });
+
+  it('uses the poster when a video from another site cannot be read, and explains it once', async () => {
+    const { state, capture, run, sent, saved } = setup({ unreadable: true, poster: 'https://img.example/p.jpg', send: (m) => (m.type === 'capture:image' ? 'data:image/jpeg;base64,POSTER' : null) });
+    await vi.advanceTimersByTimeAsync(0);
+    state.paused = false;
+    capture.lineShown({ startMs: 0, endMs: 1000 });
+    await run(1000);
+    const first = await capture.captureLine({ startMs: 0, endMs: 1000 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(first.frame).toBe('data:image/jpeg;base64,POSTER');
+    expect(first.frameSource).toBe('poster');
+    expect(first.notes).toEqual([CAPTURE_TEXT.crossSiteFrame]);
+    expect(saved.capture).toMatchObject({ explainedCrossSiteFrames: true });
+    expect((saved.capture as { explainedBlackFrames?: boolean }).explainedBlackFrames).toBeFalsy();
+    expect((await capture.captureLine({ startMs: 0, endMs: 1000 })).notes).toEqual([]);
+    expect(sent.filter((m) => m.type === 'capture:image')).toHaveLength(1);
+    capture.dispose();
+
+    // Without a poster the card has no picture, and the note says so.
+    const bare = setup({ unreadable: true });
+    await vi.advanceTimersByTimeAsync(0);
+    bare.state.paused = false;
+    bare.capture.lineShown({ startMs: 0, endMs: 1000 });
+    await bare.run(1000);
+    const none = await bare.capture.captureLine({ startMs: 0, endMs: 1000 });
+    expect(none.frame).toBeUndefined();
+    expect(none.notes).toEqual([CAPTURE_TEXT.crossSiteNoFrame]);
+    bare.capture.dispose();
   });
 
   it('records protected videos through the tab’s sound, or says it cannot', async () => {

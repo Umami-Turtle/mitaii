@@ -302,6 +302,15 @@ export async function entriesById(lang: string, ids: number[]): Promise<Entry[]>
 }
 
 /**
+ * The pack's entries listed under each key, as stored (no gloss files applied); keys with none are
+ * absent. For special keys such as a kanji's KANJIDIC entry (`lib/dictionaries/kanjidic.ts`).
+ */
+export async function entriesByKey(lang: string, keys: string[]): Promise<Map<string, Entry[]>> {
+  const loaded = keys.length ? await language(lang) : undefined;
+  return loaded ? loaded.language.lookup(keys) : new Map();
+}
+
+/**
  * The longest text the dictionary knows from `offset` (UTF-16) on, inflections and compound parts
  * included (LANG-31), with meanings in the learner's language. Used by page lookup (DICT-14).
  */

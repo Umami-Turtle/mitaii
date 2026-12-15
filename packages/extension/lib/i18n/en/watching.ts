@@ -36,6 +36,8 @@ export const watching = {
   'watching.outline': 'Letter outline (pixels)',
   'watching.translationScale': 'Translation line size',
   'watching.lineNote': 'Text size, height and background are in the subtitle manager (<kbd>{key}</kbd> while watching). Drag the line by the handle at its left to move it; each site remembers where.',
+  'watching.gender': 'Colour nouns by gender',
+  'watching.genderHint': 'Where the dictionary knows it: blue for der (masculine), coral for die (feminine), lime for das (neuter). Plurals keep the colour of their noun. The underline still shows how well you know the word.',
   'watching.monochrome': 'Shapes only (no colours)',
   'watching.monochromeHint': 'Word states are told apart by the underline’s shape: solid, thin, dashed, dotted.',
   'watching.colour.fresh': 'Words you don’t know yet',

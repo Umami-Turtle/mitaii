@@ -252,6 +252,13 @@ export async function testProvider(provider: Provider): Promise<AiTestResult> {
     const names = (Array.isArray(list) ? list : []).map((m) => (provider.id === 'ollama' ? m.name : m.id)).filter((n): n is string => typeof n === 'string');
     const missing = names.length ? models.find((m) => !modelListed(names, m)) : undefined;
     if (missing) return { ok: false, message: AI_TEXT.testModelMissing(missing), models: names };
+    if (provider.id === 'ollama' && models[0]) {
+      // Browsers send an extension's Origin on a POST but not on the GET above, and Ollama refuses
+      // extension origins unless OLLAMA_ORIGINS allows them: without this the test would pass and
+      // every real request fail (W26, in Chromium). /api/show loads no model.
+      const shown = await send(provider, `${trimSlash(provider.baseUrl)}/api/show`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: models[0] }) });
+      if (shown.status === 403) throw statusError('ollama', 403);
+    }
     return { ok: true, message: names.length ? AI_TEXT.testOkModels(names.length) : AI_TEXT.testOk, models: names };
   } catch (error) {
     if (error instanceof AiError) return { ok: false, message: error.message };

@@ -98,6 +98,20 @@ export function looksLikeSubtitles(url: string, contentType = ''): boolean {
   }
 }
 
+/** An XML response, which may be subtitles that only their body gives away (`looksLikeTtml`). */
+export function looksLikeXml(contentType = ''): boolean {
+  return /[/+]xml\b/i.test(contentType);
+}
+
+/**
+ * True for a TTML document (EBU-TT-D, IMSC, DFXP) whatever its address and type: ARD Mediathek's
+ * player fetches its subtitles as `text/xml` from an address without an extension (W29).
+ */
+export function looksLikeTtml(text: string): boolean {
+  const head = text.slice(0, 3000);
+  return /<(?:[\w-]+:)?tt[\s>]/.test(head) && head.includes('http://www.w3.org/ns/ttml');
+}
+
 export function looksLikeHls(url: string, contentType = ''): boolean {
   try {
     return /\.m3u8$/i.test(new URL(url, 'https://x/').pathname) || /mpegurl/i.test(contentType);

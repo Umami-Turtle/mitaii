@@ -72,6 +72,8 @@ pub(super) fn parse(text: &str) -> Raw {
                         Some(text) => {
                             let mut cue = Cue::new(start, end, text);
                             cue.style = field("style").filter(|s| !s.is_empty()).map(str::to_owned);
+                            cue.speaker =
+                                field("name").filter(|s| !s.is_empty()).map(str::to_owned);
                             cues.push(cue);
                         }
                         None => drawings += 1,
@@ -222,6 +224,9 @@ Dialogue: broken line
                 "1 duplicate line(s) merged",
             ]
         );
+        // The Name field says who speaks; lines without one have no speaker.
+        assert_eq!(p.cues[0].speaker.as_deref(), Some("Anna"));
+        assert_eq!(p.cues[1].speaker, None);
     }
 
     #[test]

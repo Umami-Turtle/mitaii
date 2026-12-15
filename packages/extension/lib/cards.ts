@@ -6,8 +6,8 @@ import type { CardMemory, Outcome, Rating } from '@mitaii/engine';
 
 /** Where a scene came from, with enough to return to the exact moment. */
 export interface SceneSource {
-  /** `web`: any other site, through the generic adapter. */
-  site: 'youtube' | 'web';
+  /** `web`: any other site, through the generic adapter. `local`: a video file played in mitaii's player page (MINE-07): no URL, the file's name is the title. */
+  site: 'youtube' | 'web' | 'local';
   /** The site's own id for the video; for `web`, the page address without its fragment. */
   id: string;
   title: string;
@@ -28,6 +28,12 @@ export interface Scene {
   hasFrame: boolean;
   /** Whether a clip of the line's audio was stored; absent where audio capture does not exist yet. */
   hasAudio?: boolean;
+  /**
+   * True when the subtitles show someone else speaking during this line (MINE-10): another line
+   * overlaps it in time, or an ASS/SSA line given to another speaker does. Dialogue dashes in the
+   * sentence itself are found from `sentence`.
+   */
+  overlapping?: boolean;
   at: number;
 }
 
@@ -44,10 +50,12 @@ export type CardStatus = 'new' | 'review' | 'suspended';
  * flags only point out what might be wrong.
  * - `sense`: the meaning saved may not be the one meant in the line, or no meaning was saved;
  * - `duplicate`: another card has the same word;
+ * - `speakers`: someone else speaks during the line (overlapping lines, two dialogue dashes), so its
+ *   audio may hold two voices;
  * - `timing`: the scene's start and end look wrong, so replaying it would miss the line;
  * - `audio`: the line's audio could not be saved.
  */
-export type CardFlag = 'sense' | 'duplicate' | 'timing' | 'audio';
+export type CardFlag = 'sense' | 'duplicate' | 'speakers' | 'timing' | 'audio';
 
 /**
  * A word has at most one card, however many times it is mined: later scenes

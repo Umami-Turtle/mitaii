@@ -6,8 +6,9 @@
 import { pinyinMarks, type Entry, type Token } from '@mitaii/engine/view';
 import { h, type Child } from '../dom.ts';
 import { BAND_LABELS, frequencyBand, localOrdinal } from '../frequency.ts';
-import { t } from '../i18n/core.ts';
+import { getLocale, t } from '../i18n/core.ts';
 import type { DictionaryHit, FreqValue, KanjiRow, Pitch } from './types.ts';
+import { isKanjiEntry, kanjiFacts, type KanjiFacts } from './kanjidic.ts';
 import { morae, pitchLevels } from './yomitan.ts';
 
 /** Every word the panel shows, in the interface language (`dict.*`). */
@@ -200,16 +201,57 @@ export function hanCharacters(word: string): string[] {
   return [...new Set([...word].filter((c) => HAN.test(c)))];
 }
 
-/** One line per character: the character, its readings, and its meaning from the bundled pack and kanji dictionaries. */
+/** "school year 2", "everyday kanji (secondary school)", "used in names" (KANJIDIC's grades). */
+function gradeText(grade: number): string {
+  if (grade <= 6) return t('kanji.grade', { grade: String(grade) });
+  return grade === 8 ? t('kanji.gradeJoyo') : t('kanji.gradeNames');
+}
+
+/** KANJIDIC's numbers for a kanji, as one short line: "14 strokes · school year 2 · old JLPT level 4 · no. 301 in newspapers". */
+export function kanjiFactsLine(facts: KanjiFacts): string {
+  const parts: string[] = [];
+  if (facts.strokes) parts.push(t('kanji.strokes', { count: facts.strokes }));
+  if (facts.grade) parts.push(gradeText(facts.grade));
+  if (facts.jlpt) parts.push(t('kanji.jlpt', { level: String(facts.jlpt) }));
+  if (facts.frequency) parts.push(t('kanji.frequency', { rank: localOrdinalNumber(facts.frequency) }));
+  return parts.join(' · ');
+}
+
+const localOrdinalNumber = (n: number) => new Intl.NumberFormat(getLocale()).format(n);
+
+/** Kun readings as learners see them: the okurigana after a dash, "かた-る" for KANJIDIC's "かた.る". */
+const kunText = (kun: string) => kun.replace('.', '-');
+
+/**
+ * One line per character: the character, its readings, its meaning, and for a kanji its strokes, school grade,
+ * JLPT level and frequency. For a kanji, the pack's KANJIDIC entry comes first (DICT-04), then a kanji
+ * dictionary the learner imported, then the pack's word entry for the character.
+ */
 export function charactersBody(chars: string[], lang: string, packEntries: Record<string, Entry[]>, kanji: KanjiRow[]): Node[] {
   return chars.map((c) => {
-    const entry = packEntries[c]?.[0];
+    const found = packEntries[c] ?? [];
+    const kanjidic = found.find(isKanjiEntry);
+    const facts = kanjidic && kanjiFacts(kanjidic);
+    const entry = found.find((e) => !isKanjiEntry(e));
     const k = kanji.find((row) => row.char === c);
+    const on = facts?.on.length ? facts.on : (k?.onyomi ?? []);
+    const kun = facts?.kun.length ? facts.kun.map(kunText) : (k?.kunyomi ?? []);
     const readings: Child[] = [];
-    if (k?.onyomi.length) readings.push(h('span', 'on', k.onyomi.slice(0, 3).join('、')));
-    if (k?.kunyomi.length) readings.push(h('span', 'kun', k.kunyomi.slice(0, 3).join('、')));
+    const labelled = (cls: 'on' | 'kun', list: string[]) => {
+      const el = h('span', cls, list.slice(0, 3).join('、'));
+      el.title = t(cls === 'on' ? 'kanji.on' : 'kanji.kun');
+      return el;
+    };
+    if (on.length) readings.push(labelled('on', on));
+    if (kun.length) readings.push(labelled('kun', kun));
     if (!readings.length && entry?.reading) readings.push(h('span', 'reading', lang === 'zh' ? pinyinMarks(entry.reading) : entry.reading));
-    const meaning = k?.meanings.slice(0, 4).join(', ') || entry?.senses[0]?.glosses.slice(0, 3).join('; ') || '';
-    return h('div', 'char', h('span', 'char-glyph', c), h('div', 'char-info', h('div', 'char-readings', ...readings), meaning && h('div', 'char-meaning', meaning)));
+    const meaning = facts?.meanings.slice(0, 4).join(', ') || k?.meanings.slice(0, 4).join(', ') || entry?.senses[0]?.glosses.slice(0, 3).join('; ') || '';
+    const numbers = facts ? kanjiFactsLine(facts) : '';
+    return h(
+      'div',
+      'char',
+      h('span', 'char-glyph', c),
+      h('div', 'char-info', h('div', 'char-readings', ...readings), meaning && h('div', 'char-meaning', meaning), numbers && h('div', 'char-facts', numbers)),
+    );
   });
 }

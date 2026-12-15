@@ -102,6 +102,33 @@ pub fn jmdict(version: Option<String>, used_for: &str) -> Source {
     s
 }
 
+/// The acknowledgement the EDRDG licence asks for (its sample for software
+/// packages, https://www.edrdg.org/edrdg/sample.html), for KANJIDIC2.
+pub const KANJIDIC_CREDIT: &str = "This package uses the KANJIDIC2 dictionary file. This file is \
+the property of the Electronic Dictionary Research and Development Group, and is used in conformance \
+with the Group's licence (https://www.edrdg.org/edrdg/licence.html). See \
+https://www.edrdg.org/wiki/index.php/KANJIDIC_Project. French meanings by Alain Thierion; Spanish \
+meanings compiled by Francisco Gutierrez and provided by Gabriel Sanroman; frequency ranks from an \
+analysis of Mainichi Shimbun texts by Alexandre Girardi.";
+
+pub fn kanjidic(version: Option<String>) -> Source {
+    let mut s = with(
+        source(
+            "KANJIDIC2, by the Electronic Dictionary Research and Development Group (EDRDG), in the jmdict-simplified edition",
+            "CC BY-SA 4.0 (EDRDG licence)",
+            "https://www.edrdg.org/edrdg/licence.html",
+            "https://www.edrdg.org/wiki/index.php/KANJIDIC_Project",
+            "Kanji: meanings (English, French, Spanish, Portuguese), on and kun readings, stroke count, school grade, JLPT level and frequency",
+        ),
+        version,
+        KANJIDIC_CREDIT,
+    );
+    s.attribution = Some(format!(
+        "{KANJIDIC_CREDIT} Converted to JSON by jmdict-simplified, https://github.com/scriptin/jmdict-simplified."
+    ));
+    s
+}
+
 pub fn cc_cedict(version: Option<String>) -> Source {
     with(
         source(

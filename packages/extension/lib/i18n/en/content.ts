@@ -13,7 +13,8 @@ import { overlay } from './overlay.ts';
 import { word } from './word.ts';
 import { wordAudio } from './wordAudio.ts';
 import { tts } from './tts.ts';
+import { kanji } from './kanji.ts';
 
-export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts } as const;
+export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji } as const;
 
-export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts } as const;
+export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji } as const;

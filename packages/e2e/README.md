@@ -110,6 +110,27 @@ report none and the popup says so); a real DRM site (`drm.mjs` uses a test strea
 `audio.mjs`. AI help and the pack download have
 their own scripts below.
 
+## `local-video.mjs`: a video file from the computer
+
+```sh
+node local-video.mjs chromium
+node local-video.mjs firefox --only play,mine,moment,formats
+```
+
+The extension's player page (`player.html`, MINE-07) with files dropped on it, as a learner would:
+the page fetches the generated fixtures from the local site and dispatches a `drop` with them.
+
+- **Play**: an MP4 whose sound is each German line spoken by `espeak-ng` (a tone without it), with
+  `local.de.srt` and `other.en.srt`: the German file is the subtitles, the line shows its words, and
+  hovering a word opens its popup.
+- **Mine**: `E` while line 2 plays; the card's source is `local.mp4` with no address, and it has a
+  JPEG picture and a sound clip that decodes and is not silent.
+- **Moment**: `player.html?moment=local.mp4&t=5` (what "Replay the moment" opens for a card from a
+  file) asks for the file, then jumps to 5 s when it is dropped.
+- **Formats**: prints whether an MKV (H.264 + AAC) plays and whether the browser lists an MKV's
+  embedded SRT track in `video.textTracks` (findings, not failures); a file of random bytes must get
+  a clear "can't play" message.
+
 ## `audio.mjs`: word recordings
 
 ```sh
@@ -162,12 +183,80 @@ Without the variable it exits at once.
 
 ```sh
 node packs.mjs chromium
+node packs.mjs firefox --only welcome,lookup,remove
 ```
 
 Builds the store way (`MITAII_STORE_BUILD=1`, no packs bundled) with GitHub host access
 (`WXT_E2E_PACKS=1`), reads the published index from `Umami-Turtle/mitaii-packs` (or the repository
 in `WXT_PACK_REPO`), downloads, unpacks and verifies the German pack (5.1 MB, about 10 s in
 Chromium and 30 s in Firefox), then looks words up with it. Needs the network.
+
+- **welcome** (ONB-01, LANG-02; W26): the first run of a store install. The welcome page says German
+  and Japanese have Basic support, “Full support once its dictionary is downloaded”; Next, Start the
+  check, and the check asks for the dictionary; **Download the dictionary** is pressed with a real
+  Enter key (`lib/keys.mjs`, so in Firefox too the permission request counts as the learner's
+  input), the page follows the download and the check starts by itself; German then reads Full.
+  Without `welcome` the pack is installed by message (`packs:install`), as before.
+- **lookup**: words looked up with the downloaded pack.
+- **remove** (UX-03): Settings → About, Remove German by keyboard: the pack goes, its row offers
+  Download again and that button has the focus, and the removal is said in a status line.
+
+## `p1.mjs`: the last P1 items (W26)
+
+```sh
+node p1.mjs chromium --shots /tmp/shots
+node p1.mjs firefox --only undo,tiers,german,clip,ai,focus
+```
+
+About three minutes per browser, on the local site with the usual test build and a fresh profile:
+
+- **undo** (KNOW-14): an earlier lookup is an automatic change; pinning the word again shows its
+  reason (“Looked up 4 times.”) and Undo with its key; the button and Z each take back one earlier
+  look, and Z pressed again and again in one pinned view stops at this visit's own looks (“Looked up
+  twice.”), which are never offered. Note: hovering long enough to glance and then pinning counts as
+  two looks (a glance and a lookup).
+- **tiers** (LANG-02): the support sentence on the welcome page's language step (German, Japanese,
+  Chinese), under the toolbar popup's language choice (following a change of language), and per pack
+  in Settings → About. All three are Full in this build (their packs are bundled); the store build's
+  Basic is checked in `packs.mjs`.
+- **german** (UX-01): the interface language set to German in Settings; the quick popup, the pinned
+  panel, the cheat sheet (Shift+?), the transcript (Shift+T), the explanation panel (Shift+W, AI off),
+  the toasts of a saved and a removed card, and, after the short video is watched at double speed and
+  paused after its last line, the end card and the sweep. Each is checked against the catalogue: no
+  English text that has a German translation is left on screen.
+- **clip** (MINE-04): a line is mined while it plays; on the review page the answer shows **Adjust
+  the sound** (Start earlier, Start later, End earlier, End later, 200 ms each); two presses of Start
+  earlier and one of End later are saved to the card's clip in the database and the new range plays
+  from its new start (the element's position when `play()` is called); after a reload the card plays
+  the moved range.
+- **ai** (AI-05): `lib/ai-stub.mjs` stands in for an OpenAI-compatible service (`/v1/models`,
+  `/v1/chat/completions`, Bearer key) and for Ollama (`/api/tags`, `/api/show`, `/api/chat`), with the response
+  shapes of their official references, and records every request. For each: Settings → AI help is
+  filled in as a learner would (switch, service, address, key, models); Test connection reports a
+  wrong key (OpenAI-compatible) or Ollama refusing the browser (403 without `OLLAMA_ORIGINS`, with
+  the fix in the message), then “Connected. 2 models available.”; the meaning picked for the line
+  shows in the popup, labelled as AI (the request: the word model, a strict JSON schema / `format`,
+  `stream: false`, the key only to the OpenAI-compatible service); Explain this line shows the
+  stand-in's explanation. No key, no real service, no cost.
+- **focus** (UX-03): a real Tab-through with real key presses (`lib/keys.mjs`) of the toolbar popup,
+  each settings section and the review page: every element that should take the focus is reached
+  once, in page order, each with a visible focus ring (computed outline or box shadow), and Tab
+  leaves the page (no trap). Screenshots with `--shots`. A dictionary is imported and removed by
+  keyboard (Enter on its Remove button): the focus lands on the neighbouring row and the removal is
+  said in a status line.
+
+### Real key presses (`lib/keys.mjs`)
+
+Chromium: the DevTools protocol's key input (puppeteer's `page.keyboard`). Firefox's debugging port
+has no key input for pages, so the key is typed in Firefox's parent process with
+`nsITextInputProcessor`, as Firefox's own browser tests do: the test profile allows chrome code over
+the debugging port (`devtools.chrome.enabled`), and the event is trusted, so Tab moves the focus and a
+button pressed with Enter counts as the learner's input (a permission request from it is allowed).
+Just after the test selects another tab, Firefox delivers the key to the focused button without
+activating it, so `press` waits 500 ms after any tab or focus switch.
+
+If the helper extension tab (`options.html?e2e-helper`) is gone, `h.message` and the other helper
+calls open it again and print a line saying so (seen once in Firefox during a pack download).
 
 ## `voices.mjs`: the built-in computer voices
 
@@ -205,26 +294,29 @@ Face hosts upfront (`WXT_E2E_VOICES=1`; in Chromium also `tabCapture`, so no pro
 
 The Japanese voices with use terms (W22, checked by W23):
 
-- **terms**: Settings → Computer voices, Japanese row: a radio group “Voice for Japanese” with
-  Hi-Fi-CAPTAIN (recommended, listed and picked first), Kokoro and Supertonic 3; the terms group of
-  the picked voice (non-commercial for Hi-Fi-CAPTAIN; OpenRAIL-M's 12 restrictions for Supertonic),
-  the licence link and the credit line. Download is disabled until “I accept these terms” is ticked
+- **terms**: Settings → Computer voices, Japanese block (W28: one row per voice, no radio group):
+  Hi-Fi-CAPTAIN (recommended, listed first), Kokoro and Supertonic 3; each voice's terms group
+  (non-commercial for Hi-Fi-CAPTAIN; OpenRAIL-M's 12 restrictions for Supertonic, collapsed), the
+  licence link and the credit under “About this voice”. Download is disabled until “I accept these terms” is ticked
   (a click on it starts nothing), stays enabled after a reload (`ttsTerms` in storage) and is
   disabled again when unticked. `tts:install` refuses without acceptance (the default Japanese
   voice, each voice by id, Supertonic for German) and stores nothing. In Chromium the row's
-  accessibility tree is checked too (names and roles of the radio group, radios, terms group,
-  checkbox and button).
+  accessibility tree is checked too (names and roles of the voice rows, terms group, checkbox and
+  buttons).
 - **captain**: Hi-Fi-CAPTAIN (76.8 MB) downloaded from its row and hashed; the accent list is in the
   build (the background is bundled as one file, so it is inlined there as a `data:` URL) and is
   used: 橋 and 箸, both read はし, come out as different sounds (without the list both would be said
   flat and the second would be the first's cached sound). First word with the voice page unloaded,
   first sentence, repeat, Test, the memory the loaded voice takes, and the word panel on the
-  Japanese video page (“Computer voice (built-in, Hi-Fi-CAPTAIN), not a recording”).
-- **supertonic** (only when named in `--only`: about 800 MB): Supertonic 3 for Japanese from its
-  row (the “replaces the Japanese voice you have now” note shown), `navigator.storage.estimate()`
-  before and after, hashes, timings, memory with the voice loaded and with its page unloaded, the
-  panel; then for German (downloaded and stored again under the German voice's id); Remove of both
-  frees the storage, and the voice page closes once no voice is loaded, giving its memory back.
+  Japanese video page (“Computer voice (built-in, Hi-Fi-CAPTAIN), not a recording”). Run with
+  `cjk` (W28): Kokoro stays downloaded next to it, and **Use** switches to Kokoro and back with no
+  download and the storage unchanged.
+- **supertonic** (only when named in `--only`: about 400 MB): Supertonic 3 for Japanese from its
+  row (the voice used before stays downloaded), `navigator.storage.estimate()` before and after,
+  hashes, timings, memory with the voice loaded and with its page unloaded, the panel; then for
+  German: already downloaded (W28: the files are stored once), **Use** after its own “I accept”,
+  storage unchanged; removing the Japanese entry keeps the files German uses, removing both frees
+  the storage, and the voice page closes once no voice is loaded, giving its memory back.
   Memory is the resident size of the browser's processes from `/proc` (Linux): Chromium runs the
   service worker, the offscreen document and the extension's pages in one process, so the voice's
   share is the difference between the voice loaded and its page closed, after a forced garbage
@@ -241,6 +333,26 @@ disk may be full”). Firefox refuses `permissions.request()` from a click sent 
 port, so there the download is started by message after the button's refusal is seen, and the page
 is reloaded to show the result. Firefox's debugging port also turns a rejected evaluation into
 `undefined` and drops an exception's message, so refusals are returned by the page as values.
+
+## `ui-shots.mjs`: the popup and the voice settings, by eye (W28)
+
+```sh
+TMPDIR=~/.cache/mitaii-tmp node ui-shots.mjs firefox --shots /some/dir
+TMPDIR=~/.cache/mitaii-tmp node ui-shots.mjs chromium --only popup
+```
+
+Builds a store-style extension (`MITAII_STORE_BUILD=1`, no packs bundled) and takes screenshots to
+look at, named `ui-shots-<browser>-<what>.png` (default folder: `$TMPDIR/mitaii-ui-shots`):
+
+- `popup`: the toolbar popup page in a background tab next to a web page (Chromium brings it forward
+  to paint it), for German, Japanese and Chinese with English and German interface texts, cut to the
+  popup's width and full height. The run fails when anything in the popup reaches past its 300 px or
+  cuts its text. The welcome page of this build downloads the German dictionary by itself, so “not
+  downloaded yet” shows with Japanese and Chinese.
+- `voices`: Settings → Dictionaries → Computer voices, with downloaded voices seeded straight into
+  the voices database (no real download): Thorsten in use and Supertonic downloaded for German
+  (Supertonic's terms not yet accepted there), Supertonic in use for Japanese, Chinese not
+  downloaded. Light and dark (forced on the page), English and German; two screenshots each.
 
 ## `drm.mjs`: copy-protected (DRM) video
 
@@ -307,6 +419,96 @@ Found the hard way: a hidden window needs focus emulation or some players never 
 left over from an interrupted run keeps the debugging port, so the launcher now refuses to start
 over it.
 
+## `wave5.mjs`: gender colours, kanji, two people talking (W29)
+
+```sh
+node wave5.mjs chromium --shots /tmp/shots
+node wave5.mjs firefox --only gender,kanji,speakers
+```
+
+About two minutes per browser, on the local site with the usual test build and a fresh profile. Under
+`--shots` it writes the gender screenshots: dark and light theme over a white and a black picture.
+
+- **gender** (LANG-23). The setting is off by default, in storage and on screen. It is turned on in
+  Settings → General with the “Colour nouns by gender” switch, by a click as a learner would.
+  - Nouns take the computed der/die/das colours on lines that hold all three genders, and the
+    learning-state underline stays.
+  - A real pointer over a noun turns it white, with and without its popup, and it takes its colour
+    back after the pointer leaves. The word cursor (`]`) turns it white too.
+  - The colours are the same in both themes, over a white and a black picture.
+- **kanji** (DICT-04). The target language is Japanese, and 物語 is pinned.
+  - The Characters section shows each kanji's on and kun readings, its meanings, and the facts line
+    (“14 strokes · school year 2 …” for 語).
+  - With French as the meanings language, the meanings are the French ones.
+- **speakers** (MINE-10). An ASS file is dropped on a bare video, and three lines are mined:
+  - one that overlaps another speaker's line;
+  - one with dialogue dashes;
+  - one plain line.
+
+  The first two carry the speakers flag and show “Two people talking.” in the review page's Inbox.
+  The plain line has no flag and is not in the Inbox.
+
+### A real pointer (`lib/mouse.mjs`)
+
+`moveMouse(b, urlPart, x, y)` moves the pointer so that the page's `:hover` follows it.
+- **Chromium:** puppeteer's `page.mouse`.
+- **Firefox:** the move is sent from the parent process with the browser window's
+  `synthesizeMouseEvent('mousemove', x, y, {}, {})`, at the tab's position in the window. The page
+  gets a trusted move. Firefox 162 no longer has `windowUtils.sendMouseEvent`, which older tests
+  used. The helper falls back to it on older versions.
+
+## `real-site.mjs`: the overlay on a real site without DRM (PLAT-10, W29)
+
+```sh
+node real-site.mjs chromium                       # Wikimedia Commons
+node real-site.mjs firefox --site ard --shots /tmp/shots
+```
+
+About a minute per browser and site. The build grants every host (`WXT_E2E_ALL_SITES=1`), and mitaii
+is turned on for that one site only. Each run checks the line from the site's own subtitles, a word
+lookup, and a mined sentence card. The card's picture, sound, timing and toasts are read back from
+the database.
+
+- **commons:** a Wikimedia Commons file page with community-written German subtitles. The video
+  comes from another origin without CORS, so no script may read its picture or sound.
+  - The card gets the video's poster and no sound.
+  - mitaii says why, once each. Chromium: “does not let mitaii record its sound”. Firefox: “The
+    recording was silent”.
+- **ard:** an ARD Mediathek programme.
+  - The player fetches EBU-TT-D subtitles as `text/xml` from an address without an extension, and
+    mitaii's TTML sniffing picks them up.
+  - The card gets a real frame and the sound of the line.
+  - ARD's own subtitles stay on under mitaii's line until they are hidden with the “hide this”
+    picker.
+
+## `bilibili.mjs`: what mitaii can do on Bilibili today (W29)
+
+```sh
+node bilibili.mjs chromium --shots /tmp/shots
+node bilibili.mjs firefox --only video,bangumi
+```
+
+About three minutes per browser, logged out, with the network. It reports facts rather than checking
+a feature, because there is no Bilibili adapter yet. They are written up in
+`docs/burned-in-subtitles.md`, sections 2 and 7. The script covers two pages:
+- **video:** the first popular video with a Chinese track, chosen live from Bilibili's popular list.
+- **bangumi:** the free episode 罗小黑战记 `ep32374`.
+
+For each page it reports:
+- what the overlay shows before anything is loaded;
+- which subtitle requests the page makes itself (`/x/v2/dm/view`, `/x/player/wbi/v2`, subtitle
+  files);
+- what `dm/view` lists when the script asks it from the page;
+- whether a canvas can read the video's frame, in the page and, in Chromium, in mitaii's
+  content-script world.
+
+It then converts the `ai-zh` track (BCC JSON) to SRT, drops it on the video, and mines a line. That
+shows mitaii's own frame and sound capture working, and the card's picture and sound are read back.
+Two things found on the way:
+- `dm/view` lists the track files as `http://`, so the script rewrites them to `https://`.
+- A bare `video.play()` issued before Bilibili's player has set itself up is paused again in Firefox,
+  so the script waits 3 s and starts the video with `window.player.play()`.
+
 ## `run.mjs`: YouTube
 
 One flow, run against real YouTube in a real browser: subtitles appear, a word
@@ -323,6 +525,17 @@ node run.mjs chromium --lang zh --shots /tmp/shots
 The script builds the extension itself. Options: `--video <id>`, `--seek <seconds>`,
 `--word <n>` (which word of the line to look up), `--shots <dir>`, `--visible`.
 `CHROMIUM` and `FIREFOX` choose the binaries.
+
+`--auto` (SUB-40, W26) plays a video whose only captions in the language are YouTube's automatic
+ones (default: a ten-minute German cooking video, `9hW62Hhc3WI`, seek 60 s); the script first checks
+the player's own caption list has no human-made track in the language, then runs the same flow
+(line, translation, lookup, mining, review, card sound). Automatic captions come in YouTube's short
+chunks (“Löffel Pfefferkörnern und einem”), without capitals or punctuation in places.
+
+```sh
+node run.mjs chromium --auto
+node run.mjs firefox --auto
+```
 
 Things that are not obvious, all found the hard way:
 

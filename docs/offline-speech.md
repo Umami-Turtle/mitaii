@@ -135,8 +135,9 @@ Added in W22 (December 2026). Both are listed in Settings → Computer voices un
 their licence in plain words, a link to the full licence, a credit line, and an "I accept these
 terms" box. The Download button stays disabled until it is ticked, and `installVoice` refuses the
 download without a stored acceptance (`lib/tts/terms.ts`, storage key `ttsTerms`, one timestamp per
-voice). One voice per language is installed: downloading another replaces it, and the settings say
-so first.
+voice). Every downloaded voice is kept until the learner removes it (W28, see "Storage" below):
+the settings show each language's voices as one list, and **Use** switches to another downloaded
+voice at once.
 
 ### Measurements
 
@@ -297,7 +298,51 @@ all load. The first sentence is then said by the loaded voice. ² One Firefox ru
 - **Storage.** Supertonic fits IndexedDB in both: `navigator.storage.estimate()` 399.1 MB (Chromium)
   and 397.7 MB (Firefox) used, of 28 GB and 10.7 GB quota in these profiles; the voice it replaced
   was dropped. Chosen for German too, the same files are downloaded and stored again under the
-  German voice's id (797 MB). Remove frees it all (back to 1.0 MB and 0.2 MB).
+  German voice's id (797 MB). Remove frees it all (back to 1.0 MB and 0.2 MB). *That was the store
+  of version 1; since W28 the files are stored once (next section).*
+
+## Storage (W28)
+
+Owner feedback (2026-12-15): downloading a 399 MB voice to try it, then switching back, must not
+download anything again. Since W28 the voices database (`mitaii-voices`, `lib/tts/store.ts`) is at
+version 2:
+
+| Store | Key | What it holds |
+| --- | --- | --- |
+| `blobs` | SHA-256 of the file | the file's bytes, written only after its size and checksum matched the catalog |
+| `downloaded` | voice id | a voice whose files are all stored: language, size, installed time, and its files (role, SHA-256, size) |
+| `voices` | language | the voice the language speaks with (unchanged from version 1) |
+
+- **Kept until removed.** Downloading a voice adds it to `downloaded` and makes it the language's
+  voice; the voice used before stays downloaded. `tts:use {voiceId}` switches to a downloaded voice
+  with no network and no permission prompt; `tts:install` for a downloaded voice does the same.
+  **Verified**: `store.test.ts` ("keeps the first voice …": no fetch when switching back).
+- **Shared files once.** Files are keyed by content, so Supertonic 3's Japanese and German entries
+  (the same seven files) are stored once. When a download completes, every other catalog voice whose
+  files are now all stored is marked downloaded too: downloading Supertonic for Japanese makes it
+  available for German at once. That voice still needs its own "I accept" before **Use**
+  (`tts:use` refuses without it). **Verified**: `store.test.ts`.
+- **Removing one voice** (`tts:remove {lang, voiceId}`) deletes its record and every file that no
+  other downloaded voice uses, nor a download running at that moment. When it was the language's
+  voice, the language switches to another of its downloaded voices (the recommended one first), or
+  to none. **Verified**: `store.test.ts`.
+- **Space used**, shown in Settings, is the sum of the distinct files of the downloaded voices
+  (`TtsStatus.storage`), computed from the records without reading any file.
+- **Interrupted downloads.** A download is a sequence of files; each is checked before it is written,
+  so a stored file is always complete. A voice is marked downloaded only after its last file, so an
+  interrupted download never counts (no record, not counted in the space used). The next Download
+  fetches only the files still missing; a file cut off midway is fetched again from its start.
+  Files left by a download that is never resumed are deleted with the next removal of any voice.
+  **Verified**: `store.test.ts` ("an interrupted download").
+- **Carried over from version 1.** Opening the database upgrades it in place: each file becomes a
+  blob, each language's voice a downloaded voice that stays in use, and voices whose files are all
+  there (Supertonic for the other language) are added. Files of a version 1 download that never
+  finished are kept, so it resumes. **Verified**: `store.test.ts` ("carrying over the store of
+  version 1"), with a database written in the version 1 layout. **Unverified** in a real browser
+  with a real version 1 install (the lead's browser run).
+- Two downloads of voices that share files, started at the same moment for two languages, each
+  fetch the shared files (the files are stored once). **Unverified**: not worth a lock for a rare
+  case.
 - **Memory.** Chromium runs the service worker, the offscreen document and the extension's pages
   in one process: with the voice loaded against the offscreen document closed (after a forced
   garbage collection), Supertonic takes about 590 MB and Hi-Fi-CAPTAIN about 200 MB. Firefox
@@ -341,7 +386,9 @@ all load. The first sentence is then said by the loaded voice. ² One Firefox ru
   - the optional voices (`openjtalk-phonemes.test.ts`, `supertonic.test.ts`, `voices-w22.test.ts`,
     `VoiceChoice.test.tsx`): the phonemiser against pyopenjtalk's output, the Supertonic text
     rules and model loop, the catalog and the licence flag, terms acceptance (download refused
-    without it), and the voice choice in the settings.
+    without it), and the voice rows in the settings;
+  - the storage of W28 (`store.test.ts`): kept voices, switching without the network, shared
+    files, removal, space used, interrupted downloads and the version 1 migration.
 - **Real synthesis** in `lib/tts/synthesis.real.test.ts`. It runs in Node with the real
   onnxruntime-web and the bundled espeak-ng.
   - Run it with `MITAII_VOICE_DIR=<dir with the downloaded files> bunx vitest run lib/tts/synthesis.real.test.ts`.

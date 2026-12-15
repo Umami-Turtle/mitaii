@@ -4,8 +4,9 @@ import { chooseCandidate, FramePicker, frameDifference, type FrameSource } from 
 import { posterUrl } from '../lib/capture/poster.ts';
 
 /** A video whose "picture" is a shot number that changes at given media times. */
-function fakeVideo(cuts: number[], options: { black?: boolean } = {}) {
-  const video = { currentTime: 0, paused: false } as HTMLVideoElement & { currentTime: number; paused: boolean };
+function fakeVideo(cuts: number[], options: { black?: boolean; unreadable?: boolean; protected?: boolean } = {}) {
+  // A protected video (Encrypted Media Extensions) has media keys.
+  const video = { currentTime: 0, paused: false, mediaKeys: options.protected ? {} : null } as unknown as HTMLVideoElement & { currentTime: number; paused: boolean };
   const shotAt = (ms: number) => cuts.filter((c) => ms >= c).length;
   const snapshots: { atMs: number; shot: number }[] = [];
   const released: unknown[] = [];
@@ -17,7 +18,8 @@ function fakeVideo(cuts: number[], options: { black?: boolean } = {}) {
       return s;
     },
     isBlack: () => Boolean(options.black),
-    encode: (s) => `frame@${Math.round(s.atMs)}#${s.shot}`,
+    // A tainted canvas (a video from another site without CORS) cannot be encoded.
+    encode: (s) => (options.unreadable ? undefined : `frame@${Math.round(s.atMs)}#${s.shot}`),
     release: (s) => released.push(s),
   };
   const play = (picker: FramePicker<{ atMs: number; shot: number }>, fromMs: number, toMs: number, stepMs = 40) => {
@@ -73,12 +75,31 @@ describe('mid-line frames', () => {
     expect(picker.pick({ startMs: 3000, endMs: 4000 }).frame).toBe('frame@3200#0');
   });
 
-  it('reports black frames so the poster can be used', () => {
-    const { video, source, play } = fakeVideo([], { black: true });
+  it('reports black frames of a protected video so the poster can be used', () => {
+    const { video, source, play } = fakeVideo([], { black: true, protected: true });
     const picker = new FramePicker(video, source);
     picker.lineShown({ startMs: 0, endMs: 2000 });
     play(picker, 0, 2000);
     expect(picker.pick({ startMs: 0, endMs: 2000 })).toEqual({ black: true });
+  });
+
+  it('keeps a black frame of an unprotected video: the scene is dark', () => {
+    // W29, Bilibili: burned-in text over a black screen, on a video without media keys.
+    const { video, source, play } = fakeVideo([], { black: true });
+    const picker = new FramePicker(video, source);
+    picker.lineShown({ startMs: 0, endMs: 2000 });
+    play(picker, 0, 2000);
+    const picked = picker.pick({ startMs: 0, endMs: 2000 });
+    expect(picked.black).toBe(false);
+    expect(picked.frame).toMatch(/^frame@\d+#0$/);
+  });
+
+  it('reports frames it cannot read (a video from another site) so the poster can be used', () => {
+    const { video, source, play } = fakeVideo([], { unreadable: true });
+    const picker = new FramePicker(video, source);
+    picker.lineShown({ startMs: 0, endMs: 2000 });
+    play(picker, 0, 2000);
+    expect(picker.pick({ startMs: 0, endMs: 2000 })).toEqual({ black: false, unreadable: true });
   });
 
   it('keeps copies for the last three lines only and releases the rest', () => {

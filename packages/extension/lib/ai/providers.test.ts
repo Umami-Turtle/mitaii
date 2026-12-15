@@ -146,4 +146,14 @@ describe('Ollama', () => {
     stubFetch(() => json({ models: [{ name: 'gemma3:latest' }, { name: 'qwen3:8b' }] }));
     expect(await testProvider(ollama)).toEqual({ ok: false, message: AI_TEXT.testModelMissing('gemma3:12b'), models: ['gemma3:latest', 'qwen3:8b'] });
   });
+
+  it('asks Ollama for a model with a POST, so a refused extension origin shows when testing (W26)', async () => {
+    const names = { models: [{ name: 'gemma3:latest' }, { name: 'gemma3:12b' }] };
+    const { calls } = stubFetch((call) => (call.url.endsWith('/api/show') ? new Response('', { status: 403 }) : json(names)));
+    expect(await testProvider(ollama)).toEqual({ ok: false, message: AI_TEXT.ollamaOrigins });
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(['GET http://localhost:11434/api/tags', 'POST http://localhost:11434/api/show']);
+    expect(calls[1]!.body).toEqual({ model: 'gemma3' });
+    stubFetch((call) => (call.url.endsWith('/api/show') ? json({ details: { family: 'gemma3' } }) : json(names)));
+    expect(await testProvider(ollama)).toEqual({ ok: true, message: AI_TEXT.testOkModels(2), models: ['gemma3:latest', 'gemma3:12b'] });
+  });
 });

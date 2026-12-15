@@ -83,6 +83,24 @@ describe('formats', () => {
     expect(parseSubtitles('{25}{50}Hallo\n', undefined, { framerate: 25 }).cues[0]).toMatchObject({ startMs: 1000, endMs: 2000 });
   });
 
+  it('reads EBU-TT-D with prefixed tags and no file name, as ARD Mediathek serves it (W29)', () => {
+    const ebu = `<?xml version="1.0" encoding="UTF-8"?>
+<!--Profile: EBU-TT-D-Basic-DE-->
+<tt:tt xmlns:tt="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter" xmlns:tts="http://www.w3.org/ns/ttml#styling" ttp:timeBase="media" xml:lang="de-DE">
+  <tt:head><tt:styling><tt:style xml:id="textYellow" tts:color="#ffff00"/></tt:styling></tt:head>
+  <tt:body><tt:div>
+    <tt:p xml:id="sub5" region="bottom" begin="00:00:13.800" end="00:00:17.240"><tt:span style="textYellow">Ich kenne niemanden,</tt:span><tt:br/><tt:span style="textYellow">der so offen, direkt</tt:span></tt:p>
+    <tt:p xml:id="sub6" begin="00:00:17.320" end="00:00:19.480"><tt:span style="textYellow">und ohne jede Scheu ist.</tt:span></tt:p>
+  </tt:div></tt:body>
+</tt:tt>`;
+    const parsed = parseSubtitles(ebu, 'urn:ard:subtitle:bca3502cd1bfe43a');
+    expect(parsed.format).toBe('ttml');
+    expect(parsed.cues.map((c) => [c.startMs, c.endMs, c.text])).toEqual([
+      [13800, 17240, 'Ich kenne niemanden,\nder so offen, direkt'],
+      [17320, 19480, 'und ohne jede Scheu ist.'],
+    ]);
+  });
+
   it('throws a readable error for what it cannot read', () => {
     expect(() => parseSubtitles('Dear diary')).toThrow(/not a subtitle format/);
     expect(() => readSubtitleFile(fixture('subs.zip'))).toThrow(/archive/);

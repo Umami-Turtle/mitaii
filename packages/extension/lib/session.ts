@@ -44,6 +44,10 @@ export interface SessionOptions extends Pick<OverlayOptions, 'video' | 'mount' |
   /** Other videos in this frame, and how to move to the next one (the adapter starts a new session there). */
   otherVideos?: () => number;
   switchVideo?: () => void;
+  /** The key that opens the subtitle manager; by default the manager window for this tab. The player page (MINE-07) has its own. */
+  onOpenManager?: () => void;
+  /** Told the session's state whenever the manager would be (the player page draws its own track lists). */
+  onState?: (state: SessionState) => void;
 }
 
 /** A track as remembered for a title: enough to find it again next time. */
@@ -173,7 +177,7 @@ export class VideoSession {
         void this.saveTiming();
         this.announce();
       },
-      onOpenManager: () => void send({ type: 'openSubtitleManager' }).catch(() => {}),
+      onOpenManager: options.onOpenManager ?? (() => void send({ type: 'openSubtitleManager' }).catch(() => {})),
       onPosition: (position) => void updateSite(location.hostname, (site) => ({ ...site, position })),
       onToggleMode: () => this.toggleMode(),
       watchStartedAt: this.startedAt,
@@ -485,7 +489,10 @@ export class VideoSession {
     if (!this.alive) return;
     clearTimeout(this.announceTimer);
     this.announceTimer = window.setTimeout(() => {
-      if (this.alive) void send({ type: 'sessionUpdate', state: this.state() }).catch(() => {});
+      if (!this.alive) return;
+      const state = this.state();
+      this.options.onState?.(state);
+      void send({ type: 'sessionUpdate', state }).catch(() => {});
     }, 150);
   }
 

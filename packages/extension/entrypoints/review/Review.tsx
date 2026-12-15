@@ -12,7 +12,10 @@ import { LANGUAGES, loadSettings, send } from '../../lib/protocol.ts';
 import { callReviews, type CardChanges, type SessionPlan } from '../../lib/review/messages.ts';
 import type { AudioClip } from '../../lib/capture/clip.ts';
 import { playClip, type ClipPlayback } from '../../lib/capture/player.ts';
-import { audioFor } from '../../lib/capture/store.ts';
+import { adjustSceneAudio, audioFor } from '../../lib/capture/store.ts';
+import { ClipAdjust } from './ClipAdjust.tsx';
+import { localMomentUrl } from '../../lib/local-video/source.ts';
+import { browser } from 'wxt/browser';
 import { EditDialog } from './EditDialog.tsx';
 import { Inbox } from './Inbox.tsx';
 import { KeyboardHelp, type ShortcutHelp } from './KeyboardHelp.tsx';
@@ -64,6 +67,8 @@ function clock(ms: number): string {
 /** The video, a moment before the line starts. */
 function momentUrl(scene: Scene): string {
   const seconds = Math.max(0, Math.floor(scene.source.startMs / 1000) - 1);
+  // A local file (MINE-07): the player page asks for the file again, then jumps to the moment.
+  if (scene.source.site === 'local') return localMomentUrl(scene.source, browser.runtime.getURL as (path: string) => string);
   // Other sites have no common way to start at a time; the page opens at its start.
   if (scene.source.site !== 'youtube') return scene.source.url;
   return `${scene.source.url}&t=${seconds}s`;
@@ -126,7 +131,7 @@ function Question({ card, scene, stage }: { card: Card; scene: Scene; stage: Car
   );
 }
 
-function Answer({ view, scene, stage, onPickSense, clip, onPlay }: { view: CardView; scene: Scene; stage: CardStage; onPickSense: (sense: number) => void; clip?: AudioClip; onPlay: () => void }) {
+function Answer({ view, scene, stage, onPickSense, clip, onPlay, onAdjustClip }: { view: CardView; scene: Scene; stage: CardStage; onPickSense: (sense: number) => void; clip?: AudioClip; onPlay: () => void; onAdjustClip?: (startMs: number, endMs: number) => Promise<AudioClip | undefined> }) {
   const t = useT();
   const { card, frames } = view;
   const frame = frames[scene.id];
@@ -160,13 +165,14 @@ function Answer({ view, scene, stage, onPickSense, clip, onPlay }: { view: CardV
               </Button>
             )}
             {/* Cards imported from Anki have no address to go back to. */}
-            {scene.source.url && (
+            {(scene.source.url || scene.source.site === 'local') && (
               <Button render={<a href={momentUrl(scene)} target="_blank" rel="noreferrer" />}>
                 <span>{t('review.replayMoment')}</span>
                 <kbd aria-hidden="true">R</kbd>
               </Button>
             )}
           </div>
+          {clip && onAdjustClip && <ClipAdjust clip={clip} onAdjust={onAdjustClip} />}
         </div>
       </div>
     </section>
@@ -311,6 +317,16 @@ export function Review() {
     playing.current?.stop();
     if (clip) playing.current = playClip(clip);
   }, [clip]);
+  /** Saves a moved play range; the new clip then plays (the effect below follows `clip`). */
+  const adjustClip = useCallback(
+    async (startMs: number, endMs: number) => {
+      if (!scene) return undefined;
+      const next = await adjustSceneAudio(scene.id, startMs, endMs);
+      if (next) setClips((c) => ({ ...c, [scene.id]: next }));
+      return next;
+    },
+    [scene],
+  );
   useEffect(() => {
     setClips({});
     playing.current?.stop();
@@ -430,7 +446,7 @@ export function Review() {
   useShortcut('4', () => answer('easy'), { description: label('easy'), when: () => studying && !simple });
   useShortcut('z', () => void undo(), { description: t('review.key.undo'), when: () => tab === 'review' && !editing && !helpOpen });
   useShortcut('a', () => revealed && play(), { description: t('review.key.play'), when });
-  useShortcut('r', () => revealed && scene?.source.url && window.open(momentUrl(scene), '_blank', 'noreferrer'), { description: t('review.replayMoment'), when });
+  useShortcut('r', () => revealed && (scene?.source.url || scene?.source.site === 'local') && window.open(momentUrl(scene!), '_blank', 'noreferrer'), { description: t('review.replayMoment'), when });
   useShortcut('e', () => setEditing(true), { description: t('review.key.edit'), when });
   useShortcut('b', () => void bury(), { description: t('review.key.bury'), when });
   useShortcut('?', () => setHelpOpen(true), { description: t('review.key.openHelp'), when: () => tab === 'review' && !editing });
@@ -511,7 +527,7 @@ export function Review() {
                   </div>
                 ) : (
                   <>
-                    <Answer view={view} scene={scene} stage={stage} onPickSense={pickSense} clip={clip} onPlay={play} />
+                    <Answer view={view} scene={scene} stage={stage} onPickSense={pickSense} clip={clip} onPlay={play} onAdjustClip={adjustClip} />
                     <div className="actions answers" role="group" aria-label={t('review.howWell')} data-simple={simple || undefined}>
                       {answerButtons.map((a) => (
                         <Button key={a.rating} data-variant={a.rating === 'good' ? 'solid' : undefined} data-rating={a.rating} aria-keyshortcuts={a.key} onClick={() => answer(a.rating)}>

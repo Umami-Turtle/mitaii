@@ -9,12 +9,13 @@ import type { MineRequest, SceneSource } from './cards.ts';
 import { h } from './dom.ts';
 import { callModule } from './modules/types.ts';
 import { send, type MineUndo } from './protocol.ts';
-import { formatOffset, type Appearance } from './overlay-appearance.ts';
+import { formatOffset, genderClass, LINE_GENDER_COLOURS, type Appearance } from './overlay-appearance.ts';
 import { AiLookahead } from './ai-lookahead.ts';
 import { CheatSheet, EndCard, ExplainPanel, Sweep, Transcript, type SweepWord } from './overlay-panels.ts';
 import { errorText, failure } from './errors.ts';
 import { t, onLocaleChange } from './i18n/core.ts';
 import { perf } from './perf.ts';
+import { dialogueDashes, overlappingSpeech } from './review/flags.ts';
 import { actionFor, displayKey, isModifierOnly, keyHint, keyName, resolveKeys, SHORTCUT_INFO, siteKey, type ShortcutAction } from './shortcuts.ts';
 import { DEFAULT_WATCHING, FONTS, modeSettings, siteMemory, type ModeSettings, type WatchSettings } from './watching.ts';
 import css from './overlay.css?inline';
@@ -425,6 +426,9 @@ export class SubtitleOverlay {
     s.setProperty('--mitaii-tscale', String(w.line.translationScale));
     this.host.dataset.theme = w.theme;
     this.host.dataset.mono = String(w.colours.monochrome);
+    // LANG-23: nouns always carry their gender's class; the host's flag turns the colours on.
+    this.host.dataset.gender = String(w.colours.gender);
+    for (const [g, colour] of Object.entries(LINE_GENDER_COLOURS)) s.setProperty(`--g-${g}`, colour);
     this.translation.classList.toggle('clear', !this.mode.blurTranslation);
     this.applyPosition();
     this.shown = -2;
@@ -659,6 +663,9 @@ export class SubtitleOverlay {
     const classes = ['word', auto ? 'auto' : state];
     // MINE-12: a word inside a multi-word expression gets the expression's underline.
     if (token.expression) classes.push('expr');
+    // LANG-23: the noun's gender, drawn as text colour when "Colour nouns by gender" is on.
+    const gender = genderClass(token.gender);
+    if (gender) classes.push(gender);
     // LANG-22: an unknown compound shows each part as the learner knows it; one of known parts reads as likely understood.
     const parts = !auto && UNKNOWN.has(state) ? alignParts(token.text, token.parts) : undefined;
     if (parts) {
@@ -1370,6 +1377,8 @@ export class SubtitleOverlay {
       translation: (!this.translation.hidden && this.translation.textContent) || undefined,
       // Stored on the video's clock, so "replay the moment" lands on the line.
       source: { ...this.source(), startMs: Math.round(this.toVideo(cue.startMs)), endMs: Math.round(this.toVideo(cue.endMs)) },
+      // Someone else talks during the line (MINE-10): the inbox points it out.
+      ...((overlappingSpeech(this.cues, this.shown) || dialogueDashes(cue.text)) && { overlapping: true }),
     };
     // The meaning the learner picked (MINE-23), else the one AI help chose for this sentence when it is on (AI-01).
     const picked = target && this.senseChoice?.token === active!.token && this.senseChoice.kind === target.kind ? this.senseChoice : undefined;
@@ -1399,7 +1408,15 @@ export class SubtitleOverlay {
       if (captured && result.outcome !== 'duplicate' && result.undo) {
         const { cardId, sceneId } = result.undo;
         if (captured.frameSource === 'poster') void this.capture!.markPoster(sceneId).catch(() => {});
-        void this.capture!.saveAudio(captured.audio, cardId, sceneId).then((note) => note && this.alive && this.flash(t('overlay.note', { note }), 4000));
+        // The picture's note (below) and the sound's share the message line: a sound note that comes
+        // while the picture's is still up says both, or the first would be gone at once (W29).
+        const pictureNote = captured.notes.join(' ');
+        const shownAt = Date.now();
+        void this.capture!.saveAudio(captured.audio, cardId, sceneId).then((note) => {
+          if (!note || !this.alive) return;
+          const both = pictureNote && Date.now() - shownAt < 6000;
+          this.flash(t('overlay.note', { note: both ? `${pictureNote} ${note}` : note }), both ? 9000 : 4000);
+        });
       }
       if (captured?.notes.length) this.flash(t('overlay.note', { note: captured.notes.join(' ') }), 6000);
       // A line jumped into partway: its sound is only complete if the learner replays it (MINE-26).

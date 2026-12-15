@@ -257,6 +257,15 @@ pub fn build(paths: &Paths) -> Result<Built> {
         glosses.push(g);
     }
 
+    // One entry per kanji, after the words so the gloss files stay lined up
+    // with the words (DICT-04).
+    let kanji = crate::kanjidic::load(paths)?;
+    let kanjidic_version = crate::kanjidic::version(&kanji);
+    let before = entries.len();
+    entries.extend(crate::kanjidic::entries(&kanji));
+    drop(kanji);
+    println!("  {} kanji from KANJIDIC2", entries.len() - before);
+
     let manifest = PackManifest {
         lang: "ja".into(),
         version: version.clone(),
@@ -267,6 +276,7 @@ pub fn build(paths: &Paths) -> Result<Built> {
                 Some(source_version),
                 "Japanese words: English meanings, readings and parts of speech",
             ),
+            licenses::kanjidic(Some(kanjidic_version)),
             licenses::ipadic(),
             frequency::source(),
         ],

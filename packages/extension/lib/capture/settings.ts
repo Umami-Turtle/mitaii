@@ -18,11 +18,13 @@ export interface CaptureSettings {
   tap: 'stream' | 'element';
   /** The black-frame explanation has been shown once. */
   explainedBlackFrames: boolean;
+  /** The explanation for a video from another site whose pictures cannot be copied has been shown once. */
+  explainedCrossSiteFrames: boolean;
 }
 
 export const CAPTURE_KEY = 'capture';
 
-export const CAPTURE_DEFAULTS: CaptureSettings = { audio: true, normalise: true, padBeforeMs: 150, padAfterMs: 250, tap: 'stream', explainedBlackFrames: false };
+export const CAPTURE_DEFAULTS: CaptureSettings = { audio: true, normalise: true, padBeforeMs: 150, padAfterMs: 250, tap: 'stream', explainedBlackFrames: false, explainedCrossSiteFrames: false };
 
 export interface SettingsStore {
   get(key: string): Promise<Record<string, unknown>>;

@@ -6,6 +6,7 @@ pub mod frequency;
 pub mod german;
 pub mod glosses;
 pub mod japanese;
+pub mod kanjidic;
 pub mod licenses;
 pub mod release;
 pub mod sources;

@@ -23,6 +23,8 @@ import {
   looksLikeDash,
   looksLikeHls,
   looksLikeSubtitles,
+  looksLikeTtml,
+  looksLikeXml,
   looksLikeThumbnails,
   timestampMapSeconds,
   TO_PAGE,
@@ -98,13 +100,14 @@ export default defineContentScript({
         }
         return;
       }
-      if (!looksLikeSubtitles(url, contentType) || segmentUrls.has(url)) return;
+      // TTML served as plain XML (ARD Mediathek) is known only by its body.
+      if (!(looksLikeSubtitles(url, contentType) || (looksLikeXml(contentType) && looksLikeTtml(text))) || segmentUrls.has(url)) return;
       // A piece of a segmented track, met before its playlist: wait for the playlist.
       if (timestampMapSeconds(text) !== undefined || looksLikeThumbnails(text)) return;
       add({ kind: 'file', url, label: fileLabel(url), text });
     }
 
-    const interesting = (url: string, type = '') => active !== false && (looksLikeSubtitles(url, type) || looksLikeHls(url, type) || looksLikeDash(url, type));
+    const interesting = (url: string, type = '') => active !== false && (looksLikeSubtitles(url, type) || looksLikeHls(url, type) || looksLikeDash(url, type) || looksLikeXml(type));
 
     /** Players found in this frame, and their tracks as sources. */
     function pollPlayers(): string | undefined {

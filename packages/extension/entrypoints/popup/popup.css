@@ -45,11 +45,19 @@ body { width: 300px; }
 .site-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .site-hint { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--ui-border); }
 
-.popup-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* W28: stacked, so a long pack sentence (and its Download button) never pushes Settings out of the popup. */
+.popup-footer { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding-top: 10px; border-top: 1px solid var(--ui-border); }
+.popup-footer > [data-slot="button"] { align-self: flex-end; }
 
 .tab-sound { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .tab-sound .muted { font-size: 12px; }
-.pack-status { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pack-status { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+/* W28: nothing in the popup may be wider than it; long host names and words wrap. */
+.popup > * { min-width: 0; }
+.popup { overflow-wrap: break-word; }
+.site strong, .site .muted { overflow-wrap: anywhere; }
+.popup [data-slot="button"] { height: auto; min-height: calc(var(--ui-spacing) * 8); padding-block: 4px; white-space: normal; text-align: center; }
+.reviews > [data-slot="button"] { flex: none; }
 
 /* DISC-01: how much of this video the learner knows. */
 .estimate { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
@@ -61,3 +69,6 @@ body { width: 300px; }
 
 /* LANG-02: how well the chosen language is supported. */
 .tier-note { font-size: 12px; margin: -4px 0 0; }
+
+/* W24 (MINE-07): the link to the player page for video files. */
+.open-video { align-self: flex-start; }
