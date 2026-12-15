@@ -7,6 +7,7 @@
  * (the `events` and `reviews` logs) keep their keys, so a restore gives back the same order.
  */
 import { done, main, MAIN_VERSION, result } from '../db.ts';
+import { framesWritten, portableMediaRows } from '../frames.ts';
 
 export const SNAPSHOT_FORMAT = 'mitaii-backup';
 
@@ -45,6 +46,8 @@ export async function dumpMain(options: { media?: boolean } = {}, at = Date.now(
     }),
   );
   await done(tx);
+  // Frames stored as files (MINE-25) go into the snapshot as data URLs, as before.
+  if (stores[MEDIA_STORE]) stores[MEDIA_STORE] = { rows: await portableMediaRows(stores[MEDIA_STORE].rows) };
   return { format: SNAPSHOT_FORMAT, version: 1, dbVersion: db.version, created: at, stores };
 }
 
@@ -105,6 +108,8 @@ export async function restoreMain(snapshot: Snapshot, options: { keepMediaIfMiss
   } catch (error) {
     throw new SnapshotError(`This backup could not be restored, so nothing was changed: ${error instanceof Error ? error.message : String(error)}`);
   }
+  // Frames come back as data URLs; they are moved into files afterwards (MINE-25).
+  if (written[MEDIA_STORE]) await framesWritten();
   return written;
 }
 

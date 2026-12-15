@@ -117,7 +117,7 @@ describe('the reason for a word’s state in German (KNOW-14)', () => {
     expect(explanationText(ex({ cause: 'exposure', text: 'Seen 3 times, never looked up.' }), record({ exposures: 3, change: { cause: 'exposure', at: 1, from: 'new' } }))).toBe('3-mal gesehen, nie nachgeschlagen.');
     expect(explanationText(ex({ cause: 'lookup', text: 'Seen once, looked up once.' }), record({ exposures: 1, lookups: 1, change: { cause: 'lookup', at: 2, from: 'seen' } }))).toBe('Einmal gesehen, einmal nachgeschlagen.');
     expect(
-      explanationText(ex({ state: 'known', cause: 'assumedKnown', text: 'Seen 9 times in 3 sessions, never looked up.' }), record({ state: 'known', exposures: 9, streak: 9, streakSessions: 3, change: { cause: 'assumedKnown', at: 3, from: 'seen' } })),
+      explanationText(ex({ state: 'known', cause: 'seenOften', text: 'Seen 9 times in 3 sessions, never looked up.' }), record({ state: 'known', exposures: 9, streak: 9, streakSessions: 3, change: { cause: 'seenOften', at: 3, from: 'seen' } })),
     ).toBe('9-mal in 3 Sitzungen gesehen, nie nachgeschlagen.');
     expect(
       explanationText(ex({ state: 'known', cause: 'mark', text: 'You marked it known. You have looked it up again twice since.' }), record({ state: 'known', lapses: 2, change: { cause: 'mark', at: 4, from: 'seen' } })),

@@ -112,7 +112,10 @@ fn jmdict_version(data: &Jmdict) -> String {
     if data.dict_date.is_empty() {
         format!("jmdict-simplified {}", data.version)
     } else {
-        format!("JMdict {} (jmdict-simplified {})", data.dict_date, data.version)
+        format!(
+            "JMdict {} (jmdict-simplified {})",
+            data.dict_date, data.version
+        )
     }
 }
 
@@ -230,7 +233,8 @@ pub fn build(paths: &Paths) -> Result<Built> {
     }
 
     drop(data);
-    frequency::rank_japanese(&mut entries, &frequency::ranks(paths, "ja")?);
+    let ranks = frequency::ranks(paths, "ja")?;
+    frequency::rank_japanese(&mut entries, &ranks);
 
     let mut glosses = Vec::new();
     for (code, lang) in OTHER_GLOSSES {
@@ -266,6 +270,19 @@ pub fn build(paths: &Paths) -> Result<Built> {
     drop(kanji);
     println!("  {} kanji from KANJIDIC2", entries.len() - before);
 
+    // Names of people and places, after the kanji (LANG-38).
+    let names = crate::names::load(paths)?;
+    let names_version = crate::names::version(&names);
+    let before = entries.len();
+    entries.extend(crate::names::entries(&names, &ranks));
+    println!(
+        "  {} names from JMnedict (of {})",
+        entries.len() - before,
+        names.words.len()
+    );
+    drop(names);
+    drop(ranks);
+
     let manifest = PackManifest {
         lang: "ja".into(),
         version: version.clone(),
@@ -277,6 +294,7 @@ pub fn build(paths: &Paths) -> Result<Built> {
                 "Japanese words: English meanings, readings and parts of speech",
             ),
             licenses::kanjidic(Some(kanjidic_version)),
+            licenses::jmnedict(Some(names_version)),
             licenses::ipadic(),
             frequency::source(),
         ],

@@ -15,6 +15,7 @@ import { t } from '../../lib/i18n/index.ts';
 import { languageName as nameOf } from '../../lib/i18n/format.ts';
 import { KBD, Rich, useLocale, useT } from '../../lib/i18n/react.tsx';
 import { OnlineSearch } from './OnlineSearch.tsx';
+import { ChoiceNote, Cleanup, Remembered, SiteLookSwitch, trackDetails, useSiteLook } from './Memory.tsx'; // W34
 
 const tabId = Number(new URLSearchParams(location.search).get('tab'));
 const NONE = 'none';
@@ -44,7 +45,7 @@ function useSessions(): FrameSession[] {
 }
 
 function TrackChoice({ role, state, frameId, onError }: { role: SubtitleRole; state: SessionState; frameId: number; onError: (e: string) => void }) {
-  useT();
+  const tr = useT();
   const selected = (role === 'subtitles' ? state.subtitles : state.translation) ?? NONE;
   const run = (p: Promise<unknown>) => p.catch((e: unknown) => onError(e instanceof Error ? e.message : String(e)));
 
@@ -69,7 +70,7 @@ function TrackChoice({ role, state, frameId, onError }: { role: SubtitleRole; st
             <span className="track-text">
               <span>{s.label}</span>
               <span className="muted">
-                {[languageName(s.lang), originLabel(s.origin), s.lines != null && t('subtitles.lines', { count: s.lines })].filter(Boolean).join(t('common.separator'))}
+                {[languageName(s.lang), originLabel(s.origin), s.lines != null && t('subtitles.lines', { count: s.lines }), ...trackDetails(tr, s)].filter(Boolean).join(t('common.separator'))}
                 {s.error && <span className="error">{t('common.separator')}{s.error}</span>}
               </span>
             </span>
@@ -82,6 +83,7 @@ function TrackChoice({ role, state, frameId, onError }: { role: SubtitleRole; st
           <span className="track-text">{t('common.none')}</span>
         </label>
       </RadioGroup>
+      <ChoiceNote role={role} state={state} />
       <FileInput accept={SUBTITLE_FILES} onValueChange={(files) => files[0] && run(loadFile(files[0]))}>
         <FileInputDropzone className="drop">
           <span className="muted">{t('subtitles.drop')}</span>
@@ -140,6 +142,7 @@ export function Subtitles() {
   const [frameId, setFrameId] = useState<number>();
   const [error, setError] = useState('');
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const siteLook = useSiteLook(sessions.find((s) => s.frameId === 0)?.state.host ?? sessions[0]?.state.host); // W34 (SUB-68)
 
   useEffect(() => void loadSettings().then(setSettings), []);
 
@@ -150,6 +153,8 @@ export function Subtitles() {
   }, [state?.title, locale]);
 
   const setAppearance = (patch: Partial<Appearance>) => {
+    // W34 (SUB-68): this site's own look, when it has one.
+    if (siteLook.look) return siteLook.change(patch);
     const appearance = { ...DEFAULT_APPEARANCE, ...settings.appearance, ...patch };
     setSettings((s) => ({ ...s, appearance }));
     void saveSettings({ appearance });
@@ -170,6 +175,7 @@ export function Subtitles() {
   }
 
   const target = languageName(settings.targetLang);
+  const look = { ...DEFAULT_APPEARANCE, ...settings.appearance, ...siteLook.look }; // W34 (SUB-68)
   return (
     <main className="subtitles">
       <header>
@@ -222,10 +228,20 @@ export function Subtitles() {
           isTopFrame={current.frameId === 0}
           settings={settings}
           languageName={languageName}
-          load={async (role, label, parsed) => {
-            await command(current.frameId, { type: 'session:load', role, label, origin: 'online', parsed });
+          load={async (role, label, parsed, from) => {
+            await command(current.frameId, { type: 'session:load', role, label, origin: 'online', parsed, ...from });
           }}
         />
+      </section>
+
+      <section aria-labelledby="cleanup-heading">
+        <h2 id="cleanup-heading">{t('subs.cleanup.heading')}</h2>
+        <Cleanup />
+      </section>
+
+      <section aria-labelledby="memory-heading">
+        <h2 id="memory-heading">{t('subs.memory.heading')}</h2>
+        <Remembered state={state} />
       </section>
 
       <section aria-labelledby="timing-heading">
@@ -256,9 +272,10 @@ export function Subtitles() {
 
       <section aria-labelledby="look-heading">
         <h2 id="look-heading">{t('subtitles.lookHeading')}</h2>
-        <AppearanceSlider label={t('subtitles.textSize')} value={settings.appearance.scale} min={0.6} max={2} step={0.05} format={{ style: 'percent' }} onChange={(scale) => setAppearance({ scale })} />
-        <AppearanceSlider label={t('subtitles.height')} value={settings.appearance.bottom / 100} min={0} max={0.6} step={0.01} format={{ style: 'percent' }} onChange={(v) => setAppearance({ bottom: Math.round(v * 100) })} />
-        <AppearanceSlider label={t('subtitles.background')} value={settings.appearance.background} min={0} max={1} step={0.05} format={{ style: 'percent' }} onChange={(background) => setAppearance({ background })} />
+        {state.host && <SiteLookSwitch host={(sessions.find((s) => s.frameId === 0) ?? current).state.host ?? state.host} on={Boolean(siteLook.look)} onChange={(on) => siteLook.setOnlyHere(on, look)} />}
+        <AppearanceSlider label={t('subtitles.textSize')} value={look.scale} min={0.6} max={2} step={0.05} format={{ style: 'percent' }} onChange={(scale) => setAppearance({ scale })} />
+        <AppearanceSlider label={t('subtitles.height')} value={look.bottom / 100} min={0} max={0.6} step={0.01} format={{ style: 'percent' }} onChange={(v) => setAppearance({ bottom: Math.round(v * 100) })} />
+        <AppearanceSlider label={t('subtitles.background')} value={look.background} min={0} max={1} step={0.05} format={{ style: 'percent' }} onChange={(background) => setAppearance({ background })} />
       </section>
     </main>
   );

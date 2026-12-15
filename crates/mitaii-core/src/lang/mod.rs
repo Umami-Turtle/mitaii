@@ -5,8 +5,10 @@ pub mod deinflect;
 pub mod expressions;
 pub mod generic;
 pub mod ja;
+pub mod ja_words;
 pub mod lookup;
 pub mod resplit;
+pub mod tones;
 pub mod zh;
 pub mod zhuyin;
 
@@ -64,6 +66,17 @@ pub struct Token {
     /// part's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gender: Option<String>,
+    /// Chinese: the tone of each character as it is said in this line, 1–4,
+    /// or 5 for the neutral tone, after the tone-change rules (三声 sandhi,
+    /// 不 and 一) (LANG-53). One per character; absent when the reading does
+    /// not line up with the characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tones: Option<Vec<u8>>,
+    /// Chinese: the reading with tone marks as said in this line, when a tone
+    /// change makes it differ from `reading` (你好 "nǐ hǎo" is said "ní hǎo").
+    /// The dictionary's reading stays in `reading`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spoken: Option<String>,
 }
 
 /// A dictionary phrase found across several tokens of a line.

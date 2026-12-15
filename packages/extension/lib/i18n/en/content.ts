@@ -16,8 +16,12 @@ import { tts } from './tts.ts';
 import { kanji } from './kanji.ts';
 import { ocr } from './ocr.ts'; // W31
 import { bilibili } from './bilibili.ts'; // W30 (SUB-43)
+import { subs } from './subs.ts'; // W34
 import { netflix } from './netflix.ts'; // W33 (SUB-41)
+import { know } from './know.ts'; // W35
+import { mined } from './mined.ts'; // W36 (MINE-24)
+import { langDetails } from './langDetails.ts'; // W37
 
-export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix } as const;
+export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix, know, subs, mined, langDetails } as const;
 
-export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix } as const;
+export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix, ...know, ...subs, ...mined, ...langDetails } as const;

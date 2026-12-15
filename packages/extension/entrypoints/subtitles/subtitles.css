@@ -53,3 +53,15 @@
 .keys { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
 .keys a { color: var(--accent-new); }
 .row-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+
+/* W34 */
+.choice-note { font-size: 12px; margin: 0; }
+.rank-reasons { font-size: 12px; }
+.cleanup-role { font-size: 13px; font-weight: 600; margin: 4px 0 0; }
+.memory-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.subtitles .setting-list { display: flex; flex-direction: column; gap: 8px; }
+.subtitles .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.subtitles [data-slot="field"].setting-row { flex-direction: row; }
+.subtitles [data-slot="field"].setting-row > :first-child { flex: 1; min-width: 0; }
+.subtitles .setting-row > [data-slot="switch"] { flex: none; }
+.subtitles .setting-text { display: flex; flex-direction: column; gap: 2px; }

@@ -101,7 +101,7 @@ try {
   }, 'the mined card was not saved', 20);
   const picture = await h.inExtension(async (sceneId) => {
     const db = await new Promise((res) => { const r = indexedDB.open('mitaii'); r.onsuccess = () => res(r.result); });
-    const media = await new Promise((res) => { const r = db.transaction('media').objectStore('media').get(sceneId); r.onsuccess = () => res(r.result); });
+    const media = await new Promise((res) => { const r = db.transaction('media').objectStore('media').get(sceneId); r.onsuccess = () => res(r.result); }); /* MINE-25: frames are files now */ for (const x of [media]) if (x && !x.data && x.frame instanceof Blob) x.data = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(x.frame); });
     db.close();
     if (!media?.data) return { source: media?.frameSource ?? null, colour: null, media: media ? Object.keys(media) : null };
     const img = new Image();
@@ -156,7 +156,8 @@ try {
     return { tabCapture: typeof api.tabCapture, captureTab: typeof api.tabs?.captureTab, getDisplayMedia: typeof navigator.mediaDevices?.getDisplayMedia };
   });
   h.say('routes', `in ${b.version}: tabCapture ${routes.tabCapture}, tabs.captureTab ${routes.captureTab} (pictures only), getDisplayMedia ${routes.getDisplayMedia} (needs the screen-sharing prompt)`);
-  if (b.name === 'firefox') assert.ok(!toolbar.badge, `Firefox cannot record a tab, yet the button shows “${toolbar.badge}”`);
+  // The badge may show the due cards' count (SRS-31, wave 7); only the recording marks are wrong here.
+  if (b.name === 'firefox') assert.ok(!/[♪●]/.test(toolbar.badge ?? ''), `Firefox cannot record a tab, yet the button shows “${toolbar.badge}”`);
   else {
     assert.equal(toolbar.badge, '♪', `the toolbar button does not offer recording: ${JSON.stringify(toolbar)}`);
     assert.match(toolbar.title, /record this tab’s sound/i);

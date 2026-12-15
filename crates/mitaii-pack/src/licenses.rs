@@ -72,7 +72,7 @@ pub fn chinese_wiktionary_audio(version: Option<String>) -> Source {
             "CC BY-SA 4.0",
             CC_BY_SA_4,
             "https://kaikki.org/dictionary/Chinese/",
-            "Chinese words: the names of Wikimedia Commons recordings of them (each recording's own licence is shown when it plays)",
+            "Chinese words: the names of Wikimedia Commons recordings of them (each recording's own licence is shown when it plays), and measure words for nouns",
         ),
         version,
         &format!("Wiktionary contributors, https://en.wiktionary.org/. {WIKTEXTRACT}"),
@@ -128,6 +128,31 @@ pub fn kanjidic(version: Option<String>) -> Source {
     ));
     s
 }
+
+/// JMnedict, the EDRDG's dictionary of Japanese names (LANG-38), under the
+/// same licence and credit as JMdict.
+pub fn jmnedict(version: Option<String>) -> Source {
+    let mut s = with(
+        source(
+            "JMnedict, by the Electronic Dictionary Research and Development Group (EDRDG), in the jmdict-simplified edition",
+            "CC BY-SA 4.0 (EDRDG licence)",
+            "https://www.edrdg.org/edrdg/licence.html",
+            "https://www.edrdg.org/enamdict/enamdict_doc.html",
+            "Japanese names of people and places: recognising them in subtitles, their readings and romanised forms",
+        ),
+        version,
+        JMNEDICT_CREDIT,
+    );
+    s.attribution = Some(format!(
+        "{JMNEDICT_CREDIT} Converted to JSON by jmdict-simplified, https://github.com/scriptin/jmdict-simplified."
+    ));
+    s
+}
+
+/// The acknowledgement the EDRDG licence asks for, for JMnedict.
+pub const JMNEDICT_CREDIT: &str = "This publication has included material from the JMnedict \
+dictionary file in accordance with the licence provisions of the Electronic Dictionaries Research \
+Group. See https://www.edrdg.org/ and https://www.edrdg.org/enamdict/enamdict_doc.html.";
 
 pub fn cc_cedict(version: Option<String>) -> Source {
     with(

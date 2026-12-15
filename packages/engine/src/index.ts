@@ -15,6 +15,7 @@ import type {
   CardHistory,
   Comprehension,
   Cue,
+  Decay, // W35
   DecodedText,
   Entry,
   Explanation,
@@ -28,6 +29,7 @@ import type {
   ParsedSubtitles,
   SpeechSpan,
   SubtitleFile,
+  SweepItem, // W35
   Token,
 } from './view.ts';
 import { needsHistory } from './view.ts';
@@ -152,6 +154,34 @@ export interface Scheduler {
   review(card: CardMemory | undefined, rating: Rating, now: number): CardMemory;
   /** Estimated chance (0 to 1) of recalling the card at `now`. */
   retrievability(card: CardMemory, now: number): number;
+  /** SRS-23: the coming days' reviews and new cards, simulated (see the Rust `Scheduler::simulate`). */
+  simulate(plan: WorkloadPlan): WorkloadDay[];
+}
+
+/** What `Scheduler.simulate` simulates. */
+export interface WorkloadPlan {
+  /** Memory of every card under review; `due` says when each is next shown. */
+  cards: CardMemory[];
+  /** Start of the first day (epoch ms). */
+  todayStart: number;
+  days: number;
+  /** New cards a day; fractions add up over days. */
+  newPerDay?: number;
+  /** New cards there are; absent for no limit. */
+  newAvailable?: number;
+  /** Share of first answers that are "again" (default 0.3). */
+  freshAgain?: number;
+  /** Seed of the simulated answers. */
+  seed?: number;
+}
+
+export interface WorkloadDay {
+  /** Answers to cards already introduced, extra tries after a miss included. */
+  reviews: number;
+  /** Cards answered for the first time. */
+  fresh: number;
+  /** Reviews answered "again". */
+  lapses: number;
 }
 
 /**
@@ -174,6 +204,7 @@ export function createScheduler(retention = 0.9, parameters: number[] = []): Sch
     outcomes: (card, now) => JSON.parse(guarded(() => current().outcomes(json(card), now))) as Outcome[],
     review: (card, rating, now) => JSON.parse(guarded(() => current().review(json(card), rating, now))) as CardMemory,
     retrievability: (card, now) => guarded(() => current().retrievability(JSON.stringify(card), now)),
+    simulate: (plan) => JSON.parse(guarded(() => current().simulate(JSON.stringify(plan)))) as WorkloadDay[],
   };
 }
 
@@ -509,6 +540,44 @@ export function explainState(record: KnowledgeRecord | undefined, autoIgnore?: A
   ) as Explanation;
 }
 
+// W35 (KNOW-11, KNOW-22): forgetting and the weekly sweep.
+
+/**
+ * `explainState` at a moment (KNOW-22): also gives `pNow`, the estimate after forgetting, and says
+ * when a word only taken as known has not been met for so long that it may be fading (`fading`,
+ * `idleDays`). The learner's own marks are never said to fade.
+ */
+export function explainStateAt(record: KnowledgeRecord | undefined, autoIgnore: AutoIgnore | null | undefined, now: number, rules?: KnowledgeRules): Explanation {
+  return JSON.parse(
+    guarded(() => wasm.explainStateAt(record && JSON.stringify(record), autoIgnore ?? undefined, now, rules && JSON.stringify(rules))),
+  ) as Explanation;
+}
+
+/** How much of each record's estimate is left at `now` (KNOW-22), one `Decay` per record. */
+export function decayOf(records: readonly KnowledgeRecord[], now: number, rules?: KnowledgeRules): Decay[] {
+  if (!records.length) return [];
+  return JSON.parse(guarded(() => wasm.decayOf(JSON.stringify(records), now, rules && JSON.stringify(rules)))) as Decay[];
+}
+
+/**
+ * The words to offer in the weekly known-word sweep (KNOW-11), at most `limit`: words seen often
+ * with no lookup (most recently taken as known first), then words taken as known that are fading.
+ * Confirmed words never come back. Pass only known, unconfirmed records to keep the call small.
+ */
+export function sweepCandidates(records: readonly KnowledgeRecord[], now: number, rules?: KnowledgeRules, limit = 50): SweepItem[] {
+  if (!records.length) return [];
+  return JSON.parse(guarded(() => wasm.sweepCandidates(JSON.stringify(records), now, rules && JSON.stringify(rules), limit))) as SweepItem[];
+}
+
+/**
+ * The event recording a sweep answer (KNOW-11): `known` confirms the word (a `mark`), otherwise the
+ * change that took it as known is undone (an `undo`). Undefined when the record is no longer an
+ * assumption.
+ */
+export function sweepAnswer(record: KnowledgeRecord, known: boolean, at: number): KnowledgeEvent | undefined {
+  return (JSON.parse(guarded(() => wasm.sweepAnswer(JSON.stringify(record), known, at))) as KnowledgeEvent | null) ?? undefined;
+}
+
 /** Names, numbers, interjections and junk in analysed lines (KNOW-18): a class or null for each token. */
 export function classifyTokens(lines: Token[][]): (AutoIgnore | null)[][] {
   return JSON.parse(guarded(() => wasm.classifyTokens(JSON.stringify(lines)))) as (AutoIgnore | null)[][];
@@ -523,4 +592,43 @@ export function classifyTokens(lines: Token[][]): (AutoIgnore | null)[][] {
 export function linesComprehension(lines: Token[][], records: ReadonlyMap<string, KnowledgeRecord> | Readonly<Record<string, KnowledgeRecord>>): Comprehension {
   const byKey = records instanceof Map ? Object.fromEntries(records) : records;
   return JSON.parse(guarded(() => wasm.linesComprehension(JSON.stringify(lines), JSON.stringify(byKey)))) as Comprehension;
+}
+
+// ------------------------------------------- W34: subtitle cleanup, bilingual files
+
+/** What `cleanupCues` removes (SUB-72); every option off leaves the text alone. */
+export interface CleanupOptions {
+  /** Notes in brackets for the hard of hearing: `[door slams]`, `(laughs)`, `（拍手）`. */
+  hearingImpaired?: boolean;
+  /** A speaker's name in capitals at the start of a line: `JOHN: Hello`. */
+  speakers?: boolean;
+  /** Music symbols (♪ ♫ ♬ ♩); the lyrics stay. */
+  music?: boolean;
+}
+
+/** Cues with the chosen kinds of text removed; cues with nothing spoken left are dropped. The input is not changed. */
+export function cleanupCues(cues: Cue[], options: CleanupOptions): Cue[] {
+  return JSON.parse(guarded(() => wasm.cleanupCues(JSON.stringify(cues), JSON.stringify(options)))) as Cue[];
+}
+
+export type Script = 'latin' | 'cyrillic' | 'greek' | 'cjk' | 'hangul' | 'arabic' | 'hebrew' | 'thai' | 'devanagari';
+
+/** One language of a bilingual file. */
+export interface ScriptPart {
+  script: Script;
+  /** Set when the script tells the language (`zh`, `ja`, `ko`…); otherwise guess it from the text. */
+  lang?: string;
+  cues: Cue[];
+}
+
+export interface BilingualSplit {
+  /** The language with more lines first. */
+  parts: [ScriptPart, ScriptPart];
+  /** Share of the second language's lines shown together with the first's, 0–1. */
+  pairedShare: number;
+}
+
+/** A bilingual file (Chinese above English, or two cues at once) split by script (ACQ-29); null for a file in one language. */
+export function splitBilingual(cues: Cue[]): BilingualSplit | null {
+  return JSON.parse(guarded(() => wasm.splitBilingual(JSON.stringify(cues)))) as BilingualSplit | null;
 }

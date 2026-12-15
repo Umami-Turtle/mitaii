@@ -7,6 +7,7 @@ import { EditDialog } from './EditDialog.tsx';
 import { SensePicker } from './SensePicker.tsx';
 import { useT } from '../../lib/i18n/react.tsx';
 import { flagText } from './text.ts';
+import { LeechActions } from './LeechActions.tsx';
 
 /**
  * Cards that may need a look (MINE-10). Every card here is already being learned; the inbox only
@@ -90,6 +91,7 @@ export function Inbox({ lang, onCount }: { lang: string; onCount: (count: number
                       </li>
                     ))}
                   </ul>
+                  {card.flags!.includes('leech') && <LeechActions card={card} onChanged={replace} />}
                   {card.flags!.includes('sense') && <SensePicker card={card} label={t('review.inbox.senseOf', { word: card.headword })} onPick={(sense) => void run(() => callReviews({ type: 'reviews:setSense', id: card.id, sense }))} />}
                   <div className="actions">
                     <Button aria-label={t('review.inbox.editName', { name })} onClick={() => setEditing(card)}>

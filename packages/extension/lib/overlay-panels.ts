@@ -315,6 +315,8 @@ export class ExplainPanel {
 export interface EndCardFigures {
   before: number;
   now: number;
+  /** W35 (DISC-04): what happened in this video session. */
+  summary?: { minutes: number; newWords: number; mined: number; nowKnown: number };
 }
 
 /**
@@ -325,7 +327,11 @@ export class EndCard {
   readonly el = h('aside', 'panel endcard');
   private figures: EndCardFigures | null = null;
 
-  constructor(private readonly onClose: () => void) {
+  constructor(
+    private readonly onClose: () => void,
+    /** W35: opens the progress page at this session's summary. */
+    private readonly onProgress?: () => void,
+  ) {
     this.el.setAttribute('role', 'status');
     this.el.setAttribute('aria-label', t('overlay.end.label'));
     this.el.hidden = true;
@@ -359,5 +365,21 @@ export class EndCard {
       h('header', 'panel-head', h('b', undefined, t('overlay.end.title', { now: f.now })), closeButton(t('overlay.end.close'), this.onClose)),
       h('p', `panel-note endcard-change${f.now > f.before ? ' up' : ''}`, change),
     );
+    // W35 (DISC-04): the post-watch summary, and a way to the progress page.
+    const s = f.summary;
+    if (!s) return;
+    const items = [
+      s.minutes > 0 && t('know.end.time', { count: s.minutes }),
+      s.newWords > 0 && t('know.end.newWords', { count: s.newWords }),
+      s.mined > 0 && t('know.end.mined', { count: s.mined }),
+      s.nowKnown > 0 && t('know.end.nowKnown', { count: s.nowKnown }),
+    ].filter((x): x is string => Boolean(x));
+    if (items.length) this.el.append(h('ul', 'endcard-summary', ...items.map((text) => h('li', undefined, text))));
+    if (this.onProgress) {
+      const open = h('button', 'endcard-progress', t('know.end.progress'));
+      open.type = 'button';
+      open.addEventListener('click', () => this.onProgress?.());
+      this.el.append(open);
+    }
   }
 }

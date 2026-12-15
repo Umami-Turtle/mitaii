@@ -8,12 +8,16 @@ import type { AudioMissing, Card } from '../cards.ts';
 import { FLAG_ORDER } from '../review/flags.ts';
 import { done, main, result } from '../db.ts';
 import { adjustRange, type AudioClip } from './clip.ts';
+import { hasStoredFrame } from '../frames.ts';
 
 export interface SceneMedia {
   id: string;
   cardId: string;
-  /** The frame, as a data URL (written by cards-db's addMined). */
+  /** The frame, as a data URL: records written before MINE-25 (lib/frames.ts moves them into `frame`). */
   data?: string;
+  /** The frame as a file, and the SHA-256 of its bytes (MINE-25, written by cards-db's addMined). */
+  frame?: Blob;
+  frameHash?: string;
   /** Where the frame came from: the video, or the title's poster when the video was black. */
   frameSource?: 'video' | 'poster';
   audio?: AudioClip;
@@ -92,7 +96,7 @@ export async function deleteSceneAudio(cardId: string, sceneId: string): Promise
   const record = await result(media.get(sceneId) as IDBRequest<SceneMedia | undefined>);
   if (record?.audio) {
     const { audio: _, ...rest } = record;
-    if (rest.data) media.put(rest);
+    if (hasStoredFrame(rest)) media.put(rest);
     else media.delete(sceneId);
   }
   const cards = tx.objectStore('cards');

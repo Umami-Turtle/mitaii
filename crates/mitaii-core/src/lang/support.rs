@@ -121,6 +121,11 @@ pub(crate) trait LanguageSupport: Sync {
         true
     }
 
+    /// A last pass over a finished line, after the learner's words and the
+    /// expressions are in place: what depends on the words around a word,
+    /// such as Chinese tone changes (LANG-53).
+    fn finish_line(&self, _tokens: &mut [Token], _found: &Found) {}
+
     /// Yomitan-style lookup at a cursor position (UTF-16 offset).
     fn lookup_at(&self, text: &str, offset: u32, found: &Found) -> Option<lookup::LookupAt> {
         if self.features().spaced {

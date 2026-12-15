@@ -246,7 +246,15 @@ fn decode_entry(id: u32, bytes: &[u8], strings: &[String]) -> Result<Entry, Pack
         .collect::<Result<_, _>>()?;
     let mut senses = Vec::new();
     for _ in 0..r.len()? {
-        let glosses = r.strings()?;
+        // CC-CEDICT's cross-references read as words with pinyin (DICT-27).
+        let glosses = r
+            .strings()?
+            .into_iter()
+            .map(|g| match crate::dict::tidy_gloss(&g) {
+                std::borrow::Cow::Borrowed(_) => g,
+                std::borrow::Cow::Owned(tidy) => tidy,
+            })
+            .collect();
         let tags: Vec<String> = (0..r.len()?)
             .map(|_| shared(&mut r))
             .collect::<Result<_, _>>()?;
@@ -647,8 +655,14 @@ mod tests {
         let mut bytes = Vec::new();
         encode_entry(&mut bytes, &entry, &mut intern);
         // flags, "ja", one part of speech (string 0), one sense with one gloss and no tags.
-        assert_eq!(bytes, [0, 2, b'j', b'a', 1, 0, 1, 1, 3, b'y', b'e', b's', 0]);
-        assert_eq!(decode_entry(1, &bytes, &["particle".into()]).unwrap(), entry);
+        assert_eq!(
+            bytes,
+            [0, 2, b'j', b'a', 1, 0, 1, 1, 3, b'y', b'e', b's', 0]
+        );
+        assert_eq!(
+            decode_entry(1, &bytes, &["particle".into()]).unwrap(),
+            entry
+        );
     }
 
     #[test]

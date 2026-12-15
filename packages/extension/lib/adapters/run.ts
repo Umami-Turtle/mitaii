@@ -70,7 +70,7 @@ export function runAdapter(adapter: SiteAdapter): { stop: () => void; restart: (
     const before = changes.settings.oldValue as Partial<Settings> | undefined;
     const after = changes.settings.newValue as Partial<Settings> | undefined;
     if (RESTART_ON.some((k) => before?.[k] !== after?.[k])) void start();
-    else if (after?.appearance) void loadSettings().then((s) => session?.overlay.setAppearance(s.appearance));
+    else if (after?.appearance) void loadSettings().then((s) => session?.applyAppearance(s.appearance)); // W34 (SUB-68): keeps a site's own look
   });
   for (const event of adapter.navigationEvents ?? []) document.addEventListener(event, () => void start());
   void start();

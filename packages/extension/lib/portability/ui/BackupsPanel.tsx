@@ -12,6 +12,7 @@ import type { Snapshot } from '../snapshot.ts';
 import { t } from '../../i18n/index.ts';
 import { useLocale } from '../../i18n/react.tsx';
 import { formatWhen, T } from '../strings.ts';
+import { callReviews } from '../../review/messages.ts';
 import { ConfirmButton, ConfirmDialog, download, fileBytes, Panel, TaskStatus, useTask } from './common.tsx';
 
 /** `version` changes when another panel took a backup (before an import), to list it. */
@@ -47,6 +48,7 @@ export function BackupsPanel({ version = 0, onRestored }: { version?: number; on
 
   const restored = (message: string) => {
     onRestored?.();
+    void callReviews({ type: 'reviews:changed' }).catch(() => {}); // the toolbar's due count
     return message;
   };
 

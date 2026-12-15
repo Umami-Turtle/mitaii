@@ -7,6 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Card, ReviewLogEntry } from '../../lib/cards.ts';
 import type { SceneMedia } from '../../lib/capture/store.ts';
 import { closeMain, knowledgeFor, main, result } from '../../lib/db.ts';
+import { frameDataUrl } from '../../lib/frames.ts';
 import { readApkg, type AnkiCollection } from '../../lib/portability/apkg-read.ts';
 import { writeImport } from '../../lib/portability/anki-import.ts';
 import { deckCounts, guessMapping, noteValues, planImport, ratingOf, wordsToResolve, type NotetypeMapping } from '../../lib/portability/anki-map.ts';
@@ -102,7 +103,8 @@ describe('importing an Anki deck', () => {
       const log = await result(db.transaction('reviews').objectStore('reviews').getAll() as IDBRequest<ReviewLogEntry[]>);
       expect(log.filter((r) => r.cardId === nomu.id).map((r) => r.rating)).toEqual(['good', 'good', 'again', 'good', 'easy', 'easy']);
       const media = await result(db.transaction('media').objectStore('media').get(taberu.scenes[0]!.id) as IDBRequest<SceneMedia>);
-      expect(media.data).toMatch(/^data:image\/png;base64,/);
+      // MINE-25: the picture may already have been moved into a file.
+      expect(await frameDataUrl(media)).toMatch(/^data:image\/png;base64,/);
       expect(media.audio).toMatchObject({ mime: 'audio/mpeg', durationMs: 900, clipEndMs: 900 });
 
       const known = await knowledgeFor('ja', ['飲む|x', '食べる|x', '新しい|x']);

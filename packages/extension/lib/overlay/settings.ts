@@ -8,13 +8,24 @@ import type { ChineseReading } from './words.ts';
 export interface OverlayWordSettings {
   /** The reading shown over Chinese words the learner does not know yet (LANG-52). */
   chineseReading: ChineseReading;
+  /** Colour each Chinese character in the line by its tone (LANG-53). Off by default. */
+  toneColours: boolean;
+  /**
+   * Show Chinese tones as said, after the tone-change rules (你好 ní hǎo, 不是 bú shì), in the readings
+   * and tone colours of the line (LANG-53). On by default; the popup always shows both.
+   */
+  toneChanges: boolean;
 }
 
 export const OVERLAY_WORDS_KEY = 'overlayWords';
-export const OVERLAY_WORDS_DEFAULTS: OverlayWordSettings = { chineseReading: 'pinyin' };
+export const OVERLAY_WORDS_DEFAULTS: OverlayWordSettings = { chineseReading: 'pinyin', toneColours: false, toneChanges: true };
 
 export function normalizeOverlayWords(saved: Partial<OverlayWordSettings> | undefined): OverlayWordSettings {
-  return { chineseReading: saved?.chineseReading === 'zhuyin' ? 'zhuyin' : 'pinyin' };
+  return {
+    chineseReading: saved?.chineseReading === 'zhuyin' ? 'zhuyin' : 'pinyin',
+    toneColours: saved?.toneColours === true,
+    toneChanges: saved?.toneChanges !== false,
+  };
 }
 
 export async function loadOverlayWords(): Promise<OverlayWordSettings> {

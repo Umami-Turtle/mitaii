@@ -32,6 +32,12 @@ import { netflix } from './netflix.ts'; // W33 (SUB-41)
 import { ocr } from './ocr.ts'; // W31
 import { ocrSettings } from './ocrSettings.ts'; // W31
 import { bilibili } from './bilibili.ts'; // W30 (SUB-43)
+import { subs } from './subs.ts'; // W34
+import { know } from './know.ts'; // W35
+import { progress } from './progress.ts'; // W35
+import { cards } from './cards.ts'; // W36
+import { mined } from './mined.ts'; // W36
+import { langDetails } from './langDetails.ts'; // W37
 
 // One line per area.
 const de: LocaleTexts = {
@@ -65,5 +71,11 @@ const de: LocaleTexts = {
   ...ocr,
   ...ocrSettings,
   ...bilibili,
+  ...subs, // W34
+  ...know,
+  ...progress,
+  ...cards, // W36
+  ...mined, // W36
+  ...langDetails, // W37
 };
 export default de;

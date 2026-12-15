@@ -72,6 +72,10 @@ interface OsSubtitle {
     release: string;
     download_count: number;
     hearing_impaired: boolean;
+    fps?: number;
+    ai_translated?: boolean;
+    machine_translated?: boolean;
+    from_trusted?: boolean;
     files: { file_id: number; file_name: string }[];
     feature_details?: { title?: string; movie_name?: string; year?: number; season_number?: number; episode_number?: number };
   };
@@ -100,7 +104,20 @@ export const openSubtitles: SubtitleProvider = {
       .map((s): SubtitleResult => {
         const f = s.attributes.feature_details;
         const title = f ? `${f.movie_name ?? f.title ?? q.title}${f.season_number != null ? ` S${pad(f.season_number)}E${pad(f.episode_number ?? 0)}` : f.year ? ` (${f.year})` : ''}` : undefined;
-        return { provider: 'opensubtitles', id: String(s.attributes.files[0]!.file_id), name: s.attributes.release || s.attributes.files[0]!.file_name, lang: s.attributes.language, title, hearingImpaired: s.attributes.hearing_impaired, downloads: s.attributes.download_count, format: 'srt' };
+        const a = s.attributes;
+        return {
+          provider: 'opensubtitles',
+          id: String(a.files[0]!.file_id),
+          name: a.release || a.files[0]!.file_name,
+          lang: a.language,
+          title,
+          hearingImpaired: a.hearing_impaired,
+          downloads: a.download_count,
+          format: 'srt',
+          ...(a.fps ? { fps: a.fps } : {}),
+          ...(a.ai_translated || a.machine_translated ? { machineTranslated: true } : {}),
+          ...(a.from_trusted ? { trusted: true } : {}),
+        };
       });
   },
   async download(r, { fetch, key }) {
@@ -108,9 +125,9 @@ export const openSubtitles: SubtitleProvider = {
       await fetch(`${OS_BASE}/download`, { method: 'POST', headers: { 'api-key': key!, 'user-agent': USER_AGENT, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ file_id: Number(r.id) }) }),
       'OpenSubtitles',
     );
-    const { link, file_name } = (await res.json()) as { link: string; file_name?: string };
+    const { link, file_name, remaining } = (await res.json()) as { link: string; file_name?: string; remaining?: number };
     const file = await expectOk(await fetch(link), 'OpenSubtitles');
-    return { name: file_name ?? fileNameFrom(file, `${r.name}.srt`), base64: await bytesToBase64(await file.arrayBuffer()) };
+    return { name: file_name ?? fileNameFrom(file, `${r.name}.srt`), base64: await bytesToBase64(await file.arrayBuffer()), ...(typeof remaining === 'number' ? { remaining } : {}) };
   },
 };
 

@@ -34,6 +34,7 @@ export const popup = {
   'popup.settings.label': 'Settings',
   'popup.enabled': 'Interactive subtitles',
   'popup.learning': "I'm learning",
+  'popup.languageDue': { one: '{count} due', other: '{count} due' },
   'popup.translation': 'Translation line',
   'popup.openSettings': 'Settings',
 

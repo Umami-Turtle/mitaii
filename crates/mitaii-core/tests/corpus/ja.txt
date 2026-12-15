@@ -126,8 +126,8 @@
 # Names (KNOW-18): IPADIC's proper nouns are left out of comprehension
 # figures; common nouns, languages and numbers next to them are not names.
 > 田中さんは東京に住んでいます。
-田中 さん は 東京 に 住んで{住む} います{いる}
-~ 田中:name 東京:name
+田中さん{田中} は 東京 に 住んで{住む} います{いる}
+~ 田中さん:name 東京:name
 
 > 山田太郎はソニーで働いている。
 山田 太郎 は ソニー で 働いて{働く} いる
@@ -138,8 +138,38 @@
 ~
 
 > 鈴木さん、京都へ行こう！
-鈴木 さん 京都 へ 行こう{行く}
-~ 鈴木:name 京都:name
+鈴木さん{鈴木} 京都 へ 行こう{行く}
+~ 鈴木さん:name 京都:name
 
 > アメリカの大統領は三人いる。
 ~ アメリカ:name 三:number
+
+# Names from JMnedict (LANG-38) and honorifics and prefixes with their word
+# (LANG-43).
+# A name keeps its suffix and is left out of comprehension figures, even
+# when JMdict knows the word (さくら, cherry blossom).
+> 翔太くんとさくらちゃんが来た。
+翔太くん{翔太} と さくらちゃん{さくら} が 来た{来る}
+~ 翔太くん:name さくらちゃん:name
+
+# ジョン is not in JMdict; お茶 is, so it is that word.
+> ジョンさんはお茶を飲んだ。
+ジョンさん{ジョン} は お茶 を 飲んだ{飲む}
+~ ジョンさん:name
+
+# JMdict knows 私たち and お弁当 as words; the parts still say what お adds.
+> 私たちはお弁当を食べた。
+私たち は お弁当 を 食べた{食べる}
+= お弁当: 弁当
+
+> 美咲は経済的な理由で辞めた。
+美咲 は 経済的 な{だ} 理由 で 辞めた{辞める}
+~ 美咲:name
+
+> 授業中に寝ないで。
+授業中 に 寝ないで{寝る}
+~
+
+> 健太、早く来て！
+健太 早く{早い} 来て{来る}
+~ 健太:name

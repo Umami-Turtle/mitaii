@@ -1,6 +1,6 @@
 // Live check of the subtitle sources that need a key: search, download, read. Keys come from the
 // repository's .env.local (see .env.example); sources without one are skipped. Gestdown, which needs
-// no key, is covered by sites.mjs.
+// no key, is covered by sites.mjs and wave7-subs.mjs. Also checks the ranking of the results (W34, ACQ-20).
 //
 //   node sources.mjs <chromium|firefox> [--visible]
 import assert from 'node:assert/strict';
@@ -57,6 +57,13 @@ try {
       const mine = outcome.value.results.filter((r) => r.provider === c.provider);
       const problem = [...outcome.value.errors, ...outcome.value.skipped].find((e) => e.provider === c.provider);
       assert.ok(mine.length, `no results (${JSON.stringify(problem ?? 'no error reported')})`);
+      // W34 (ACQ-20): results come ranked, best first, each with its score and reasons; machine translations last.
+      const all = outcome.value.results;
+      assert.ok(all.every((r) => typeof r.score === 'number'), 'results carry no ranking score');
+      assert.ok(all.every((r, i) => i === 0 || all[i - 1].score >= r.score), 'results are not in ranking order');
+      const firstMachine = all.findIndex((r) => r.machineTranslated);
+      assert.ok(firstMachine < 0 || all.slice(firstMachine).every((r) => r.machineTranslated || r.score <= all[firstMachine].score), 'a machine translation ranks above a better file');
+      for (const r of mine.slice(0, 3)) console.log(`    ${r.score.toFixed(1).padStart(5)}  ${r.name.slice(0, 60)}  ${r.reasons.map((x) => x.key + (x.good === false ? '-' : '')).join(' ')}`);
       const download = await b.evaluate('/subtitles.html', (args) => (globalThis.browser ?? chrome).runtime.sendMessage({ type: 'downloadSubtitle', ...args }), { result: mine[0], season: c.query.season, episode: c.query.episode });
       assert.ok(download.ok, `download failed: ${download.error}`);
       const { cues, name, encoding, lang } = download.value;

@@ -12,6 +12,8 @@ export interface SubtitleQuery {
   episode?: number;
   /** Primary language tag of the subtitles wanted. */
   lang: string;
+  /** W34 (ACQ-20): what the results are ranked against; not sent to the sources. */
+  rank?: import('./rank.ts').RankContext;
 }
 
 export interface SubtitleResult {
@@ -27,11 +29,22 @@ export interface SubtitleResult {
   downloads?: number;
   /** Format or packaging when known ahead of the download (srt, ass, zip…). */
   format?: string;
+  // W34 (ACQ-20): what ranking uses when the source tells it.
+  /** Frame rate the file was timed to. */
+  fps?: number;
+  /** Translated by a machine (OpenSubtitles marks these). */
+  machineTranslated?: boolean;
+  /** Uploaded by someone the source trusts. */
+  trusted?: boolean;
+  /** Where the file's last line ends, once it was downloaded (for a preview). */
+  durationMs?: number;
 }
 
 export interface Download {
   name: string;
   base64: string;
+  /** W34 (ACQ-21): downloads the source still allows today, when it says. */
+  remaining?: number;
 }
 
 export interface ProviderContext {

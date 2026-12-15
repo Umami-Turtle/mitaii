@@ -38,6 +38,7 @@ import { getLocale, onLocaleChange, SOURCE_LOCALE, t } from './i18n/core.ts';
 import { explanationText } from './overlay/explain-text.ts';
 import { ensureOverlayI18n, languageNameOf } from './overlay/i18n.ts';
 import { keyHint } from './shortcuts.ts';
+import { DETAIL_FACTS, detailLines, quickDetails } from './lang-details/popup.ts'; // W37
 import { callModule } from './modules/types.ts';
 import { panelThemeCss, type PanelTheme } from './overlay-appearance.ts';
 import { getNote, saveNote, type Note } from './portability/notes.ts';
@@ -258,6 +259,8 @@ export class WordPopup {
     this.render();
     // The state may have just changed (a mark, a card, an undo): ask again why it is what it is.
     if (view.pinned) void this.explain(token);
+    // W35 (KNOW-10): a hover is only a glance and keeps an assumption, so the quick popup says why a word is taken as known.
+    else if (view.state === 'known' && !this.panels.get(token)?.explanation) void this.explain(token);
     if (!changed) return;
     void this.load(token, view.pinned);
   }
@@ -521,6 +524,8 @@ export class WordPopup {
       token.reading && token.reading !== token.lemma && h('span', 'reading', token.reading),
       token.pos && h('span', 'pos', token.pos),
       grammar?.plural && h('span', 'forms', `${PANEL_TEXT.plural} ${grammar.plural}`),
+      // W37: verb forms, a measure word, the reading as said.
+      ...quickDetails(token, best),
       bandChip(best?.freq),
       // A small play button where the quick popup takes clicks (page lookup); it does not make the popup taller.
       this.options.interactive && token.entryIds?.length ? playButton(this.audioFor(token, best), true) : null,
@@ -531,6 +536,11 @@ export class WordPopup {
     if (token.parts?.length) out.push(partsLine(token));
     // What played, kept to one line so the quick popup stays four lines (DICT-01).
     if (quickAudio?.line && quickAudio.line.kind !== 'loading') out.push(audioLine(quickAudio));
+    // W35 (KNOW-10): why a word is taken as known, on one more line only for such words.
+    const why = this.view?.state === 'known' ? this.panels.get(token)?.explanation : undefined;
+    if (why?.state === 'known' && (why.cause === 'seenOften' || why.cause === 'assumedKnown')) {
+      out.push(h('div', 'wp-reason wp-reason-quick', h('span', 'wp-reason-text', explanationText(why, this.panels.get(token)?.record))));
+    }
     return out;
   }
 
@@ -541,6 +551,8 @@ export class WordPopup {
     const out: Child[] = [this.panelHead(token, best, hits, panel), this.stateReason(token, panel)];
     const grammar = grammarLine(best);
     if (grammar) out.push(grammar);
+    // W37: verb forms and auxiliary, measure words, tones as said, kind of name.
+    out.push(...detailLines(token, best));
     if (token.parts?.length) out.push(partsLine(token));
     if (view.ai) out.push(this.aiBlock(token, view.ai));
 
@@ -779,7 +791,7 @@ export class WordPopup {
       const e = this.entries.get(id);
       if (!e) return;
       const facts = Object.entries(e.info ?? {})
-        .filter(([k]) => !['gender', 'usuallyKana', 'plural', 'genitive', 'audio'].includes(k))
+        .filter(([k]) => !['gender', 'usuallyKana', 'plural', 'genitive', 'audio', ...DETAIL_FACTS].includes(k))
         .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
       const grammar = nounGrammar(e);
       const active = n === 0 ? activeSense(token, e) : -1;

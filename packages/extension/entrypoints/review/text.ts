@@ -28,6 +28,8 @@ export function flagText(flag: CardFlag, card?: Pick<Card, 'scenes'>): { title: 
   const missing = flag === 'audio' ? card?.scenes.find((s) => s.audioMissing)?.audioMissing : undefined;
   if (missing === 'protectedFirefox') return { title: t('review.flag.audio'), detail: t('capture.cardProtectedFirefox') };
   if (missing === 'protectedNeedsTab') return { title: t('review.flag.audio'), detail: t('capture.cardProtectedNeedsTab') };
+  // W36: raised by the reviews (SRS-13) or by the learner from the card list (SRS-25).
+  if (flag === 'leech' || flag === 'marked') return { title: t(`cards.flag.${flag}`), detail: t(`cards.flag.${flag}Detail`) };
   return { title: t(`review.flag.${flag}`), detail: t(`review.flag.${flag}Detail`) };
 }
 

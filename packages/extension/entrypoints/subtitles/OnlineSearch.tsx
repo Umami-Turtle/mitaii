@@ -3,7 +3,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { send, type SessionState, type Settings, type SubtitleRole } from '../../lib/protocol.ts';
 import { consentRequest } from '../../lib/sources/consent.ts';
@@ -13,6 +13,12 @@ import type { SubtitleResult } from '../../lib/sources/types.ts';
 import { formatList } from '../../lib/i18n/format.ts';
 import { useT } from '../../lib/i18n/react.tsx';
 import { guessFromText, type TitleGuess } from '../../lib/title-guess.ts';
+// W34 (ACQ-20, ACQ-21)
+import { sameLanguage } from '../../lib/language-guess.ts';
+import { callModule } from '../../lib/modules/types.ts';
+import { scoreResult, type RankContext } from '../../lib/sources/rank.ts';
+import type { RememberedTitle } from '../../lib/subtitle-memory/store.ts';
+import { rankText } from './Memory.tsx';
 
 const formatTime = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 const providerName = (id: string) => PROVIDERS.find((p) => p.id === id)?.name ?? id;
@@ -23,7 +29,8 @@ interface Props {
   isTopFrame: boolean;
   settings: Settings;
   languageName: (code?: string) => string;
-  load: (role: SubtitleRole, label: string, parsed: Awaited<ReturnType<typeof downloadResult>>) => Promise<void>;
+  /** `from` says which result it is, so the session remembers it for the title (W34, ACQ-21). */
+  load: (role: SubtitleRole, label: string, parsed: Awaited<ReturnType<typeof downloadResult>>, from: { result: SubtitleResult; query: { title: string; year?: number; season?: number } }) => Promise<void>;
 }
 
 const downloadResult = (result: SubtitleResult, at: { season?: number; episode?: number }) =>
@@ -59,6 +66,7 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
   /** Results already downloaded (for a preview), so using one never downloads it twice. */
   const [downloaded, setDownloaded] = useState<Map<string, Awaited<ReturnType<typeof downloadResult>>>>(new Map());
   const [preview, setPreview] = useState<string>();
+  const rankContext = useRef<RankContext>({}); // W34 (ACQ-20)
 
   useEffect(() => setLang(settings.targetLang), [settings.targetLang]);
 
@@ -90,7 +98,12 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
     setError('');
     setBusy('search');
     try {
-      setOutcome(await send({ type: 'searchSubtitles', query: { ...query, lang } }));
+      // W34 (ACQ-20): ranked against the video's length and the source used for this title before.
+      const remembered = state.memory ? await callModule<{ title?: RememberedTitle }>({ type: 'subs:recall', ids: state.memory }).then((r) => r.title, () => undefined) : undefined;
+      const before = remembered?.sources[sameLanguage(lang, settings.targetLang) ? 'subtitles' : 'translation'];
+      const rank = { durationMs: state.durationMs, release: before?.release, provider: before?.provider };
+      rankContext.current = rank;
+      setOutcome(await send({ type: 'searchSubtitles', query: { ...query, lang, rank } }));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -116,6 +129,9 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
     if (cached) return cached;
     const parsed = await downloadResult(result, query);
     setDownloaded((m) => new Map(m).set(key, parsed));
+    // W34 (ACQ-20): now the file's length is known; say if it does not fit the video.
+    const last = parsed.cues[parsed.cues.length - 1];
+    if (last && state.durationMs) setOutcome((o) => o && { ...o, results: o.results.map((r) => (`${r.provider}:${r.id}` === key ? scoreResult({ ...r, durationMs: last.endMs }, rankContext.current) : r)) });
     return parsed;
   };
 
@@ -140,7 +156,7 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
     try {
       const parsed = await fetchResult(result);
       const role: SubtitleRole = result.lang.startsWith(settings.targetLang) ? 'subtitles' : 'translation';
-      await load(role, `${providerName(result.provider)}: ${result.name}`, parsed);
+      await load(role, `${providerName(result.provider)}: ${result.name}`, parsed, { result, query: { title: query.title, year: query.year, season: query.season } });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -222,6 +238,7 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
                       <span className="muted">
                         {[r.title, providerName(r.provider), languageName(r.lang), r.downloads != null && t('subtitles.search.downloads', { count: r.downloads }), r.hearingImpaired && t('subtitles.search.hearingImpaired'), r.format].filter(Boolean).join(sep)}
                       </span>
+                      {rankText(t, r.reasons) && <span className="muted rank-reasons">{rankText(t, r.reasons)}</span>}
                     </span>
                     <Button data-variant="ghost" disabled={busy != null} aria-expanded={preview === key} onClick={() => void showPreview(r)} aria-label={t('subtitles.search.previewName', { name: r.name })} title={r.provider === 'opensubtitles' && !downloaded.has(key) ? t('subtitles.search.usesDownload') : undefined}>
                       {busy === `preview:${r.id}` ? t('common.loading') : preview === key ? t('common.hide') : t('subtitles.search.preview')}

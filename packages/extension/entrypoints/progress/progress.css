@@ -1,0 +1,64 @@
+.progress-page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  box-sizing: border-box;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.progress-page header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.progress-page h1 { font-size: 20px; }
+.progress-page h2 { font-size: 16px; margin-bottom: 8px; }
+.progress-page h3 { font-size: 13px; margin: 8px 0 4px; }
+.progress-page section { display: flex; flex-direction: column; gap: 8px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The sweep: one word at a time. */
+.sweep-progress { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.sweep-progress [data-slot="progress-track"] { flex: 1 1 100%; }
+.sweep-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+}
+.sweep-word { font-size: clamp(26px, 4vw, 34px); font-weight: 600; overflow-wrap: anywhere; }
+.sweep-gloss { font-size: 16px; }
+.sweep-card[data-reason="fading"] .sweep-word { text-decoration: underline dotted 2px var(--accent-new); text-underline-offset: 0.2em; }
+.sweep-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sweep-actions kbd { margin-left: 6px; }
+.sweep-keys { font-size: 12px; }
+.sweep-done { font-weight: 600; }
+.sweep-problem { color: light-dark(#b3261e, #ff8a80); }
+
+/* So far. */
+.totals-known { font-size: 22px; font-weight: 600; }
+.totals-detail { margin: 0; padding-left: 1.2em; }
+
+/* The last weeks, as bars. */
+.chart-row { display: flex; flex-wrap: wrap; gap: 24px; }
+.bars { flex: 1 1 260px; margin: 0; }
+.bars figcaption { font-size: 13px; margin-bottom: 6px; }
+.bars-list {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 110px;
+  margin: 0;
+  padding: 0 0 2px;
+  list-style: none;
+  border-bottom: 1px solid var(--ui-border);
+}
+.bars-list li { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.bar { display: block; width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--accent-new); }
+
+/* Recent sessions. */
+.session-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.session-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; }
+.session-title { font-weight: 600; }
+.session-body { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 8px; }
+.hard-lines { margin: 0; padding-left: 1.2em; }

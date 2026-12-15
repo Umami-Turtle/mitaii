@@ -60,6 +60,12 @@ function request(over: Partial<MineRequest> = {}): MineRequest {
   };
 }
 
+/** A scene of its own, so sibling control (SRS-21) does not hold cards mined from one line. */
+function ownLine(word: string): Pick<MineRequest, 'scene'> {
+  const scene = request().scene;
+  return { scene: { ...scene, sentence: `${word} ist hier.`, marks: [[0, word.length]] } };
+}
+
 function reviewCard(id: string, due: number, stability = 5): Card {
   return {
     id,
@@ -175,9 +181,9 @@ describe('planning a day', () => {
 
   it('introduces new cards by value within the daily limit', async () => {
     storage.set('reviewSettings', { minutesPerDay: 0, maxNewPerDay: 2 });
-    await reviews.mine(request({ itemKey: 'a', headword: 'Apfel', entryId: undefined, gloss: 'apple' }));
-    await reviews.mine(request({ itemKey: 'b', headword: 'Birne', entryId: undefined, gloss: 'pear' }));
-    await reviews.mine(request({ itemKey: 'c', headword: 'Kirsche', entryId: undefined, gloss: 'cherry' }));
+    await reviews.mine(request({ itemKey: 'a', headword: 'Apfel', entryId: undefined, gloss: 'apple', ...ownLine('Apfel') }));
+    await reviews.mine(request({ itemKey: 'b', headword: 'Birne', entryId: undefined, gloss: 'pear', ...ownLine('Birne') }));
+    await reviews.mine(request({ itemKey: 'c', headword: 'Kirsche', entryId: undefined, gloss: 'cherry', ...ownLine('Kirsche') }));
     // The learner keeps meeting "Kirsche".
     const d = await main();
     const tx = d.transaction('knowledge', 'readwrite');
@@ -194,7 +200,7 @@ describe('planning a day', () => {
   });
 
   it('throttles new cards by the reviews they will bring', async () => {
-    for (const k of ['a', 'b', 'c', 'd', 'e']) await reviews.mine(request({ itemKey: k, headword: k, entryId: undefined }));
+    for (const k of ['a', 'b', 'c', 'd', 'e']) await reviews.mine(request({ itemKey: k, headword: k, entryId: undefined, ...ownLine(k) }));
     // A new card costs about 28 s today (25 s, and a second try now and then); with the stand-in
     // scheduler, one introduced every day adds about two reviews a day after the first week:
     // 2 × 11 s + 28 s = 50 s a day for each new card a day.

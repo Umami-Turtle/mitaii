@@ -5,7 +5,7 @@
 //! the record's counts instead.
 
 use super::ignore::AutoIgnore;
-use super::{Cause, KnowledgeRecord, KnowledgeState};
+use super::{Cause, KnowledgeRecord, KnowledgeState, Rules, decay};
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -31,7 +31,25 @@ pub struct Explanation {
     /// number, interjection or junk.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_ignore: Option<AutoIgnore>,
+    /// With [`explain_at`]: the estimate at that moment, after forgetting (KNOW-22).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub p_now: Option<f64>,
+    /// With [`explain_at`]: taken as known, but not met for so long that it
+    /// may be fading; the text says so.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub fading: bool,
+    /// With [`explain_at`] and `fading`: whole days since it was last met.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub idle_days: Option<u32>,
 }
+
+/// The start of the reason for a word taken as known from being met often (KNOW-10) once a
+/// quick look has restarted its quiet streak; the history follows.
+pub const SEEN_OFTEN_TEXT: &str = "Taken as known from watching.";
+
+/// The vocabulary check's reason (KNOW-24); the extension's `VOCAB_CHECK_TEXT` is the same.
+pub const VOCAB_CHECK_TEXT: &str =
+    "Taken as known from your vocabulary check. Look it up and it stops counting as known.";
 
 fn times(n: u32) -> String {
     match n {
@@ -116,6 +134,9 @@ pub fn explain(record: Option<&KnowledgeRecord>, auto_ignore: Option<AutoIgnore>
             undo_of: None,
             p_known: super::estimate(&super::empty_record("", "", 0)),
             auto_ignore,
+            p_now: None,
+            fading: false,
+            idle_days: None,
         };
     };
     let change = r.change;
@@ -139,7 +160,13 @@ pub fn explain(record: Option<&KnowledgeRecord>, auto_ignore: Option<AutoIgnore>
             join("It was taken as known, but you looked it up.", &history(r))
         }
         Some(Cause::Glance | Cause::Lookup) => history(r),
-        Some(Cause::AssumedKnown) => {
+        Some(Cause::AssumedKnown) => VOCAB_CHECK_TEXT.to_owned(),
+        // A quick look since (a glance keeps the assumption) restarts the count of quiet
+        // exposures, so the reason then rests on the whole history.
+        Some(Cause::SeenOften) if r.streak < Rules::default().assume_known_exposures => {
+            join(SEEN_OFTEN_TEXT, &history(r))
+        }
+        Some(Cause::SeenOften) => {
             let quiet = format!(
                 "Seen {} in {}",
                 times(r.streak),
@@ -177,7 +204,47 @@ pub fn explain(record: Option<&KnowledgeRecord>, auto_ignore: Option<AutoIgnore>
         undo_of: change.filter(|_| undoable).map(|c| c.at),
         p_known: r.p_known,
         auto_ignore,
+        p_now: None,
+        fading: false,
+        idle_days: None,
     }
+}
+
+/// Months, rounded down, for the fading sentence (a month is 30 days).
+pub fn idle_months(idle_days: u32) -> u32 {
+    (idle_days / 30).max(1)
+}
+
+/// "You have not met it for about 7 months, so it may be fading."
+pub fn fading_text(idle_days: u32) -> String {
+    match idle_months(idle_days) {
+        1 => "You have not met it for about a month, so it may be fading.".to_owned(),
+        n => format!("You have not met it for about {n} months, so it may be fading."),
+    }
+}
+
+/// [`explain`] at a moment (milliseconds since the epoch): also gives the
+/// estimate after forgetting, and says when a word taken as known may be
+/// fading (KNOW-22). The learner's own marks are never said to fade.
+pub fn explain_at(
+    record: Option<&KnowledgeRecord>,
+    auto_ignore: Option<AutoIgnore>,
+    now: i64,
+    rules: &Rules,
+) -> Explanation {
+    let mut out = explain(record, auto_ignore);
+    let Some(r) = record else {
+        out.p_now = Some(out.p_known);
+        return out;
+    };
+    let d = decay(r, now, rules);
+    out.p_now = Some(d.p_now);
+    if d.fading {
+        out.fading = true;
+        out.idle_days = Some(d.idle_days);
+        out.text = join(&out.text, &fading_text(d.idle_days));
+    }
+    out
 }
 
 #[cfg(test)]
@@ -290,6 +357,60 @@ mod tests {
         let after = says(&undone);
         assert_eq!(after.state, KnowledgeState::Seen);
         assert_eq!(after.text, "Seen once, never looked up.");
+    }
+
+    #[test]
+    fn says_where_an_assumption_came_from_and_when_it_may_be_fading() {
+        let seeded = record(&[KnowledgeEvent::AssumeKnown { at: 0 }], &Rules::default());
+        let now = explain_at(Some(&seeded), None, DAY, &Rules::default());
+        assert_eq!(now.text, VOCAB_CHECK_TEXT);
+        assert_eq!((now.fading, now.idle_days, now.p_now), (false, None, Some(0.9)));
+        let later = explain_at(Some(&seeded), None, 200 * DAY, &Rules::default());
+        assert!(later.fading);
+        assert_eq!(later.idle_days, Some(200));
+        assert_eq!(
+            later.text,
+            format!("{VOCAB_CHECK_TEXT} You have not met it for about 6 months, so it may be fading.")
+        );
+        assert!(later.p_now.unwrap() < seeded.p_known);
+        // Explanation JSON leaves the new fields out unless they say something.
+        let json = serde_json::to_string(&explain(Some(&seeded), None)).unwrap();
+        assert!(!json.contains("fading") && !json.contains("pNow"), "{json}");
+        // A word the learner marked known keeps its reason, however long ago.
+        let marked = record(
+            &[KnowledgeEvent::Mark {
+                at: 0,
+                state: Mark::Known,
+            }],
+            &Rules::default(),
+        );
+        let old = explain_at(Some(&marked), None, 3000 * DAY, &Rules::default());
+        assert_eq!((old.text.as_str(), old.fading), ("You marked it known.", false));
+        assert_eq!(fading_text(31), "You have not met it for about a month, so it may be fading.");
+    }
+
+    #[test]
+    fn keeps_a_reason_for_a_word_seen_often_after_a_quick_look() {
+        let rules = Rules {
+            assume_known: true,
+            ..Rules::default()
+        };
+        let mut events: Vec<KnowledgeEvent> = (0..8)
+            .map(|i| KnowledgeEvent::Exposure { at: i * DAY })
+            .collect();
+        let promoted = record(&events, &rules);
+        assert_eq!(promoted.change.map(|c| c.cause), Some(Cause::SeenOften));
+        assert_eq!(
+            explain(Some(&promoted), None).text,
+            format!("Seen 8 times in {}, never looked up.", sessions(promoted.streak_sessions))
+        );
+        events.push(KnowledgeEvent::Glance { at: 8 * DAY });
+        let glanced = record(&events, &rules);
+        assert_eq!(glanced.state, KnowledgeState::Known);
+        assert_eq!(
+            explain(Some(&glanced), None).text,
+            "Taken as known from watching. Seen 8 times, looked up once."
+        );
     }
 
     #[test]

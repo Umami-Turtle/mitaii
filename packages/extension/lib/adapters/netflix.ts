@@ -151,7 +151,7 @@ export const netflix: SiteAdapter = {
     }
     const ordered = orderTracks(reply.tracks, settings.targetLang, settings.nativeLang);
     for (const track of ordered) {
-      const info = { id: `nf:${track.key}`, label: trackLabel(track), lang: track.lang, origin: 'site' as const };
+      const info = { id: `nf:${track.key}`, label: trackLabel(track), lang: track.lang, origin: 'site' as const, kind: track.kind }; // kind: W34 (ACQ-13)
       if (track.imageOnly) {
         // Listed so the learner knows it exists; the error keeps it from being picked.
         session.addSource({ ...info, error: t('netflix.imageOnly') }, () => Promise.reject(new Error(t('netflix.imageOnly'))));

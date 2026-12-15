@@ -9,11 +9,16 @@ import { buryUntil, dayStart, DAY_MS, isAvailable, MATURE_DAYS, remark, type Car
 import { addMined, answersSince, cardsOf, framesFor, getCard, putCards, removeScene, saveAnswer, setSuspended, undoAnswer as undoAnswerInDb, updateCard } from './cards-db.ts';
 import { knowledgeFor, recordEvents, restoreKnowledge } from './db.ts';
 import { engineReady, entriesById } from './languages.ts';
-import type { AnswerResult, MineResult, MineUndo, ReviewCounts, ReviewQueue } from './protocol.ts';
+import type { MineResult, MineUndo, ReviewCounts, ReviewQueue } from './protocol.ts';
 import { senseIndex, withFlags } from './review/flags.ts';
-import type { CardChanges, SessionPlan } from './review/messages.ts';
+import type { CardChanges, ReviewAnswer, SessionPlan } from './review/messages.ts';
 import { byValue, catchUpDays, estimateSeconds, forecast, FORECAST_DAYS, freshCost, newAllowance, newCardLoad, planReviews, secondsSpent, type Step } from './review/plan.ts';
 import { loadReviewSettings } from './review/settings.ts';
+import { cardsChanged } from './review/changes.ts';
+import { afterAnswer, handleLeech, markLeech, unpark, type LeechAction } from './review/leech.ts';
+import { spreadSiblings, type SiblingCandidate } from './review/siblings.ts';
+import { recentPace, simulateGood, summarize, WORKLOAD_DAYS, type Workload, type WorkloadPlan } from './review/workload.ts';
+import { FLAG_ORDER } from './review/flags.ts';
 
 const EXTRA_KEY = 'reviewExtra';
 /** Senses kept on a card, for picking another one later. */
@@ -72,12 +77,14 @@ export async function mine(request: MineRequest): Promise<MineResult> {
     undo.previous = (await knowledgeFor(request.lang, [card.itemKey])).get(card.itemKey) ?? null;
     state = await cardEvent(card, at, false);
   }
+  cardsChanged(card.lang);
   return { outcome: saved.outcome, card, state, undo };
 }
 
 export async function unmine(undo: MineUndo): Promise<{ state?: KnowledgeState }> {
   const card = await getCard(undo.cardId);
   const { removedCard } = await removeScene(undo.cardId, undo.sceneId);
+  if (card) cardsChanged(card.lang);
   // `previous` is set only when mining made a new card that changed the word's knowledge.
   if (!removedCard || !card?.itemKey || undo.previous === undefined) return {};
   // Taking the card back is an event the knowledge model replays (KNOW-25): the word's record is
@@ -127,7 +134,12 @@ async function exposuresOf(lang: string, cards: Card[]): Promise<Map<string, num
 async function session(lang: string, add: { newCards?: number; reviews?: number } = {}): Promise<SessionPlan> {
   const now = Date.now();
   const day = dayStart(now);
-  const [settings, cards, log, s] = await Promise.all([loadReviewSettings(), cardsOf(lang), answersSince(lang, now - TIMING_WINDOW_MS), scheduler()]);
+  const [settings, stored, log, s] = await Promise.all([loadReviewSettings(), cardsOf(lang), answersSince(lang, now - TIMING_WINDOW_MS), scheduler()]);
+  // Parked leeches whose time is up come back (SRS-13).
+  const unparked = stored.flatMap((c) => unpark(c, now) ?? []);
+  if (unparked.length) await putCards(unparked);
+  const back = new Map(unparked.map((c) => [c.id, c]));
+  const cards = back.size ? stored.map((c) => back.get(c.id) ?? c) : stored;
   const timed = log.map((e) => ({ at: e.at, ms: e.ms, first: !e.before.memory, again: e.rating === 'again' }));
   const today = timed.filter((e) => e.at >= day);
   const introducedToday = today.filter((e) => e.first).length;
@@ -163,21 +175,45 @@ async function session(lang: string, add: { newCards?: number; reviews?: number 
       forecast: ahead,
       perNew: newCardLoad(day, FORECAST_DAYS, step),
     }) + extra.newCards;
-  const introduced = allowance > 0 ? byValue(fresh, await exposuresOf(lang, fresh)).slice(0, allowance) : [];
+
+  // SRS-21: cards related to one shown today (or answered today) wait for another day.
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  const answeredIds = new Set(log.filter((e) => e.at >= day).map((e) => e.cardId));
+  const context: SiblingCandidate[] = [...answeredIds].flatMap((id) => {
+    const card = byId.get(id);
+    return card ? [{ id, card, fresh: false }] : [];
+  });
+  const reviewsKept = spreadSiblings(plan.shown.map((c) => ({ ...c, card: byId.get(c.id)!, fresh: false })), context);
+  context.push(...reviewsKept.kept);
+  const introduced: Card[] = [];
+  let siblingsHeld = reviewsKept.held.length;
+  if (allowance > 0) {
+    for (const card of byValue(fresh, await exposuresOf(lang, fresh))) {
+      if (introduced.length >= allowance) break;
+      const candidate = { id: card.id, card, fresh: true };
+      if (spreadSiblings([candidate], context).kept.length) {
+        introduced.push(card);
+        context.push(candidate);
+      } else {
+        siblingsHeld++;
+      }
+    }
+  }
+  const shownToday = reviewsKept.kept;
 
   const capacity = Number.isFinite(dailySeconds) ? Math.floor(dailySeconds / seconds.review) : Infinity;
   const days = plan.heldBack ? catchUpDays(plan.heldBack, capacity, ahead.slice(1)) : 0;
   const future = reviewing.filter((c) => c.due > now).reduce((min, c) => Math.min(min, c.due), Infinity);
-  const minutes = (plan.shown.length * seconds.review + introduced.length * freshCost(seconds)) / 60;
+  const minutes = (shownToday.length * seconds.review + introduced.length * freshCost(seconds)) / 60;
 
   return {
-    ids: [...plan.shown.map((c) => c.id), ...introduced.map((c) => c.id)],
-    due: plan.shown.length,
+    ids: [...shownToday.map((c) => c.id), ...introduced.map((c) => c.id)],
+    due: shownToday.length,
     fresh: introduced.length,
     waiting: fresh.length - introduced.length,
     total: cards.length,
     reviewedToday: today.length,
-    nextDue: plan.shown.length || plan.heldBack || !Number.isFinite(future) ? undefined : future,
+    nextDue: shownToday.length || plan.heldBack || !Number.isFinite(future) ? undefined : future,
     heldBack: plan.heldBack,
     catchUpDays: Number.isFinite(days) ? days : null,
     minutes: Math.round(minutes * 10) / 10,
@@ -186,6 +222,8 @@ async function session(lang: string, add: { newCards?: number; reviews?: number 
     secondsPerReview: Math.round(seconds.review * 10) / 10,
     inbox: cards.filter((c) => c.status !== 'suspended' && c.flags?.length).length,
     simpleMode: settings.simpleMode,
+    siblingsHeld,
+    leeches: cards.filter((c) => c.status !== 'suspended' && c.flags?.includes('leech')).length,
   };
 }
 
@@ -219,40 +257,54 @@ export async function cardView(id: string): Promise<CardView> {
   return { card, outcomes: s.outcomes(card.memory, Date.now()), frames };
 }
 
-export async function answer(id: string, rating: Rating, ms?: number): Promise<AnswerResult> {
+export async function answer(id: string, rating: Rating, ms?: number): Promise<ReviewAnswer> {
   const card = await getCard(id);
   if (!card) throw new Error('the card no longer exists');
   const now = Date.now();
   const after = (await scheduler()).review(card.memory, rating, now);
   const saved = await saveAnswer(card, rating, after, now, ms);
-  const state = await cardEvent(saved.card, now, rating !== 'again' && isMature(saved.card));
-  return { ...saved, state };
+  // SRS-13: forgotten once too often, the card is a leech and goes to the inbox; a pinned scene
+  // was shown, so the usual rotation resumes.
+  const marked = markLeech(saved.card, card.memory, now);
+  let next = afterAnswer(marked);
+  const leech = marked !== saved.card;
+  if (leech) next = { ...next, flags: FLAG_ORDER.filter((f) => f === 'leech' || next.flags?.includes(f)) };
+  if (next !== saved.card) await putCards([next]);
+  const state = await cardEvent(next, now, rating !== 'again' && isMature(next));
+  cardsChanged(card.lang);
+  return { ...saved, card: next, state, ...(leech && { leech: true }) };
 }
 
 export async function undoAnswer(logId: number): Promise<{ card: Card }> {
   const card = await undoAnswerInDb(logId);
   await cardEvent(card, Date.now(), isMature(card));
+  cardsChanged(card.lang);
   return { card };
 }
 
 export async function suspendCard(id: string, suspended: boolean): Promise<{ card: Card }> {
-  return { card: await setSuspended(id, suspended) };
+  const card = await setSuspended(id, suspended);
+  cardsChanged(card.lang);
+  return { card };
 }
 
 /** Hide a card until the next review day. */
 export async function buryCard(id: string): Promise<{ card: Card }> {
-  return { card: await updateCard(id, (c) => ({ ...c, buriedUntil: buryUntil(Date.now()) })) };
+  const card = await updateCard(id, (c) => ({ ...c, buriedUntil: buryUntil(Date.now()) }));
+  cardsChanged(card.lang);
+  return { card };
 }
 
 /** Bring back a suspended or buried card. */
 export async function restoreCard(id: string): Promise<{ card: Card }> {
-  return {
-    card: await updateCard(id, (c) => {
-      const next: Card = { ...c, status: c.status === 'suspended' ? (c.memory ? 'review' : 'new') : c.status };
-      delete next.buriedUntil;
-      return next;
-    }),
-  };
+  const card = await updateCard(id, (c) => {
+    const next: Card = { ...c, status: c.status === 'suspended' ? (c.memory ? 'review' : 'new') : c.status };
+    delete next.buriedUntil;
+    delete next.parkedUntil;
+    return next;
+  });
+  cardsChanged(card.lang);
+  return { card };
 }
 
 /** Suspended and buried cards, most recently made first. */
@@ -336,8 +388,58 @@ export async function inbox(lang: string): Promise<Card[]> {
 
 /** The learner looked and the card is fine: these flags are not raised again. */
 export async function dismissFlags(id: string, flags: CardFlag[]): Promise<{ card: Card }> {
-  const next = await updateCard(id, (c) => ({ ...c, dismissed: [...new Set([...(c.dismissed ?? []), ...flags])] }));
+  const next = await updateCard(id, (c) => {
+    const out: Card = { ...c };
+    // Put in the inbox by hand, or a leech: saying "fine" ends it, and it can come again later.
+    if (flags.includes('marked')) delete out.inboxed;
+    if (flags.includes('leech') && c.leech && !c.leech.handled) out.leech = { ...c.leech, handled: 'keep' };
+    const lasting = flags.filter((f) => f !== 'marked' && f !== 'leech');
+    if (lasting.length) out.dismissed = [...new Set([...(c.dismissed ?? []), ...lasting])];
+    return out;
+  });
   return { card: await reflag(next) };
+}
+
+/** SRS-13: what the learner chose to do about a leech. */
+export async function leechAction(id: string, action: LeechAction, mnemonic?: string): Promise<{ card: Card }> {
+  const next = await updateCard(id, (c) => handleLeech(c, action, Date.now(), mnemonic));
+  cardsChanged(next.lang);
+  return { card: await reflag(next) };
+}
+
+/**
+ * SRS-23: the next month's reviews and minutes, simulated with the learner's answer times, at
+ * `newPerDay` new cards a day (by default the pace of the last two weeks).
+ */
+export async function workload(lang: string, newPerDay?: number): Promise<Workload> {
+  const now = Date.now();
+  const day = dayStart(now);
+  const [settings, cards, log, s] = await Promise.all([loadReviewSettings(), cardsOf(lang), answersSince(lang, now - TIMING_WINDOW_MS), scheduler()]);
+  const seconds = estimateSeconds(log.map((e) => ({ at: e.at, ms: e.ms, first: !e.before.memory, again: e.rating === 'again' })));
+  const pace = recentPace(log.filter((e) => !e.before.memory).map((e) => e.at), day);
+  const reviewing = cards.filter((c) => c.status === 'review' && c.memory);
+  const waiting = cards.filter((c) => c.status === 'new').length;
+  const perDay = Math.max(0, Math.min(500, newPerDay ?? pace));
+  const plan: WorkloadPlan = {
+    cards: reviewing.map((c) => ({ ...c.memory!, due: Math.max(c.due, c.buriedUntil ?? 0) })),
+    todayStart: day,
+    days: WORKLOAD_DAYS,
+    newPerDay: perDay,
+    freshAgain: seconds.freshAgain,
+    seed: 1,
+  };
+  const days = typeof s.simulate === 'function' ? s.simulate(plan) : simulateGood(plan, (m, at) => s.review(m, 'good', at));
+  // Today's answers already given are not in the simulation: it starts from what is still due.
+  return {
+    ...summarize(days, day, seconds),
+    newPerDay: perDay,
+    pace,
+    waiting,
+    reviewing: reviewing.length,
+    secondsPerReview: Math.round(seconds.review * 10) / 10,
+    secondsPerNew: Math.round(seconds.fresh * 10) / 10,
+    minutesPerDay: settings.minutesPerDay,
+  };
 }
 
 /** Bring the review page to the front, opening it if needed. */

@@ -32,7 +32,7 @@ import { CHINESE_LINES, cueStart, GERMAN_LINES } from './lib/site.mjs';
 
 // The Hugging Face hosts are granted in this build (as for the voices): a test cannot click a prompt.
 // The Bilibili step needs mitaii turned on for every site, as bilibili.mjs builds it (W30).
-const wantsBilibili = process.argv.some((a) => /\bbilibili\b/.test(a));
+const wantsBilibili = process.argv.some((a) => /\bbilibili(-auto)?\b/.test(a));
 const h = await setUp('ocr.mjs', { env: { WXT_E2E_VOICES: '1', ...(wantsBilibili && { WXT_E2E_ALL_SITES: '1' }) } });
 const { b, site } = h;
 const chromium = h.browserName === 'chromium';
@@ -400,6 +400,47 @@ try {
       }, 'no Chinese line was read from the episode', 90);
       h.say('bilibili', `read “${watched.line}” at ${watched.t.toFixed(1)} s`);
     }
+  }
+
+  // ------------------------------------------------------------------ an episode with no track starts reading by itself (opt-in)
+  // W30 + W31 seam: on a Bilibili episode without a subtitle track, the adapter calls
+  // offerPictureReading('no-track'); with the reader installed and "start by itself" on, the picture
+  // track is chosen without the learner doing anything. Episode: --episode epNNN, else W30's.
+  if (h.only?.includes('bilibili-auto')) {
+    h.step = 'bilibili-auto';
+    await h.open(`${origin}/options.html#picture`);
+    if (!(await status('zh')).installed) {
+      await h.message({ type: 'ocr:install' });
+      await h.until(async () => ((await status('zh')).installed ? true : { error: 'not yet' }), 'the text reader did not download', 180);
+    }
+    await h.inExtension(async () => { const api = globalThis.browser ?? chrome; const { ocr } = await api.storage.local.get('ocr'); await api.storage.local.set({ ocr: { band: 'auto', ...ocr, auto: true, enabled: true } }); return 1; });
+    await h.inExtension(async () => { const api = globalThis.browser ?? chrome; const { settings } = await api.storage.local.get('settings'); await api.storage.local.set({ settings: { ...settings, targetLang: 'zh' } }); return 1; });
+    const arg = process.argv.indexOf('--episode');
+    const episode = arg > 0 ? process.argv[arg + 1] : b.name === 'firefox' ? 'ep1840773' : 'ep277090';
+    const url = `https://www.bilibili.com/bangumi/play/${episode}`;
+    await h.open(url);
+    const state = async () => h.inExtension(async () => {
+      const api = globalThis.browser ?? chrome;
+      const [tab] = await api.tabs.query({ url: '*://*.bilibili.com/*' });
+      if (!tab) return { error: 'no Bilibili tab' };
+      const reply = await api.tabs.sendMessage(tab.id, { type: 'session:state' }).catch((e) => ({ ok: false, error: String(e) }));
+      return { url: tab.url, value: reply?.value, error: reply?.error };
+    });
+    const chosen = await h.until(async () => {
+      const st = await state();
+      const v = st.value;
+      if (!v) return { s: st };
+      const picked = v.sources?.find((x) => x.id === v.subtitles);
+      return picked?.origin === 'picture' ? { picked, sources: v.sources.map((x) => x.origin), url: st.url } : { s: { subtitles: v.subtitles, origins: v.sources?.map((x) => x.origin), message: v.message } };
+    }, 'the picture track was not chosen by itself on an episode with no track', 60);
+    if (!chosen.picked) throw new Error(`not chosen: ${JSON.stringify(chosen.s).slice(0, 300)}`);
+    h.say('bilibili-auto', `${episode}: “${chosen.picked.label}” chosen by itself (tracks: ${chosen.sources.join(', ')})`);
+    await h.evaluate('bilibili.com', () => { document.querySelector('video')?.play(); return 1; });
+    const read = await h.until(async () => {
+      const o = await h.evaluate('bilibili.com', OVERLAY);
+      return /\p{Script=Han}{2,}/u.test(o.line) ? { o } : { error: JSON.stringify(o) };
+    }, 'no line read', 90).catch(() => null);
+    h.note(read ? `read “${read.o.line}” at ${read.o.t.toFixed(1)} s` : 'no burned-in line was read in 90 s (the episode may have none early on)');
   }
 
   const skipped = h.results.filter((r) => r.endsWith('(not checked)'));

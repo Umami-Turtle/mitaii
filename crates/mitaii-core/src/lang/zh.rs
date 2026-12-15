@@ -79,6 +79,75 @@ impl LanguageSupport for Chinese {
         let text: String = tokens.iter().map(|t| t.text.as_str()).collect();
         text.chars().count() >= 3 && text.chars().all(|c| c.script() == Script::Han)
     }
+
+    /// Idioms the segmenter kept as one word are expressions too (LANG-56),
+    /// and the tones as said in the line (LANG-53).
+    fn finish_line(&self, tokens: &mut [Token], found: &Found) {
+        for t in tokens.iter_mut() {
+            if t.expression.is_none() && matches!(t.pos.as_deref(), Some("idiom" | "proverb")) {
+                t.expression = idiom_expression(t);
+            }
+        }
+        super::tones::apply(tokens, &|c| own_tone(c, found));
+    }
+}
+
+/// A chengyu or proverb written as one word, as an expression of its own,
+/// so the line marks it and a card saves it as one (LANG-56).
+fn idiom_expression(t: &Token) -> Option<super::Expression> {
+    Some(super::Expression {
+        start: t.start,
+        end: t.end,
+        text: t.text.clone(),
+        lemma: t.lemma.clone().unwrap_or_else(|| t.text.clone()),
+        reading: t.reading.clone(),
+        entry_ids: t.entry_ids.clone()?,
+        gloss: t.gloss.clone().unwrap_or_default(),
+        item_key: t.item_key.clone()?,
+    })
+}
+
+/// The tone a character has on its own, for syllables a word writes as neutral
+/// (一个 "yi1 ge5": 个 is gè). Entries read in the neutral tone or as a surname
+/// are left out, and so are entries that only point elsewhere ("used in 自个儿",
+/// "variant of 个") unless nothing else is left. Of the most frequent entries,
+/// the tone most of them share wins: entries of one character often share a
+/// frequency, and 个's rare gě comes first in CC-CEDICT.
+fn own_tone(c: char, found: &Found) -> Option<u8> {
+    let entries = found.get(c.encode_utf8(&mut [0; 4]));
+    let pointer = |e: &Entry| {
+        e.senses.iter().all(|s| {
+            s.glosses.iter().all(|g| {
+                let g = g.trim_start_matches('(');
+                g.starts_with("used in ") || g.contains("variant of ")
+            })
+        })
+    };
+    let mut readings: Vec<(bool, u32, u8)> = entries
+        .iter()
+        .filter_map(|e| {
+            let reading = e.reading.as_deref()?;
+            if reading.starts_with(|c: char| c.is_ascii_uppercase()) {
+                return None; // a surname's reading
+            }
+            let (_, tone) = super::tones::syllable_tone(reading.trim())?;
+            (tone != 5).then_some((pointer(e), e.freq.unwrap_or(u32::MAX), tone))
+        })
+        .collect();
+    if readings.iter().any(|(pointer, ..)| !pointer) {
+        readings.retain(|(pointer, ..)| !pointer);
+    }
+    let best = readings.iter().map(|(_, freq, _)| *freq).min()?;
+    let mut counts = [0usize; 5];
+    for (_, freq, tone) in &readings {
+        if *freq == best {
+            counts[*tone as usize] += 1;
+        }
+    }
+    // The first tone with the highest count; ties keep the lower tone.
+    (1..5)
+        .max_by_key(|&t| (counts[t], std::cmp::Reverse(t)))
+        .map(|t| t as u8)
 }
 
 /// The longest dictionary word the re-split looks for, in characters.
@@ -413,6 +482,33 @@ mod tests {
             read(10, "的", "noun", "aim", "di4"),
             both(read(11, "问题", "noun", "question", "wen4 ti2"), "問題"),
         ])
+    }
+
+    #[test]
+    fn a_character_has_the_tone_most_of_its_entries_give() {
+        // CC-CEDICT's 个: a rare gě first, then gè twice, all at one frequency.
+        let ge = |id, reading: &str, gloss: &str| Entry {
+            reading: Some(reading.into()),
+            freq: Some(37),
+            ..entry(id, "个", "noun", gloss)
+        };
+        let dict = MemoryDictionary::new([
+            ge(1, "ge3", "used in 自个儿 (zì gě r)"),
+            ge(
+                2,
+                "ge4",
+                "(classifier used before a noun that has no specific classifier)",
+            ),
+            ge(3, "ge4", "variant of 个 (gè)"),
+            ge(4, "ge5", "neutral"),
+        ]);
+        let found = Found::new(&dict);
+        assert_eq!(own_tone('个', &found), Some(4));
+        // Only pointers left: they still count.
+        let dict = MemoryDictionary::new([ge(1, "ge3", "used in 自个儿 (zì gě r)")]);
+        assert_eq!(own_tone('个', &Found::new(&dict)), Some(3));
+        let dict = MemoryDictionary::new([ge(1, "ge5", "neutral")]);
+        assert_eq!(own_tone('个', &Found::new(&dict)), None);
     }
 
     fn segment(line: &str) -> Vec<String> {

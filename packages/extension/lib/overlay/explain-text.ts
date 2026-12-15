@@ -5,7 +5,7 @@
  *
  * The engine's English stays the reference: the reason is rebuilt in English first, and only when
  * that matches the engine's text word for word is the translation used. Anything else (a reason
- * worded differently in a newer engine, the vocabulary check's own reason) is shown as it came.
+ * worded differently in a newer engine) is shown as it came.
  */
 import type { Explanation, KnowledgeRecord } from '@mitaii/engine/view';
 import { englishText, getLocale, SOURCE_LOCALE, t, type Key } from '../i18n/core.ts';
@@ -51,7 +51,14 @@ export function reasonText(ex: Explanation, record: KnowledgeRecord | undefined,
     case 'lookup':
       text = fromKnown ? join(say('word.why.lookedUpKnown'), history(r)) : history(r);
       break;
-    case 'assumedKnown': {
+    case 'assumedKnown': // W35: the vocabulary check (KNOW-24) has its own reason
+      text = say('know.why.vocabCheck');
+      break;
+    case 'seenOften': { // W35 (KNOW-10): a quick look since restarts the quiet count (8, the engine's default rule)
+      if ((r.streak ?? 0) < 8) {
+        text = join(say('know.why.watching'), history(r));
+        break;
+      }
       const params = { times: times(r.streak ?? 0), sessions: say('word.why.sessions', { count: r.streakSessions ?? 0 }) };
       text = say(r.lookups + r.glances === 0 ? 'word.why.assumed' : 'word.why.assumedSince', params);
       break;
@@ -77,7 +84,9 @@ export function reasonText(ex: Explanation, record: KnowledgeRecord | undefined,
     default:
       return undefined;
   }
-  return join(text, ignored);
+  // W35 (KNOW-22): a word taken as known but not met for months may be fading (said last, as the engine does).
+  const fading = ex.fading && ex.idleDays !== undefined ? say('know.fading', { count: Math.max(1, Math.floor(ex.idleDays / 30)) }) : '';
+  return join(text, ignored, fading);
 }
 
 /** The reason to show: in the interface language when it can be said there, else the engine's own text. */

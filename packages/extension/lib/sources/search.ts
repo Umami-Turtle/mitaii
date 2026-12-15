@@ -8,12 +8,14 @@ import { browser } from 'wxt/browser';
 import { t } from '../i18n/index.ts';
 import { searchConsented } from './consent.ts';
 import { PROVIDERS } from './providers.ts';
+import { rankResults, type RankContext, type RankedResult } from './rank.ts';
 import { USER_AGENT, type Download, type SubtitleProvider, type SubtitleQuery, type SubtitleResult } from './types.ts';
 
 export type SourceKeys = Partial<Record<string, string>>;
 
 export interface SearchOutcome {
-  results: SubtitleResult[];
+  /** Best first, each with the reasons for its place (ACQ-20). */
+  results: (SubtitleResult & Partial<Pick<RankedResult, 'score' | 'reasons'>>)[];
   /** Sources that answered with an error. */
   errors: { provider: string; error: string }[];
   /** Sources not asked, and why. */
@@ -51,15 +53,17 @@ function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<
   return Promise.race([promise, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(t('errors.source.slow', { source: what }))), ms))]);
 }
 
-/** Best first: the right language, then the most downloaded, hearing-impaired versions after the plain ones. */
-function rank(results: SubtitleResult[]): SubtitleResult[] {
-  return [...results].sort((a, b) => Number(Boolean(a.hearingImpaired)) - Number(Boolean(b.hearingImpaired)) || (b.downloads ?? 0) - (a.downloads ?? 0));
+/** Best first, with the reasons (ACQ-20, `rank.ts`). */
+function rank(results: SubtitleResult[], ctx?: RankContext, title?: string): RankedResult[] {
+  return rankResults(results, { title, ...ctx });
 }
 
-export async function searchSubtitles(query: SubtitleQuery): Promise<SearchOutcome> {
+export async function searchSubtitles(fullQuery: SubtitleQuery): Promise<SearchOutcome> {
+  // The ranking context is not part of what the sources are asked.
+  const { rank: rankContext, ...query } = fullQuery;
   const cacheKey = JSON.stringify(query);
   const hit = cache.get(cacheKey);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.outcome;
+  if (hit && Date.now() - hit.at < CACHE_MS) return { ...hit.outcome, results: rank(hit.outcome.results, rankContext, query.title) };
 
   const outcome: SearchOutcome = { results: [], errors: [], skipped: [] };
   if (!(await searchConsented())) return { ...outcome, needsConsent: true };
@@ -77,8 +81,8 @@ export async function searchSubtitles(query: SubtitleQuery): Promise<SearchOutco
       }
     }),
   );
-  outcome.results = rank(outcome.results);
-  if (!outcome.errors.length) cache.set(cacheKey, { at: Date.now(), outcome });
+  if (!outcome.errors.length) cache.set(cacheKey, { at: Date.now(), outcome: { ...outcome, results: [...outcome.results] } });
+  outcome.results = rank(outcome.results, rankContext, query.title);
   return outcome;
 }
 

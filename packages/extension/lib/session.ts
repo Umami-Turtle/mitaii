@@ -23,6 +23,18 @@ import { failure } from './errors.ts';
 import { CaptionHider, pickElement } from './hide-picker.ts';
 import { PictureSource } from './ocr/picture-source.ts'; // W31
 import { send, type ParsedSubtitles, type SessionCommand, type SessionState, type Settings, type SourceInfo, type SourceOrigin, type SubtitleRole } from './protocol.ts';
+// W34 (ACQ-13, ACQ-21, ACQ-29, SUB-68, SUB-72, SUB-76)
+import type { BilingualSplit } from '@mitaii/engine';
+import { guessLanguage } from './language-guess.ts';
+import { callModule } from './modules/types.ts';
+import type { Appearance } from './overlay-appearance.ts';
+import { CLEANUP_KEY, cleansAnything, DEFAULT_CLEANUP, loadCleanup, normalizeCleanup, type CleanupSettings } from './sources/cleanup-settings.ts';
+import { chooseTrack, kindOf, type ChoiceReason } from './sources/track-choice.ts';
+import { keeper, sameAddress, sameLines } from './sources/track-merge.ts';
+import type { SubtitleQuery, SubtitleResult } from './sources/types.ts';
+import { titleIds, type TitleIds } from './subtitle-memory/keys.ts';
+import { loadSiteLook, lookHost, SITE_LOOK_KEY, withSiteLook, type SiteLooks } from './subtitle-memory/site-look.ts';
+import type { RememberedFile } from './subtitle-memory/store.ts';
 
 /** Which kind of track wins when several match: the site's own beats one we sniffed. */
 const ORIGIN_RANK: Record<SourceOrigin, number> = { site: 0, page: 1, network: 2, online: 3, file: 4, picture: 5 };
@@ -36,6 +48,13 @@ interface Source {
   /** W31: a track that fills while the video plays (read from the picture), and how to stop it. */
   live?: LiveTrack;
   stopLive?: () => void;
+  // W34
+  /** SUB-76: this is a copy of that track (found by another route); only that one is listed. */
+  copyOf?: string;
+  /** ACQ-29: checked for two languages already. */
+  splitChecked?: boolean;
+  /** ACQ-21: the online result a downloaded file came from, and its search. */
+  from?: { result?: SubtitleResult; query?: Pick<SubtitleQuery, 'title' | 'year' | 'season'> };
 }
 
 /**
@@ -106,6 +125,17 @@ export function describeAlignment(segments: { offsetMs: number }[], ratio: numbe
   if (Math.abs(ratio - 1) > 0.0005) parts.push(t('session.align.frameRate'));
   if (segments.length > 1) parts.push(t('session.align.cut', { count: segments.length }));
   return parts.length ? joinList(parts, 'unit') : t('session.align.slightly');
+}
+
+/** W34 (SUB-72): text the cleanup options could change; tracks without any skip the round trip. */
+const MAY_CLEAN = /[[(（［【〔♪♫♬♩:：]/;
+
+/** W34 (ACQ-29): scripts a bilingual file mixes; two of them in the first lines are worth a closer look. */
+const SCRIPTS = [/[A-Za-z]{2}/, /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u, /\p{Script=Hangul}/u, /\p{Script=Cyrillic}/u, /\p{Script=Greek}/u, /\p{Script=Arabic}/u, /\p{Script=Hebrew}/u, /\p{Script=Thai}/u];
+
+function mixedScripts(cues: Cue[]): boolean {
+  const sample = cues.slice(0, 300).map((c) => c.text).join('\n');
+  return SCRIPTS.filter((re) => re.test(sample)).length >= 2;
 }
 
 let current: VideoSession | undefined;
@@ -196,6 +226,7 @@ export class VideoSession {
       watchStartedAt: this.startedAt,
     });
     this.overlay.setAppearance(options.settings.appearance);
+    this.startW34(); // W34
     window.addEventListener('dragover', this.onDragOver, true);
     window.addEventListener('drop', this.onDrop, true);
     browser.storage.onChanged.addListener(this.onStorage);
@@ -211,6 +242,7 @@ export class VideoSession {
     if (changes.watching) this.applyWatching(normalizeWatching(changes.watching.newValue as Partial<WatchSettings>));
     if (changes.ai) this.overlay.refreshAi();
     if (changes[OVERLAY_WORDS_KEY]) this.overlay.setWordSettings(normalizeOverlayWords(changes[OVERLAY_WORDS_KEY].newValue as Partial<OverlayWordSettings>));
+    this.onW34Storage(changes); // W34
   };
 
   private applyWatching(w: WatchSettings): void {
@@ -262,8 +294,9 @@ export class VideoSession {
   addSource(info: Omit<SourceInfo, 'id'> & { id?: string }, load: () => Promise<ParsedSubtitles>, peek = false): string {
     const id = info.id ?? `s${this.nextId++}`;
     if (this.sources.has(id)) return id;
-    const source: Source = { info: { ...info, id, lang: normalizeLanguage(info.lang) }, load };
+    const source: Source = { info: { ...info, id, lang: normalizeLanguage(info.lang), kind: info.kind ?? kindOf(info) }, load };
     this.sources.set(id, source);
+    this.mergeByAddress(source); // W34 (SUB-76)
     this.announce();
     if (peek && !source.info.lang) {
       void this.fetch(source)
@@ -290,7 +323,7 @@ export class VideoSession {
     const fallback = t('session.noneHere', { language: languageName, key: managerKey });
     const guess = this.options.guess?.();
     const found = guess?.title
-      ? await send({ type: 'searchSubtitles', query: { ...guess, lang: this.settings.targetLang } }).catch(() => undefined)
+      ? await send({ type: 'searchSubtitles', query: { ...guess, lang: this.settings.targetLang, rank: { durationMs: this.w34State().durationMs } } }).catch(() => undefined) // W34 (ACQ-20)
       : undefined;
     if (!this.alive || this.state().subtitles) return;
     const n = found?.results.length ?? 0;
@@ -315,7 +348,7 @@ export class VideoSession {
           void send({ type: 'downloadSubtitle', result: best, season: guess!.season, episode: guess!.episode })
             .then(async (parsed) => {
               if (!this.alive) return;
-              await this.loadParsed(sameLanguage(best.lang, this.settings.targetLang) ? 'subtitles' : 'translation', best.name, 'online', parsed);
+              await this.loadParsed(sameLanguage(best.lang, this.settings.targetLang) ? 'subtitles' : 'translation', best.name, 'online', parsed, { result: best, query: { title: guess!.title!, year: guess!.year, season: guess!.season } }); // W34: remembered
               this.overlay.flash(t('session.loaded', { name: best.name, count: parsed.cues.length }));
             })
             .catch((error: unknown) => this.overlay.flash(failure(t('session.downloadFailed'), error), 4000));
@@ -327,6 +360,7 @@ export class VideoSession {
 
   /** Forget a track that turned out to be a copy of a better one (a player's list mirrored as text tracks). */
   removeSource(id: string): void {
+    if (this.promoteCopy(id)) return; // W34 (SUB-76)
     if (!this.sources.delete(id)) return;
     for (const role of ['subtitles', 'translation'] as const) {
       if (this.selected[role] !== id) continue;
@@ -339,14 +373,19 @@ export class VideoSession {
   }
 
   /** Add a track that is already parsed and show it in `role`, as the learner's own choice. */
-  async loadParsed(role: SubtitleRole, label: string, origin: SourceOrigin, parsed: ParsedSubtitles): Promise<void> {
+  async loadParsed(role: SubtitleRole, label: string, origin: SourceOrigin, parsed: ParsedSubtitles, from?: Source['from']): Promise<void> {
     const id = `s${this.nextId++}`;
-    this.sources.set(id, { info: { id, label, origin, lang: parsed.lang, lines: parsed.cues.length }, load: async () => parsed, parsed });
+    const source: Source = { info: { id, label, origin, lang: parsed.lang, lines: parsed.cues.length, kind: 'subtitles' }, load: async () => parsed, parsed, from };
+    this.sources.set(id, source);
     this.chosen.add(role);
+    delete this.choice[role]; // W34: the learner's own choice
     await this.select(role, id);
+    void this.loaded(source); // W34 (ACQ-29, SUB-76)
+    if (origin === 'file' || origin === 'online') void this.rememberFile(role, source); // W34 (ACQ-21)
   }
 
   async select(role: SubtitleRole, id: string | null): Promise<void> {
+    if (id) id = this.sources.get(id)?.copyOf ?? id; // W34 (SUB-76): a copy stands for its track
     this.stopLive(role, id); // W31
     if (!id) {
       delete this.selected[role];
@@ -377,12 +416,14 @@ export class VideoSession {
         this.autoPick();
         return;
       }
+      const shown = await this.cleanView(role, parsed.cues); // W34 (SUB-72)
+      if (!this.alive || this.selected[role] !== id) return;
       if (role === 'subtitles') {
-        this.overlay.setCues(parsed.cues);
+        this.overlay.setCues(shown);
         this.hider.setOn(parsed.cues.length > 0);
         this.setMessage(parsed.cues.length ? '' : t('session.empty'));
       } else {
-        this.overlay.setTranslation(parsed.cues);
+        this.overlay.setTranslation(shown);
       }
       void this.alignIfNeeded(role, source);
       // Only what changes the timing is worth interrupting the video for.
@@ -403,11 +444,13 @@ export class VideoSession {
         break;
       case 'session:select':
         this.chosen.add(command.role);
+        delete this.choice[command.role]; // W34
         await this.select(command.role, command.id);
         void this.saveTiming();
+        void this.chosenByHand(command.role, command.id); // W34 (ACQ-21)
         break;
       case 'session:load':
-        await this.loadParsed(command.role, command.label, command.origin, command.parsed);
+        await this.loadParsed(command.role, command.label, command.origin, command.parsed, command.result && { result: command.result, query: command.query });
         break;
       case 'session:offset':
         if (command.role === 'subtitles') this.offsets.offsetMs = command.ms;
@@ -454,7 +497,7 @@ export class VideoSession {
     return {
       title: this.options.title(),
       pageUrl: location.href,
-      sources: [...this.sources.values()].map((s) => s.info),
+      sources: [...this.sources.values()].filter((s) => !s.copyOf).map((s) => s.info), // W34 (SUB-76): copies are one entry
       subtitles: this.selected.subtitles,
       translation: this.selected.translation,
       offsetMs: this.offsets.offsetMs,
@@ -463,6 +506,7 @@ export class VideoSession {
       guess: this.options.guess?.(),
       hidesSiteCaptions: Boolean(siteMemory(this.watching, location.hostname).hideSelector),
       otherVideos: this.options.otherVideos?.() || undefined,
+      ...this.w34State(), // W34
     };
   }
 
@@ -519,6 +563,264 @@ export class VideoSession {
     this.announce();
   }
 
+  // ---------------------------------------------------------------- W34: subtitles that just work
+
+  /** ACQ-13: why each line shows its track; absent when the learner chose it. */
+  private readonly choice: Partial<Record<SubtitleRole, ChoiceReason>> = {};
+  /** SUB-72: what each line leaves out, and the cleaned views made so far. */
+  private cleanup: CleanupSettings = DEFAULT_CLEANUP;
+  private readonly cleaned = new WeakMap<Cue[], Map<string, Promise<Cue[]>>>();
+  /** SUB-68: the look for every site, and this site's own. */
+  private globalAppearance: Partial<Appearance> | undefined;
+  private siteLook: Partial<Appearance> | undefined;
+  /** ACQ-21: the episode remembered files were last looked up for. */
+  private recalledFor = '';
+
+  private startW34(): void {
+    this.globalAppearance = this.options.settings.appearance;
+    void loadCleanup().then((c) => {
+      if (!this.alive) return;
+      this.cleanup = c;
+      this.reshow();
+    });
+    void loadSiteLook(location.hostname).then((look) => {
+      if (!this.alive || !look) return;
+      this.siteLook = look;
+      this.applyLook();
+    });
+    void this.recallFiles();
+    // Some sites name the episode only after a while (Netflix's title data): look again then.
+    setTimeout(() => this.alive && void this.recallFiles(), 5000);
+  }
+
+  private onW34Storage(changes: Record<string, { newValue?: unknown }>): void {
+    if (changes[CLEANUP_KEY]) {
+      this.cleanup = normalizeCleanup(changes[CLEANUP_KEY].newValue);
+      this.reshow();
+    }
+    if (changes[SITE_LOOK_KEY]) {
+      this.siteLook = (changes[SITE_LOOK_KEY].newValue as SiteLooks | undefined)?.[lookHost(location.hostname)];
+      this.applyLook();
+    }
+  }
+
+  /** SUB-68: the look for every site changed; this site's own look still wins where it has one. */
+  applyAppearance(appearance: Appearance): void {
+    this.globalAppearance = appearance;
+    this.applyLook();
+  }
+
+  private applyLook(): void {
+    if (this.alive) this.overlay.setAppearance(withSiteLook(this.globalAppearance, this.siteLook));
+  }
+
+  /** What this video is remembered under. */
+  private ids(): TitleIds {
+    let guess;
+    try {
+      guess = this.options.guess?.();
+    } catch {
+      guess = undefined;
+    }
+    return titleIds(this.options.titleKey, location.hostname, guess);
+  }
+
+  private w34State(): Partial<SessionState> {
+    const duration = this.options.video.duration;
+    return {
+      choice: { ...this.choice },
+      memory: this.ids(),
+      durationMs: Number.isFinite(duration) && duration > 0 ? Math.round(duration * 1000) : undefined,
+      host: location.hostname,
+    };
+  }
+
+  /** SUB-72: the lines as this line shows them (the track's own lines are never changed). */
+  private cleanView(role: SubtitleRole, cues: Cue[]): Promise<Cue[]> {
+    const options = this.cleanup[role];
+    if (!cleansAnything(options) || !cues.some((c) => MAY_CLEAN.test(c.text))) return Promise.resolve(cues);
+    const key = JSON.stringify(options);
+    let views = this.cleaned.get(cues);
+    if (!views) this.cleaned.set(cues, (views = new Map()));
+    let view = views.get(key);
+    if (!view) {
+      view = callModule<Cue[]>({ type: 'subs:cleanup', cues, options }).catch(() => cues);
+      views.set(key, view);
+    }
+    return view;
+  }
+
+  /** The cleanup options changed: show both lines again through them. */
+  private reshow(): void {
+    for (const role of ['subtitles', 'translation'] as const) {
+      const id = this.selected[role];
+      const source = id ? this.sources.get(id) : undefined;
+      if (!source?.parsed || source.live) continue;
+      void this.cleanView(role, source.parsed.cues).then((shown) => {
+        if (!this.alive || this.selected[role] !== id) return;
+        if (role === 'subtitles') this.overlay.setCues(shown);
+        else this.overlay.setTranslation(shown);
+      });
+    }
+  }
+
+  // SUB-76: copies of one track
+
+  private mergeByAddress(source: Source): void {
+    if (!source.info.url) return;
+    const twin = [...this.sources.values()].find((s) => s !== source && !s.copyOf && sameAddress(s.info.url, source.info.url));
+    if (twin) this.mergeCopies(twin, source);
+  }
+
+  /** Lists two copies as one entry: the better route keeps it, the other is remembered under it. Returns the one kept. */
+  private mergeCopies(a: Source, b: Source): Source {
+    const keep = keeper(a.info, b.info) === a.info ? a : b;
+    const copy = keep === a ? b : a;
+    copy.copyOf = keep.info.id;
+    for (const s of this.sources.values()) if (s.copyOf === copy.info.id) s.copyOf = keep.info.id;
+    const copies = [...new Set([...(keep.info.copies ?? []), copy.info.origin, ...(copy.info.copies ?? [])])].filter((o) => o !== keep.info.origin);
+    keep.info = { ...keep.info, copies, url: keep.info.url ?? copy.info.url, lang: keep.info.lang ?? copy.info.lang, lines: keep.info.lines ?? copy.info.lines };
+    if (!keep.parsed && copy.parsed && !keep.live) keep.parsed = copy.parsed;
+    for (const role of ['subtitles', 'translation'] as const) if (this.selected[role] === copy.info.id) this.selected[role] = keep.info.id;
+    this.announce();
+    return keep;
+  }
+
+  /** A listed track is going: one of its copies takes its place. True when one did. */
+  private promoteCopy(id: string): boolean {
+    const gone = this.sources.get(id);
+    const heir = [...this.sources.values()].find((s) => s.copyOf === id);
+    if (!gone || !heir) return false;
+    heir.copyOf = undefined;
+    for (const s of this.sources.values()) if (s.copyOf === id) s.copyOf = heir.info.id;
+    heir.info = { ...heir.info, copies: (gone.info.copies ?? []).filter((o) => o !== heir.info.origin) };
+    if (!heir.parsed && gone.parsed) heir.parsed = gone.parsed;
+    this.sources.delete(id);
+    for (const role of ['subtitles', 'translation'] as const) if (this.selected[role] === id) this.selected[role] = heir.info.id;
+    this.announce();
+    return true;
+  }
+
+  /** A track's lines arrived: merge it with a copy found by another route, and split it if it holds two languages. */
+  private async loaded(source: Source): Promise<void> {
+    if (!this.alive || source.live || source.copyOf || source.info.partOf || !source.parsed?.cues.length) return;
+    let kept = source;
+    for (const other of this.sources.values()) {
+      if (other === source || other.copyOf || other.live || other.info.partOf || !other.parsed?.cues.length) continue;
+      if (sameLines({ lang: other.info.lang, cues: other.parsed.cues }, { lang: source.info.lang, cues: source.parsed.cues })) {
+        kept = this.mergeCopies(other, source);
+        break;
+      }
+    }
+    if (kept === source) await this.splitIfBilingual(source);
+  }
+
+  // ACQ-29: bilingual files
+
+  private async splitIfBilingual(source: Source): Promise<void> {
+    if (source.splitChecked || source.info.bilingual || !source.parsed) return;
+    source.splitChecked = true;
+    const cues = source.parsed.cues;
+    if (cues.length < 4 || !mixedScripts(cues)) return;
+    const split = await callModule<BilingualSplit | null>({ type: 'subs:split', cues }).catch(() => null);
+    if (!split || !this.alive || !this.sources.has(source.info.id)) return;
+    await ensureOverlayI18n();
+    source.info = { ...source.info, bilingual: true };
+    const parts = split.parts.map((part, i) => {
+      const lang = part.lang ?? guessLanguage(part.cues.slice(0, 200).map((c) => c.text).join('\n'));
+      const id = `${source.info.id}~${i + 1}`;
+      const parsed: ParsedSubtitles = { cues: part.cues, format: source.parsed!.format, lang };
+      const label = t('subs.part', { label: source.info.label, language: (lang && languageNameOf(lang)) || t('subs.otherLanguage') });
+      this.sources.set(id, { info: { id, label, lang, origin: source.info.origin, lines: part.cues.length, kind: source.info.kind, partOf: source.info.id }, load: async () => parsed, parsed, splitChecked: true });
+      return { id, lang };
+    });
+    this.announce();
+    const { targetLang, nativeLang, showTranslation } = this.settings;
+    const target = parts.find((p) => sameLanguage(p.lang, targetLang));
+    const other = parts.find((p) => p !== target);
+    const shownAs = (['subtitles', 'translation'] as const).find((r) => this.selected[r] === source.info.id);
+    if (!shownAs || !target) return this.autoPick();
+    // Shown whole until now: the target language becomes the subtitles, the other the translation.
+    if (shownAs === 'subtitles' || !this.selected.subtitles || !this.chosen.has('subtitles')) {
+      if (this.chosen.has('subtitles')) delete this.choice.subtitles;
+      else this.choice.subtitles = { why: 'split' };
+      await this.select('subtitles', target.id).catch(() => {});
+    }
+    const translationFree = !this.selected.translation || this.selected.translation === source.info.id || (!this.chosen.has('translation') && sameLanguage(other?.lang, nativeLang));
+    if (other && showTranslation && !sameLanguage(targetLang, nativeLang) && translationFree) {
+      if (this.chosen.has('translation')) delete this.choice.translation;
+      else this.choice.translation = { why: 'split' };
+      await this.select('translation', other.id).catch(() => {});
+    }
+    const name = (lang?: string) => (lang && languageNameOf(lang)) || t('subs.otherLanguage');
+    this.overlay.flash(t('subs.split.done', { first: name(target.lang), second: name(other?.lang) }), 4000);
+  }
+
+  // ACQ-21: files remembered per title and episode
+
+  private async recallFiles(): Promise<void> {
+    const ids = this.ids();
+    if (ids.episodeId === this.recalledFor) return;
+    this.recalledFor = ids.episodeId;
+    let files: RememberedFile[];
+    try {
+      ({ files } = await callModule<{ files: RememberedFile[] }>({ type: 'subs:recall', ids }));
+    } catch {
+      return;
+    }
+    if (files.length) await ensureOverlayI18n();
+    for (const file of files) {
+      const id = `mem:${file.role}`;
+      if (!this.alive || this.chosen.has(file.role) || this.sources.has(id) || !file.cues.length) continue;
+      const parsed: ParsedSubtitles = { cues: file.cues, format: file.format ?? file.origin, lang: file.lang };
+      const source: Source = {
+        info: { id, label: file.label, origin: file.origin, lang: normalizeLanguage(file.lang), lines: file.cues.length, kind: 'subtitles', remembered: file.prefetched ? 'prefetched' : 'chosen' },
+        load: async () => parsed,
+        parsed,
+        from: file.result && { result: file.result },
+      };
+      this.sources.set(id, source);
+      // What the learner chose for this title is their choice again.
+      this.chosen.add(file.role);
+      this.choice[file.role] = { why: 'remembered' };
+      try {
+        await this.select(file.role, id);
+      } catch {
+        continue;
+      }
+      void this.loaded(source);
+      void callModule({ type: 'subs:used', ids, role: file.role }).catch(() => {});
+      if (file.role === 'subtitles') this.overlay.flash(t(file.prefetched ? 'subs.memory.prefetched' : 'subs.memory.loaded', { name: file.label }), 3500);
+    }
+  }
+
+  /** Keeps a file or download the learner chose, for this episode (and its source for the next). */
+  private async rememberFile(role: SubtitleRole, source: Source): Promise<void> {
+    const parsed = source.parsed;
+    if (!parsed?.cues.length) return;
+    let guess;
+    try {
+      guess = this.options.guess?.();
+    } catch {
+      guess = undefined;
+    }
+    const query = source.from?.query ?? (guess?.title ? { title: guess.title, year: guess.year, season: guess.season } : undefined);
+    await callModule({ type: 'subs:remember', ids: this.ids(), role, label: source.info.label, origin: source.info.origin, lang: source.info.lang ?? parsed.lang, cues: parsed.cues, format: parsed.format, result: source.from?.result, query }).catch(() => {});
+    // The file is this title's choice now, not a track remembered from before.
+    if (this.memory?.[role]) {
+      this.memory[role] = undefined;
+      void this.saveTiming();
+    }
+  }
+
+  /** The learner chose a track by hand: a file is remembered for this episode; anything else replaces what was. */
+  private async chosenByHand(role: SubtitleRole, id: string | null): Promise<void> {
+    const source = id ? this.sources.get(this.sources.get(id)?.copyOf ?? id) : undefined;
+    if (source?.info.partOf) return;
+    if (source && (source.info.origin === 'file' || source.info.origin === 'online')) return this.rememberFile(role, source);
+    await callModule({ type: 'subs:forgetRole', episodeId: this.ids().episodeId, role }).catch(() => {});
+  }
+
   // ---------------------------------------------------------------- internals
 
   private fetch(source: Source): Promise<ParsedSubtitles> {
@@ -528,6 +830,7 @@ export class VideoSession {
         source.parsed = parsed;
         source.info = { ...source.info, lang: source.info.lang ?? parsed.lang, lines: parsed.cues.length, error: undefined };
         this.announce();
+        void this.loaded(source); // W34 (ACQ-29, SUB-76)
         return parsed;
       },
       (error: unknown) => {
@@ -540,20 +843,25 @@ export class VideoSession {
     return source.loading;
   }
 
-  /** Pick the best matching track for each role the learner has not chosen by hand. */
+  /** Pick the best matching track for each role the learner has not chosen by hand (W34, ACQ-13: `chooseTrack`). */
   private autoPick(): void {
-    const all = [...this.sources.values()].filter((s) => !s.info.error);
+    const all = [...this.sources.values()].filter((s) => !s.info.error && !s.copyOf);
     // The track the learner chose for this title last time comes first, whatever its language.
-    const remembered = (role: SubtitleRole) => all.find((s) => sameTrack(s.info, this.memory?.[role]));
-    const best = (lang: string) => all.filter((s) => !s.live && sameLanguage(s.info.lang, lang)).sort((a, b) => ORIGIN_RANK[a.info.origin] - ORIGIN_RANK[b.info.origin])[0];
+    const remembered = (role: SubtitleRole) => all.find((s) => sameTrack(s.info, this.memory?.[role]))?.info.id;
+    // A bilingual track's parts stand in for it.
+    const candidates = all.filter((s) => !s.info.bilingual).map((s) => ({ ...s.info, live: Boolean(s.live) }));
     const { targetLang, nativeLang, showTranslation } = this.settings;
-    if (!this.chosen.has('subtitles') && !this.selected.subtitles) {
-      const pick = remembered('subtitles') ?? best(targetLang);
-      if (pick) void this.select('subtitles', pick.info.id).catch(() => {});
-    }
-    if (showTranslation && !sameLanguage(targetLang, nativeLang) && !this.chosen.has('translation') && !this.selected.translation) {
-      const pick = remembered('translation') ?? best(nativeLang);
-      if (pick && pick.info.id !== this.selected.subtitles) void this.select('translation', pick.info.id).catch(() => {});
+    // Tracks are listed one by one: a better one that turns up later replaces an automatic pick.
+    const open = (role: SubtitleRole) => !this.chosen.has(role) && (!this.selected[role] || (this.choice[role] !== undefined && this.choice[role]!.why !== 'remembered'));
+    const pickFor = (role: SubtitleRole, pick: ReturnType<typeof chooseTrack>) => {
+      if (!pick) return;
+      this.choice[role] = pick.reason;
+      if (pick.id !== this.selected[role]) void this.select(role, pick.id).catch(() => {});
+      else this.announce();
+    };
+    if (open('subtitles')) pickFor('subtitles', chooseTrack({ candidates, lang: targetLang, rememberedId: remembered('subtitles') }));
+    if (showTranslation && !sameLanguage(targetLang, nativeLang) && open('translation')) {
+      pickFor('translation', chooseTrack({ candidates, lang: nativeLang, rememberedId: remembered('translation'), exclude: this.selected.subtitles ? [this.selected.subtitles] : [] }));
     }
   }
 
@@ -589,7 +897,10 @@ export class VideoSession {
     for (const role of ['subtitles', 'translation'] as const) {
       if (this.chosen.has(role)) continue;
       const want = [...this.sources.values()].find((s) => sameTrack(s.info, this.memory?.[role]));
-      if (want && this.selected[role] !== want.info.id) void this.select(role, want.info.id).catch(() => {});
+      if (want && this.selected[role] !== want.info.id) {
+        this.choice[role] = { why: 'remembered' }; // W34
+        void this.select(role, want.info.id).catch(() => {});
+      }
     }
   }
 
@@ -641,7 +952,13 @@ export class VideoSession {
     if (!this.alive || this.selected[role] !== info.id || alignment.confidence < ALIGN_CONFIDENCE || !moves) return;
     const original = source.parsed;
     const before = { ...this.offsets };
-    const apply = (cues: Cue[]) => (role === 'subtitles' ? this.overlay.setCues(cues) : this.overlay.setTranslation(cues));
+    // W34 (SUB-72): shown through the cleanup options, like any other track.
+    const apply = (cues: Cue[]) =>
+      void this.cleanView(role, cues).then((shown) => {
+        if (!this.alive || this.selected[role] !== info.id) return;
+        if (role === 'subtitles') this.overlay.setCues(shown);
+        else this.overlay.setTranslation(shown);
+      });
     source.parsed = { ...original, cues: result.cues };
     apply(result.cues);
     // The file's own times are fixed now; an offset kept from before would move it twice.

@@ -112,6 +112,8 @@
 .word.lookedUp { text-decoration-color: var(--a); text-decoration-style: dashed; }
 .word.learning { text-decoration-color: var(--b); text-decoration-style: dotted; text-decoration-thickness: 3px; }
 .word.ignored { opacity: 0.75; }
+/* W35 (KNOW-22): taken as known but not met for months: a faint dotted underline, "probably known". */
+.word.known.fading { text-decoration-style: dotted; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--a) 35%, transparent); }
 .word:hover, .word.linked, .word.cursor { background: rgba(255, 255, 255, 0.2); }
 .word.cursor { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* Monochrome: states differ by underline shape alone (KNOW-04). */
@@ -137,6 +139,16 @@
 :host([data-gender='true']) .word.g-f { color: var(--g-f); }
 :host([data-gender='true']) .word.g-n { color: var(--g-n); }
 :host([data-gender='true']) .word:is(.g-m, .g-f, .g-n):is(:hover, .linked, .cursor) { color: var(--ink); }
+/*
+ * LANG-53: with "Colour Chinese tones" on, each character takes its tone's colour (set from
+ * LINE_TONE_COLOURS in lib/lang-details/tones.ts); the neutral tone keeps the text colour. Under the
+ * pointer or the word cursor the word turns back to the text colour, like gender colours.
+ */
+:host([data-tones='true']) .word .tn1 { color: var(--tn-1); }
+:host([data-tones='true']) .word .tn2 { color: var(--tn-2); }
+:host([data-tones='true']) .word .tn3 { color: var(--tn-3); }
+:host([data-tones='true']) .word .tn4 { color: var(--tn-4); }
+:host([data-tones='true']) .word:is(:hover, .linked, .cursor) .tn { color: var(--ink); }
 
 /*
  * MINE-12: words of a multi-word expression share a thin line under the state underline (an inset shadow,
@@ -314,6 +326,10 @@ kbd { padding: 0 5px; border-radius: 4px; background: #3a424e; font: inherit; fo
 .endcard { top: 4%; right: 2%; width: min(300px, 40%); }
 .endcard .panel-head b { font-size: 14px; }
 .endcard-change.up { color: var(--panel-ink); }
+/* W35 (DISC-04): the post-watch summary under the end card's figures. */
+.endcard-summary { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.endcard-progress { margin-top: 8px; font: inherit; font-size: 13px; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.endcard-progress:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .explain { left: 50%; top: 4%; transform: translateX(-50%); width: min(560px, 88%); max-height: 62%; overflow-y: auto; }
 .explain-notes { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }

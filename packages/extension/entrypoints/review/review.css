@@ -144,3 +144,13 @@ footer { flex-wrap: wrap; }
 .clip-adjust-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 .clip-adjust .clip-range { margin: 4px 0 0; font-size: 0.85em; }
 .clip-adjust .clip-range.error { color: var(--error, #c62828); }
+
+/* W36: leeches (SRS-13), the memory aid, and the way to the card list (SRS-25). */
+.to-cards { margin-left: auto; }
+header .to-cards + .progress { margin-left: 0; }
+.leech-note { display: flex; align-items: flex-start; gap: 12px; }
+.leech { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.leech h2 { font-size: 16px; }
+.leech-form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.leech-form [data-slot="field"] { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.mnemonic strong { font-weight: 600; }

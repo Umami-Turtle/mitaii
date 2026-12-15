@@ -45,6 +45,12 @@ export const WORD_LINES = [
 ];
 /** Chinese lines: 马马虎虎 for re-splitting, and plain words for readings. */
 export const CHINESE_LINES = ['他做事总是马马虎虎的。', '我今天不想去上班。', '这个问题我们已经讨论过很多次了。'];
+/** W37 (wave7-lang.mjs): a strong verb with sein, a verb with either auxiliary, a mixed verb. */
+export const LANG_DE_LINES = ['Wir gehen morgen ins Kino.', 'Er fährt jeden Tag mit dem Auto.', 'Sie bringt ihm ein Buch.'];
+/** W37: names with their suffixes, a polite prefix, and a word with a suffix. */
+export const LANG_JA_LINES = ['翔太くんとさくらちゃんが来た。', 'ジョンさんはお茶を飲んだ。', '田中さんは経済的な理由で辞めた。'];
+/** W37: tone changes (你好, 不是, 一个, 一起), a noun with a measure word (书), a chengyu (一石二鸟). */
+export const LANG_ZH_LINES = ['你好，这不是我的书。', '我们一起买一个东西吧。', '这真是一石二鸟。'];
 
 const stamp = (ms, sep = '.') => {
   const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
@@ -122,6 +128,11 @@ function makeFixtures(dir) {
   fs.writeFileSync(path.join(dir, 'words.html'), page('Learner checks', `<video id="v" src="video.mp4" controls muted autoplay playsinline><track kind="subtitles" srclang="de" label="Deutsch" src="words.vtt" default></video>${REPORT}`));
   fs.writeFileSync(path.join(dir, 'zh.html'), page('Chinese video', `<video id="v" src="video.mp4" controls muted autoplay playsinline><track kind="subtitles" srclang="zh" label="中文" src="zh.vtt" default></video>${REPORT}`));
   fs.writeFileSync(path.join(dir, 'bare.html'), page('Bare video', `<video id="v" src="video.mp4" controls muted autoplay playsinline></video>${REPORT}`));
+  // W37 (wave7-lang.mjs): one page per language of the language-details checks.
+  for (const [lang, label, lines] of [['de', 'Deutsch', LANG_DE_LINES], ['ja', '日本語', LANG_JA_LINES], ['zh', '中文', LANG_ZH_LINES]]) {
+    fs.writeFileSync(path.join(dir, `lang-${lang}.vtt`), vtt(lines));
+    fs.writeFileSync(path.join(dir, `lang-${lang}.html`), page(`Language details ${lang}`, `<video id="v" src="video.mp4" controls muted autoplay playsinline><track kind="subtitles" srclang="${lang}" label="${label}" src="lang-${lang}.vtt" default></video>${REPORT}`));
+  }
   // A player in the style of Vidstack: its own track list, a language loaded only once selected, captions
   // drawn by the player itself. The video's text tracks only mirror the list, without files or cues.
   const toCues = (lines) => cues(lines).map((c) => ({ startTime: c.start / 1000, endTime: c.end / 1000, text: c.text }));

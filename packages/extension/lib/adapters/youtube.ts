@@ -108,10 +108,10 @@ export const youtube: SiteAdapter = {
       document.head.append(hideNative);
       return { cues, format: 'youtube', lang: tlang ?? t.languageCode };
     };
-    for (const t of ordered) session.addSource({ label: label(t), lang: t.languageCode, origin: 'site' }, load(t));
+    for (const t of ordered) session.addSource({ label: label(t), lang: t.languageCode, origin: 'site', kind: t.kind === 'asr' ? 'auto' : 'subtitles' }, load(t)); // kind: W34 (ACQ-13)
     if (track && !sameLanguage(lang, settings.nativeLang) && !tracks.some((t) => sameLanguage(t.languageCode, settings.nativeLang) && !t.kind)) {
       // No human translation: YouTube's machine translation of the target track.
-      session.addSource({ label: `YouTube: machine translation into ${languageName(settings.nativeLang)}`, lang: settings.nativeLang, origin: 'site' }, load(track, settings.nativeLang));
+      session.addSource({ label: `YouTube: machine translation into ${languageName(settings.nativeLang)}`, lang: settings.nativeLang, origin: 'site', kind: 'translated' }, load(track, settings.nativeLang));
     }
     if (!track) {
       session.setMessage(`mitaii: this video has no ${languageName(lang)} subtitles. Shift+S to load a file or search, or drop a file onto the video`);

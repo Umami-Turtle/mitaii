@@ -10,6 +10,8 @@
 pub mod align;
 pub mod archive;
 mod ass;
+pub mod bilingual; // W34 (ACQ-29)
+pub mod cleanup; // W34 (SUB-72)
 pub mod encoding;
 pub mod formats;
 mod microdvd;

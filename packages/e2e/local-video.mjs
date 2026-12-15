@@ -143,7 +143,7 @@ try {
     assert.ok(card.scenes[0].hasFrame, 'the card has no picture');
     const media = await h.inExtension(async (sceneId) => {
       const db = await new Promise((res) => { const r = indexedDB.open('mitaii'); r.onsuccess = () => res(r.result); });
-      const m = await new Promise((res) => { const r = db.transaction('media').objectStore('media').get(sceneId); r.onsuccess = () => res(r.result); });
+      const m = await new Promise((res) => { const r = db.transaction('media').objectStore('media').get(sceneId); r.onsuccess = () => res(r.result); }); /* MINE-25: frames are files now */ for (const x of [m]) if (x && !x.data && x.frame instanceof Blob) x.data = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(x.frame); });
       db.close();
       const bytes = await (await fetch(m.audio.data)).arrayBuffer();
       const decoded = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes);

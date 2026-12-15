@@ -11,13 +11,17 @@
 //! the learner knows the item ([`estimate`]), and what caused its current
 //! state ([`Change`]), which [`explain`] turns into plain words.
 
+pub mod decay;
 pub mod explain;
 pub mod ignore;
 pub mod store;
+pub mod sweep;
 
 use serde::{Deserialize, Deserializer, Serialize};
 
-pub use explain::{Explanation, explain};
+pub use decay::{Decay, decay};
+pub use explain::{Explanation, explain, explain_at};
+pub use sweep::{SweepItem, SweepReason, sweep_answer, sweep_candidates};
 pub use ignore::{AutoIgnore, classify_line, comprehension_of_lines};
 
 /// Reads a time in milliseconds. JavaScript callers may pass a fractional
@@ -57,8 +61,12 @@ pub enum Cause {
     Glance,
     /// The full entry was opened.
     Lookup,
-    /// Seen often enough, with no lookup, to be taken as known (see [`Rules`]).
+    /// Taken as known by the vocabulary check ([`KnowledgeEvent::AssumeKnown`]).
     AssumedKnown,
+    /// Seen often enough, with no lookup, to be taken as known (KNOW-10, see
+    /// [`Rules::assume_known`]). Such words are offered in the weekly sweep
+    /// (KNOW-11) until the learner confirms or rejects them.
+    SeenOften,
     /// The learner set the state by hand.
     Mark,
     /// A flashcard was made for it.
@@ -80,7 +88,11 @@ impl Cause {
     pub fn undoable(self) -> bool {
         matches!(
             self,
-            Cause::Exposure | Cause::Glance | Cause::Lookup | Cause::AssumedKnown
+            Cause::Exposure
+                | Cause::Glance
+                | Cause::Lookup
+                | Cause::AssumedKnown
+                | Cause::SeenOften
         )
     }
 }
@@ -242,7 +254,9 @@ impl KnowledgeEvent {
 #[serde(rename_all = "camelCase", default)]
 pub struct Rules {
     /// Take an item as known (unconfirmed) after enough exposures with no
-    /// lookup (KNOW-10). Off until the app tells the learner when it happens.
+    /// lookup (KNOW-10), with the cause [`Cause::SeenOften`]. Off by default;
+    /// an app turns it on once it shows the learner when it happens (the
+    /// extension does: the weekly sweep, KNOW-11, and the post-watch summary).
     pub assume_known: bool,
     pub assume_known_exposures: u32,
     pub assume_known_sessions: u32,
@@ -261,6 +275,14 @@ pub struct Rules {
     /// one visit, so it counts once, as a lookup, and one Undo takes it back.
     /// Exposures in between do not break the visit. 0 counts both.
     pub visit_ms: i64,
+    /// Forgetting (KNOW-22, see [`decay`]): how many days an item taken as
+    /// known with no exposure behind it (the vocabulary check) keeps 90% of
+    /// its estimate. Each session it was seen in adds half as much again.
+    pub stability_days: f64,
+    /// An unconfirmed known item whose estimate has fallen below this share
+    /// of what it was is "fading": drawn with a faint underline and offered in
+    /// the sweep. 0 turns fading off; the estimate still decays.
+    pub fade_below: f64,
 }
 
 impl Default for Rules {
@@ -272,6 +294,8 @@ impl Default for Rules {
             session_gap_ms: 30 * 60_000,
             glance_drops_assumed: false,
             visit_ms: 60_000,
+            stability_days: 90.0,
+            fade_below: 0.85,
         }
     }
 }
@@ -449,7 +473,7 @@ fn step(record: &KnowledgeRecord, event: KnowledgeEvent, rules: &Rules) -> Knowl
                 && r.streak_sessions >= rules.assume_known_sessions
             {
                 r.state = Known;
-                cause = Some(Cause::AssumedKnown);
+                cause = Some(Cause::SeenOften);
             }
         }
         KnowledgeEvent::Glance { at } | KnowledgeEvent::Lookup { at } => {
@@ -519,7 +543,10 @@ fn step(record: &KnowledgeRecord, event: KnowledgeEvent, rules: &Rules) -> Knowl
             r.streak_sessions = 0;
             if let Some(change) = r.change
                 && change.at == of
-                && matches!(change.cause, Cause::Exposure | Cause::AssumedKnown)
+                && matches!(
+                    change.cause,
+                    Cause::Exposure | Cause::AssumedKnown | Cause::SeenOften
+                )
             {
                 r.state = change.from;
                 r.confirmed = false;
@@ -578,6 +605,13 @@ pub fn estimate(r: &KnowledgeRecord) -> f64 {
             - 0.4 * f64::from(r.glances.min(3));
         if r.card == CardStatus::Learning {
             logit += 1.0;
+        }
+        // The vocabulary check measured the word's band directly: as likely
+        // as the extension's seeding has always written (0.9).
+        if r.state == KnowledgeState::Known
+            && r.change.is_some_and(|c| c.cause == Cause::AssumedKnown)
+        {
+            logit = logit.max(2.2);
         }
         logit
     };
@@ -1015,7 +1049,7 @@ mod tests {
         assert_eq!((r.state, r.confirmed), (KnowledgeState::Known, false));
         assert_eq!((r.sessions, r.streak, r.streak_sessions), (3, 9, 3));
         let change = r.change.unwrap();
-        assert_eq!(change.cause, Cause::AssumedKnown);
+        assert_eq!(change.cause, Cause::SeenOften);
         assert_eq!(change.from, KnowledgeState::Seen);
         // With the rule off (the default) the word stays seen.
         assert_eq!(run(&watching(3, 3)).state, KnowledgeState::Seen);
@@ -1087,7 +1121,7 @@ mod tests {
         assert_eq!(
             run_with(&log[..8], &assuming()).change.unwrap(),
             Change {
-                cause: Cause::AssumedKnown,
+                cause: Cause::SeenOften,
                 at: eighth,
                 from: KnowledgeState::Seen
             }

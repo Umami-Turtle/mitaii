@@ -201,6 +201,14 @@ export interface Token {
    * in the line (LANG-23). The noun's own gender, also in the plural; a compound takes its last part's.
    */
   gender?: string;
+  /**
+   * Chinese: each character's tone as said in this line (1–4, 5 for the neutral tone), after the
+   * tone-change rules: third tone before third tone, 不 and 一 (LANG-53). Absent when the reading does
+   * not line up with the characters, and from engines before wave 7.
+   */
+  tones?: number[];
+  /** Chinese: the reading as said, when a tone change makes it differ from `reading` (你好: "ní hǎo"). */
+  spoken?: string;
 }
 
 export interface TokenPart {
@@ -328,8 +336,10 @@ export type KnowledgeCause =
   | 'exposure'
   | 'glance'
   | 'lookup'
-  /** Seen often enough with no lookup (only when `KnowledgeRules.assumeKnown` is on). */
+  /** Taken as known by the vocabulary check (an `assumeKnown` event). */
   | 'assumedKnown'
+  /** Seen often enough with no lookup (KNOW-10, only when `KnowledgeRules.assumeKnown` is on); offered in the weekly sweep. */
+  | 'seenOften'
   | 'mark'
   | 'cardAdded'
   | 'cardMatured'
@@ -366,6 +376,43 @@ export interface KnowledgeRules {
    * clicking it counts once. Default 60 000 (one minute); 0 counts both.
    */
   visitMs?: number;
+  /**
+   * Forgetting (KNOW-22): days a word taken as known with no exposure behind it keeps 90% of its
+   * estimate; each session it was seen in adds half as much again. Default 90 (**Assumed**).
+   */
+  stabilityDays?: number;
+  /** An unconfirmed known word is "fading" below this share of its estimate. Default 0.85; 0 turns it off. */
+  fadeBelow?: number;
+}
+
+/** How much of an item's estimate is left at a moment (KNOW-22). */
+export interface Decay {
+  /** Whole days since it was last met. */
+  idleDays: number;
+  /** Share of the estimate left, 0 to 1. */
+  retention: number;
+  /** The estimate now. */
+  pNow: number;
+  /** Taken as known but not confirmed, and not met for so long that it may be forgotten. */
+  fading: boolean;
+}
+
+/** A word offered in the weekly known-word sweep (KNOW-11). */
+export interface SweepItem {
+  lang: string;
+  key: string;
+  /** Seen often with no lookup, or taken as known and fading. */
+  reason: 'seenOften' | 'fading';
+  /** Exposures since it was last looked up, and the sessions they fell in. */
+  streak: number;
+  streakSessions: number;
+  exposures: number;
+  sessions: number;
+  /** When it was taken as known. */
+  since: number;
+  /** Days since it was last met. */
+  idleDays: number;
+  pNow: number;
 }
 
 /** Why a word is left out of comprehension figures without the learner having ignored it (KNOW-18). */
@@ -385,6 +432,12 @@ export interface Explanation {
   pKnown: number;
   /** Set when the word is not counted in comprehension figures. */
   autoIgnore?: AutoIgnore;
+  /** With `explainStateAt`: the estimate at that moment, after forgetting (KNOW-22). */
+  pNow?: number;
+  /** With `explainStateAt`: taken as known, but not met for so long that it may be fading; the text says so. */
+  fading?: boolean;
+  /** With `fading`: whole days since it was last met. */
+  idleDays?: number;
 }
 
 export type KnowledgeEvent =

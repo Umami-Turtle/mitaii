@@ -93,6 +93,13 @@ impl SrsScheduler {
             .0
             .retrievability(&from_json::<CardMemory>(card)?, now as i64))
     }
+
+    /// SRS-23: the coming days' reviews and new cards, simulated. `plan` is a
+    /// `WorkloadPlan` as JSON; the answer is a JSON array of `WorkloadDay`.
+    pub fn simulate(&self, plan: &str) -> Result<String, JsError> {
+        let plan: mitaii_core::srs::WorkloadPlan = from_json(plan)?;
+        to_json(&self.0.simulate(&plan).map_err(err)?)
+    }
 }
 
 fn parse_card(card: Option<String>) -> Result<Option<CardMemory>, JsError> {
@@ -557,6 +564,70 @@ pub fn explain_state(
     to_json(&knowledge::explain(record.as_ref(), auto_ignore))
 }
 
+// W35 (KNOW-11, KNOW-22): forgetting and the weekly sweep.
+
+/// [`explain_state`] at a moment (`now`, ms since the epoch) with the rules
+/// (JSON or undefined): adds the estimate after forgetting and says when a word
+/// taken as known may be fading (KNOW-22).
+#[wasm_bindgen(js_name = explainStateAt)]
+pub fn explain_state_at(
+    record: Option<String>,
+    auto_ignore: Option<String>,
+    now: f64,
+    rules: Option<String>,
+) -> Result<String, JsError> {
+    let record: Option<KnowledgeRecord> = record.map(|json| from_json(&json)).transpose()?;
+    let auto_ignore: Option<knowledge::AutoIgnore> = auto_ignore
+        .map(|name| serde_json::from_value(serde_json::Value::String(name)).map_err(err))
+        .transpose()?;
+    to_json(&knowledge::explain_at(
+        record.as_ref(),
+        auto_ignore,
+        now as i64,
+        &knowledge_rules(rules)?,
+    ))
+}
+
+/// How much of each record's estimate is left at `now` (KNOW-22): `records`
+/// is a JSON array of records; returns a JSON array of `Decay`, one per record.
+#[wasm_bindgen(js_name = decayOf)]
+pub fn decay_of(records: &str, now: f64, rules: Option<String>) -> Result<String, JsError> {
+    let records: Vec<KnowledgeRecord> = from_json(records)?;
+    let rules = knowledge_rules(rules)?;
+    let out: Vec<knowledge::Decay> = records
+        .iter()
+        .map(|r| knowledge::decay(r, now as i64, &rules))
+        .collect();
+    to_json(&out)
+}
+
+/// The words to offer in the weekly sweep (KNOW-11), at most `limit`, from a
+/// JSON array of records. Returns a JSON array of `SweepItem`.
+#[wasm_bindgen(js_name = sweepCandidates)]
+pub fn sweep_candidates(
+    records: &str,
+    now: f64,
+    rules: Option<String>,
+    limit: u32,
+) -> Result<String, JsError> {
+    let records: Vec<KnowledgeRecord> = from_json(records)?;
+    to_json(&knowledge::sweep_candidates(
+        &records,
+        now as i64,
+        &knowledge_rules(rules)?,
+        limit as usize,
+    ))
+}
+
+/// The event recording a sweep answer about `record` (JSON): known
+/// (confirmed) or not yet (the automatic change undone). "null" when the
+/// record is no longer an assumption.
+#[wasm_bindgen(js_name = sweepAnswer)]
+pub fn sweep_answer(record: &str, known: bool, at: f64) -> Result<String, JsError> {
+    let record: KnowledgeRecord = from_json(record)?;
+    to_json(&knowledge::sweep_answer(&record, known, at as i64))
+}
+
 /// Names, numbers, interjections and junk in analysed lines (a JSON array of
 /// token arrays): the same shape back, with a class name or null per token.
 #[wasm_bindgen(js_name = classifyTokens)]
@@ -616,4 +687,25 @@ pub fn pinyin_tones(numbered: &str) -> Vec<u8> {
 pub fn likely_understandable(states: &str) -> Result<bool, JsError> {
     let states: Vec<Option<KnowledgeState>> = from_json(states)?;
     Ok(lang::likely_understandable(&states))
+}
+
+// ------------------------------------------- W34: subtitle cleanup, bilingual files
+
+/// Cues (JSON) with notes for the hard of hearing, speaker names and music
+/// symbols removed as `options` (JSON `CleanupOptions`) says (SUB-72), as
+/// JSON. Cues with nothing spoken left are dropped.
+#[wasm_bindgen(js_name = cleanupCues)]
+pub fn cleanup_cues(cues: &str, options: &str) -> Result<String, JsError> {
+    let cues: Vec<subtitles::Cue> = from_json(cues)?;
+    let options: subtitles::cleanup::CleanupOptions = from_json(options)?;
+    to_json(&subtitles::cleanup::cleanup_cues(&cues, &options))
+}
+
+/// A bilingual file's cues (JSON) split by script into two tracks (ACQ-29),
+/// as JSON `{ parts: [{ script, lang?, cues }], pairedShare }`, or "null"
+/// when the file is in one language.
+#[wasm_bindgen(js_name = splitBilingual)]
+pub fn split_bilingual(cues: &str) -> Result<String, JsError> {
+    let cues: Vec<subtitles::Cue> = from_json(cues)?;
+    to_json(&subtitles::bilingual::split_bilingual(&cues))
 }

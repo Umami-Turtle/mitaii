@@ -17,6 +17,8 @@ const KEYS = {
   ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38 },
   ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
   ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
+  KeyK: { key: 'k', code: 'KeyK', keyCode: 75 }, // wave7-know.mjs: the sweep's answers
+  KeyN: { key: 'n', code: 'KeyN', keyCode: 78 },
 };
 
 /** A console actor of Firefox's parent process, where chrome code runs. */

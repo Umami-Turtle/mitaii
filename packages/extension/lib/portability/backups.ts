@@ -10,6 +10,7 @@
  * The Data section says so and offers a file download for a copy kept elsewhere.
  */
 import { done, main, result } from '../db.ts';
+import { portableMediaRows } from '../frames.ts';
 import { dumpMain, fingerprint, MEDIA_STORE, restoreMain, snapshotCounts, SnapshotError, type Snapshot } from './snapshot.ts';
 
 export type BackupReason = 'auto' | 'manual' | 'before-restore' | 'before-import';
@@ -145,7 +146,8 @@ export async function backupSnapshot(id: number): Promise<Snapshot> {
   const contents = await result(db.transaction('contents').objectStore('contents').get(id) as IDBRequest<Contents | undefined>);
   if (!contents) throw new SnapshotError('That backup no longer exists.');
   const store = db.transaction('media').objectStore('media');
-  const media = (await Promise.all(contents.mediaIds.map((m) => result(store.get(m))))).filter(Boolean);
+  // Frames copied as files (MINE-25) come out as data URLs, so a downloaded backup keeps them.
+  const media = await portableMediaRows((await Promise.all(contents.mediaIds.map((m) => result(store.get(m))))).filter(Boolean));
   return { ...contents.snapshot, stores: { ...contents.snapshot.stores, [MEDIA_STORE]: { rows: media } } };
 }
 

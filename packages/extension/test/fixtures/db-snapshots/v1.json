@@ -1,0 +1,99 @@
+{
+ "format": "mitaii-backup",
+ "version": 1,
+ "dbVersion": 1,
+ "created": 1781136000000,
+ "stores": {
+  "knowledge": {
+   "rows": [
+    {
+     "lang": "de",
+     "key": "gehen|verb",
+     "state": "known",
+     "confirmed": true,
+     "exposures": 31,
+     "glances": 2,
+     "lookups": 1,
+     "lapses": 0,
+     "firstSeen": 1780272000000,
+     "lastSeen": 1781049600000,
+     "updated": 1781049600000
+    },
+    {
+     "lang": "de",
+     "key": "Morgen|noun",
+     "state": "learning",
+     "confirmed": false,
+     "exposures": 4,
+     "glances": 0,
+     "lookups": 2,
+     "lapses": 0,
+     "firstSeen": 1780272000000,
+     "lastSeen": 1780358400000,
+     "updated": 1780358400000
+    },
+    {
+     "lang": "ja",
+     "key": "食べる|たべる",
+     "state": "seen",
+     "confirmed": false,
+     "exposures": 1,
+     "glances": 0,
+     "lookups": 0,
+     "lapses": 0,
+     "firstSeen": 1780272000000,
+     "lastSeen": 1780272000000,
+     "updated": 1780272000000
+    },
+    {
+     "lang": "zh",
+     "key": "问题",
+     "state": "ignored",
+     "confirmed": true,
+     "exposures": 0,
+     "glances": 0,
+     "lookups": 0,
+     "lapses": 0,
+     "firstSeen": 1780272000000,
+     "lastSeen": 1780272000000,
+     "updated": 1780272000000
+    }
+   ]
+  },
+  "events": {
+   "rows": [
+    {
+     "lang": "de",
+     "key": "gehen|verb",
+     "type": "exposure",
+     "at": 1780272000000
+    },
+    {
+     "lang": "de",
+     "key": "Morgen|noun",
+     "type": "lookup",
+     "at": 1780358400000
+    },
+    {
+     "lang": "de",
+     "key": "gehen|verb",
+     "type": "mark",
+     "state": "known",
+     "at": 1781049600000
+    },
+    {
+     "lang": "ja",
+     "key": "食べる|たべる",
+     "type": "exposure",
+     "at": 1780272000000
+    }
+   ],
+   "keys": [
+    1,
+    2,
+    3,
+    4
+   ]
+  }
+ }
+}

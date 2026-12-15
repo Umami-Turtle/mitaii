@@ -130,6 +130,19 @@ export interface SourceInfo {
   /** Number of lines, once loaded. */
   lines?: number;
   error?: string;
+  // W34 (ACQ-13, SUB-76, ACQ-29, ACQ-21): optional, set by the session.
+  /** What kind of track it is (made by people, closed captions, translated, speech recognition, on-screen text only). */
+  kind?: import('./sources/track-choice.ts').TrackKind;
+  /** Where the file is, when known: copies found by other routes are merged by it. */
+  url?: string;
+  /** Other routes the same track was found by (merged into this entry). */
+  copies?: SourceOrigin[];
+  /** The bilingual track this one was split from, by script. */
+  partOf?: string;
+  /** This track holds two languages; its parts are listed after it. */
+  bilingual?: boolean;
+  /** Loaded from what mitaii remembered for this title: chosen before, or fetched in advance. */
+  remembered?: 'chosen' | 'prefetched';
 }
 
 export type SubtitleRole = 'subtitles' | 'translation';
@@ -150,13 +163,23 @@ export interface SessionState {
   hidesSiteCaptions?: boolean;
   /** Other videos in the same frame the learner could switch to (SUB-60). */
   otherVideos?: number;
+  // W34: optional, set by the session.
+  /** Why each line shows the track it shows (ACQ-13). */
+  choice?: Partial<Record<SubtitleRole, import('./sources/track-choice.ts').ChoiceReason>>;
+  /** What this video is remembered under (ACQ-21, SUB-68). */
+  memory?: import('./subtitle-memory/keys.ts').TitleIds;
+  /** The video's length, for ranking search results by the file's length (ACQ-20). */
+  durationMs?: number;
+  /** The page's host, for settings kept per site (SUB-68). */
+  host?: string;
 }
 
 /** Commands from the subtitle manager to the content script of one frame. */
 export type SessionCommand =
   | { type: 'session:state' }
   | { type: 'session:select'; role: SubtitleRole; id: string | null }
-  | { type: 'session:load'; role: SubtitleRole; label: string; origin: SourceOrigin; parsed: ParsedSubtitles }
+  /** W34 (ACQ-21): `result` and `query` say which online result a download is, so it is remembered for the title. */
+  | { type: 'session:load'; role: SubtitleRole; label: string; origin: SourceOrigin; parsed: ParsedSubtitles; result?: SubtitleResult; query?: Pick<SubtitleQuery, 'title' | 'year' | 'season'> }
   | { type: 'session:offset'; role: SubtitleRole; ms: number }
   /** Let the learner point at the site's own captions to hide them on this site; `clear` shows them again. */
   | { type: 'session:hideSiteCaptions'; clear?: boolean }

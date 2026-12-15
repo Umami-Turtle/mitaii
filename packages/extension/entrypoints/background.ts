@@ -12,6 +12,7 @@ import { MODULE_HANDLERS } from '../lib/modules/index.ts';
 import { startTabAudio, stopTabAudio, tabAudioStatus } from '../lib/capture/tab-audio.ts';
 import type { ModuleMessage } from '../lib/modules/types.ts';
 import { startBackupSchedule } from '../lib/portability/backup-schedule.ts';
+import { startCardUpkeep } from '../lib/review/upkeep.ts';
 
 async function analyze(lang: string, lines: string[]): Promise<AnalyzeResult> {
   const tokens = await analyzeLines(lang, lines);
@@ -120,6 +121,8 @@ async function handle(request: Request, sender: Browser.runtime.MessageSender): 
 export default defineBackground(() => {
   // Daily backups of the learner's data (DATA-06), checked hourly with `browser.alarms`.
   startBackupSchedule();
+  // Due counts on the toolbar icon (SRS-31), and moving old card pictures into files once (MINE-25).
+  startCardUpkeep();
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     // Feature modules first (`<module>:<action>` messages), then the core messages.
     let work: Promise<unknown> | undefined;

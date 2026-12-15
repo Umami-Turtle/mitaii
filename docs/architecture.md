@@ -741,6 +741,270 @@ cues), `bilibili-urls.ts` (pages, ids, addresses). Tests: `test/bilibili.test.ts
   pass behind the line or cover burned-in subtitles in the picture, which picture reading has to cope
   with (W31).
 
+### 45. Subtitles that just work: choosing, ranking, remembering, cleaning, splitting (W34)
+
+Wave 7 (P2) makes the right subtitles appear without the learner touching anything.
+
+- **Choosing the track (ACQ-13): one tested function.** `lib/sources/track-choice.ts` `chooseTrack` takes
+  the session's tracks and a language and returns a track with a reason. The order is the learner's
+  choice for this title (always wins), then the language, then the kind: made by people, then closed
+  captions (their sound notes go with the cleanup), then translated subtitles (machine translation),
+  then speech recognition, and on-screen-text-only tracks last. Ties go to the site's own list over a
+  page track over the network, then to the adapter's order. The kind comes from the adapter
+  (`SourceInfo.kind`: YouTube `asr`, Netflix `cc`/`forced`, Bilibili speech recognition and machine
+  translation, `<track kind="captions">`) or is read from the label in English, German, French, Chinese
+  and Japanese. Tracks arrive one by one, so a better track that turns up later replaces an automatic
+  pick; a choice by hand or from memory is never replaced. The manager shows the reason under each line
+  ("Chosen because it is the best of 3 German tracks: subtitles made by people").
+- **Ranking search results (ACQ-20).** `lib/sources/rank.ts` scores each result with its reasons: a
+  machine translation (−40), the release group (+30), the kind of release (web, Blu-ray, TV, DVD: ±),
+  the cut (extended, director's cut…), the file's length against the video's once it was downloaded for
+  a preview, the frame rate, notes for the hard of hearing (−8, they can be hidden anyway), popularity
+  (log of downloads, at most +24) and the source used for this title before. OpenSubtitles results now
+  carry `fps`, `machine_translated`/`ai_translated` and `from_trusted` (**Documented** in its API
+  reference; **Tested** only on recorded shapes). The ranking context travels in `SubtitleQuery.rank`
+  and is not sent to the sources; cached searches are ranked again per call.
+- **Remembered per title and episode (ACQ-21, SUB-68).** A file or download the learner chooses is kept
+  with its lines in the background's own IndexedDB `mitaii-subtitles` (`lib/subtitle-memory/store.ts`;
+  at most 300 files, the ones used longest ago go first), under `site|series|season|episode` from the
+  page's title guess, or under the page itself for a film. The next visit loads it again by itself, as
+  the learner's choice ("Subtitles as last time"), without a download. A downloaded file also records
+  its source, language, release name and search for the title. Then the next episode's file is fetched
+  in advance (`prefetch.ts`): only from that source, the same language, never a machine translation,
+  the same release preferred, and only while the source's daily limit (OpenSubtitles 5, SubDL 50, from
+  docs/subtitle-sources.md) leaves two downloads for the learner. mitaii counts its own downloads per
+  source and day, and takes OpenSubtitles' own `remaining` when it says. The manager's
+  "Remembered for this title" shows the files, the source and what happened to the advance fetch, with
+  "Forget this title" and switches for remembering and fetching ahead (`storage.local`
+  `subtitleMemory`). "Your data" exports it as `subtitles.json`, without the subtitle text. The
+  existing per-title memory (`timing`: offsets, speed, mode, a site track chosen by hand) stays; a
+  remembered file replaces a remembered site track for its line. The look can be kept per site
+  (`subtitleSiteLook`, "Only on <site>" in the manager); adapters now call `session.applyAppearance`
+  so a site's own look survives a change of the look for every site.
+- **Cleanup (SUB-72): Rust, and only a view.** `mitaii-core` `subtitles::cleanup` removes notes in
+  brackets (`[]`, `()`, `（）`, `［］`, `【】`, `〔〕`, also across lines), speaker names in capitals before a
+  colon, and music symbols; a lone dialogue dash goes with the other speaker; cues with nothing spoken
+  left are dropped, word times kept for the words that remain. The session keeps the track's own lines
+  and shows a cleaned copy (`subs:cleanup`, cached per track and options), so turning an option off
+  brings everything back. Defaults: everything off the subtitle line, nothing off the translation line
+  (`storage.local` `subtitleCleanup`, switches in the manager). Tracks without a bracket, colon or note
+  symbol skip the round trip.
+- **Bilingual files (ACQ-29): split by script in Rust.** `subtitles::bilingual::split_bilingual`
+  classes each line by script (Han and kana together, Han counted double so "我在NASA工作" is Chinese),
+  and calls a file bilingual only when the second script has at least a quarter of the lines and 60% of
+  them show together with the first (in the same cue, or a cue at the same time: two ASS styles). The
+  parts are listed as "<file> · Chinese part" and "… · English part"; a file shown whole becomes the
+  target-language part as the subtitles and the other part as the translation line. Chinese or Japanese
+  is told by the share of kana; a Latin part's language is guessed from its text.
+- **Copies of one track (SUB-76).** A track is merged with another listed track found by another route
+  when their addresses are the same (fragment and cache-busting or signing parameters dropped), or once
+  both are loaded, when their lines are the same (same language, count, times and first words: a
+  translation sharing the timing is not merged). The better route keeps the entry and says
+  "also found as: …"; a copy stands in when its track goes (the player's list replacing text tracks).
+
+Verified: 9 Rust tests (cleanup and bilingual, real-shaped SDH, `ze` and two-style Japanese files), 3
+engine tests through WebAssembly, 20 extension unit tests (choice, ranking on recorded OpenSubtitles
+and Gestdown shapes, addresses and fingerprints, the store, quotas and the advance fetch), and
+`packages/e2e/wave7-subs.mjs` in Chromium 159 and Firefox 162 on the local site with Gestdown live
+(**Tested**): of an auto-generated, a closed-caption, a human German and an English track the human
+one shows with its reason; closed captions chosen by hand show without "[Musik]" and "MARIA:", and
+turning the option off brings the note back; a `<track>` file the page fetches again is one entry; a
+Chinese-over-English file is split into Chinese subtitles and an English translation; a look kept for
+the site applies and goes; a Gestdown download for "Dark S01E01" is remembered, episode 2's file is
+fetched in advance from Gestdown and loads by itself on the episode 2 page, and episode 1 loads its
+own file again.
+
+### 46. Knowing words over time: exposure while watching, assumptions, forgetting, the sweep, progress (W35)
+
+- **Rules in Rust, applied on replay.** A word met often without a lookup is taken as known with its
+  own cause, `seenOften`. The vocabulary check keeps `assumedKnown`. Both are undoable, and the
+  explanation says which one applies. The thresholds are the existing `KnowledgeRules`:
+  8 quiet exposures across 3 or more sessions, with sessions 30 minutes apart. They come from the
+  feature list and are **Assumed**, not measured. The extension now turns the rule on
+  (`lib/knowledge/rules.ts`, `assumeKnown: true`), so `rebuildKnowledge` applies it to old logs too.
+  A glance keeps the assumption (the owner's decision); a lookup drops it.
+- **Forgetting (KNOW-22)** changes the estimate, never a state or the learner's marks.
+  It lives in `knowledge/decay.rs` and is worked out at read time from the record and the current
+  time; nothing is stored.
+  - The curve is FSRS-4.5's power forgetting curve, `R(t) = (1 + 19/81 · t/S)^-0.5`
+    (**Documented**, the FSRS-4.5 formula already used for review planning).
+  - The stabilities are **Assumed**: 90 days for a word taken as known, times
+    `1 + 0.5·min(sessions, 8)`, and 365 days once confirmed.
+  - Only a word taken as known, not confirmed, and with no flashcard can be "fading", when R < 0.85.
+    Marks and cards never fade: a card's own FSRS state covers it.
+  - A fading word gets a faint dotted underline over the video. Its reason adds "You have not met it
+    for about N months, so it may be fading." It is also offered in the sweep.
+- **The sweep (KNOW-11)** is `knowledge/sweep.rs`, on the page `entrypoints/progress/`.
+  - It lists words seen often (newest first), then fading ones (longest unseen first), 60 at a time
+    (**Assumed** size).
+  - It is offered weekly from the toolbar popup.
+  - K, N and S answer. Each answer is an ordinary event, so it replays like any other: K is a
+    `mark known`; N is an `undo` of the change that took the word as known.
+- **Exposure while watching (KNOW-09).** `lib/knowledge/exposure.ts` counts a line only if all of
+  these hold:
+  - the video plays;
+  - the tab is visible;
+  - the document has focus, or the player is in a frame, whose focus the frame cannot see;
+  - the player is on screen;
+  - the line is neither masked nor hidden.
+
+  Every word of a watched line is now counted, known ones too, except words the learner ignored.
+  The quiet streak and the sessions need that.
+- **Watch history (DISC-04, DISC-10).**
+  - `lib/knowledge/watch.ts` keeps one summary per video session: time played, new words met,
+    words now taken as known, cards saved, and the hard lines (lookups ×2 + replays, top 5).
+  - The summary is saved to `storage.local` (`watchHistory`, 300 sessions, plus watched time per
+    language and day). That happens every 30 s while it changes, on `pagehide` and when the video ends.
+  - The end card lists the session and links to `progress.html#session-<id>`. It is never a modal
+    and never pauses.
+  - The progress page shows totals, a 12-week chart (words known now, by the week they became known,
+    and time watched) and recent sessions.
+- **Test-only hooks.** In builds with `WXT_E2E_HOSTS`, `knowledge:testClock` moves the background's
+  knowledge clock and `knowledge:testEvents` logs events with past times. `wave7-know.mjs` uses them
+  to stand in for days and months; the real code reads the moved clock.
+
+### 47. Language details: verb forms, names and affixes, tones, measure words, tidy meanings (W37)
+
+- **Facts ride in `Entry.info`, so the pack format is unchanged.** German verbs get `present3`,
+  `past`, `participle`, `auxiliary` (one or both of haben/sein) and `conjugation`; Chinese nouns get
+  `measure` (“本[ben3]”, at most four). Old packs simply lack them and the popup shows nothing new
+  (`lib/lang-details/popup.ts`). The facts are listed in `DETAIL_FACTS` so the panel's generic fact
+  list leaves them out.
+- **A per-line hook after expressions.** `LanguageSupport::finish_line(tokens, found)` runs in
+  `Engine::analyze` and `resplit` after `expressions::mark`. Chinese uses it for idiom expressions
+  and tones; the other languages keep the empty default.
+- **Japanese names (LANG-38).** JMnedict (jmdict-simplified, pinned to the KANJIDIC release) is
+  appended to the Japanese pack after the words and KANJIDIC, under keys prefixed `\u{1}name:`
+  that a word lookup never forms, so names never crowd out words. Only forms in the wordfreq list
+  are kept, people before places, two entries per form: 61,109 names, +1.25 MB gzipped (a cap of
+  three gave 72,549 and +1.36 MB). `lang/ja_words.rs` makes a name token from IPADIC's proper nouns,
+  from words the dictionary lacks, from 2–4 adjacent name-like pieces whose joined text JMnedict
+  knows and JMdict does not, and from a noun before a name suffix. A name token gets pos `name`,
+  which the knowledge layer already treats as auto-ignored (plain, not counted, still looked up).
+- **Affixes (LANG-43).** IPADIC's suffix nouns and prefixes join the noun next to them
+  (`Affix::of`). If the dictionary has the whole word (お茶, 授業中), that entry wins; otherwise the
+  token is looked up as its noun and carries the affix as a part with a short meaning. Pronouns and
+  tokens that already have parts are left alone.
+- **Tones (LANG-53)** live in `lang/tones.rs`. Each all-Han token whose reading has one syllable per
+  character joins a phrase (punctuation and unaligned tokens break it). The rules are applied to the
+  phrase: 一 (kept in ordinals, numbers and at the end), 不, reduplication (看一看) and third-tone
+  sandhi (within a word; across words only after a one-syllable word). A neutral syllable after 一/不
+  counts with its character's own tone: the tone most of its most frequent non-neutral entries
+  share, leaving out entries that only point elsewhere (个's “used in 自个儿” gě comes first in
+  CC-CEDICT; 个 → 4, so 一个 is yí ge). The result is `Token.tones`, plus `Token.spoken` only when something
+  changed; `reading` and the entries stay as the dictionary has them. The overlay draws `tn1`–`tn4`
+  spans, coloured only while the host has `data-tones='true'`, as gender colours are; hover, the
+  linked word and the word cursor hand the colour back to the text colour. The colours
+  (`LINE_TONE_COLOURS`) were found by search: AA on the line box over a white picture, and ΔE ≥ 20
+  from each other and from white for normal vision, protanopia, deuteranopia and tritanopia. Four
+  colours plus white cannot reach the gender colours' ΔE 40.
+- **Measure words and chengyu (LANG-56).** `chinese::refine` moves CC-CEDICT “CL:” senses and
+  “(CL:…)” tails into `measure`, turns “(idiom)”/“(proverb)” into a part of speech, and sorts
+  surname/variant/abbreviation senses last. The Chinese Wiktionary's Mandarin classifiers add
+  measure words to 1,148 more nouns, with pinyin from the classifier's own entry. A token with pos
+  idiom becomes an expression of its own, so the line underlines it as one.
+- **Tidy meanings (DICT-27)** happen when an entry is decoded (`dict::tidy_gloss` in
+  `pack::decode_entry`), so packs published before this wave read “打伞 (dǎ sǎn)” too. Only brackets
+  holding numbered pinyin after a Han word are touched.
+- **First meaning (DICT-28)** is only reordered by the tags the source gives (archaic, literary,
+  dialectal and the like go last, with a stable sort). Untagged historical orders (“Film”) stay.
+- **Verified** by Rust unit tests, corpus cases, tests on the locally built packs
+  (`crates/mitaii-pack/tests/language_details_pack.rs`), jsdom tests (`test/lang-details.test.ts`)
+  and `packages/e2e/wave7-lang.mjs` in Chromium and Firefox.
+
+### 48. Reviews at scale: frames as files, the card browser, leeches, siblings, the forecast, the icon's count (W36)
+
+- **Frames as files (MINE-25).** A scene's frame used to be a JPEG data URL inside its `media`
+  record. It is now a `Blob` (`frame`) with the SHA-256 of its bytes (`frameHash`). Both browsers
+  keep a Blob as a file beside the database instead of as text inside it.
+  - New frames are stored that way when a card is mined (`cards-db.ts`, `frameFields`).
+  - Old records are moved by `lib/frames.ts`, `migrateFrames`: 25 records per transaction, paged
+    by key. The records say what is left (a record with `data` is not moved yet), so an interrupted
+    run resumes at the next start.
+  - Old copies are freed only after checking. For each frame, the Blob is written next to the data
+    URL, read back, hashed again and compared with both the hash written and the old copy's
+    bytes. Only then is `data` removed, in a second transaction that checks the record did not
+    change meanwhile. A frame that does not match keeps its data URL (`failed`).
+  - At the end every frame present before is counted again. A frame that went missing while its
+    scene still exists is listed in `lost`, and the run is not marked done.
+  - No schema version: both forms live in the same store, and every reader takes either
+    (`frameBlob`, `frameDataUrl`).
+  - Snapshots, backups, "Download everything" and `.apkg` exports turn Blobs back into data URLs
+    (`portableMediaRows`). Files made by this version still open in 0.1.0. A restore or an import
+    marks the move as not done and starts it (`framesWritten`).
+  - The background starts the move 5 s after start-up (`lib/review/upkeep.ts`) unless an earlier
+    run finished. The state is in `storage.local.framesMigration`. `reviews:frames` reports it, and
+    with `run` moves what is left and waits.
+  - Audio clips are still data URLs. They are smaller (a few seconds of Opus) and not part of this
+    item.
+- **Snapshots of every past database version (DATA-10).** `test/fixtures/db-snapshots/v1–v3.json`
+  hold one backup-format snapshot per past `MAIN_VERSION`, written by `make.mjs`, with real tiny
+  PNG frames, audio, notes, reviews with their keys and cards with fields from later waves.
+  `test/db-migrations.test.ts` takes each one two ways and checks that every record comes out equal:
+  - built in that version's frozen schema, upgraded in place, frames moved;
+  - restored into the current schema (the backup path).
+  It then reads the cards through the normal APIs, exports the zip and each language's `.apkg`, and
+  counts the pictures in them. A guard fails when `MAIN_VERSION` goes up without a new fixture.
+- **The card browser (SRS-25)**, `cards.html`, is linked from the review page ("All cards").
+  - The background sends one small row per card (`review/browse.ts`, `cardRow`): word, first line,
+    video titles, state, tags, flags and a lower-cased search text. Search, filters and sort run in
+    the page.
+  - The list is a ui-sdk `Listbox` (`multiple`, `virtualFocus`, `items` with each item's `index`).
+    Only the rows in view plus 8 above and below are drawn, so `aria-setsize` is the real count.
+    Arrows, Space, Shift and Ctrl+A select; Delete asks first.
+  - Bulk actions (`review/manage.ts`): suspend, bring back (a parked card too), put in the inbox
+    (a `marked` flag), tag and untag, delete.
+  - Delete first copies everything stored for the cards (card, media with its Blobs, review log
+    with its keys) into a separate database (`mitaii-trash`, kept 7 days). It then deletes them and
+    takes the knowledge back (`cardRemoved`). Undo puts the same records back under the same keys.
+  - The trash is a database of its own so the learner's database and its upgrades are untouched.
+- **Leeches (SRS-13)**, `review/leech.ts`. A card forgotten 6 times (and every 4 more) gets
+  `leech` and an inbox flag. The review page offers the choices right after that answer, and the
+  inbox offers them too:
+  - another scene (pinned for its next showing; with only one scene, the next one mined is pinned);
+  - a memory aid, shown with the answer;
+  - park for 30 days (suspended with `parkedUntil`; the day's plan brings it back by itself);
+  - carry on.
+  The thresholds are **Assumed** (Anki uses 8 lapses with learning steps; FSRS without steps forgets
+  sooner).
+- **Sibling control (SRS-21)**, `review/siblings.ts`, when the day is planned:
+  - cards whose lines are the same (spacing and case ignored) are never both shown on one day, and
+    that includes cards answered earlier today;
+  - for Japanese and Chinese words, a new word waits a day for one sharing a character with
+    anything shown today, and a review waits for a new one. Two reviews sharing a common character
+    are both shown, or common characters would hold back much of the day.
+  A held card simply waits; the plan reports `siblingsHeld`.
+- **Forecast and workload (SRS-23).** `Scheduler::simulate` (Rust, `srs.rs`) plays the next 30
+  days:
+  - each card is reviewed on its due day and remembered with the chance FSRS gives it then (a
+    seeded random number);
+  - a miss is Again followed by Good 10 minutes later;
+  - new cards come at the chosen pace.
+  The page turns answers into minutes with the learner's own answer times. The pace defaults to
+  first answers over the last 14 days, and it shows the first and last week's average against the
+  daily time. 5,000 cards over 30 days take well under 2 s through WASM (unit test bound). The
+  stand-in scheduler in the unit tests uses `simulateGood` (every answer "good").
+- **Due counts on the icon (SRS-31)**, `review/badge.ts`. After anything that changes what is due
+  (`review/changes.ts`, debounced 1.5 s), every 30 minutes (alarm) and when the language changes,
+  each language with cards is counted with the same plan as the review page. The counts go to
+  `storage.local.dueCounts` (keyed by language, for a language picker). The learned language's
+  due + new count goes on the icon ("999+" past 999, empty at 0).
+- **The mining toast (MINE-24)** says how many cards were saved on this page and has a "Review"
+  button that opens the review page (`openReviews`). It is framework-free, in `overlay.ts`.
+- **In both browsers (Tested, `packages/e2e/wave7-review.mjs`, Chromium 159 and Firefox 162).**
+  3,000 cards were seeded in 0.1.0's format, with 600 frames of 16 kB as data URLs.
+  - The move took 2.5 s (Chromium) and 3.1 s (Firefox). All 600 frames came back as Blobs with the
+    seeded bytes' SHA-256, and no data URL was left.
+  - Planning the day and reading the first card took 54 → 52 ms (Chromium) and 54 → 49 ms
+    (Firefox), before and after the move.
+  - The review page showed its first card about 110–150 ms after it started loading. The cards
+    page drew its first 18–20 rows of 3,002 in 140–510 ms.
+  - Storage as the browser reports it: Chromium 28.2 → 28.0 MB (24.9 MB in an earlier run).
+    Firefox went *up*, 23.8 → 33.4 MB: the freed data URL text is not given back at once (see the
+    limits).
+  - "Download everything" held 602 pictures in `de.apkg`, 600 of them byte for byte a seeded frame.
+  - The browse, badge, siblings, leech and forecast steps also passed in both browsers.
+
 ## Known limits of the current slice
 
 - Copy-protected video (section 35): frames always read as black, so card pictures come from the page's poster or `og:image`, or are missing; the black-frame note still suggests turning off hardware acceleration, which does not help for Widevine. Tab sound on a real DRM site, Netflix, and Joyn in Firefox were not tried. Rakuten TV refuses to play on Linux.
@@ -809,3 +1073,24 @@ cues), `bilibili-urls.ts` (pages, ids, addresses). Tests: `test/bilibili.test.ts
 - Automatic YouTube captions (section 39) come as short chunks without capitals or punctuation; the line explanation and a card's sentence get those fragments, not sentences.
 - In Firefox, the hidden test browser was seen to drop the background helper tab during a pack download (`packages/e2e/lib/harness.mjs` now reopens it and says so); not seen in Chromium, and not looked into further.
 - Computer voices (section 40): two downloads of voices that share files, started at the same time for two languages, each fetch the shared files (stored once); a version 1 voices database is upgraded by unit test only, not yet with a real installed voice in a browser; files of a download abandoned midway stay until the next removal of any voice.
+- Subtitles that just work (section 45, W34): the memory is keyed by the page's own title guess and host, so a player in another site's frame (embed hosters whose domain changes on every load) remembers per frame host, and a site that names episodes differently on two pages splits one title in two. The next episode is the number plus one in the same season: the first episode of the next season is not fetched ahead. The transcript and cards use the cleaned lines too: a transcript that keeps the notes while the line hides them is not built. Which video was chosen on a page with several is not remembered across reloads. Keyed sources (OpenSubtitles, SubDL, Jimaku) were ranked only on recorded shapes; `sources.mjs` checks the ranking live with the owner's keys.
+- Knowing words over time (section 46): every word of every watched line is now an exposure event, a few thousand per episode, so the `events` store grows several times faster than before; there is no compaction yet. In a cross-origin frame, focus cannot be seen, so a player in a frame counts while the tab is visible even if another window has focus. The forgetting stabilities, the 0.85 threshold, the 8/3 promotion thresholds and the sweep size are **Assumed** and not fitted to anyone's data. The weekly chart counts words known now by the week their latest change happened, so a word known, forgotten and known again moves to the later week. The reason after a quick look on a word seen often uses the engine's default threshold (8) to tell whether the quiet count restarted. The hidden test windows have no focus of their own (Firefox reports `document.hasFocus()` false), so `wave7-know.mjs` gives the video's tab the focus (Firefox through its parent process); that an everyday window in the foreground counts and a background window does not is taken from the standard, not watched. A word met in one session forgets more slowly than one never met (stability ×1.5), so the e2e moves the clock 400 days, not 200, to see a vocabulary-check word fade.
+- Language details (section 47): tone sandhi is applied only to tokens that line up one syllable per character, and a third tone before a third tone across two longer words is left as written (the rule depends on phrasing the engine cannot see). 不是 resolves to CC-CEDICT's “bu4 shi5” entry, so its second syllable shows neutral. Japanese names are found in subtitle lines only, not in page lookups (Shift on a web page), and name-like pieces JMnedict lacks as a whole stay separate; given names written in kana are found only before a name suffix. “Film” still starts with “thin layer”: no openly licensed sense frequencies exist to reorder untagged senses. Pitch accent (LANG-34) is not built: Kanjium's accent data has no clear provenance. The tone colours are ΔE 20 apart, not 40.
+- Reviews at scale (section 48, W36):
+  - Audio clips are still data URLs inside the database; only frames moved to files.
+  - After the frame move, Firefox's reported storage went up (23.8 → 33.4 MB for 600 frames). The
+    old text's pages stay in the database file until Firefox compacts it at its own idle time
+    (**Assumed**, not observed). Chromium's figure barely moved, for the same reason (its LevelDB
+    compacts lazily).
+  - The page timings are measured from inside the page. In Firefox the measurement sometimes came
+    after the content was already there, so those figures are upper bounds.
+  - The icon shows the learned language only. The language picker in the toolbar popup does not
+    yet show `dueCounts`.
+  - Imports and restores do not say "cards changed", so the icon catches up at the next
+    half-hourly count.
+  - Leech thresholds (6, then every 4) and the park time (30 days) are **Assumed**.
+  - Sibling control uses the line's text and, for Japanese and Chinese, Han characters only. It
+    does not know words that share a reading or a stem.
+  - Deleted cards stay in `mitaii-trash` for 7 days and are not in backups.
+  - The forecast assumes every card is reviewed on its due day, ignoring the daily time budget, and
+    it does not count reviews already done today.

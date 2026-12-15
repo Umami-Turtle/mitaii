@@ -8,12 +8,8 @@
 import type { CardMemory, Rating } from '@mitaii/engine';
 import { cardId, hasScene, type Card, type MineRequest, type ReviewLogEntry, type Scene } from './cards.ts';
 import { done, main, result } from './db.ts';
-
-interface Frame {
-  id: string;
-  cardId: string;
-  data: string;
-}
+import { frameDataUrl, frameFields, type FrameFields } from './frames.ts';
+import { withNewScene } from './review/leech.ts';
 
 export async function getCard(id: string): Promise<Card | undefined> {
   const db = await main();
@@ -25,6 +21,8 @@ export async function getCard(id: string): Promise<Card | undefined> {
  * card. Mining the same word in the same sentence twice saves nothing.
  */
 export async function addMined(request: MineRequest, entry: Card['entry'], at: number, extra: Partial<Card> = {}): Promise<{ outcome: 'created' | 'sceneAdded' | 'duplicate'; card: Card; sceneId?: string }> {
+  // The frame is stored as a file (MINE-25); made before the transaction, which cannot wait for it.
+  const frame = request.frame ? await frameFields(request.frame) : undefined;
   const db = await main();
   const tx = db.transaction(['cards', 'media'], 'readwrite');
   const store = tx.objectStore('cards');
@@ -36,7 +34,7 @@ export async function addMined(request: MineRequest, entry: Card['entry'], at: n
   }
   const scene: Scene = { ...request.scene, id: `${id}#${at.toString(36)}`, hasFrame: Boolean(request.frame), at };
   const card: Card = existing
-    ? { ...existing, scenes: [...existing.scenes, scene] }
+    ? withNewScene({ ...existing, scenes: [...existing.scenes, scene] }, scene.id)
     : {
         id,
         lang: request.lang,
@@ -54,7 +52,8 @@ export async function addMined(request: MineRequest, entry: Card['entry'], at: n
         due: at,
       };
   store.put(card);
-  if (request.frame) tx.objectStore('media').put({ id: scene.id, cardId: id, data: request.frame } satisfies Frame);
+  // A frame that is not a readable data URL is kept as it came, as before MINE-25.
+  if (request.frame) tx.objectStore('media').put({ id: scene.id, cardId: id, ...(frame ?? { data: request.frame }) } satisfies FrameFields);
   await done(tx);
   return { outcome: existing ? 'sceneAdded' : 'created', card, sceneId: scene.id };
 }
@@ -86,8 +85,8 @@ export async function framesFor(card: Card): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   await Promise.all(
     card.scenes.filter((s) => s.hasFrame).map(async (s) => {
-      const frame = await result(store.get(s.id) as IDBRequest<Frame | undefined>);
-      if (frame) out[s.id] = frame.data;
+      const url = await frameDataUrl(await result(store.get(s.id) as IDBRequest<FrameFields | undefined>));
+      if (url) out[s.id] = url;
     }),
   );
   return out;
@@ -219,4 +218,77 @@ export async function putCards(cards: Card[]): Promise<void> {
   const store = tx.objectStore('cards');
   for (const card of cards) store.put(card);
   await done(tx);
+}
+
+/** Change several cards in one step; `change` returns undefined to leave a card as it is. Returns the changed cards. */
+export async function changeCards(ids: string[], change: (card: Card) => Card | undefined): Promise<Card[]> {
+  if (!ids.length) return [];
+  const db = await main();
+  const tx = db.transaction('cards', 'readwrite');
+  const store = tx.objectStore('cards');
+  const changed: Card[] = [];
+  for (const id of new Set(ids)) {
+    const card = await result(store.get(id) as IDBRequest<Card | undefined>);
+    if (!card) continue;
+    const next = change(card);
+    if (next && next !== card) {
+      store.put(next);
+      changed.push(next);
+    }
+  }
+  await done(tx);
+  return changed;
+}
+
+/** Everything stored for some cards: the cards, their media records and their review log (with its keys). */
+export interface CardRecords {
+  cards: Card[];
+  media: unknown[];
+  reviews: { key: IDBValidKey; value: ReviewLogEntry }[];
+}
+
+/** Read everything stored for these cards, to keep a copy before deleting them. */
+export async function cardRecords(ids: string[]): Promise<CardRecords> {
+  const db = await main();
+  const tx = db.transaction(['cards', 'media', 'reviews']);
+  const out: CardRecords = { cards: [], media: [], reviews: [] };
+  for (const id of new Set(ids)) {
+    const card = await result(tx.objectStore('cards').get(id) as IDBRequest<Card | undefined>);
+    if (!card) continue;
+    out.cards.push(card);
+    out.media.push(...(await result(tx.objectStore('media').index('card').getAll(id))));
+    const index = tx.objectStore('reviews').index('card');
+    const [keys, values] = await Promise.all([result(index.getAllKeys(id)), result(index.getAll(id) as IDBRequest<ReviewLogEntry[]>)]);
+    keys.forEach((key, i) => out.reviews.push({ key, value: values[i]! }));
+  }
+  await done(tx);
+  return out;
+}
+
+/** Delete what `cardRecords` read. */
+export async function deleteRecords(records: CardRecords): Promise<void> {
+  const db = await main();
+  const tx = db.transaction(['cards', 'media', 'reviews'], 'readwrite');
+  for (const card of records.cards) tx.objectStore('cards').delete(card.id);
+  for (const row of records.media as { id: string }[]) tx.objectStore('media').delete(row.id);
+  for (const { key } of records.reviews) tx.objectStore('reviews').delete(key);
+  await done(tx);
+}
+
+/** Put back what `cardRecords` read, under the same keys. */
+export async function putRecords(records: CardRecords): Promise<void> {
+  const db = await main();
+  const tx = db.transaction(['cards', 'media', 'reviews'], 'readwrite');
+  for (const card of records.cards) tx.objectStore('cards').put(card);
+  for (const row of records.media) tx.objectStore('media').put(row);
+  for (const { key, value } of records.reviews) tx.objectStore('reviews').put(value, key);
+  await done(tx);
+}
+
+/** The cards with these ids that exist, in one read. */
+export async function cardsById(ids: string[]): Promise<Card[]> {
+  const db = await main();
+  const store = db.transaction('cards').objectStore('cards');
+  const found = await Promise.all([...new Set(ids)].map((id) => result(store.get(id) as IDBRequest<Card | undefined>)));
+  return found.filter((c): c is Card => Boolean(c));
 }

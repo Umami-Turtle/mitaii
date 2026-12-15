@@ -163,7 +163,7 @@ try {
     const [cards, media, reviews, knowledge] = await Promise.all(['cards', 'media', 'reviews', 'knowledge'].map(all));
     const legacy = (await indexedDB.databases?.())?.map((d) => d.name).filter((n) => n?.startsWith('mitaii-dict-')) ?? [];
     open.close();
-    return { cards: cards.map((c) => ({ id: c.id, kind: c.kind, status: c.status, due: c.due, stability: c.memory?.stability, gloss: c.gloss, scenes: c.scenes.length, frame: c.scenes[0]?.hasFrame, startMs: c.scenes[0]?.source.startMs })), frames: media.map((m) => m.data.length), reviews: reviews.length, learning: knowledge.filter((k) => k.state === 'learning').length, legacy };
+    return { cards: cards.map((c) => ({ id: c.id, kind: c.kind, status: c.status, due: c.due, stability: c.memory?.stability, gloss: c.gloss, scenes: c.scenes.length, frame: c.scenes[0]?.hasFrame, startMs: c.scenes[0]?.source.startMs })), frames: media.map((m) => m.data?.length ?? m.frame?.size ?? 0), reviews: reviews.length, learning: knowledge.filter((k) => k.state === 'learning').length, legacy };
   });
   const stored = await db();
   assert.equal(stored.cards.length, 2, `expected a word card and a sentence card: ${JSON.stringify(stored.cards)}`);
@@ -191,14 +191,18 @@ try {
   assert.equal(back.buttons.length, 4, `expected four answers: ${back.buttons}`);
   assert.match(back.buttons[0], /Again/); assert.match(back.buttons[3], /Easy/);
   await shot(REVIEW, 'back');
-  await press('3'); // good
-  await press('Space'); await press('1'); // again: the card comes back
+  // The word card and the sentence card come from the same line: sibling control (SRS-21, wave 7)
+  // shows one of them today and holds the other until tomorrow.
+  await press('1'); // again: the card comes back
   await press('z'); // undo that
   await press('Space'); await press('4'); // easy
   const end = await ui();
   const after = await db();
-  assert.equal(after.reviews, 2, 'two answers should be logged after one undo');
-  assert.ok(after.cards.every((c) => c.status === 'review' && c.due > Date.now() && c.stability > 0), `cards were not scheduled: ${JSON.stringify(after.cards)}`);
+  assert.equal(after.reviews, 1, 'one answer should be logged after one undo');
+  const answered = after.cards.filter((c) => c.status === 'review');
+  assert.equal(answered.length, 1, `one card should be answered today: ${JSON.stringify(after.cards)}`);
+  assert.ok(answered[0].due > Date.now() && answered[0].stability > 0, `the card was not scheduled: ${JSON.stringify(answered[0])}`);
+  assert.ok(after.cards.some((c) => c.status === 'new'), `its sibling from the same line should wait until tomorrow: ${JSON.stringify(after.cards)}`);
   await shot(REVIEW, 'done');
   say('review', `${back.buttons.join(' · ')} → ${end.state?.slice(0, 60) ?? 'session finished'}`);
 

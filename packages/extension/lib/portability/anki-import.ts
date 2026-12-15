@@ -6,6 +6,7 @@
 import type { AudioClip } from '../capture/clip.ts';
 import type { SceneMedia } from '../capture/store.ts';
 import { done, main, result } from '../db.ts';
+import { framesWritten } from '../frames.ts';
 import type { AnkiCollection } from './apkg-read.ts';
 import type { ImportPlan, PlannedCard } from './anki-map.ts';
 import { dataUrl, mimeOf } from './anki-text.ts';
@@ -69,6 +70,8 @@ export async function writeImport(plan: ImportPlan, collection: Pick<AnkiCollect
     out.added += batch.length;
     options.onProgress?.(at + batch.length, fresh.length);
   }
+  // Pictures are written as data URLs; they are moved into files afterwards (MINE-25).
+  if (out.pictures) await framesWritten();
 
   // Knowledge for every planned word card, new or already there: a card in Anki is evidence either way.
   const states = new Map<string, ImportState>();

@@ -37,6 +37,7 @@ export const popup: Translation<typeof en> = {
   'popup.settings.label': 'Einstellungen',
   'popup.enabled': 'Interaktive Untertitel',
   'popup.learning': 'Ich lerne',
+  'popup.languageDue': { one: '{count} fällig', other: '{count} fällig' },
   'popup.translation': 'Übersetzungszeile',
   'popup.openSettings': 'Einstellungen',
 

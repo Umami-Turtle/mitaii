@@ -16,12 +16,15 @@
 他 做事 总是 马马虎虎 的
 ? 他做事总是[马马虎虎]的。 => 马马虎虎
 
+# A chengyu is an expression of its own (LANG-56: CC-CEDICT marks it "(idiom)").
 > 这真是一石二鸟。
 这 真是 一石二鸟
++ 一石二鸟
 
 # 不必要 is split as 不必 + 要; the expression pass joins it.
 > 画蛇添足是不必要的。
 画蛇添足 是 不必 要 的
++ 画蛇添足
 + 不必要
 
 > 不好意思，我来晚了。

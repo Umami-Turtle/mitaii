@@ -14,6 +14,7 @@ import { analyzeInBackground, pageScheduler, soundLength } from '../page-service
 import { t } from '../../i18n/index.ts';
 import { useT } from '../../i18n/react.tsx';
 import { T } from '../strings.ts';
+import { callReviews } from '../../review/messages.ts';
 import { resolveKeys } from '../words.ts';
 import { Choice, fileBytes, LanguageChoice, TaskStatus, useTask } from './common.tsx';
 
@@ -74,6 +75,7 @@ export function AnkiImport({ defaultLang, onDone }: { defaultLang: string; onDon
       await takeBackup('before-import');
       task.setStatus(T.stepCards, 0);
       const result = await writeImport(plan, collection, { lang, soundLength: (bytes) => soundLength(bytes), onProgress: (done, total) => task.setStatus(T.stepCards, done / total) });
+      void callReviews({ type: 'reviews:changed' }).catch(() => {}); // the toolbar's due count
       const byId = new Map(collection.notes.map((n) => [n.id, n]));
       const noKey = plan.skipped
         .filter((s) => s.reason === 'noKey')

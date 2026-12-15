@@ -17,6 +17,7 @@ reading, not confirmed by the rights holder).
 | [Wiktionary, German edition](https://de.wiktionary.org/), extracted by [kaikki.org](https://kaikki.org/dewiktionary/Deutsch/) | download date (2026-12-14) | CC BY-SA 4.0 | German definitions (monolingual), translations into 13 languages, missing noun gender/plural/genitive | de |
 | [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) (EDRDG), JSON by [jmdict-simplified](https://github.com/scriptin/jmdict-simplified) | JMdict 2026-12-07 (jmdict-simplified 3.6.2) | [EDRDG licence](https://www.edrdg.org/edrdg/licence.html): CC BY-SA 4.0 plus conditions | Japanese entries; meanings in English, German, French, Russian, Spanish, Dutch, Hungarian, Swedish, Slovenian | ja |
 | [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) (EDRDG), JSON by [jmdict-simplified](https://github.com/scriptin/jmdict-simplified) | KANJIDIC2 2026-12-07 (jmdict-simplified 3.6.2, release `3.6.2+20261208010459`, pinned with its SHA-256) | [EDRDG licence](https://www.edrdg.org/edrdg/licence.html): CC BY-SA 4.0 plus conditions | Kanji: meanings in English, French, Spanish, Portuguese; on and kun readings; stroke count; school grade; old JLPT level; newspaper frequency rank (DICT-04) | ja |
+| [JMnedict](https://www.edrdg.org/enamdict/enamdict_doc.html) (EDRDG), JSON by [jmdict-simplified](https://github.com/scriptin/jmdict-simplified) | JMnedict of release `3.6.2+20261208010459` (the KANJIDIC pin, with its own SHA-256) | [EDRDG licence](https://www.edrdg.org/edrdg/licence.html): CC BY-SA 4.0 plus conditions | Japanese person and place names, only forms in wordfreq's list (61,109), so names are drawn plain and still looked up (LANG-38, W37) | ja |
 | [mecab-ipadic](https://sourceforge.net/projects/mecab/) 2.7.0-20070801 (NAIST, ICOT), built by [Lindera](https://github.com/lindera/lindera) 7.4.2 | 2.7.0 | NAIST/ICOT licence (free redistribution, notice must accompany) | Splitting Japanese into words | ja |
 | [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) (MDBG) | 2026-12-11 | CC BY-SA 4.0 | Chinese entries, English meanings, pinyin | zh |
 | [HanDeDict](https://handedict.zydeo.net/) (Zydeo community) | 2026-12-14 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | German meanings for Chinese words | zh |
@@ -64,6 +65,12 @@ reading, not confirmed by the rights holder).
   whether it covers KANJIDIC's French, Spanish and Portuguese meanings. *Assumed:* they are shared
   on the same terms as the rest of KANJIDIC2, as the packs already assume for JMdict's other
   languages. If that is wrong, dropping `MEANING_LANGS` in `kanjidic.rs` removes them (English stays).
+- **EDRDG (JMnedict)** — *Documented* ([JMnedict page](https://www.edrdg.org/enamdict/enamdict_doc.html):
+  free use with acknowledgement under the Group's [licence](https://www.edrdg.org/edrdg/licence.html)):
+  the same terms as JMdict and KANJIDIC2. The manifest carries the EDRDG's
+  sample wording for publications (`JMNEDICT_CREDIT` in `licenses.rs`), linking the EDRDG and the
+  JMnedict page; the About screen shows it from the manifest. Only English name translations are
+  used. Its pin moves with KANJIDIC's (`RELEASE` in `kanjidic.rs`, `SHA256` in `names.rs`).
 - **CFDICT** — *Documented* (its page and file header): the official site (https://chine.in) must
   be mentioned in the application and on its presentation pages. It is credited in the manifest
   and on the About screen; **the owner should also name it on the store listing and website**

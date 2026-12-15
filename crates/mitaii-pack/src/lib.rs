@@ -8,6 +8,7 @@ pub mod glosses;
 pub mod japanese;
 pub mod kanjidic;
 pub mod licenses;
+pub mod names;
 pub mod release;
 pub mod sources;
 pub mod write;

@@ -158,6 +158,85 @@ pub fn short_gloss(entry: &Entry, max_length: usize) -> String {
 
 pub const SHORT_GLOSS: usize = 80;
 
+/// Rewrites a source's own notation in a meaning into plain text (DICT-27).
+///
+/// CC-CEDICT refers to other words as `Traditional|Simplified[pin1 yin1]`
+/// ("see 打傘|打伞[da3 san3]", "variant of 衚[hu2]", "CL:個|个[ge4]"); these
+/// become the Simplified word with tone-marked pinyin: "see 打伞 (dǎ sǎn)", and
+/// "CL:个 gè" inside a measure-word list. Anything else, including square
+/// brackets that do not hold pinyin after a Chinese word, is left alone.
+pub fn tidy_gloss(gloss: &str) -> std::borrow::Cow<'_, str> {
+    use std::borrow::Cow;
+    if !gloss.contains('[') {
+        return Cow::Borrowed(gloss);
+    }
+    let mut out = String::with_capacity(gloss.len());
+    let mut rest = gloss;
+    let mut changed = false;
+    while let Some(open) = rest.find('[') {
+        let (before, after) = rest.split_at(open);
+        let Some(close) = after.find(']') else { break };
+        let pinyin = &after[1..close];
+        let word_start = before
+            .char_indices()
+            .rev()
+            .take_while(|(_, c)| is_reference_char(*c))
+            .last()
+            .map_or(before.len(), |(i, _)| i);
+        let word = &before[word_start..];
+        let han = word
+            .chars()
+            .any(|c| unicode_script::UnicodeScript::script(&c) == unicode_script::Script::Han);
+        if !han || !is_numbered_pinyin(pinyin) {
+            out.push_str(&rest[..open + 1]);
+            rest = &rest[open + 1..];
+            continue;
+        }
+        let simplified = word.rsplit('|').next().unwrap_or(word);
+        let marks = crate::lang::zh::pinyin_marks(pinyin);
+        out.push_str(&before[..word_start]);
+        // Inside a measure-word list ("CL:个[ge4],本[ben3]") no brackets.
+        let in_list = before[..word_start].ends_with([':', ',']);
+        if in_list {
+            out.push_str(&format!("{simplified} {marks}"));
+        } else {
+            out.push_str(&format!("{simplified} ({marks})"));
+        }
+        changed = true;
+        rest = &after[close + 1..];
+    }
+    if !changed {
+        return Cow::Borrowed(gloss);
+    }
+    out.push_str(rest);
+    Cow::Owned(out)
+}
+
+/// Characters a CC-CEDICT reference's word can have: Chinese characters,
+/// letters and digits (T恤, 95后), the middle dot of names and the bar
+/// between the Traditional and Simplified forms.
+fn is_reference_char(c: char) -> bool {
+    c == '|' || c == '·' || (c.is_alphanumeric() && !c.is_ascii_punctuation())
+}
+
+/// Space-separated syllables with tone numbers, as CC-CEDICT writes them
+/// ("da3 san3", "Shu1 jing1", "T xu4"); at least one carries a tone number.
+fn is_numbered_pinyin(text: &str) -> bool {
+    let mut numbered = false;
+    let ok = !text.is_empty()
+        && text.split(' ').all(|s| {
+            let letters = s.trim_end_matches(|c: char| c.is_ascii_digit());
+            let digits = &s[letters.len()..];
+            numbered |= !digits.is_empty();
+            !letters.is_empty()
+                && digits.len() <= 1
+                && letters
+                    .chars()
+                    .all(|c| c.is_ascii_alphabetic() || c == ':' || c == 'ü')
+        });
+    ok && numbered
+}
+
 /// Where a pack's data came from, and the terms it is shared under.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -314,6 +393,39 @@ mod tests {
         );
         assert_eq!(short_gloss(&entry(&["to go"]), 80), "to go");
         assert_eq!(short_gloss(&Entry::default(), 80), "");
+    }
+
+    #[test]
+    fn cc_cedict_references_read_as_words_with_pinyin() {
+        assert_eq!(tidy_gloss("see 打傘|打伞[da3 san3]"), "see 打伞 (dǎ sǎn)");
+        assert_eq!(tidy_gloss("variant of 衚[hu2]"), "variant of 衚 (hú)");
+        assert_eq!(
+            tidy_gloss("abbr. for 書經|书经[Shu1 jing1]"),
+            "abbr. for 书经 (Shū jīng)"
+        );
+        assert_eq!(tidy_gloss("variant of T恤[T xu4]"), "variant of T恤 (T xù)");
+        assert_eq!(
+            tidy_gloss("movie; film (CL:部[bu4])"),
+            "movie; film (CL:部 bù)"
+        );
+        assert_eq!(
+            tidy_gloss("CL:本[ben3],冊|册[ce4],部[bu4]"),
+            "CL:本 běn,册 cè,部 bù"
+        );
+        assert_eq!(
+            tidy_gloss("erhua variant of 一個勁|一个劲[yi1 ge4 jin4]"),
+            "erhua variant of 一个劲 (yī gè jìn)"
+        );
+    }
+
+    #[test]
+    fn other_brackets_are_left_alone() {
+        let usage = "to be all right [with dative ‘for someone’]";
+        assert!(matches!(tidy_gloss(usage), std::borrow::Cow::Borrowed(_)));
+        assert_eq!(tidy_gloss("x [1]"), "x [1]");
+        assert_eq!(tidy_gloss("Haus [das]"), "Haus [das]");
+        assert_eq!(tidy_gloss("unclosed 打[da3"), "unclosed 打[da3");
+        assert_eq!(tidy_gloss("no pinyin 打[abc]"), "no pinyin 打[abc]");
     }
 
     #[test]

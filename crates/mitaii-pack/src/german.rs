@@ -4,7 +4,7 @@
 use crate::glosses::{MAX_WORDS, file_date, push_sense};
 use crate::sources::{Paths, Result, fetch, gunzip, today};
 use crate::{Built, Glosses, frequency, licenses};
-use mitaii_core::dict::{Entry, PackManifest, Sense};
+use mitaii_core::dict::{Entry, Info, InfoValue, PackManifest, Sense};
 use mitaii_core::text::has_space;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -53,7 +53,42 @@ const KEEP_TAGS: &[&str] = &[
     "obsolete",
     "rare",
     "slang",
+    "historical",
+    "dialectal",
+    "literary",
+    "poetic",
 ];
+/// Senses with one of these tags come after the everyday ones (DICT-28):
+/// Wiktionary lists senses roughly in historical order, not by how common
+/// they are, so an old or regional sense can come first.
+const LATER_TAGS: &[&str] = &[
+    "archaic",
+    "obsolete",
+    "dated",
+    "rare",
+    "historical",
+    "dialectal",
+    "regional",
+    "Austria",
+    "Switzerland",
+    "literary",
+    "poetic",
+];
+
+/// Moves senses marked old, rare, regional or literary after the others,
+/// keeping the order within each group. Returns true when the first sense
+/// changed.
+pub fn everyday_senses_first(senses: &mut [Sense]) -> bool {
+    let later = |s: &Sense| {
+        s.tags
+            .iter()
+            .flatten()
+            .any(|t| LATER_TAGS.contains(&t.as_str()))
+    };
+    let first_was_later = senses.first().is_some_and(later);
+    senses.sort_by_key(later);
+    first_was_later && senses.first().is_some_and(|s| !later(s))
+}
 const MAX_SENSES: usize = 8;
 
 #[derive(Deserialize)]
@@ -111,6 +146,87 @@ fn separable_prefix(template: &str) -> Option<&str> {
         && prefix.chars().all(is_german_lower)
         && rest.chars().next().is_some_and(is_german_lower))
     .then_some(prefix)
+}
+
+/// A verb's principal parts and how it conjugates (LANG-25), from the forms
+/// in its Wiktionary headword line:
+///
+/// - `present3`: third person singular present ("geht", "fährt", "ruft an");
+/// - `past`: the past tense ("ging", "rief an"), with a separated prefix;
+/// - `participle`: the past participle ("gegangen");
+/// - `auxiliary`: "haben", "sein", or both (`["haben", "sein"]`, as for
+///   *fahren*), in Wiktionary's order;
+/// - `conjugation`: "strong", "weak", "mixed" (Wiktionary's "irregular
+///   weak": *bringen, brachte*), "irregular" (*sein*, *werden*), or both
+///   "strong" and "weak" when the verb has both sets of forms.
+fn verb_facts(forms: &[Form], info: &mut Info) {
+    let tagged = |wanted: &[&str]| {
+        forms.iter().find(|f| {
+            f.tags.len() == wanted.len() && wanted.iter().all(|w| f.tags.iter().any(|t| t == w))
+        })
+    };
+    let usable = |f: &Form| !f.form.is_empty() && f.form != "-" && f.form != "—";
+    for (key, wanted) in [
+        ("present3", &["present", "singular", "third-person"][..]),
+        ("past", &["past"][..]),
+        ("participle", &["participle", "past"][..]),
+    ] {
+        if let Some(f) = tagged(wanted).filter(|f| usable(f)) {
+            info.set_default(key, &f.form);
+        }
+    }
+    let mut auxiliaries: Vec<String> = Vec::new();
+    for f in forms
+        .iter()
+        .filter(|f| f.tags.len() == 1 && f.tags[0] == "auxiliary")
+    {
+        if matches!(f.form.as_str(), "haben" | "sein") && !auxiliaries.contains(&f.form) {
+            auxiliaries.push(f.form.clone());
+        }
+    }
+    if info.get("auxiliary").is_none() {
+        match auxiliaries.len() {
+            0 => {}
+            1 => info.set_default("auxiliary", &auxiliaries[0]),
+            _ => info
+                .0
+                .push(("auxiliary".into(), InfoValue::Many(auxiliaries))),
+        }
+    }
+    let mut kinds: Vec<&str> = Vec::new();
+    for f in forms
+        .iter()
+        .filter(|f| f.tags.iter().any(|t| t == "table-tags"))
+    {
+        let words: Vec<&str> = f.form.split_whitespace().collect();
+        let kind = if words.contains(&"irregular") {
+            if words.contains(&"weak") && !words.contains(&"strong") {
+                "mixed"
+            } else {
+                "irregular"
+            }
+        } else {
+            for w in words.iter().filter(|w| matches!(**w, "strong" | "weak")) {
+                if !kinds.contains(w) {
+                    kinds.push(w);
+                }
+            }
+            continue;
+        };
+        if !kinds.contains(&kind) {
+            kinds.push(kind);
+        }
+    }
+    if info.get("conjugation").is_none() {
+        match kinds.len() {
+            0 => {}
+            1 => info.set_default("conjugation", kinds[0]),
+            _ => info.0.push((
+                "conjugation".into(),
+                InfoValue::Many(kinds.iter().map(|k| k.to_string()).collect()),
+            )),
+        }
+    }
 }
 
 fn add_key(entry: &mut Entry, key: &str) {
@@ -213,15 +329,14 @@ pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
         // Recordings Wiktionary uses, as Commons file names (DICT-09).
         audio::add_files(e, &audio::german_files(&w.sounds));
         let mut info = e.info.take().unwrap_or_default();
+        if pos == "verb" {
+            verb_facts(&w.forms, &mut info);
+        }
         if !CLOSED_CLASS.contains(&pos) {
             let mut seen: HashSet<&str> = e.keys.iter().map(String::as_str).collect();
             let mut added = Vec::new();
             for f in &w.forms {
-                let has = |tag: &str| f.tags.iter().any(|t| t == tag);
                 let only = |tag: &str| f.tags.len() == 1 && f.tags[0] == tag;
-                if has("auxiliary") {
-                    info.set_default("auxiliary", &f.form);
-                }
                 if f.tags.iter().any(|t| NOT_A_FORM.contains(&t.as_str()))
                     || has_space(&f.form)
                     || f.form == "-"
@@ -236,12 +351,6 @@ pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
                 }
                 if pos == "noun" && only("genitive") {
                     info.set_default("genitive", &f.form);
-                }
-                if pos == "verb" && only("past") {
-                    info.set_default("past", &f.form);
-                }
-                if pos == "verb" && f.tags.len() == 2 && has("participle") && has("past") {
-                    info.set_default("participle", &f.form);
                 }
             }
             drop(seen);
@@ -289,6 +398,12 @@ pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
             e.info = Some(info);
         }
     }
+
+    let mut reordered = 0;
+    for e in &mut entries {
+        reordered += usize::from(everyday_senses_first(&mut e.senses));
+    }
+    println!("  {reordered} entries now start with an everyday sense");
 
     // Inflected forms that have their own Wiktionary page point back at
     // their lemma.
@@ -410,9 +525,9 @@ fn first_index(sense_index: Option<&str>) -> u32 {
 /// A noun's gender, plural and genitive from a German Wiktionary entry.
 fn noun_facts(w: &DeWord) -> [(&'static str, Option<String>); 4] {
     let form = |a: &str, b: &str| {
-        w.forms
-            .iter()
-            .find(|f| f.tags.len() == 2 && f.tags.iter().any(|t| t == a) && f.tags.iter().any(|t| t == b))
+        w.forms.iter().find(|f| {
+            f.tags.len() == 2 && f.tags.iter().any(|t| t == a) && f.tags.iter().any(|t| t == b)
+        })
     };
     let gender = w
         .tags
@@ -423,12 +538,14 @@ fn noun_facts(w: &DeWord) -> [(&'static str, Option<String>); 4] {
             "neuter" => Some("n"),
             _ => None,
         })
-        .or_else(|| match form("nominative", "singular")?.article.as_deref()? {
-            "der" => Some("m"),
-            "die" => Some("f"),
-            "das" => Some("n"),
-            _ => None,
-        })
+        .or_else(
+            || match form("nominative", "singular")?.article.as_deref()? {
+                "der" => Some("m"),
+                "die" => Some("f"),
+                "das" => Some("n"),
+                _ => None,
+            },
+        )
         .map(str::to_owned);
     let usable = |f: Option<&DeForm>| {
         f.map(|f| f.form.clone())
@@ -486,7 +603,11 @@ fn german_wiktionary(
         }
         for (lang, g) in TRANSLATION_LANGS.iter().zip(&mut translations) {
             let mut by_sense: BTreeMap<u32, Vec<String>> = BTreeMap::new();
-            for t in w.translations.iter().filter(|t| t.lang_code == *lang && !t.word.is_empty()) {
+            for t in w
+                .translations
+                .iter()
+                .filter(|t| t.lang_code == *lang && !t.word.is_empty())
+            {
                 let words = by_sense
                     .entry(first_index(t.sense_index.as_deref()))
                     .or_default();
@@ -560,6 +681,92 @@ mod tests {
         assert_eq!(separable_prefix("an."), None);
     }
 
+    fn forms(json: &str) -> Vec<Form> {
+        serde_json::from_str(json).unwrap()
+    }
+
+    fn fact(info: &Info, key: &str) -> Option<InfoValue> {
+        info.get(key).cloned()
+    }
+
+    #[test]
+    fn verbs_keep_their_principal_parts_and_auxiliaries() {
+        // Shortened from the kaikki.org extract of 2026-12 (gehen, fahren, anrufen, bringen).
+        let mut gehen = Info::default();
+        verb_facts(
+            &forms(
+                r#"[{"form":"geht","tags":["present","singular","third-person"]},{"form":"ging","tags":["past"]},{"form":"gegangen","tags":["participle","past"]},{"form":"sein","tags":["auxiliary"]},{"form":"strong","tags":["table-tags"]},{"form":"7 strong","tags":["class"]},{"form":"sein","tags":["auxiliary"]},{"form":"gehend","tags":["participle","present"]}]"#,
+            ),
+            &mut gehen,
+        );
+        let one = |v: &str| Some(InfoValue::One(v.into()));
+        assert_eq!(fact(&gehen, "present3"), one("geht"));
+        assert_eq!(fact(&gehen, "past"), one("ging"));
+        assert_eq!(fact(&gehen, "participle"), one("gegangen"));
+        assert_eq!(fact(&gehen, "auxiliary"), one("sein"));
+        assert_eq!(fact(&gehen, "conjugation"), one("strong"));
+
+        let mut fahren = Info::default();
+        verb_facts(
+            &forms(
+                r#"[{"form":"fährt","tags":["present","singular","third-person"]},{"form":"fuhr","tags":["past"]},{"form":"gefahren","tags":["participle","past"]},{"form":"führe","tags":["past","subjunctive"]},{"form":"haben","tags":["auxiliary"]},{"form":"sein","tags":["auxiliary"]},{"form":"strong","tags":["table-tags"]},{"form":"haben or sein","tags":["auxiliary"]}]"#,
+            ),
+            &mut fahren,
+        );
+        assert_eq!(
+            fact(&fahren, "auxiliary"),
+            Some(InfoValue::Many(vec!["haben".into(), "sein".into()]))
+        );
+        assert_eq!(fact(&fahren, "past"), one("fuhr"));
+
+        let mut anrufen = Info::default();
+        verb_facts(
+            &forms(
+                r#"[{"form":"ruft an","tags":["present","singular","third-person"]},{"form":"rief an","tags":["past"]},{"form":"angerufen","tags":["participle","past"]},{"form":"haben","tags":["auxiliary"]},{"form":"strong","tags":["table-tags"]}]"#,
+            ),
+            &mut anrufen,
+        );
+        assert_eq!(fact(&anrufen, "past"), one("rief an"));
+        assert_eq!(fact(&anrufen, "present3"), one("ruft an"));
+
+        let mut bringen = Info::default();
+        verb_facts(
+            &forms(
+                r#"[{"form":"brachte","tags":["past"]},{"form":"irregular weak","tags":["table-tags"]}]"#,
+            ),
+            &mut bringen,
+        );
+        assert_eq!(fact(&bringen, "conjugation"), one("mixed"));
+
+        let mut both = Info::default();
+        verb_facts(
+            &forms(r#"[{"form":"strong weak","tags":["table-tags"]}]"#),
+            &mut both,
+        );
+        assert_eq!(
+            fact(&both, "conjugation"),
+            Some(InfoValue::Many(vec!["strong".into(), "weak".into()]))
+        );
+    }
+
+    #[test]
+    fn old_rare_and_regional_senses_come_after_everyday_ones() {
+        let sense = |g: &str, tags: &[&str]| Sense {
+            glosses: vec![g.into()],
+            tags: (!tags.is_empty()).then(|| tags.iter().map(|t| t.to_string()).collect()),
+        };
+        let mut senses = vec![
+            sense("east", &["archaic"]),
+            sense("morning", &[]),
+            sense("tomorrow", &["colloquial"]),
+            sense("dawn", &["poetic"]),
+        ];
+        assert!(everyday_senses_first(&mut senses));
+        let order: Vec<&str> = senses.iter().map(|s| s.glosses[0].as_str()).collect();
+        assert_eq!(order, ["morning", "tomorrow", "east", "dawn"]);
+        assert!(!everyday_senses_first(&mut senses));
+    }
+
     #[test]
     fn reads_sense_numbers() {
         assert_eq!(first_index(Some("1")), 1);
@@ -606,8 +813,7 @@ mod tests {
             noun("Tür", None),
             noun("Fenster", None),
         ];
-        let (glosses, filled) =
-            german_wiktionary(&path, &mut entries, Default::default()).unwrap();
+        let (glosses, filled) = german_wiktionary(&path, &mut entries, Default::default()).unwrap();
         std::fs::remove_dir_all(&dir).ok();
         let definitions = &glosses[0];
         assert_eq!(definitions.lang, "de");

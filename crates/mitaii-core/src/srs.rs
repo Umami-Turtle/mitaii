@@ -150,6 +150,127 @@ fn days_between(from: i64, to: i64) -> f32 {
     ((to - from).max(0) as f64 / DAY_MS) as f32
 }
 
+// ------------------------------------------------------------ workload (SRS-23)
+
+/// What to simulate: the cards being reviewed, and how many new cards join
+/// each day.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkloadPlan {
+    /// The memory of every card under review (its `due` says when it is next shown).
+    pub cards: Vec<CardMemory>,
+    /// Start of the first simulated day (the review day, not midnight).
+    pub today_start: i64,
+    pub days: u32,
+    /// New cards introduced each day; fractions add up over days.
+    #[serde(default)]
+    pub new_per_day: f32,
+    /// New cards there are to introduce; absent for no limit (the learner keeps mining).
+    #[serde(default)]
+    pub new_available: Option<u32>,
+    /// Share of first answers that are "again", so the card is seen once more that day.
+    #[serde(default = "default_fresh_again")]
+    pub fresh_again: f32,
+    /// Seed of the random answers, so a forecast is the same every time it is drawn.
+    #[serde(default)]
+    pub seed: u32,
+}
+
+fn default_fresh_again() -> f32 {
+    0.3
+}
+
+/// One simulated day.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkloadDay {
+    /// Answers to cards already introduced, the extra tries after a miss included.
+    pub reviews: u32,
+    /// Cards answered for the first time.
+    pub fresh: u32,
+    /// Reviews answered "again".
+    pub lapses: u32,
+}
+
+/// SplitMix64: small, fast and good enough for simulated answers.
+struct Random(u64);
+
+impl Random {
+    fn next(&mut self) -> f32 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^= z >> 31;
+        (z >> 40) as f32 / (1u64 << 24) as f32
+    }
+}
+
+/// A missed card is answered again this long after the miss.
+const RETRY_MS: i64 = 10 * 60_000;
+/// A card is reviewed at most this many times on one simulated day.
+const MAX_PER_DAY: u32 = 4;
+
+impl Scheduler {
+    /// Simulates the coming days: every card is reviewed on the day it falls
+    /// due (overdue cards on the first day), remembered with the chance FSRS
+    /// gives it at that moment, and answered again the same day when missed.
+    /// One random run over many cards gives a steady average; the seed makes
+    /// it repeatable.
+    pub fn simulate(&self, plan: &WorkloadPlan) -> Result<Vec<WorkloadDay>, SrsError> {
+        let day_ms = DAY_MS as i64;
+        let mut cards = plan.cards.clone();
+        let mut out = vec![WorkloadDay::default(); plan.days as usize];
+        let mut random = Random(u64::from(plan.seed) ^ 0x6D69_7461_6969);
+        let mut owed = 0.0f32;
+        let mut left = plan.new_available;
+        for (d, day) in out.iter_mut().enumerate() {
+            let start = plan.today_start + d as i64 * day_ms;
+            let end = start + day_ms;
+            let midday = start + day_ms / 2;
+            for card in cards.iter_mut() {
+                let mut n = 0;
+                while card.due < end && n < MAX_PER_DAY {
+                    let at = card.due.max(midday.min(end - 1)).max(start);
+                    day.reviews += 1;
+                    if random.next() < self.retrievability(card, at) {
+                        *card = self.review(Some(card), Rating::Good, at)?;
+                    } else {
+                        day.lapses += 1;
+                        day.reviews += 1;
+                        let missed = self.review(Some(card), Rating::Again, at)?;
+                        *card = self.review(Some(&missed), Rating::Good, at + RETRY_MS)?;
+                    }
+                    n += 1;
+                }
+                // A card still due today is left for tomorrow, as the review page would.
+                if card.due < end {
+                    card.due = end;
+                }
+            }
+            owed += plan.new_per_day.max(0.0);
+            let mut fresh = owed.floor() as u32;
+            owed -= fresh as f32;
+            if let Some(available) = left.as_mut() {
+                fresh = fresh.min(*available);
+                *available -= fresh;
+            }
+            for _ in 0..fresh {
+                day.fresh += 1;
+                let card = if random.next() < plan.fresh_again {
+                    day.reviews += 1;
+                    let missed = self.review(None, Rating::Again, midday)?;
+                    self.review(Some(&missed), Rating::Good, midday + RETRY_MS)?
+                } else {
+                    self.review(None, Rating::Good, midday)?
+                };
+                cards.push(card);
+            }
+        }
+        Ok(out)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -337,5 +458,87 @@ mod tests {
         let json = serde_json::to_string(&card).unwrap();
         assert!(json.contains("\"lastReview\"") && json.contains("\"stabilityFast\""));
         assert_eq!(serde_json::from_str::<CardMemory>(&json).unwrap(), card);
+    }
+}
+
+#[cfg(test)]
+mod workload_tests {
+    use super::*;
+
+    const START: i64 = 1_800_000_000_000;
+    const DAY: i64 = 86_400_000;
+
+    fn plan(cards: Vec<CardMemory>, days: u32, new_per_day: f32) -> WorkloadPlan {
+        WorkloadPlan {
+            cards,
+            today_start: START,
+            days,
+            new_per_day,
+            new_available: None,
+            fresh_again: 0.3,
+            seed: 7,
+        }
+    }
+
+    #[test]
+    fn nothing_to_review_and_nothing_new_is_an_empty_forecast() {
+        let s = Scheduler::new(&[], DEFAULT_RETENTION).unwrap();
+        let days = s.simulate(&plan(vec![], 30, 0.0)).unwrap();
+        assert_eq!(days.len(), 30);
+        assert!(days.iter().all(|d| *d == WorkloadDay::default()));
+    }
+
+    #[test]
+    fn new_cards_come_in_at_the_daily_pace_and_then_need_reviews() {
+        let s = Scheduler::new(&[], DEFAULT_RETENTION).unwrap();
+        let days = s.simulate(&plan(vec![], 30, 10.0)).unwrap();
+        assert!(days.iter().all(|d| d.fresh == 10));
+        // Reviews build up as the cards introduced earlier fall due.
+        let first_week: u32 = days[..7].iter().map(|d| d.reviews).sum();
+        let last_week: u32 = days[23..].iter().map(|d| d.reviews).sum();
+        assert!(last_week > first_week, "{first_week} then {last_week}");
+    }
+
+    #[test]
+    fn fractions_of_a_card_add_up_and_the_supply_runs_out() {
+        let s = Scheduler::new(&[], DEFAULT_RETENTION).unwrap();
+        let mut p = plan(vec![], 10, 2.5);
+        assert_eq!(s.simulate(&p).unwrap().iter().map(|d| d.fresh).sum::<u32>(), 25);
+        p.new_available = Some(7);
+        let days = s.simulate(&p).unwrap();
+        assert_eq!(days.iter().map(|d| d.fresh).sum::<u32>(), 7);
+        assert_eq!(days[9].fresh, 0);
+    }
+
+    #[test]
+    fn overdue_cards_are_all_reviewed_on_the_first_day() {
+        let s = Scheduler::new(&[], DEFAULT_RETENTION).unwrap();
+        let learnt = s.review(None, Rating::Good, START - 40 * DAY).unwrap();
+        let days = s.simulate(&plan(vec![learnt; 50], 5, 0.0)).unwrap();
+        assert!(days[0].reviews >= 50);
+        // Long overdue, some are forgotten: each miss is answered at least twice.
+        assert!(days[0].reviews >= 50 + days[0].lapses);
+        assert!(days[0].lapses > 0);
+    }
+
+    #[test]
+    fn the_same_seed_gives_the_same_forecast_and_higher_retention_more_reviews() {
+        let s = Scheduler::new(&[], DEFAULT_RETENTION).unwrap();
+        let p = plan(vec![], 60, 10.0);
+        assert_eq!(s.simulate(&p).unwrap(), s.simulate(&p).unwrap());
+        let strict = Scheduler::new(&[], 0.97).unwrap();
+        let total = |days: Vec<WorkloadDay>| days.iter().map(|d| d.reviews).sum::<u32>();
+        assert!(total(strict.simulate(&p).unwrap()) > total(s.simulate(&p).unwrap()));
+    }
+
+    #[test]
+    fn plans_read_from_camel_case_json_with_defaults() {
+        let p: WorkloadPlan =
+            serde_json::from_str(r#"{"cards":[],"todayStart":1,"days":3}"#).unwrap();
+        assert_eq!(p.new_per_day, 0.0);
+        assert_eq!(p.new_available, None);
+        assert!((p.fresh_again - 0.3).abs() < 1e-6);
+        let json = serde_json::to_string(&WorkloadDay { reviews: 1, fresh: 2, lapses: 0 }).unwrap();
+        assert_eq!(json, r#"{"reviews":1,"fresh":2,"lapses":0}"#);
     }
 }

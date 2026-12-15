@@ -12,6 +12,10 @@ import {
   replayEvents,
   splitWords,
   undoEvent,
+  decayOf,
+  explainStateAt,
+  sweepAnswer,
+  sweepCandidates,
   type KnowledgeEvent,
   type KnowledgeRecord,
 } from '../src/index';
@@ -98,7 +102,7 @@ describe('knowledge log', () => {
     const quiet: KnowledgeEvent[] = Array.from({ length: 9 }, (_, i) => ({ type: 'exposure', at: Math.floor(i / 3) * DAY + i }));
     expect(record(quiet).state).toBe('seen');
     const assumed = record(quiet, { assumeKnown: true });
-    expect(assumed).toMatchObject({ state: 'known', confirmed: false, change: { cause: 'assumedKnown' } });
+    expect(assumed).toMatchObject({ state: 'known', confirmed: false, change: { cause: 'seenOften' } });
     expect(assumed.pKnown).toBeGreaterThan(record([{ type: 'exposure', at: 1 }]).pKnown!);
   });
 
@@ -178,5 +182,43 @@ describe('ignore list (KNOW-18)', () => {
     const records = new Map([['gestern', known('gestern')], ['war', known('war')], ['im', replayEvents('de', 'im', [{ type: 'mark', at: 1, state: 'ignored' }])!]]);
     expect(linesComprehension(lines, records)).toEqual({ known: 2, total: 3, ratio: 2 / 3, excluded: 2 });
     expect(linesComprehension(lines, {})).toMatchObject({ known: 0, total: 4, excluded: 1 });
+  });
+});
+
+// W35: forgetting (KNOW-22) and the weekly sweep (KNOW-11).
+describe('forgetting and the weekly sweep', () => {
+  const rules = { assumeKnown: true };
+  const quiet: KnowledgeEvent[] = Array.from({ length: 9 }, (_, i) => ({ type: 'exposure', at: Math.floor(i / 3) * DAY + i }));
+
+  it('fades a word only taken as known, never one the learner marked', () => {
+    const seeded = record([{ type: 'assumeKnown', at: 0 }]);
+    const marked = record([{ type: 'mark', at: 0, state: 'known' }]);
+    const [soon, late, own] = [...decayOf([seeded, seeded], 30 * DAY), ...decayOf([marked], 2000 * DAY)];
+    expect(soon).toMatchObject({ idleDays: 30, fading: false });
+    expect(late!.fading).toBe(false);
+    expect(decayOf([seeded], 200 * DAY)[0]).toMatchObject({ idleDays: 200, fading: true });
+    expect(own!.fading).toBe(false);
+    expect(own!.pNow).toBeLessThan(marked.pKnown!);
+    expect(decayOf([], 0)).toEqual([]);
+  });
+
+  it('says so in the explanation', () => {
+    const seeded = record([{ type: 'assumeKnown', at: 0 }]);
+    const ex = explainStateAt(seeded, null, 200 * DAY, rules);
+    expect(ex).toMatchObject({ fading: true, idleDays: 200 });
+    expect(ex.text).toMatch(/about 6 months, so it may be fading\.$/);
+    expect(explainStateAt(seeded, null, DAY).fading).toBeUndefined();
+  });
+
+  it('offers words seen often and records an answer that replays', () => {
+    const assumed = record(quiet, rules);
+    const items = sweepCandidates([assumed, record([{ type: 'mark', at: 0, state: 'known' }])], 3 * DAY, rules);
+    expect(items).toEqual([expect.objectContaining({ key: 'gehen|verb', reason: 'seenOften', streak: 9, streakSessions: 3 })]);
+    const no = sweepAnswer(assumed, false, 4 * DAY)!;
+    expect(no).toEqual({ type: 'undo', at: 4 * DAY, of: assumed.change!.at });
+    expect(record([...quiet, no], rules)).toMatchObject({ state: 'seen', streak: 0 });
+    const yes = sweepAnswer(assumed, true, 4 * DAY)!;
+    expect(record([...quiet, yes], rules)).toMatchObject({ state: 'known', confirmed: true });
+    expect(sweepAnswer(record([...quiet, yes], rules), true, 5 * DAY)).toBeUndefined();
   });
 });

@@ -22,6 +22,8 @@ import { KeyboardHelp, type ShortcutHelp } from './KeyboardHelp.tsx';
 import { SensePicker } from './SensePicker.tsx';
 import { answerLabel, catchUpText, promptText, stageName } from './text.ts';
 import { bilibiliMomentUrl } from '../../lib/adapters/bilibili-urls.ts';
+import { sceneToShow } from '../../lib/review/leech.ts';
+import { LeechActions } from './LeechActions.tsx';
 
 const ARTICLE: Record<string, string> = { m: 'der', f: 'die', n: 'das' };
 const RATING_INDEX: Record<Rating, number> = { again: 0, hard: 1, good: 2, easy: 3 };
@@ -54,9 +56,12 @@ interface Tally {
 
 const freshTally = (): Tally => ({ answers: 0, ratings: { again: 0, hard: 0, good: 0, easy: 0 }, learned: 0, thinkingMs: 0, started: Date.now() });
 
-/** A card shows a different scene each time it comes round, so the word is not tied to one picture. */
+/**
+ * A card shows a different scene each time it comes round, so the word is not tied to one picture;
+ * a scene picked for a leech (SRS-13) comes first.
+ */
 function sceneFor(card: Card): Scene {
-  return card.scenes[(card.memory?.reps ?? 0) % card.scenes.length]!;
+  return sceneToShow(card);
 }
 
 function clock(ms: number): string {
@@ -154,6 +159,13 @@ function Answer({ view, scene, stage, onPickSense, clip, onPlay, onAdjustClip }:
       )}
       {scene.translation ? <p className="translation">{scene.translation}</p> : card.kind === 'sentence' && <p className="translation muted">{t('review.noTranslation')}</p>}
       {card.notes && <p className="notes">{card.notes}</p>}
+      {card.mnemonic && (
+        <p className="notes mnemonic">
+          <strong>{t('cards.mnemonic')}</strong>
+          {t('common.separator')}
+          {card.mnemonic}
+        </p>
+      )}
       <div className="scene">
         {frame && <img src={frame} alt="" />}
         <div className="scene-text">
@@ -234,6 +246,8 @@ export function Review() {
   const [sincePlan, setSincePlan] = useState(0);
   const [editing, setEditing] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  /** A card the last answer made a leech (SRS-13): what to do about it is offered above the next card. */
+  const [leech, setLeech] = useState<Card>();
   /** The sound saved with each of the shown card's scenes (MINE-03), by scene id. */
   const [clips, setClips] = useState<Record<string, AudioClip>>({});
   const playing = useRef<ClipPlayback>(undefined);
@@ -364,6 +378,7 @@ export function Review() {
       if (!view || !revealed || !lang) return;
       const ms = Date.now() - shownAt.current;
       const result = await callReviews({ type: 'reviews:answer', id: view.card.id, rating, ms });
+      setLeech(result.leech ? result.card : undefined);
       const first = !view.card.memory;
       history.current.push({ logId: result.logId, id: view.card.id, rating, first, ms });
       unseen.current.delete(view.card.id);
@@ -415,6 +430,14 @@ export function Review() {
   };
 
   const reveal = () => phase === 'card' && setRevealed(true);
+  /** The leech was parked: it leaves this session too. */
+  const leechChanged = (card: Card) => {
+    if (card.status !== 'suspended') return;
+    const before = queue.current.length + later.current.length;
+    queue.current = queue.current.filter((id) => id !== card.id);
+    later.current = later.current.filter((l) => l.id !== card.id);
+    total.current -= before - queue.current.length - later.current.length;
+  };
   // UX-03: when the button just pressed goes away (Show answer, an answer), focus moves to the
   // next main action, so a screen reader keeps its place; Space and Enter do there what they do
   // anywhere. Focus elsewhere (the tabs, the footer) is left alone.
@@ -460,6 +483,7 @@ export function Review() {
   const moreReviews = plan ? Math.min(MORE_REVIEWS, plan.heldBack) : 0;
   const reviewsLeft = left - progress.fresh;
   const waitingNote = plan && plan.waiting > 0 && ` ${t('review.waitingNew', { count: plan.waiting })}`;
+  const siblingsNote = plan && (plan.siblingsHeld ?? 0) > 0 && ` ${t('cards.siblingsHeld', { count: plan.siblingsHeld! })}`;
 
   return (
     <div className="review">
@@ -479,6 +503,9 @@ export function Review() {
             </SelectContent>
           </Select>
         )}
+        <Button className="to-cards" data-variant="ghost" render={<a href="cards.html" />}>
+          {t('cards.openBrowser')}
+        </Button>
         {tab === 'review' && phase === 'card' && (
           <Progress className="progress" value={progress.done} max={Math.max(1, progress.total)} aria-label={t('review.progressLabel')} getValueLabel={() => t('review.progressValue', { done: progress.done, total: progress.total })}>
             <ProgressTrack>
@@ -504,6 +531,15 @@ export function Review() {
               <p className="note catch-up" role="status">
                 {catchUpText(plan.catchUpDays, plan.heldBack)}
               </p>
+            )}
+
+            {leech && (phase === 'card' || phase === 'done' || phase === 'empty') && (
+              <div className="note leech-note">
+                <LeechActions key={leech.id} card={leech} onChanged={leechChanged} heading />
+                <Button data-variant="ghost" onClick={() => setLeech(undefined)}>
+                  {t('common.close')}
+                </Button>
+              </div>
             )}
 
             {phase === 'loading' && <p className="muted">{t('common.loading')}</p>}
@@ -562,6 +598,7 @@ export function Review() {
                     <p className="muted">
                       {plan.nextDue ? t('review.nextReview', { when: formatUntil(plan.nextDue, Date.now()) }) : plan.heldBack ? t('review.enoughToday') : t('review.nothingDue')}
                       {waitingNote}
+                      {siblingsNote}
                     </p>
                   </>
                 )}
@@ -575,6 +612,7 @@ export function Review() {
                 <p className="muted">
                   {plan.nextDue ? t('review.nextReview', { when: formatUntil(plan.nextDue, Date.now()) }) : plan.heldBack ? t('review.enoughToday') : t('review.nothingElseDue')}
                   {waitingNote}
+                  {siblingsNote}
                 </p>
               </section>
             )}

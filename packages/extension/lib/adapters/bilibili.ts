@@ -174,7 +174,7 @@ export const bilibili: SiteAdapter = {
     if (stale()) return;
     const target = settings.targetLang;
     for (const track of orderTracks(listed.tracks, target)) {
-      session.addSource({ id: `bili:${track.key}`, label: trackLabel(track), lang: track.lang, origin: 'site' }, () => loadTrack(track, playing.aid, playing.cid));
+      session.addSource({ id: `bili:${track.key}`, label: trackLabel(track), lang: track.lang, origin: 'site', kind: track.kind === 'speech' ? 'auto' : track.kind === 'translation' ? 'translated' : 'subtitles' }, () => loadTrack(track, playing.aid, playing.cid)); // kind: W34 (ACQ-13)
     }
     if (bestTrack(listed.tracks, target)) return;
     // Nothing in the learner's language: most often the subtitles are part of the picture.

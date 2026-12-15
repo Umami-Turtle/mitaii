@@ -146,7 +146,7 @@ try {
     h.step = 'clip';
     const clip = await h.evaluate('/review.html', async (sceneId) => {
       const db = await new Promise((res) => { const r = indexedDB.open('mitaii'); r.onsuccess = () => res(r.result); });
-      const media = await new Promise((res) => { const r = db.transaction('media').objectStore('media').get(sceneId); r.onsuccess = () => res(r.result); });
+      const media = await new Promise((res) => { const r = db.transaction('media').objectStore('media').get(sceneId); r.onsuccess = () => res(r.result); }); /* MINE-25: frames are files now */ for (const x of [media]) if (x && !x.data && x.frame instanceof Blob) x.data = await new Promise((ok) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.readAsDataURL(x.frame); });
       db.close();
       const a = media.audio;
       const bytes = await (await fetch(a.data)).arrayBuffer();

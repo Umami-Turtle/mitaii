@@ -1,6 +1,10 @@
 /** Background side of the reviews module: answers `reviews:*` messages (see messages.ts). */
 import type { ModuleHandler } from '../modules/types.ts';
-import { answer, buryCard, dismissFlags, editCard, heldCards, inbox, restoreCard, reviewPlan, setCardSense } from '../reviews.ts';
+import { answer, buryCard, dismissFlags, editCard, heldCards, inbox, leechAction, restoreCard, reviewPlan, setCardSense, workload } from '../reviews.ts';
+import { loadState as loadFramesState, migrateFrames } from '../frames.ts';
+import { loadDueCounts } from './badge.ts';
+import { cardsChanged } from './changes.ts';
+import { browseCards, bulk, undoDelete } from './manage.ts';
 import type { ReviewMessage } from './messages.ts';
 
 export const reviewsHandler: ModuleHandler = (message) => {
@@ -24,6 +28,23 @@ export const reviewsHandler: ModuleHandler = (message) => {
       return inbox(m.lang);
     case 'reviews:dismiss':
       return dismissFlags(m.id, m.flags);
+    case 'reviews:browse':
+      return browseCards(m.lang);
+    case 'reviews:bulk':
+      return bulk(m.ids, m.action, m.tag);
+    case 'reviews:undoDelete':
+      return undoDelete(m.token);
+    case 'reviews:leech':
+      return leechAction(m.id, m.action, m.mnemonic);
+    case 'reviews:workload':
+      return workload(m.lang, m.newPerDay);
+    case 'reviews:dueCounts':
+      return loadDueCounts();
+    case 'reviews:frames':
+      return (m.run ? migrateFrames() : Promise.resolve()).then(async () => (await loadFramesState()) ?? null);
+    case 'reviews:changed':
+      cardsChanged();
+      return Promise.resolve(null);
     default:
       return undefined;
   }

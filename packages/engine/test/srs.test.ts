@@ -32,3 +32,36 @@ describe('scheduler (WebAssembly)', () => {
     expect(() => createScheduler(0.3)).toThrow(/retention/);
   });
 });
+
+describe('workload simulation (SRS-23)', () => {
+  const DAY = 86_400_000;
+
+  it('simulates a month of new cards and their reviews, the same way every time', () => {
+    const s = createScheduler();
+    const plan = { cards: [], todayStart: NOW, days: 30, newPerDay: 10, seed: 3 };
+    const days = s.simulate(plan);
+    expect(days).toHaveLength(30);
+    expect(days.every((d) => d.fresh === 10)).toBe(true);
+    expect(days.slice(-7).reduce((a, d) => a + d.reviews, 0)).toBeGreaterThan(days.slice(0, 7).reduce((a, d) => a + d.reviews, 0));
+    expect(s.simulate(plan)).toEqual(days);
+  });
+
+  it('reviews existing cards when they fall due, and nothing more with no new cards', () => {
+    const s = createScheduler();
+    const learnt = s.review(undefined, 'good', NOW - DAY);
+    const days = s.simulate({ cards: Array.from({ length: 100 }, () => learnt), todayStart: NOW, days: 10, newPerDay: 0 });
+    const dueDay = Math.floor((learnt.due - NOW) / DAY);
+    expect(days[dueDay]!.reviews).toBeGreaterThanOrEqual(100);
+    expect(days.reduce((a, d) => a + d.fresh, 0)).toBe(0);
+  });
+
+  it('takes 5000 cards over 30 days quickly', () => {
+    const s = createScheduler();
+    const cards = Array.from({ length: 5000 }, (_, i) => s.review(undefined, 'good', NOW - (i % 60) * DAY));
+    const started = performance.now();
+    const days = s.simulate({ cards, todayStart: NOW, days: 30, newPerDay: 20 });
+    const ms = performance.now() - started;
+    expect(days.reduce((a, d) => a + d.reviews, 0)).toBeGreaterThan(5000);
+    expect(ms).toBeLessThan(2000);
+  });
+});

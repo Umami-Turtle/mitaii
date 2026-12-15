@@ -107,6 +107,7 @@ impl Language {
                 let mut tokens =
                     resplit::apply_user_words(self.support, line, tokens, &words, &found);
                 expressions::mark(self.support, &mut tokens, &found);
+                self.support.finish_line(&mut tokens, &found);
                 tokens
             })
             .collect()
@@ -122,6 +123,7 @@ impl Language {
             t.expression = None;
         }
         expressions::mark(self.support, &mut tokens, &found);
+        self.support.finish_line(&mut tokens, &found);
         tokens
     }
 

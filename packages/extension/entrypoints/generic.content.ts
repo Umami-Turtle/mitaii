@@ -129,7 +129,7 @@ export default defineContentScript({
       if (!session) return;
       const label = track.label ?? (track.kind === 'hls' ? 'Streaming subtitles' : track.kind === 'player' ? 'Player track' : 'Subtitle file');
       session.addSource(
-        { id: track.id, label, lang: track.lang, origin: track.kind === 'player' ? 'page' : 'network' },
+        { id: track.id, label, lang: track.lang, origin: track.kind === 'player' ? 'page' : 'network', url: track.url }, // url: W34 (SUB-76)
         async () => {
           const reply = await askPage<LoadReply | Extract<PageReply, { ok: false }>>({ cmd: 'load', id: track.id });
           if (!reply.ok) throw new Error(reply.error);
@@ -151,7 +151,8 @@ export default defineContentScript({
     function addTextTrack(track: TextTrack, index: number): void {
       if (!session || player || textTracks.has(track) || !['subtitles', 'captions'].includes(track.kind)) return;
       textTracks.add(track);
-      session.addSource({ id: `t${index}`, label: track.label || `Page track ${index + 1}`, lang: track.language || undefined, origin: 'page' }, async () => {
+      const trackSrc = [...(video?.querySelectorAll('track') ?? [])].find((el) => el.track === track)?.src; // W34 (SUB-76)
+      session.addSource({ id: `t${index}`, label: track.label || `Page track ${index + 1}`, lang: track.language || undefined, origin: 'page', url: trackSrc || undefined, kind: track.kind === 'captions' ? 'cc' : undefined }, async () => {
         let cues = await readTextTrack(track);
         // Some players keep cues off the track; its file may still be there to read.
         const src = [...(video?.querySelectorAll('track') ?? [])].find((el) => el.track === track)?.src;
@@ -272,7 +273,7 @@ export default defineContentScript({
       const after = changes.settings.newValue as Partial<Settings> | undefined;
       const restart = (['enabled', 'targetLang', 'nativeLang', 'showTranslation'] as const).some((k) => before?.[k] !== after?.[k]);
       if (restart) void start();
-      else if (after?.appearance) void loadSettings().then((s) => session?.overlay.setAppearance(s.appearance));
+      else if (after?.appearance) void loadSettings().then((s) => session?.applyAppearance(s.appearance)); // W34 (SUB-68): keeps a site's own look
     });
     // Videos come and go without any event we could rely on, inside shadow roots too.
     setInterval(scan, SCAN_MS);

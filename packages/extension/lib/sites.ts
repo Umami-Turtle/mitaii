@@ -151,6 +151,22 @@ export async function startInGrantedTabs(origins: string[]): Promise<void> {
 }
 
 /** The pattern that grants one site, e.g. `https://example.com/*` → `*://example.com/*`. */
+/**
+ * Hosts a site needs beside its own, asked for in the same prompt when the learner turns mitaii on
+ * for it: Netflix's artwork, the card picture there (its video frames are black under DRM), comes
+ * from its image CDN (W33, **Assumed** from the artwork addresses in its metadata; not yet seen on
+ * real Netflix).
+ */
+export const COMPANION_ORIGINS: Record<string, string[]> = {
+  'netflix.com': ['https://*.nflxso.net/*'],
+};
+
+/** The companion hosts of a site (its own host or any subdomain of a listed one). */
+export function companionOrigins(host: string): string[] {
+  const h = host.toLowerCase();
+  return Object.entries(COMPANION_ORIGINS).flatMap(([site, origins]) => (h === site || h.endsWith(`.${site}`) ? origins : []));
+}
+
 export function originPattern(url: string): string | undefined {
   try {
     const u = new URL(url);

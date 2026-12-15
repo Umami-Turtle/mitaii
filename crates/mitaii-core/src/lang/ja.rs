@@ -1,6 +1,7 @@
 //! Japanese: morphemes joined into the words a learner thinks in, with each
 //! attached ending explained.
 
+use super::ja_words::Affix;
 use super::support::Features;
 use super::{
     LanguageSupport, Morpheme, Token, TokenPart, WordMatch, apply_entries, deinflect, item_key,
@@ -376,7 +377,13 @@ fn build_tokens(line: &str, words: &[Vec<Morpheme>]) -> Vec<(Token, Option<usize
 /// Analyses one line from its morphemes.
 fn analyze_line(line: &str, morphemes: Vec<Morpheme>, found: &Found) -> Vec<Token> {
     let words = group_in_line(line, morphemes);
-    build_tokens(line, &words)
+    let built = build_tokens(line, &words);
+    // Whether each token is a suffix or prefix, for names and affixes (LANG-38, LANG-43).
+    let kinds = built
+        .iter()
+        .map(|(_, index)| index.map_or(Affix::None, |i| Affix::of(&words[i][0])))
+        .collect();
+    let tokens = built
         .into_iter()
         .map(|(mut token, index)| {
             let (true, Some(index)) = (token.is_word, index) else {
@@ -402,7 +409,8 @@ fn analyze_line(line: &str, morphemes: Vec<Morpheme>, found: &Found) -> Vec<Toke
             ));
             token
         })
-        .collect()
+        .collect();
+    super::ja_words::refine(tokens, kinds, found)
 }
 
 /// `morph` splits a line into morphemes (Lindera with IPADIC in the app).
@@ -629,13 +637,12 @@ mod tests {
         };
         let tokens = analyze(&["田中さんの本"], &morph, &dict()).remove(0);
         let pos: Vec<_> = tokens.iter().map(|t| t.pos.as_deref()).collect();
-        assert_eq!(
-            pos,
-            [Some("name"), Some("noun"), Some("particle"), Some("noun")]
-        );
+        // さん joins its name (LANG-43).
+        assert_eq!(pos, [Some("name"), Some("particle"), Some("noun")]);
+        assert_eq!(tokens[0].text, "田中さん");
         let classes = crate::knowledge::ignore::classify_line(&tokens);
         assert_eq!(classes[0], Some(crate::knowledge::AutoIgnore::Name));
-        assert_eq!(classes[3], None);
+        assert_eq!(classes[2], None);
     }
 
     #[test]

@@ -12,8 +12,11 @@ import { t } from '../../lib/i18n/index.ts';
 import { KBD, Rich, useT } from '../../lib/i18n/react.tsx';
 import { TierNote } from '../../lib/onboarding/tier-note.tsx';
 import { sessionsKey } from '../../lib/session-registry.ts';
-import { ALL_HOSTS, hostTurnedOn, loadSites, originPattern } from '../../lib/sites.ts';
+import type { DueCounts } from '../../lib/review/badge.ts';
+import { callReviews } from '../../lib/review/messages.ts';
+import { ALL_HOSTS, companionOrigins, hostTurnedOn, loadSites, originPattern } from '../../lib/sites.ts';
 import { VideoEstimate, VocabularyCheck } from './VideoEstimate.tsx';
+import { ProgressLink } from '../../lib/knowledge/ProgressLink.tsx'; // W35
 import { DEFAULT_SETTINGS, LANGUAGES, loadSettings, saveSettings, send, type PackStatus, type Request, type ReviewCounts, type Settings } from '../../lib/protocol.ts';
 
 const megabytes = (bytes: number) => t('settings.about.megabytes', { n: Math.max(1, Math.round(bytes / 1e6)) });
@@ -251,7 +254,7 @@ function SiteSection({ site }: { site: SiteInfo }) {
         <span className="muted">{t('popup.site.offHint')}</span>
       </div>
       <div className="site-actions">
-        <Button data-variant="solid" onClick={() => ask([site.pattern, ...site.framePatterns], site, { type: 'setSite', host: site.host, on: true })}>
+        <Button data-variant="solid" onClick={() => ask([site.pattern, ...site.framePatterns, ...companionOrigins(site.host)], site, { type: 'setSite', host: site.host, on: true })}>
           {t('popup.site.turnOn')}
         </Button>
         <Button data-variant="ghost" onClick={() => ask([ALL_HOSTS], site, { type: 'setSite', on: true, everywhere: true })}>
@@ -272,6 +275,11 @@ export function Popup() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [pack, setPack] = useState<PackStatus>();
   const [counts, setCounts] = useState<ReviewCounts>();
+  // SRS-31: reviews due per language, kept by the background's count (lib/review/badge.ts).
+  const [due, setDue] = useState<DueCounts>({});
+  useEffect(() => {
+    void callReviews({ type: 'reviews:dueCounts' }).then((d) => setDue(d ?? {}), () => {});
+  }, []);
 
   useEffect(() => {
     void loadSettings().then(setSettings);
@@ -329,6 +337,7 @@ export function Popup() {
       </Button>
 
       <VocabularyCheck lang={lang} />
+      <ProgressLink lang={lang} />
 
       <section className="settings" aria-label={t('popup.settings.label')}>
         <Field className="setting">
@@ -347,6 +356,7 @@ export function Popup() {
               {LANGUAGES.map((l) => (
                 <SelectItem key={l.code} value={l.code}>
                   {languageName(l.code)}
+                  {due[l.code]?.due ? ` · ${t('popup.languageDue', { count: due[l.code]!.due })}` : ''}
                 </SelectItem>
               ))}
             </SelectContent>

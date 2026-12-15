@@ -15,6 +15,7 @@ import { onboardingHandler } from '../onboarding/handler.ts';
 import { e2eHandler } from '../e2e/handler.ts';
 import { ttsHandler } from '../tts/handler.ts';
 import { ocrHandler } from '../ocr/handler.ts';
+import { subtitleMemoryHandler } from '../subtitle-memory/handler.ts'; // W34
 import type { ModuleHandler } from './types.ts';
 
-export const MODULE_HANDLERS: ModuleHandler[] = [reviewsHandler, aiHandler, portabilityHandler, dictionariesHandler, audioHandler, knowledgeHandler, packsHandler, captureHandler, overlayHandler, onboardingHandler, ttsHandler, ocrHandler, e2eHandler];
+export const MODULE_HANDLERS: ModuleHandler[] = [reviewsHandler, aiHandler, portabilityHandler, dictionariesHandler, audioHandler, knowledgeHandler, packsHandler, captureHandler, overlayHandler, onboardingHandler, ttsHandler, ocrHandler, subtitleMemoryHandler, e2eHandler];

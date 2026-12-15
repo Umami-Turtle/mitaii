@@ -5,7 +5,7 @@
 import type { Card, CardFlag, Scene } from '../cards.ts';
 
 /** In the order the inbox shows them. */
-export const FLAG_ORDER: CardFlag[] = ['sense', 'duplicate', 'speakers', 'timing', 'audio'];
+export const FLAG_ORDER: CardFlag[] = ['leech', 'marked', 'sense', 'duplicate', 'speakers', 'timing', 'audio'];
 
 /** A line shorter or longer than this is probably cut at the wrong moment. */
 const MIN_LINE_MS = 250;
@@ -167,6 +167,9 @@ export function computeFlags(card: Card, others: Pick<Card, 'id' | 'kind' | 'lan
   if (card.scenes.some(overlappingSpeakers)) raised.add('speakers');
   if (card.scenes.some(badTiming)) raised.add('timing');
   if (card.scenes.some((s) => s.hasAudio === false)) raised.add('audio');
+  // SRS-13 and SRS-25: raised by what the learner or the reviews did, not by the card's content.
+  if (card.leech && !card.leech.handled) raised.add('leech');
+  if (card.inboxed) raised.add('marked');
   const dismissed = new Set(card.dismissed ?? []);
   return FLAG_ORDER.filter((f) => raised.has(f) && !dismissed.has(f));
 }

@@ -19,6 +19,7 @@ import { KBD, Rich, useT } from '../../../lib/i18n/react.tsx';
 import { GlossLanguageSetting, MonolingualSetting } from '../../../lib/gloss-language-setting.tsx';
 import { loadCaptureSettings, saveCaptureSettings, type CaptureSettings } from '../../../lib/capture/settings.ts';
 import { loadOverlayWords, saveOverlayWords, type OverlayWordSettings } from '../../../lib/overlay/settings.ts';
+import { ChineseTonesSetting } from './ChineseTones.tsx';
 import { DEFAULT_COLOURS, loadWatching, MODE_DEFAULTS, modeSettings, normalizeWatching, updateWatching, type AutoPause, type ModeSettings, type WatchSettings } from '../../../lib/watching.ts';
 
 const PRESETS = ['#6cb6ff', '#ffb454', '#ff7b72', '#7ee787', '#d2a8ff', '#f2cc60', '#ffffff'];
@@ -374,6 +375,7 @@ export function GeneralSection() {
           <Rich text={t('watching.lineNote', { key: keyText(w.shortcuts.keys.openManager ?? SHORTCUT_INFO.openManager.key) })} tags={KBD} />
         </p>
         <Toggle label={t('watching.gender')} description={t('watching.genderHint')} checked={w.colours.gender} onChange={(gender) => change((cur) => ({ ...cur, colours: { ...cur.colours, gender } }))} />
+        <ChineseTonesSetting />
         <Toggle label={t('watching.monochrome')} description={t('watching.monochromeHint')} checked={w.colours.monochrome} onChange={(monochrome) => change((cur) => ({ ...cur, colours: { ...cur.colours, monochrome } }))} />
         {!w.colours.monochrome && (
           <>

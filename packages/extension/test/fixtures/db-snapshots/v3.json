@@ -1,0 +1,510 @@
+{
+ "format": "mitaii-backup",
+ "version": 1,
+ "dbVersion": 3,
+ "created": 1781136000000,
+ "stores": {
+  "knowledge": {
+   "rows": [
+    {
+     "lang": "de",
+     "key": "gehen|verb",
+     "state": "known",
+     "confirmed": true,
+     "exposures": 31,
+     "glances": 2,
+     "lookups": 1,
+     "lapses": 0,
+     "firstSeen": 1780272000000,
+     "lastSeen": 1781049600000,
+     "updated": 1781049600000
+    },
+    {
+     "lang": "de",
+     "key": "Morgen|noun",
+     "state": "learning",
+     "confirmed": false,
+     "exposures": 4,
+     "glances": 0,
+     "lookups": 2,
+     "lapses": 0,
+     "firstSeen": 1780272000000,
+     "lastSeen": 1780358400000,
+     "updated": 1780358400000
+    },
+    {
+     "lang": "ja",
+     "key": "食べる|たべる",
+     "state": "seen",
+     "confirmed": false,
+     "exposures": 1,
+     "glances": 0,
+     "lookups": 0,
+     "lapses": 0,
+     "firstSeen": 1780272000000,
+     "lastSeen": 1780272000000,
+     "updated": 1780272000000
+    },
+    {
+     "lang": "zh",
+     "key": "问题",
+     "state": "ignored",
+     "confirmed": true,
+     "exposures": 0,
+     "glances": 0,
+     "lookups": 0,
+     "lapses": 0,
+     "firstSeen": 1780272000000,
+     "lastSeen": 1780272000000,
+     "updated": 1780272000000
+    }
+   ]
+  },
+  "events": {
+   "rows": [
+    {
+     "lang": "de",
+     "key": "gehen|verb",
+     "type": "exposure",
+     "at": 1780272000000
+    },
+    {
+     "lang": "de",
+     "key": "Morgen|noun",
+     "type": "lookup",
+     "at": 1780358400000
+    },
+    {
+     "lang": "de",
+     "key": "gehen|verb",
+     "type": "mark",
+     "state": "known",
+     "at": 1781049600000
+    },
+    {
+     "lang": "ja",
+     "key": "食べる|たべる",
+     "type": "exposure",
+     "at": 1780272000000
+    },
+    {
+     "lang": "de",
+     "key": "Morgen|noun",
+     "type": "card",
+     "mature": false,
+     "at": 1780358400000
+    }
+   ],
+   "keys": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "cards": {
+   "rows": [
+    {
+     "id": "w:de:Morgen|noun",
+     "lang": "de",
+     "kind": "word",
+     "itemKey": "Morgen|noun",
+     "headword": "Morgen",
+     "pos": "noun",
+     "gloss": "morning",
+     "scenes": [
+      {
+       "id": "w:de:Morgen|noun#a",
+       "sentence": "Guten Morgen!",
+       "marks": [
+        [
+         6,
+         12
+        ]
+       ],
+       "translation": "Good morning!",
+       "source": {
+        "site": "youtube",
+        "id": "abc",
+        "title": "Ein Video",
+        "url": "https://www.youtube.com/watch?v=abc",
+        "startMs": 12000,
+        "endMs": 14500
+       },
+       "hasFrame": true,
+       "at": 1780358400000,
+       "hasAudio": true
+      },
+      {
+       "id": "w:de:Morgen|noun#b",
+       "sentence": "Bis morgen früh.",
+       "marks": [
+        [
+         4,
+         10
+        ]
+       ],
+       "source": {
+        "site": "youtube",
+        "id": "def",
+        "title": "Ein Video",
+        "url": "https://www.youtube.com/watch?v=def",
+        "startMs": 3000,
+        "endMs": 5500
+       },
+       "hasFrame": true,
+       "at": 1780444800000,
+       "hasAudio": false,
+       "audioMissing": "protectedFirefox"
+      }
+     ],
+     "created": 1780358400000,
+     "status": "review",
+     "due": 1780721280000,
+     "memory": {
+      "stability": 3.2,
+      "difficulty": 5.1,
+      "stabilityFast": 0.8,
+      "lastReview": 1780444800000,
+      "due": 1780721280000,
+      "reps": 2,
+      "lapses": 0
+     },
+     "introduced": 1780358400000,
+     "entry": {
+      "senses": [
+       "morning",
+       "tomorrow"
+      ],
+      "gender": "m"
+     },
+     "entryId": 4711,
+     "sense": 0,
+     "senseConfirmed": true,
+     "common": true,
+     "rank": 312,
+     "notes": "der Morgen, morgen = tomorrow",
+     "flags": [
+      "audio"
+     ]
+    },
+    {
+     "id": "s:de:1x2y3z",
+     "lang": "de",
+     "kind": "sentence",
+     "headword": "Wir sehen uns morgen.",
+     "scenes": [
+      {
+       "id": "s:de:1x2y3z#c",
+       "sentence": "Wir sehen uns morgen.",
+       "marks": [],
+       "source": {
+        "site": "youtube",
+        "id": "abc",
+        "title": "Ein Video",
+        "url": "https://www.youtube.com/watch?v=abc",
+        "startMs": 40000,
+        "endMs": 42500
+       },
+       "hasFrame": false,
+       "at": 1780358400000
+      }
+     ],
+     "created": 1780358400000,
+     "status": "new",
+     "due": 1780358400000
+    },
+    {
+     "id": "w:ja:食べる|たべる",
+     "lang": "ja",
+     "kind": "word",
+     "itemKey": "食べる|たべる",
+     "headword": "食べる",
+     "reading": "たべる",
+     "gloss": "to eat",
+     "scenes": [
+      {
+       "id": "w:ja:食べる|たべる#d",
+       "sentence": "ご飯を食べる。",
+       "marks": [
+        [
+         3,
+         6
+        ]
+       ],
+       "source": {
+        "site": "youtube",
+        "id": "jp1",
+        "title": "Ein Video",
+        "url": "https://www.youtube.com/watch?v=jp1",
+        "startMs": 5000,
+        "endMs": 7500
+       },
+       "hasFrame": true,
+       "at": 1780531200000
+      }
+     ],
+     "created": 1780531200000,
+     "status": "suspended",
+     "due": 1780531200000
+    },
+    {
+     "id": "w:de:Bank|noun",
+     "lang": "de",
+     "kind": "word",
+     "itemKey": "Bank|noun",
+     "headword": "Bank",
+     "gloss": "bank",
+     "entry": {
+      "senses": [
+       "bank (money)",
+       "bench"
+      ],
+      "gender": "f"
+     },
+     "sense": 0,
+     "flags": [
+      "sense",
+      "speakers"
+     ],
+     "dismissed": [
+      "duplicate"
+     ],
+     "scenes": [
+      {
+       "id": "w:de:Bank|noun#e",
+       "sentence": "– Auf der Bank? – Ja.",
+       "marks": [
+        [
+         9,
+         13
+        ]
+       ],
+       "source": {
+        "site": "web",
+        "id": "https://example.org/v",
+        "title": "Example",
+        "url": "https://example.org/v",
+        "startMs": 0,
+        "endMs": 1500
+       },
+       "hasFrame": true,
+       "overlapping": true,
+       "at": 1780617600000
+      }
+     ],
+     "created": 1780617600000,
+     "status": "review",
+     "due": 1780833600000,
+     "memory": {
+      "stability": 1.5,
+      "difficulty": 5.1,
+      "stabilityFast": 0.375,
+      "lastReview": 1780704000000,
+      "due": 1780833600000,
+      "reps": 3,
+      "lapses": 1
+     },
+     "introduced": 1780617600000,
+     "buriedUntil": 1780790400000
+    },
+    {
+     "id": "w:de:Haus",
+     "lang": "de",
+     "kind": "word",
+     "headword": "Haus",
+     "gloss": "house",
+     "scenes": [
+      {
+       "id": "anki:991",
+       "sentence": "Das Haus ist alt.",
+       "marks": [
+        [
+         4,
+         8
+        ]
+       ],
+       "source": {
+        "site": "web",
+        "id": "",
+        "title": "Anki",
+        "url": "",
+        "startMs": 0,
+        "endMs": 0
+       },
+       "hasFrame": true,
+       "hasAudio": true,
+       "at": 1780272000000
+      }
+     ],
+     "created": 1780272000000,
+     "status": "new",
+     "due": 1780272000000
+    }
+   ]
+  },
+  "media": {
+   "rows": [
+    {
+     "id": "w:de:Morgen|noun#a",
+     "cardId": "w:de:Morgen|noun",
+     "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGM4oaEBRww4OQAHpg0hlLAT/AAAAABJRU5ErkJggg==",
+     "audio": {
+      "data": "data:audio/ogg;base64,T2dnUwACAAAAAAAAAAA=",
+      "mime": "audio/ogg",
+      "durationMs": 3000,
+      "clipStartMs": 250,
+      "clipEndMs": 2750,
+      "lineStartMs": 300,
+      "lineEndMs": 2700,
+      "speech": true,
+      "gainDb": -2.5,
+      "loudness": -17.5,
+      "playbackRate": 1,
+      "origin": "element"
+     }
+    },
+    {
+     "id": "w:de:Morgen|noun#b",
+     "cardId": "w:de:Morgen|noun",
+     "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGPQOKEBRww4OQAAJg0h7b6kbAAAAABJRU5ErkJggg=="
+    },
+    {
+     "id": "w:ja:食べる|たべる#d",
+     "cardId": "w:ja:食べる|たべる",
+     "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGPQ0DgBRww4OQD4lw0hhjO0xAAAAABJRU5ErkJggg==",
+     "frameSource": "poster"
+    },
+    {
+     "id": "w:de:Bank|noun#e",
+     "cardId": "w:de:Bank|noun",
+     "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEUlEQVR4nGOoqGCAIwQLnQMA4ScLQcvIUzwAAAAASUVORK5CYII="
+    },
+    {
+     "id": "anki:991",
+     "cardId": "w:de:Haus",
+     "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAADklEQVR4nGPgQgIMODkAG5MBaa7n4FUAAAAASUVORK5CYII=",
+     "audio": {
+      "data": "data:audio/ogg;base64,T2dnUwACAAAAAAAAAAA=",
+      "mime": "audio/ogg",
+      "durationMs": 2000,
+      "clipStartMs": 250,
+      "clipEndMs": 1750,
+      "lineStartMs": 300,
+      "lineEndMs": 1700,
+      "speech": true,
+      "gainDb": -2.5,
+      "loudness": -17.5,
+      "playbackRate": 1,
+      "origin": "element"
+     }
+    }
+   ]
+  },
+  "reviews": {
+   "rows": [
+    {
+     "cardId": "w:de:Morgen|noun",
+     "lang": "de",
+     "at": 1780358400000,
+     "rating": "good",
+     "before": {
+      "status": "new",
+      "due": 1780358400000
+     },
+     "after": {
+      "stability": 1.2,
+      "difficulty": 5.1,
+      "stabilityFast": 0.3,
+      "lastReview": 1780358400000,
+      "due": 1780462080000,
+      "reps": 1,
+      "lapses": 0
+     }
+    },
+    {
+     "cardId": "w:de:Morgen|noun",
+     "lang": "de",
+     "at": 1780444800000,
+     "rating": "good",
+     "before": {
+      "status": "review",
+      "due": 1780462080000,
+      "memory": {
+       "stability": 1.2,
+       "difficulty": 5.1,
+       "stabilityFast": 0.3,
+       "lastReview": 1780358400000,
+       "due": 1780462080000,
+       "reps": 1,
+       "lapses": 0
+      },
+      "introduced": 1780358400000
+     },
+     "after": {
+      "stability": 3.2,
+      "difficulty": 5.1,
+      "stabilityFast": 0.8,
+      "lastReview": 1780444800000,
+      "due": 1780721280000,
+      "reps": 2,
+      "lapses": 0
+     },
+     "ms": 4200
+    },
+    {
+     "cardId": "w:de:Bank|noun",
+     "lang": "de",
+     "at": 1780704000000,
+     "rating": "again",
+     "ms": 9000,
+     "before": {
+      "status": "review",
+      "due": 1780704000000,
+      "memory": {
+       "stability": 4,
+       "difficulty": 5.1,
+       "stabilityFast": 1,
+       "lastReview": 1780358400000,
+       "due": 1780704000000,
+       "reps": 2,
+       "lapses": 0
+      },
+      "introduced": 1780617600000
+     },
+     "after": {
+      "stability": 1.5,
+      "difficulty": 5.1,
+      "stabilityFast": 0.375,
+      "lastReview": 1780704000000,
+      "due": 1780833600000,
+      "reps": 3,
+      "lapses": 1
+     }
+    }
+   ],
+   "keys": [
+    1,
+    2,
+    3
+   ]
+  },
+  "notes": {
+   "rows": [
+    {
+     "lang": "de",
+     "key": "gehen|verb",
+     "word": "gehen",
+     "text": "irregular: ging, gegangen",
+     "tags": [
+      "verbs",
+      "A1"
+     ],
+     "created": 1780272000000,
+     "updated": 1780358400000
+    }
+   ]
+  }
+ }
+}

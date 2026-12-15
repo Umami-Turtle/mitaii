@@ -474,6 +474,7 @@ repository's `.env.local` (copy `.env.example`). Without keys it says so and exi
 TMPDIR=~/.cache/mitaii-tmp node ocr.mjs chromium
 node ocr.mjs firefox --only settings,german,lookup,mine,kept
 node ocr.mjs firefox --only bilibili                # a real Bilibili episode: network, W30's adapter
+node ocr.mjs firefox --only bilibili-auto           # an episode with no track: reading starts by itself (--episode epNNN; passed in both browsers 2026-12-15)
 ```
 
 About four minutes per browser (the last 90 s wait for the reader to unload). It needs ffmpeg with libass
@@ -688,3 +689,29 @@ reader gets (Chromium `Accessibility.getFullAXTree`, Firefox's accessibility act
 a name fail; headings, landmarks and live regions are printed, and learned-language text must carry
 its `lang`. It does not run a screen reader.
 
+
+## `wave7-review.mjs`: reviews at scale (W36)
+
+```sh
+node wave7-review.mjs chromium
+node wave7-review.mjs firefox --only start,toast,seed,migrate,export --cards 5000 --frames 1000
+```
+
+About two minutes per browser, with a fresh profile and the usual test build. Steps:
+
+- The move of frames into files ran at start-up.
+- E on two lines: the mining toast counts the cards saved while watching, and its Review button
+  opens the review page.
+- Seeding: 3,000 cards are written straight into the database in 0.1.0's format (600 frames of
+  16 kB as data URLs). The plan's time, the review and cards pages' time to first content, and
+  `navigator.storage.estimate()` are measured.
+- The move: `reviews:frames` with `run`. Every seeded frame must come back as a Blob whose SHA-256
+  is the seeded bytes', with no data URL left. Then the same measurements again.
+- The cards page: only the rows in view are drawn; search, select, suspend; delete one card after
+  its confirmation and undo it.
+- The toolbar icon's count after a change equals today's plan.
+- Sibling control on two cards from one line, a leech made by six "again" answers and parked, and
+  the forecast's 30 bars.
+- "Download everything": the `.apkg` holds a picture per frame, byte for byte a seeded one.
+
+Each run prints a `MEASURE {…}` line with the before and after figures.

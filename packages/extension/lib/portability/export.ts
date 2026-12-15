@@ -19,6 +19,7 @@ import { toCsv } from './csv.ts';
 import type { Note } from './notes-db.ts';
 import { main, result } from '../db.ts';
 import { asSnapshot, dumpMain, MEDIA_STORE, SnapshotError, type Snapshot } from './snapshot.ts';
+import { exportSubtitleMemory } from '../subtitle-memory/export.ts'; // W34
 
 const iso = (ms: number | undefined) => (ms === undefined || !Number.isFinite(ms) ? '' : new Date(ms).toISOString());
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -38,6 +39,7 @@ reviews.csv          Every flashcard answer, oldest first.
 notes.csv            Your notes and tags on words.
 anki/*.apkg          Your flashcards for Anki (File > Import), one file per language, with review history.
 media/               Pictures and sounds saved with your cards; media/index.json says which card each belongs to.
+subtitles.json       Which subtitle file you chose for each title and episode, and where it came from (without the subtitle text).
 
 ${MEDIA_RULE}
 
@@ -65,7 +67,7 @@ export interface ExportResult {
 }
 
 /** Builds the export from a snapshot (with media); `dumpMain` gives one. */
-export async function buildExport(snapshot: Snapshot): Promise<ExportResult> {
+export async function buildExport(snapshot: Snapshot, extraFiles: Record<string, string> = {}): Promise<ExportResult> {
   const rows = <T>(name: string) => (snapshot.stores[name]?.rows ?? []) as T[];
   const knowledge = rows<KnowledgeRow>('knowledge');
   const events = rows<Record<string, unknown> & { lang: string; key: string; type: string; at: number }>('events');
@@ -137,6 +139,7 @@ export async function buildExport(snapshot: Snapshot): Promise<ExportResult> {
     const apkg = await buildApkg({ cards: subset, reviews: reviews.filter((r) => ids.has(r.cardId)), media: mediaById, notes: notesByWord, now: snapshot.created });
     files[`anki/${lang}.apkg`] = [apkg.bytes, { level: 0 }];
   }
+  for (const [name, content] of Object.entries(extraFiles)) files[name] = text(content); // W34: other databases' parts
   files['README.txt'] = text(README(snapshot.created));
 
   return {
@@ -172,7 +175,9 @@ export async function exportWordsCsv(lang?: string, at = Date.now()): Promise<Ex
 }
 
 export async function exportEverything(at = Date.now()): Promise<ExportResult> {
-  return buildExport(await dumpMain({ media: true }, at));
+  // W34 (ACQ-21, SUB-68): the subtitle files chosen per title live in a database of their own.
+  const subtitles = await exportSubtitleMemory().catch(() => undefined);
+  return buildExport(await dumpMain({ media: true }, at), subtitles ? { 'subtitles.json': JSON.stringify(subtitles, null, 1) } : {});
 }
 
 /** Only the cards, for Anki: one language, or all of them in one package. */

@@ -62,9 +62,11 @@ export type CardStatus = 'new' | 'review' | 'suspended';
  * - `speakers`: someone else speaks during the line (overlapping lines, two dialogue dashes), so its
  *   audio may hold two voices;
  * - `timing`: the scene's start and end look wrong, so replaying it would miss the line;
- * - `audio`: the line's audio could not be saved.
+ * - `audio`: the line's audio could not be saved;
+ * - `leech`: the card keeps being forgotten (SRS-13) and nothing has been done about it yet;
+ * - `marked`: the learner put the card in the inbox from the card browser (SRS-25).
  */
-export type CardFlag = 'sense' | 'duplicate' | 'speakers' | 'timing' | 'audio';
+export type CardFlag = 'sense' | 'duplicate' | 'speakers' | 'timing' | 'audio' | 'leech' | 'marked';
 
 /**
  * A word has at most one card, however many times it is mined: later scenes
@@ -108,6 +110,30 @@ export interface Card {
   flags?: CardFlag[];
   /** Flags the learner dismissed: they are not raised again. */
   dismissed?: CardFlag[];
+  /** The learner's own labels (SRS-25), in the order added. */
+  tags?: string[];
+  /** When the learner put the card in the inbox from the card browser (raises `marked`). */
+  inboxed?: number;
+  /** Set once the card has been forgotten again and again (SRS-13); see review/leech.ts. */
+  leech?: LeechInfo;
+  /** A parked card (SRS-13) is suspended until then, and comes back by itself. */
+  parkedUntil?: number;
+  /** Show this scene the next time the card comes up, instead of the usual rotation (SRS-13). */
+  pinnedScene?: string;
+  /** The learner asked for a new scene for this card: the next one mined is shown first. */
+  wantsScene?: boolean;
+  /** The learner's memory aid (SRS-13), shown with the answer. */
+  mnemonic?: string;
+}
+
+/** What is known about a card that became a leech (SRS-13). */
+export interface LeechInfo {
+  /** When it last became one. */
+  at: number;
+  /** Times forgotten at that point. */
+  lapses: number;
+  /** What the learner chose to do; absent while undecided (the card is then in the inbox). */
+  handled?: 'scene' | 'mnemonic' | 'park' | 'keep';
 }
 
 export interface ReviewLogEntry {

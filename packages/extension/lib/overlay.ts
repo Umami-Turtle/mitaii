@@ -25,8 +25,12 @@ import type { ResplitReply } from './overlay/handler.ts';
 import { EntryLookahead } from './overlay/lookahead.ts';
 import { comprehensionOfVideo } from './onboarding/messages.ts';
 import { ensureOverlayI18n, formatDecimal } from './overlay/i18n.ts';
-import { OVERLAY_WORDS_DEFAULTS, type OverlayWordSettings } from './overlay/settings.ts';
+import { normalizeOverlayWords, OVERLAY_WORDS_DEFAULTS, type OverlayWordSettings } from './overlay/settings.ts';
+import { LINE_TONE_COLOURS, lineReading, toneSpans } from './lang-details/tones.ts'; // W37 (LANG-53)
 import { seekVideo } from './site-player.ts'; // W33 (SUB-41): Netflix seeks through its player
+import { exposureCounts, pageConditions } from './knowledge/exposure.ts'; // W35 (KNOW-09)
+import { WatchTracker } from './knowledge/watch.ts'; // W35 (DISC-04)
+import { fadingWords, openProgress, saveWatch } from './knowledge/messages.ts'; // W35
 import { alignParts, canResplit, countUnknown, fades, insideExpression, mineTarget, readingText, ResplitGesture, sameExpression, type Span } from './overlay/words.ts';
 
 /** Lines analysed per request; small enough that the first reply is quick. */
@@ -171,6 +175,8 @@ export class SubtitleOverlay {
   private toastTimer = 0;
   private undo: { data: MineUndo; itemKey?: string } | null = null;
   private mining = false;
+  /** W36 (MINE-24): cards saved since this page opened, shown in the mining toast. */
+  private savedThisSession = 0;
   /** The word card saved last, while its note is up: V picks another of its meanings (MINE-23). */
   private lastCard: { id: string; entryId: number; sense: number; headword: string } | null = null;
   /** Lines already auto-paused at, so resuming does not pause again at once. */
@@ -200,12 +206,21 @@ export class SubtitleOverlay {
   private readonly statesAsked = new Set<string>();
   /** The line whose picture was last prepared while it played. */
   private preparedLine = -1;
+  /** W35 (DISC-04): what happened in this video session, for the post-watch summary. */
+  private readonly watch: WatchTracker;
+  /** W35 (KNOW-22): known words not met for so long that they may be fading (a faint underline). */
+  private readonly fading = new Set<string>();
+  private readonly fadingAsked = new Set<string>();
+  /** W35 (KNOW-09): whether the learner is watching, checked at most twice a second. */
+  private engaged = { at: 0, yes: false };
+  private lastTick = 0;
 
   constructor(options: OverlayOptions) {
     this.video = options.video;
     this.lang = options.lang;
     this.source = options.source;
     this.options = options;
+    this.watch = new WatchTracker({ lang: options.lang, host: location.hostname, title: () => document.title, save: (summary) => saveWatch(summary) }); // W35
     this.host.dataset.mitaii = 'overlay';
     this.host.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:59;';
     this.root = this.host.attachShadow({ mode: 'open' });
@@ -228,7 +243,7 @@ export class SubtitleOverlay {
     );
     this.capture = options.source ? new LineCapture(options.video) : undefined;
     this.explainPanel = new ExplainPanel(() => this.explainPanel.hide());
-    this.endCard = new EndCard(() => this.hideEndCard());
+    this.endCard = new EndCard(() => this.hideEndCard(), () => void openProgress(this.watch.id).catch(() => {}));
     this.ai = new AiLookahead(options.lang, (line) => {
       if (line === this.shown && this.active) this.fillPopup();
     });
@@ -265,7 +280,11 @@ export class SubtitleOverlay {
     window.addEventListener('keydown', this.onKey, true);
     window.addEventListener('keyup', this.onKeyUp, true);
     window.addEventListener('keypress', this.onKeyUp, true);
-    this.flushTimer = window.setInterval(() => this.flushExposures(), 5000);
+    this.flushTimer = window.setInterval(() => {
+      this.flushExposures();
+      void this.watch.save(); // W35: every half minute while something changed
+    }, 5000);
+    window.addEventListener('pagehide', this.onPageHide); // W35
     this.video.addEventListener('timeupdate', this.sync);
     this.video.addEventListener('seeked', this.onSeeked);
     this.video.addEventListener('play', this.onPlay);
@@ -303,8 +322,13 @@ export class SubtitleOverlay {
   }
 
   /** How the line's words are drawn beyond the watching settings (Settings → General). */
-  setWordSettings(settings: OverlayWordSettings): void {
+  setWordSettings(saved: Partial<OverlayWordSettings>): void {
+    // Fields added later (LANG-53's tones) take their defaults when a caller leaves them out.
+    const settings = normalizeOverlayWords(saved);
     this.wordSettings = settings;
+    // LANG-53: tone colours, like gender colours, are classes the host's flag turns on.
+    this.host.dataset.tones = String(settings.toneColours);
+    for (const [tone, colour] of Object.entries(LINE_TONE_COLOURS)) this.host.style.setProperty(`--tn-${tone}`, colour);
     this.shown = -2;
   }
 
@@ -342,7 +366,22 @@ export class SubtitleOverlay {
     this.capture?.dispose();
     this.popup.destroy();
     this.flushExposures();
+    window.removeEventListener('pagehide', this.onPageHide); // W35
+    void this.watch.save(true);
     this.host.remove();
+  }
+
+  /** W35 (DISC-04): the tab is closing or navigating away: keep the session's summary. */
+  private onPageHide = (): void => {
+    this.flushExposures();
+    void this.watch.save(true);
+  };
+
+  /** W35 (KNOW-09): the learner is watching: tab visible, player on screen, line readable, window focused. */
+  private watchingNow(): boolean {
+    const at = performance.now();
+    if (at - this.engaged.at > 500) this.engaged = { at, yes: exposureCounts(pageConditions(this.video, { masked: this.lineMasked, hidden: this.hidden })) };
+    return this.engaged.yes;
   }
 
   /** Hide everything while the player shows something that is not the video, such as an advert. */
@@ -490,6 +529,7 @@ export class SubtitleOverlay {
         });
         for (const [key, state] of Object.entries(result.states)) this.states.set(key, state);
         this.askStates(batch.map((i) => this.tokens[i]));
+        this.askFading(Object.keys(result.states).filter((k) => result.states[k] === 'known')); // W35
         if (batch.includes(this.shown)) this.render(this.shown);
         if (at === 0 && !quiet) this.setMessage('');
       } catch (error) {
@@ -497,6 +537,23 @@ export class SubtitleOverlay {
         return;
       }
     }
+  }
+
+  /** W35 (KNOW-22): which of these known words are fading; redraws the line if one shows. */
+  private askFading(keys: string[]): void {
+    const ask = keys.filter((k) => !this.fadingAsked.has(k));
+    if (!ask.length) return;
+    for (const key of ask) this.fadingAsked.add(key);
+    fadingWords(this.lang, ask).then(
+      (fading) => {
+        if (!this.alive || !Array.isArray(fading)) return;
+        for (const key of fading) {
+          this.fading.add(key);
+          this.restyle(key);
+        }
+      },
+      () => {},
+    );
   }
 
   /**
@@ -544,7 +601,11 @@ export class SubtitleOverlay {
   private tick = (): void => {
     if (!this.alive) return;
     const index = this.sync();
+    const tickAt = performance.now();
+    const sinceTick = this.lastTick ? tickAt - this.lastTick : 0;
+    this.lastTick = tickAt;
     if (!this.video.paused) {
+      if (this.watchingNow()) this.watch.played(sinceTick); // W35 (DISC-04)
       if (index >= 0 && !this.exposed.has(index) && performance.now() - this.shownAt > EXPOSURE_MS) this.expose(index);
       if (index >= 0 && index !== this.preparedLine) {
         const cue = this.cues[index]!;
@@ -662,6 +723,8 @@ export class SubtitleOverlay {
     // KNOW-18: names, numbers, interjections and junk are plain text (still looked up on hover), unless the learner marked them.
     const auto = (state === 'new' || state === 'seen') && this.notVocabulary(line, index);
     const classes = ['word', auto ? 'auto' : state];
+    // W35 (KNOW-22): a word taken as known but not met for months gets a faint underline.
+    if (state === 'known' && token.itemKey && this.fading.has(token.itemKey)) classes.push('fading');
     // MINE-12: a word inside a multi-word expression gets the expression's underline.
     if (token.expression) classes.push('expr');
     // LANG-23: the noun's gender, drawn as text colour when "Colour nouns by gender" is on.
@@ -678,10 +741,15 @@ export class SubtitleOverlay {
     el.dataset.start = String(token.start);
     const unfamiliar = !auto && state !== 'known' && state !== 'ignored';
     // Reading aids only on words not yet known, so they fade as the learner improves.
-    if (this.mode.readings && token.reading && unfamiliar && /\p{Script=Han}/u.test(token.text)) {
-      el.append(h('ruby', undefined, token.text, h('rt', undefined, readingText(token.reading, this.lang, this.wordSettings.chineseReading))));
+    // LANG-53: Chinese characters by tone (as said, when tone changes are shown); the classes only colour while the setting is on.
+    const toned = this.wordSettings.toneColours ? toneSpans(token, this.wordSettings.toneChanges) : undefined;
+    const shownReading = lineReading(token, this.wordSettings.toneChanges);
+    if (this.mode.readings && shownReading && unfamiliar && /\p{Script=Han}/u.test(token.text)) {
+      el.append(h('ruby', undefined, ...(toned ?? [token.text]), h('rt', undefined, readingText(shownReading, this.lang, this.wordSettings.chineseReading))));
     } else if (parts) {
       el.append(...parts.map((p) => h('span', `cpart ${p.part.itemKey ? (this.states.get(p.part.itemKey) ?? 'new') : 'plain'}`, p.text)));
+    } else if (toned) {
+      el.append(...toned);
     } else {
       el.textContent = token.text;
     }
@@ -717,7 +785,16 @@ export class SubtitleOverlay {
 
   private expose(index: number): void {
     this.exposed.add(index);
-    for (const t of this.tokens[index] ?? []) if (t.itemKey && !this.states.has(t.itemKey)) this.pendingExposure.add(t.itemKey);
+    // W35 (KNOW-09): every word on a line the learner is watching counts (not only words met for the
+    // first time), so words seen often can come to be taken as known (KNOW-10) and stay fresh
+    // (KNOW-22); ignored words and lines seen while not watching do not.
+    if (!this.watchingNow()) return;
+    this.watch.lineSeen(index);
+    for (const t of this.tokens[index] ?? []) {
+      if (!t.itemKey || this.states.get(t.itemKey) === 'ignored') continue;
+      this.watch.met(t.itemKey, this.states.get(t.itemKey));
+      this.pendingExposure.add(t.itemKey);
+    }
   }
 
   private flushExposures(): void {
@@ -727,7 +804,12 @@ export class SubtitleOverlay {
     send({ type: 'exposures', lang: this.lang, keys }).then(
       (states) => {
         // Applied silently: restyling a word while it is being read would be a distraction.
-        for (const [key, state] of Object.entries(states)) this.states.set(key, state);
+        for (const [key, state] of Object.entries(states)) {
+          // W35 (KNOW-10): seen often enough to be taken as known; the summary says so.
+          if (state === 'known' && this.states.get(key) !== 'known') this.watch.becameKnown(key);
+          this.fading.delete(key);
+          this.states.set(key, state);
+        }
       },
       () => {},
     );
@@ -738,6 +820,9 @@ export class SubtitleOverlay {
     if (!key) return;
     const at = Date.now();
     const payload = event === 'glance' || event === 'lookup' ? ({ type: event, at } as const) : ({ type: 'mark', at, state: event } as const);
+    // W35 (DISC-04): a word looked up makes its line one of the hard ones.
+    const cue = this.cues[this.shown];
+    if ((event === 'glance' || event === 'lookup') && cue) this.watch.lookedUp(this.shown, cue.text, this.toVideo(cue.startMs), key);
     send({ type: 'event', lang: this.lang, key, event: payload }).then(
       (record) => {
         this.states.set(key, record.state);
@@ -998,6 +1083,7 @@ export class SubtitleOverlay {
   };
 
   private onEnded = (): void => {
+    void this.watch.save(true); // W35
     this.maybeSweep(true);
     this.maybeEndCard(true);
   };
@@ -1246,7 +1332,14 @@ export class SubtitleOverlay {
       const next = this.cues.findIndex((c) => c.startMs > nowMs);
       index = delta > 0 ? next - 1 : (next < 0 ? this.cues.length : next) - (delta === 0 ? 1 : 0);
     }
+    if (delta === 0) this.noteReplay(index); // W35
     this.seekTo(index + delta);
+  }
+
+  /** W35 (DISC-04): a line replayed (again, slowly or in a loop) was a hard one. */
+  private noteReplay(index: number): void {
+    const cue = this.cues[index];
+    if (cue) this.watch.replayed(index, cue.text, this.toVideo(cue.startMs));
   }
 
   private seekTo(index: number): void {
@@ -1263,6 +1356,7 @@ export class SubtitleOverlay {
     const index = this.lineIndex(0);
     if (!this.cues[index]) return;
     const rate = this.slow?.rate ?? this.video.playbackRate;
+    this.noteReplay(index); // W35
     this.seekTo(index);
     this.slow = { index, rate };
     this.video.playbackRate = this.watching.slowRate;
@@ -1278,6 +1372,7 @@ export class SubtitleOverlay {
     const index = this.lineIndex(0);
     if (!this.cues[index]) return;
     this.loopIndex = index;
+    this.noteReplay(index); // W35
     this.flash(t('overlay.loopOn', { key: displayKey(this.keys.get('loopLine') ?? SHORTCUT_INFO.loopLine.key) }));
     if (this.video.paused) this.seekTo(index);
   }
@@ -1425,6 +1520,7 @@ export class SubtitleOverlay {
       else if (captured?.needsReplay) this.flash(t('overlay.replayForSound', { key: displayKey(this.keys.get('replayLine') ?? SHORTCUT_INFO.replayLine.key) }), 6000);
       const name = target ? card.headword : t('overlay.card.sentence');
       if (result.outcome === 'duplicate') return this.showToast(t('overlay.card.duplicate', { name }));
+      this.watch.minedCard(name); // W35 (DISC-04)
       if (result.card.itemKey && result.state) {
         this.states.set(result.card.itemKey, result.state);
         this.restyle(result.card.itemKey);
@@ -1435,7 +1531,8 @@ export class SubtitleOverlay {
       this.lastCard = target && card.entryId != null ? { id: result.card.id, entryId: card.entryId, sense: card.sense ?? 0, headword: card.headword } : null;
       const title = result.outcome === 'sceneAdded' ? t('overlay.card.sceneAdded', { name, n: result.card.scenes.length }) : t('overlay.card.saved', { name });
       const gloss = picked ? this.lookahead.get(picked.entryId)?.senses[picked.sense]?.glosses.join('; ') : card.gloss;
-      this.showToast(title, target && gloss ? gloss : undefined, this.undo ? { label: t('overlay.undo'), key: 'undo', run: () => void this.undoMine() } : undefined);
+      this.savedThisSession++;
+      this.showToast(title, target && gloss ? gloss : undefined, this.undo ? { label: t('overlay.undo'), key: 'undo', run: () => void this.undoMine() } : undefined, undefined, this.minedExtras());
     } catch (error) {
       this.showToast(t('overlay.card.failed'), errorText(error));
     } finally {
@@ -1449,6 +1546,7 @@ export class SubtitleOverlay {
     this.undo = null;
     this.lastCard = null;
     this.lastChange = this.lastResplit ? 'resplit' : null;
+    this.watch.unmined(); // W35
     try {
       const { state } = await send({ type: 'unmine', undo: undo.data });
       if (!this.alive) return;
@@ -1458,10 +1556,19 @@ export class SubtitleOverlay {
         this.restyle(undo.itemKey);
         if (this.active?.token.itemKey === undo.itemKey) this.fillPopup();
       }
+      this.savedThisSession = Math.max(0, this.savedThisSession - 1);
       this.showToast(t('overlay.card.removed'));
     } catch (error) {
       this.showToast(t('overlay.card.removeFailed'), errorText(error));
     }
+  }
+
+  /** W36 (MINE-24): the mining toast's count of cards saved while watching, and a way to the reviews. */
+  private minedExtras(): { note: string; link: { label: string; name: string; run: () => void } } {
+    return {
+      note: t('mined.session', { count: this.savedThisSession }),
+      link: { label: t('mined.review'), name: t('mined.reviewName'), run: () => void send({ type: 'openReviews' }).catch(() => {}) },
+    };
   }
 
   /**
@@ -1520,7 +1627,7 @@ export class SubtitleOverlay {
     }
   }
 
-  private showToast(title: string, detail?: string, action?: { label: string; run: () => void; key?: ShortcutAction }, ms = TOAST_MS): void {
+  private showToast(title: string, detail?: string, action?: { label: string; run: () => void; key?: ShortcutAction }, ms = TOAST_MS, extras?: { note?: string; link?: { label: string; name: string; run: () => void } }): void {
     clearTimeout(this.toastTimer);
     const key = action?.key && this.keys.get(action.key);
     const button = action && h('button', 'undo', action.label, key ? h('kbd', undefined, key) : null);
@@ -1529,7 +1636,16 @@ export class SubtitleOverlay {
         this.toast.classList.remove('open');
         action!.run();
       });
-    this.toast.replaceChildren(h('div', 'toast-text', h('b', undefined, title), detail && h('span', undefined, detail)), ...(button ? [button] : []));
+    // W36 (MINE-24): a second button (open the reviews) and a note line (cards saved this session).
+    const link = extras?.link && h('button', 'undo toast-link', extras.link.label);
+    if (link) {
+      link.setAttribute('aria-label', extras!.link!.name);
+      link.addEventListener('click', () => {
+        this.toast.classList.remove('open');
+        extras!.link!.run();
+      });
+    }
+    this.toast.replaceChildren(h('div', 'toast-text', h('b', undefined, title), detail && h('span', undefined, detail), extras?.note && h('span', 'toast-note', extras.note)), ...(button ? [button] : []), ...(link ? [link] : []));
     this.toast.classList.add('open');
     this.toastTimer = window.setTimeout(() => {
       this.toast.classList.remove('open');
@@ -1611,7 +1727,9 @@ export class SubtitleOverlay {
 
   /** Shown next to the sweep when both are up; closes by itself after a while. */
   private showEndCard(before: number, now: number): void {
-    this.endCard.show({ before, now });
+    // W35 (DISC-04): with what happened in this session, and a way to the progress page.
+    const s = this.watch.summary();
+    this.endCard.show({ before, now, summary: { minutes: Math.round(s.watchedMs / 60_000), newWords: s.newCount, mined: s.mined.length, nowKnown: s.nowKnown.length } });
     clearTimeout(this.endCardTimer);
     this.endCardTimer = window.setTimeout(() => this.hideEndCard(), END_CARD_MS);
   }
