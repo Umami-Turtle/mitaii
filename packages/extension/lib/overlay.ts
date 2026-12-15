@@ -18,7 +18,7 @@ import { perf } from './perf.ts';
 import { actionFor, displayKey, isModifierOnly, keyHint, keyName, resolveKeys, SHORTCUT_INFO, siteKey, type ShortcutAction } from './shortcuts.ts';
 import { DEFAULT_WATCHING, FONTS, modeSettings, siteMemory, type ModeSettings, type WatchSettings } from './watching.ts';
 import css from './overlay.css?inline';
-import { WORD_POPUP_CSS, WordPopup } from './word-popup.ts';
+import { focusedByPointer, trackPointerFocus, WORD_POPUP_CSS, WordPopup } from './word-popup.ts';
 import { activeSense } from './dictionaries/render.ts';
 import type { ResplitReply } from './overlay/handler.ts';
 import { EntryLookahead } from './overlay/lookahead.ts';
@@ -239,6 +239,7 @@ export class SubtitleOverlay {
     this.stack.append(this.grip, this.message, this.line, this.translation);
     this.frameEl.append(this.stack, this.popup.el, this.drawer, this.transcript.el, this.cheatSheet.el, this.sweep.el, this.explainPanel.el, this.endCard.el, this.toast);
     this.root.append(h('style', undefined, css + WORD_POPUP_CSS), this.frameEl);
+    trackPointerFocus(this.root);
     this.line.lang = options.lang;
     this.line.classList.toggle('resplittable', this.resplittable);
     options.mount.append(this.host);
@@ -996,6 +997,10 @@ export class SubtitleOverlay {
     // Inside our shadow root (the transcript's search box) the event's target is our host.
     const target = (event.composedPath()[0] ?? event.target) as HTMLElement | null;
     if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? '')) return;
+    // Enter and Space press the focused button or link of our own (the word panel's play button and its
+    // menu of recordings), rather than pinning a word or pausing the video. Only when the focus came from
+    // the keyboard: after a mouse click on ▶, Space still pauses the video.
+    if ((event.key === 'Enter' || event.key === ' ') && /^(BUTTON|A)$/.test(target?.tagName ?? '') && this.root.contains(target) && target === this.root.activeElement && !focusedByPointer(target!)) return;
     if (event.key === 'Escape' && this.closeTopPanel()) return this.consume(event);
     const action = actionFor(this.keys, keyName(event));
     if (!action || !this.allowed(action)) return;

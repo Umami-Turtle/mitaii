@@ -22,6 +22,7 @@ import { capture } from './capture.ts';
 import { errors } from './errors.ts';
 import { wordAudio } from './wordAudio.ts';
 import { tts } from './tts.ts';
+import { ttsVoices } from './ttsVoices.ts';
 
 // One line per area.
 const de: LocaleTexts = {
@@ -45,5 +46,6 @@ const de: LocaleTexts = {
   ...errors,
   ...wordAudio,
   ...tts,
+  ...ttsVoices,
 };
 export default de;

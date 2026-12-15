@@ -190,6 +190,23 @@ const MAX_ENTRIES = 6;
 /** Senses of one entry translated by one click. */
 const MAX_TRANSLATED = 8;
 
+/**
+ * Marks a button or link pressed with the mouse (`data-pointer`) until it loses the focus, so that keys
+ * reach it only when the keyboard put the focus there: after a click on ▶, Space still pauses the video,
+ * while Tab then Enter presses the button. Used by the popup and by the overlay around it.
+ */
+export function trackPointerFocus(root: HTMLElement | ShadowRoot): void {
+  root.addEventListener(
+    'pointerdown',
+    (event) => (event.target as Element | null)?.closest?.('button, a')?.setAttribute('data-pointer', ''),
+    true,
+  );
+  root.addEventListener('focusout', (event) => (event.target as Element | null)?.removeAttribute?.('data-pointer'), true);
+}
+
+/** The element got the focus from a mouse press (see `trackPointerFocus`). */
+export const focusedByPointer = (el: Element): boolean => el.hasAttribute('data-pointer');
+
 export class WordPopup {
   readonly el = h('div', 'popup');
   private readonly entries = new Map<number, Entry>();
@@ -219,6 +236,7 @@ export class WordPopup {
     this.stopTranslating = onLocaleChange(() => this.render());
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-live', 'polite');
+    trackPointerFocus(this.el);
     // Clicks inside the panel (fold a dictionary, play audio) are the popup's own business.
     this.el.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -483,7 +501,9 @@ export class WordPopup {
         h('span', 'keys', (typeof view.keys === 'function' ? view.keys() : view.keys) ?? defaultKeyHints(pinned)),
       ),
     );
+    const focused = this.focusedControl();
     this.el.replaceChildren(...body.filter((c): c is Node => Boolean(c)));
+    if (focused) this.restoreFocus(focused);
     this.el.classList.add('open');
     this.el.classList.toggle('pinned', pinned);
     this.el.setAttribute('aria-label', token.lemma ?? token.text);
@@ -659,6 +679,8 @@ export class WordPopup {
     const pitch = readingKana ? hits.flatMap((x) => x.pitches).find((p) => p.reading === readingKana || p.term === readingKana) : undefined;
     const rank = best?.freq;
     const audio = this.audioFor(token, best);
+    // The pinned panel is open: the built-in voice starts loading if it is what will speak.
+    void audio.warm();
     const head = h(
       'div',
       'panel-head',
@@ -678,6 +700,26 @@ export class WordPopup {
       audioMenu(audio, headword),
     );
     return head;
+  }
+
+  /**
+   * The panel's button that has the keyboard focus, named by its class and label, so a redraw (the audio
+   * menu opening, a recording starting) puts the focus back on the same control instead of dropping it.
+   */
+  private focusedControl(): { key: string; inMenu: boolean } | undefined {
+    const root = this.el.getRootNode() as Document | ShadowRoot;
+    const active = root.activeElement as HTMLElement | null;
+    // Only focus the keyboard gave: after a mouse click the page's keys (Space to pause) stay the overlay's.
+    if (!active || active.tagName !== 'BUTTON' || !this.el.contains(active) || focusedByPointer(active)) return undefined;
+    return { key: `${active.className.replace(/\bcurrent\b/, '').trim()}\u0000${active.getAttribute('aria-label') ?? active.textContent}`, inMenu: Boolean(active.closest('.audio-menu')) };
+  }
+
+  private restoreFocus(focused: { key: string; inMenu: boolean }): void {
+    const buttons = [...this.el.querySelectorAll<HTMLButtonElement>('button')];
+    const same = buttons.find((b) => `${b.className.replace(/\bcurrent\b/, '').trim()}\u0000${b.getAttribute('aria-label') ?? b.textContent}` === focused.key);
+    // A menu item was chosen and the menu closed: back to the button that opens it.
+    const target = same ?? (focused.inMenu ? this.el.querySelector<HTMLButtonElement>('button.play-more') : null);
+    target?.focus({ preventScroll: true });
   }
 
   /** The word's audio (DICT-09), made once per word: the pack's recordings of the entry, then whatever the search finds. */

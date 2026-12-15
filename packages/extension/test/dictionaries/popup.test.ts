@@ -240,6 +240,8 @@ describe('word audio', () => {
       }
       const answer = extra(m);
       if (answer !== undefined) return answer;
+      // No built-in voice downloaded (lib/tts/handler.ts answers null).
+      if (m.type === 'tts:speak' || m.type === 'tts:warm') return m.type === 'tts:warm' ? false : null;
       return base(m);
     };
   }
@@ -310,13 +312,30 @@ describe('word audio', () => {
     expect(el.querySelector('.audio-offer')).toBeNull();
   });
 
+  it('says so when turning recordings on fails, instead of doing nothing', async () => {
+    const withAudio: Entry = { ...hund, info: { ...hund.info, audio: ['De-~.ogg'] } };
+    routeAudio([withAudio], [ll]);
+    const base = messages.route;
+    messages.route = async (m) => {
+      if (m.type === 'audio:enable') throw new Error('The current transaction exceeded its quota limitations');
+      return base(m);
+    };
+    const el = await pinned();
+    el.querySelector<HTMLButtonElement>('.play')!.click();
+    await settled(el);
+    el.querySelector<HTMLButtonElement>('.audio-on')!.click();
+    await vi.waitFor(() => expect(text(el.querySelector('.audio-label')!)).toBe('Recordings could not be turned on. Try again, or turn them on in Settings → Dictionaries.'));
+    expect(played).toEqual([]);
+  });
+
   it('says plainly when there is no recording and no voice, without claiming none exist while off', async () => {
     vi.stubGlobal('speechSynthesis', { getVoices: () => [], cancel() {}, speak() {} });
     routeAudio([hund], []);
     const el = await pinned();
     el.querySelector<HTMLButtonElement>('.play')!.click();
     await settled(el);
-    expect(text(el.querySelector('.audio-label')!)).toBe('No computer voice for this language on this device');
+    // It points to the built-in voice's download (W21).
+    expect(text(el.querySelector('.audio-label')!)).toBe('No computer voice for this language on this device. You can download one in Settings → Dictionaries → Computer voices.');
     expect(text(el.querySelector('.audio-offer')!)).toContain('Recordings of native speakers are off.');
   });
 
@@ -338,6 +357,46 @@ describe('word audio', () => {
     el.querySelectorAll<HTMLButtonElement>('.audio-choice')[1]!.click();
     await vi.waitFor(() => expect(played).toEqual(['https://upload.wikimedia.org/y.wav']));
     expect(text(el.querySelector('.audio-label')!)).toBe('Recording by Other · CC0 · Lingua Libre');
+  });
+
+  it('keeps the keyboard focus on ▾ while the menu opens, and returns it there after a choice', async () => {
+    storage.set('wordAudio', { online: true });
+    routeAudio([hund], [ll]);
+    const el = await pinned();
+    const more = el.querySelector<HTMLButtonElement>('.play-more')!;
+    more.focus();
+    more.click();
+    await vi.waitFor(() => expect(el.querySelectorAll('.audio-choice').length).toBe(2));
+    // The panel was drawn again, with a new ▾: the focus moved to it.
+    expect(document.activeElement).toBe(el.querySelector('.play-more'));
+    expect(el.querySelector('.play-more')!.getAttribute('aria-expanded')).toBe('true');
+    const item = el.querySelector<HTMLButtonElement>('.audio-choice')!;
+    item.focus();
+    item.click();
+    await vi.waitFor(() => expect(played).toEqual([ll.url]));
+    await vi.waitFor(() => expect(el.querySelector('.audio-menu')).toBeNull());
+    expect(document.activeElement).toBe(el.querySelector('.play-more'));
+    // With the mouse, the redraw does not hold on to the focus (the page's keys stay the overlay's).
+    const mouse = el.querySelector<HTMLButtonElement>('.play-more')!;
+    mouse.blur();
+    mouse.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    mouse.focus();
+    mouse.click();
+    await vi.waitFor(() => expect(el.querySelector('.audio-menu')).toBeTruthy());
+    expect(document.activeElement).not.toBe(el.querySelector('.play-more'));
+  });
+
+  it('choosing the computer voice where there is none says only that, not that no recording exists', async () => {
+    vi.stubGlobal('speechSynthesis', { getVoices: () => [], cancel() {}, speak() {} });
+    storage.set('wordAudio', { online: true });
+    routeAudio([hund], [ll]);
+    const el = await pinned();
+    el.querySelector<HTMLButtonElement>('.play')!.click();
+    await vi.waitFor(() => expect(el.querySelector('.audio-label.recording')).toBeTruthy());
+    el.querySelector<HTMLButtonElement>('.play-more')!.click();
+    await vi.waitFor(() => expect(el.querySelector('.audio-choice.voice')).toBeTruthy());
+    el.querySelector<HTMLButtonElement>('.audio-choice.voice')!.click();
+    await vi.waitFor(() => expect(text(el.querySelector('.audio-label')!)).toBe('No computer voice for this language on this device. You can download one in Settings → Dictionaries → Computer voices.'));
   });
 
   it('plays the learner’s own source even while online recordings are off', async () => {

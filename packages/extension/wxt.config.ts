@@ -37,7 +37,17 @@ export default defineConfig({
     // `scripting`, `activeTab` and `alarms` show no install warning. Other sites are granted one at
     // a time from the toolbar popup (optional_host_permissions), never at install.
     // declarativeNetRequestWithHostAccess: names mitaii to subtitle sources (lib/sources/search.ts).
-    permissions: ['storage', 'unlimitedStorage', 'scripting', 'activeTab', 'declarativeNetRequestWithHostAccess', 'alarms', ...(browser === 'firefox' ? [] : ['offscreen'])],
+    permissions: [
+      'storage',
+      'unlimitedStorage',
+      'scripting',
+      'activeTab',
+      'declarativeNetRequestWithHostAccess',
+      'alarms',
+      ...(browser === 'firefox' ? [] : ['offscreen']),
+      // packages/e2e/voices.mjs records a tab's sound next to the voice: it cannot click the popup's prompt.
+      ...(browser !== 'firefox' && process.env.WXT_E2E_VOICES ? ['tabCapture'] : []),
+    ],
     // The any-site test (packages/e2e/sites.mjs) cannot click a permission prompt, so its
     // build is granted its local test hosts upfront.
     host_permissions: [
@@ -47,13 +57,15 @@ export default defineConfig({
         : []),
       // The pack download check (packages/e2e/packs.mjs): the release hosts granted upfront.
       ...(process.env.WXT_E2E_PACKS ? ['https://github.com/*', 'https://release-assets.githubusercontent.com/*', 'https://objects.githubusercontent.com/*'] : []),
+      // The built-in voices check (packages/e2e/voices.mjs): the voice hosts granted upfront.
+      ...(process.env.WXT_E2E_VOICES ? ['https://huggingface.co/*', 'https://*.hf.co/*'] : []),
       // Probing real sites: every host granted upfront, as "All sites" in the popup would.
       ...(process.env.WXT_E2E_ALL_SITES ? ['*://*/*'] : []),
     ],
     optional_host_permissions: ['*://*/*'],
     // Chromium: the sound of protected videos is recorded from the tab (lib/capture/tab-audio.ts),
     // asked for from the toolbar popup when wanted; `offscreen` shows no install warning.
-    ...(browser !== 'firefox' && { optional_permissions: ['tabCapture'] }),
+    ...(browser !== 'firefox' && !process.env.WXT_E2E_VOICES && { optional_permissions: ['tabCapture'] }),
     commands: {
       'open-reviews': {
         suggested_key: { default: 'Alt+Shift+R' },

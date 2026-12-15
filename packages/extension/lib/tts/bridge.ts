@@ -12,7 +12,7 @@ import type { HostApi, HostMessage, HostReply } from './host.ts';
 const OFFSCREEN_PATH = '/offscreen.html';
 
 interface ChromeOffscreen {
-  offscreen?: { createDocument(options: { url: string; reasons: string[]; justification: string }): Promise<void> };
+  offscreen?: { createDocument(options: { url: string; reasons: string[]; justification: string }): Promise<void>; closeDocument?(): Promise<void> };
   runtime: { getContexts?(filter: { contextTypes: string[] }): Promise<unknown[]> };
 }
 
@@ -39,11 +39,13 @@ async function ensureOffscreen(apis: ChromeOffscreen): Promise<void> {
 }
 
 let frame: Promise<HostApi> | undefined;
+let frameElement: HTMLIFrameElement | undefined;
 
 /** Firefox: the host in a hidden frame of the background page. */
 function frameHost(doc: Document): Promise<HostApi> {
   frame ??= new Promise<HostApi>((resolve, reject) => {
     const iframe = doc.createElement('iframe');
+    frameElement = iframe;
     iframe.hidden = true;
     iframe.src = browser.runtime.getURL(OFFSCREEN_PATH as '/offscreen.html');
     const started = Date.now();
@@ -60,12 +62,60 @@ function frameHost(doc: Document): Promise<HostApi> {
   return frame;
 }
 
+/** Calls to the host under way, and when the last one started: the host is not closed under them. */
+let inFlight = 0;
+let lastCall = 0;
+/** How long after a call the host stays open whatever it says (ms). */
+const QUIET_MS = 5_000;
+
 /** Sends a message to the voice host and returns its reply. */
 export async function callHost(message: HostMessage): Promise<HostReply> {
+  // Unloading a voice (Remove) is no use of the page: it may close right after.
+  if (message.type === 'ttsHost:forget') return sendToHost(message);
+  inFlight++;
+  lastCall = Date.now();
+  try {
+    return await sendToHost(message);
+  } finally {
+    inFlight--;
+  }
+}
+
+/**
+ * Closes the page the voices run in, once it says no voice is loaded (lib/tts/runtime.ts `onEmpty`),
+ * to give back the memory a voice took: Chromium's offscreen document, unless it is recording a
+ * tab's sound; Firefox's hidden frame. The next word opens it again. Resolves to whether it closed.
+ */
+export async function closeHost(apis: ChromeOffscreen | undefined = chromeApis(), now = Date.now()): Promise<boolean> {
+  if (inFlight > 0) return false;
+  if (now - lastCall < QUIET_MS) {
+    // Used a moment ago: asked again once the quiet time is over, unless the page is used meanwhile
+    // (then a voice is loaded, and its own unloading asks again).
+    const seen = lastCall;
+    setTimeout(() => void (lastCall === seen && closeHost(apis).catch(() => false)), QUIET_MS - (now - lastCall) + 50);
+    return false;
+  }
+  if (apis?.offscreen?.createDocument) {
+    if (!(await apis.runtime.getContexts?.({ contextTypes: ['OFFSCREEN_DOCUMENT'] }))?.length || !apis.offscreen.closeDocument) return false;
+    // The same document records tab sound (lib/capture/tab-audio.ts): left open while it does.
+    const recording = (await browser.runtime.sendMessage({ type: 'captureOffscreen:status' }).catch(() => undefined)) as { tabId?: number } | undefined;
+    if (recording?.tabId != null) return false;
+    await apis.offscreen.closeDocument();
+    return true;
+  }
+  if (!frameElement) return false;
+  frameElement.remove();
+  frameElement = undefined;
+  frame = undefined;
+  return true;
+}
+
+async function sendToHost(message: HostMessage): Promise<HostReply> {
   const apis = chromeApis();
   if (apis?.offscreen?.createDocument) {
-    await ensureOffscreen(apis);
     for (let attempt = 0; ; attempt++) {
+      // Again on every attempt: the document may have been closed meanwhile (closeHost).
+      await ensureOffscreen(apis);
       try {
         const reply = (await browser.runtime.sendMessage(message)) as HostReply | undefined;
         if (reply) return reply;

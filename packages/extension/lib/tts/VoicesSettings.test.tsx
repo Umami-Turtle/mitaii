@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('wxt/browser', () => ({ browser: { storage: { local: { get: async () => ({}), set: async () => {} } }, runtime: { sendMessage: vi.fn() }, permissions: { request: vi.fn(async () => true) } } }));
 
 const { VoicesSettings } = await import('./VoicesSettings.tsx');
-const { VOICES, voiceSize } = await import('./catalog.ts');
+const { VOICES, voiceFor, voiceSize } = await import('./catalog.ts');
 import type { TtsStatus, VoiceStatus } from './handler.ts';
 import type { ModuleMessage } from '../modules/types.ts';
 
@@ -17,7 +17,11 @@ const agent = createAgent();
 function statusOf(over: Partial<Record<string, Partial<VoiceStatus>>> = {}, prefer = false): TtsStatus {
   return {
     settings: { preferBuiltIn: prefer },
-    voices: VOICES.map((v) => ({ lang: v.lang, id: v.id, name: v.name, size: voiceSize(v), licence: v.licence, source: v.source, installed: false, progress: { state: 'idle' as const, received: 0, total: 0 }, ...over[v.lang] })),
+    // Overrides by language apply to the language's preselected voice.
+    voices: VOICES.map((v) => {
+      const preferred = voiceFor(v.lang)!.id === v.id;
+      return { lang: v.lang, id: v.id, name: v.name, size: voiceSize(v), licence: v.licence, source: v.source, installed: false, progress: { state: 'idle' as const, received: 0, total: 0 }, engine: v.engine, preferred, ...(v.terms ? { terms: v.terms, accepted: false } : {}), ...(v.credit ? { credit: v.credit } : {}), ...(preferred ? over[v.lang] : {}) };
+    }),
   };
 }
 
@@ -50,10 +54,10 @@ describe('Settings → computer voices', () => {
     const b = backend(statusOf());
     render(<VoicesSettings deps={{ call: b.call, systemVoices: () => [anna] }} />);
     expect(await screen.findByText('German: Thorsten')).toBeTruthy();
-    expect(screen.getByText('Japanese: Alpha (Kokoro)')).toBeTruthy();
+    expect(screen.getByText('Japanese: Hi-Fi-CAPTAIN')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Download the German voice (63 MB)' })).toBeTruthy();
     expect(screen.getAllByRole('link', { name: 'Licence: CC0 (public domain)' })[0]!.getAttribute('href')).toContain('MODEL_CARD');
-    expect(screen.getByRole('link', { name: 'Licence: Apache-2.0' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Licence: CC BY-NC-SA 4.0' })).toBeTruthy();
     expect(screen.getByText('Plays: your device’s voice (Anna)')).toBeTruthy();
     expect(screen.getAllByText('Plays: nothing yet: this device has no voice for the language')).toHaveLength(2);
     for (const entry of agent.snapshot().filter((e) => !e.offPage)) expect(entry.label, `${entry.component} has no name`).toBeTruthy();
@@ -65,7 +69,7 @@ describe('Settings → computer voices', () => {
     render(<VoicesSettings deps={{ call: b.call, requestAccess, systemVoices: () => [] }} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Download the Chinese voice (63 MB)' }));
     expect(requestAccess).toHaveBeenCalled();
-    expect(b.calls).toContainEqual({ type: 'tts:install', lang: 'zh' });
+    expect(b.calls).toContainEqual({ type: 'tts:install', lang: 'zh', voiceId: voiceFor('zh')!.id });
     await waitFor(() => expect(screen.getByRole('progressbar')).toBeTruthy());
     expect(screen.getAllByText(/Downloading… 49%/).length).toBeGreaterThan(0);
     b.finish();

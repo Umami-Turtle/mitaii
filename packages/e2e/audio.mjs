@@ -25,17 +25,28 @@ const { b, site } = h;
 
 const COMMONS = ['https://commons.wikimedia.org/*', 'https://upload.wikimedia.org/*', 'https://api.tatoeba.org/*'];
 const STIEFEL_URL = 'https://upload.wikimedia.org/wikipedia/commons/b/be/De-Stiefel.ogg';
+/** A file no earlier step plays (Firefox serves a file it has already played past the page's policy). */
+const HUND_URL = 'https://upload.wikimedia.org/wikipedia/commons/a/aa/De-Hund.ogg';
 
 // ------------------------------------------------------------------ test pages
 
 const vtt = (lines) => 'WEBVTT\n\n' + lines.map((text, i) => `00:00:${String(1 + i * 4).padStart(2, '0')}.000 --> 00:00:${String(4 + i * 4).padStart(2, '0')}.500\n${text}\n`).join('\n');
 fs.writeFileSync(path.join(site.dir, 'audio.vtt'), vtt(['Der Hund sucht seinen Stiefel.', 'Wir gehen morgen zusammen ins Kino.']));
-const videoPage = (title, head = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8">${head}<title>${title}</title>
+const videoPage = (title, head = '', script = '') => `<!doctype html><html lang="en"><head><meta charset="utf-8">${head}<title>${title}</title>
 <style>body{margin:0;background:#111;color:#eee;font-family:sans-serif} video{display:block;width:960px;height:540px;margin:20px auto;background:#000}</style></head>
-<body><video id="v" src="video.mp4" controls muted autoplay playsinline><track kind="subtitles" srclang="de" label="Deutsch" src="audio.vtt" default></video></body></html>`;
+<body><video id="v" src="video.mp4" controls muted autoplay playsinline><track kind="subtitles" srclang="de" label="Deutsch" src="audio.vtt" default></video>${script}</body></html>`;
+/**
+ * The page's own attempt at a Commons file, from its own script (code evaluated over Firefox's debugging
+ * port is not held to the page's policy, so the test cannot try it itself).
+ */
+const PAGE_TRY = `<script>for (const [name, url] of [['__pageAudio', ${JSON.stringify(HUND_URL)}], ['__pageAudioPlayed', ${JSON.stringify(STIEFEL_URL)}]]) {
+const a = new Audio(); a.muted = true; window[name] = 'pending';
+a.onloadedmetadata = () => (window[name] = 'loaded ' + a.duration.toFixed(2) + ' s');
+a.onerror = () => (window[name] = 'refused (media error ' + (a.error && a.error.code) + ')');
+a.src = url; }</script>`;
 fs.writeFileSync(path.join(site.dir, 'audio.html'), videoPage('Word audio'));
 // Only this site's own media may load here: a recording from upload.wikimedia.org is refused by the page.
-fs.writeFileSync(path.join(site.dir, 'audio-csp.html'), videoPage('Word audio, strict page', `<meta http-equiv="Content-Security-Policy" content="media-src 'self' blob:">`));
+fs.writeFileSync(path.join(site.dir, 'audio-csp.html'), videoPage('Word audio, strict page', `<meta http-equiv="Content-Security-Policy" content="media-src 'self' blob:">`, PAGE_TRY));
 fs.writeFileSync(path.join(site.dir, 'audio-text.html'), `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Ein Artikel über Stiefel</title></head>
 <body style="font: 20px/1.6 sans-serif; margin: 40px; max-width: 700px"><h1>Stiefel</h1>
 <p id="p">Im Winter trage ich meine warmen Stiefel jeden Tag.</p></body></html>`);
@@ -138,6 +149,7 @@ async function pressKey(page, selector, key) {
     const r = document.querySelector('[data-mitaii="overlay"]').shadowRoot;
     const el = r.querySelector(sel);
     if (!el) throw new Error(`no ${sel}`);
+    // Focus without a mouse press, as Tab gives it (a button pressed with the mouse leaves keys to the video).
     el.focus();
     return r.activeElement === el ? `${el.tagName.toLowerCase()} focused` : 'not focused';
   }, selector);
@@ -154,7 +166,7 @@ async function pressKey(page, selector, key) {
     if (notCancelled) el.click();
     return notCancelled;
   }, [selector, key]);
-  if (!kept) throw new Error(`the page cancelled ${key} on ${selector}, so a real key press would not activate it`);
+  if (!kept) throw new Error(`the page cancelled ${key} on ${selector} (${focused}), so a real key press would not activate it`);
   return `${focused}, ${key} not cancelled by the page (dispatched; click stands for activation)`;
 }
 
@@ -309,22 +321,23 @@ try {
     const own = { id: 'e2e', name: 'Local server', url: `${site.origin}/say.wav?term={term}&lang={language}`, type: 'audio' };
     await setAudio({ ...DEFAULT, online: true, custom: [own] });
     await openVideo(CSP);
-    const direct = await h.evaluate(CSP, LOADS, STIEFEL_URL);
-    assert.ok(!direct.loaded, `the strict page loaded the Commons file itself: ${JSON.stringify(direct)}`);
-    await pin(CSP, 'Stiefel');
+    const direct = await h.until(() => h.evaluate(CSP, () => (window.__pageAudio === 'pending' ? null : window.__pageAudio)), 'the strict page\'s own try at the Commons file did not finish', 20);
+    assert.match(direct, /refused/, `the strict page loaded the Commons file itself: ${direct}`);
+    // Hund: none of its recordings was played before in this profile.
+    await pin(CSP, 'Hund');
     await h.evaluate(CSP, TAP, '.panel-head button.play');
     const fell = await h.until(() => h.evaluate(CSP, PANEL).then((p) => (!p.busy && p.line && !/Looking/.test(p.line) ? p : { error: JSON.stringify(p) })), 'the play button did not finish on the strict page', 40);
     if (/Local server/.test(fell.line)) {
-      h.say('csp fall-through', `the page refuses upload.wikimedia.org (${direct.error ? `error ${direct.error}` : 'timeout'}); the panel fell through to the learner's own source: “${fell.line}”`);
+      h.say('csp fall-through', `the page's own script is refused upload.wikimedia.org (${direct}); the panel fell through to the learner's own source: “${fell.line}”`);
     } else {
-      assert.match(fell.line, /Jeuwre|Wiktionary/, `unexpected line on the strict page: ${JSON.stringify(fell)}`);
-      h.say('csp: recordings still play', `the page itself cannot load upload.wikimedia.org (${direct.error ? `error ${direct.error}` : 'timeout'}), but the extension's player is not bound by the page's policy: “${fell.line}”`);
+      assert.match(fell.line, /Wiktionary|Lingua Libre/, `unexpected line on the strict page: ${JSON.stringify(fell)}`);
+      h.say('csp: recordings still play', `the page's own script is refused upload.wikimedia.org (${direct}), but the extension's player is not bound by the page's policy: “${fell.line}”`);
     }
     h.step = 'csp all blocked';
     await setAudio({ ...DEFAULT, online: true, custom: [{ ...own, url: `${site.origin}/missing.wav?term={term}` }] });
     await h.evaluate(CSP, UNPIN);
     await openVideo(CSP);
-    await pin(CSP, 'Stiefel');
+    await pin(CSP, 'Hund');
     await h.evaluate(CSP, TAP, '.panel-head button.play');
     const blocked = await h.until(() => h.evaluate(CSP, PANEL).then((p) => (!p.busy && p.line && !/Looking/.test(p.line) ? p : { error: JSON.stringify(p) })), 'the play button did not finish with every source blocked', 40);
     if (/Wiktionary|Lingua Libre/.test(blocked.line)) {
@@ -333,6 +346,9 @@ try {
       assert.match(blocked.line, /does not let mitaii play sound|No computer voice/, `no message when nothing plays: ${JSON.stringify(blocked)}`);
       h.say('csp all blocked', `“${blocked.line}”`);
     }
+    // A file this profile already played (De-Stiefel.ogg, in the panel step): the page's own try again.
+    const played = await h.evaluate(CSP, () => window.__pageAudioPlayed);
+    if (h.wants('panel')) h.note(`after De-Stiefel.ogg played on another page of the site, the strict page's own try at it: ${played}${/loaded/.test(played) ? ' (this browser serves a file it already holds past the policy)' : ''}`);
     await h.shot(CSP, 'csp');
     await h.evaluate(CSP, UNPIN);
   }
@@ -343,13 +359,13 @@ try {
     const res = await fetch('https://www.youtube.com/watch?v=ftLlGV4tGVc', { headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0' } });
     const policies = res.headers.get('content-security-policy') ?? '';
     const limitsMedia = /(^|[;,]\s*)(media-src|default-src)\b/.test(policies);
+    // As run.mjs does: the consent cookie first, so the watch page is not a consent form.
     await b.goto('https://www.youtube.com/robots.txt');
-    await sleep(1500);
-    await h.evaluate('youtube.com', () => { document.cookie = 'SOCS=CAISEwgDEgk2NzM5OTg2ODUaAmVuIAEaBgiA_LyaBg; domain=.youtube.com; path=/; secure; max-age=31536000'; return 1; });
+    await h.until(() => h.evaluate('youtube.com/robots.txt', () => { document.cookie = 'SOCS=CAISEwgDEgk2NzM5OTg2ODUaAmVuIAEaBgiA_LyaBg; domain=.youtube.com; path=/; secure; max-age=31536000'; return 1; }), 'could not open youtube.com', 30);
     await b.goto('https://www.youtube.com/watch?v=ftLlGV4tGVc');
     await h.until(() => h.evaluate('youtube.com/watch', () => document.readyState === 'complete' || null), 'YouTube did not load', 60);
-    const there = await h.evaluate('youtube.com/watch', LOADS, STIEFEL_URL);
-    assert.ok(there.loaded, `a Commons recording does not load on YouTube: ${JSON.stringify(there)} (media-src or default-src in its policy: ${limitsMedia})`);
+    await sleep(2000);
+    const there = await h.until(() => h.evaluate('youtube.com/watch', LOADS, STIEFEL_URL).then((r) => (r.loaded ? r : { error: JSON.stringify(r) })), 'a Commons recording does not load on YouTube', 40);
     h.say('youtube', `its policy limits ${limitsMedia ? 'media' : 'scripts, not media'}; De-Stiefel.ogg loads in the watch page (${there.duration.toFixed(2)} s, ${there.played})`);
   }
 

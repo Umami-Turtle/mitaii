@@ -1,7 +1,7 @@
 // Open a real page with every host granted and report what mitaii sees in each frame:
 // videos, the overlay, the session's tracks and message. For diagnosing sites that do not work.
 //
-//   node probe.mjs <url> [--browser chromium|firefox] [--seconds 25] [--click "<css selector>"] [--visible] [--shot file.png]
+//   node probe.mjs <url> [--browser chromium|firefox] [--seconds 25] [--click "<css selector>"] [--tap x,y] [--tap-text regex] [--visible] [--shot file.png]
 //
 // Every run also loads the DRM spy (drm-spy/), which reports per frame which copy-protection key
 // systems the page asked for and got, whether a licence arrived, the videos and their text tracks,
@@ -133,11 +133,56 @@ page.on('console', (m) => { if (/mitaii/i.test(m.text()) || /error|warn/.test(m.
     for (const p of await browser.pages()) if (p !== page) await p.close().catch(() => {});
     await page.bringToFront().catch(() => {});
   }
+  // --tap "x,y;x,y": real clicks at viewport positions (read off a --shot), for buttons scripts cannot reach
+  // (closed shadow roots, consent banners in their own frames).
+  for (const point of (flag('tap') ?? '').split(';').filter(Boolean)) {
+    await sleep(6000);
+    const [x, y] = point.split(',').map(Number);
+    await page.mouse.click(x, y);
+    console.log(`tap at ${x},${y}`);
+  }
+  // --tap-text "regex;regex": a real click on the element whose text matches, found through the DevTools
+  // DOM (which reaches closed shadow roots and frames, unlike page scripts), e.g. a consent banner's button.
+  for (const pattern of (flag('tap-text') ?? '').split(';').filter(Boolean)) {
+    const re = new RegExp(pattern, 'i');
+    let clicked = false;
+    for (let attempt = 0; attempt < 8 && !clicked; attempt++) {
+      await sleep(3000);
+      const cdp = await page.createCDPSession();
+      try {
+        const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: true });
+        const hits = [];
+        const walk = (node, parent) => {
+          if (node.nodeType === 3 && re.test(node.nodeValue.trim())) hits.push(parent);
+          for (const child of [...(node.children ?? []), ...(node.shadowRoots ?? []), ...(node.contentDocument ? [node.contentDocument] : [])]) walk(child, node);
+        };
+        walk(root);
+        for (const node of hits) {
+          // Scrolled into view first; content quads are in viewport coordinates (frames included).
+          await cdp.send('DOM.scrollIntoViewIfNeeded', { nodeId: node.nodeId }).catch(() => {});
+          const quads = await cdp.send('DOM.getContentQuads', { nodeId: node.nodeId }).catch(() => null);
+          const q = quads?.quads?.[0];
+          if (!q) continue;
+          const x = (q[0] + q[4]) / 2, y = (q[1] + q[5]) / 2;
+          await page.mouse.click(x, y);
+          console.log(`tap-text /${pattern}/ at ${Math.round(x)},${Math.round(y)}`);
+          clicked = true;
+          break;
+        }
+      } finally { await cdp.detach().catch(() => {}); }
+    }
+    if (!clicked) console.log(`tap-text /${pattern}/: not found`);
+  }
   // Script to start playback in every frame's page world, e.g. "jwplayer().play()".
   const startScript = flag('start');
   if (startScript) {
     await sleep(8000);
-    for (const f of page.frames()) await f.evaluate(startScript).catch(() => {});
+    // In every frame at once: a script that waits (e.g. for a consent dialog) must not hold up the others.
+    // Repeated (`--start-repeat`, default 2), for frames that appear later or pages that moved on.
+    for (let i = 0; i < Number(flag('start-repeat', 2)); i++) {
+      if (i) await sleep(5000);
+      console.log('start:', JSON.stringify(await Promise.all(page.frames().map((f) => f.evaluate(startScript).catch(() => null)))).slice(0, 400));
+    }
   }
   const seconds = Number(flag('seconds', 25));
   for (let t = 0; t < seconds; t += 5) {

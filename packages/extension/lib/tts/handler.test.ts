@@ -10,7 +10,8 @@ vi.mock('wxt/browser', () => ({
   },
 }));
 
-const { voiceFor } = await import('./catalog.ts');
+const { VOICES, voiceById, voiceFor } = await import('./catalog.ts');
+const kokoro = voiceById('ja-kokoro-jf-alpha-1')!;
 const { createTtsHandler, prepareInput, speakBuiltIn } = await import('./handler.ts');
 const { closeVoiceStore, commitVoice, VOICES_DB } = await import('./store.ts');
 import type { HostMessage, HostReply } from './host.ts';
@@ -48,13 +49,13 @@ describe('preparing what the voice reads', () => {
   });
 
   it('uses a Japanese word’s reading, or the analysis of a sentence', async () => {
-    expect(await prepareInput(voiceFor('ja')!, '東京', 'とうきょう', analyze)).toEqual({ kind: 'kokoro', sentences: ['toːkʲoː'] });
-    expect(await prepareInput(voiceFor('ja')!, '猫が好き', undefined, analyze)).toEqual({ kind: 'kokoro', sentences: ['neko ɡa sɨkʲi'] });
+    expect(await prepareInput(kokoro, '東京', 'とうきょう', analyze)).toEqual({ kind: 'kokoro', sentences: ['toːkʲoː'] });
+    expect(await prepareInput(kokoro, '猫が好き', undefined, analyze)).toEqual({ kind: 'kokoro', sentences: ['neko ɡa sɨkʲi'] });
   });
 
   it('has nothing to say for empty text or words without readings', async () => {
     expect(await prepareInput(voiceFor('de')!, '  ', undefined, analyze)).toBeUndefined();
-    expect(await prepareInput(voiceFor('ja')!, '猫', undefined, async () => [[tok('猫', 0)]])).toBeUndefined();
+    expect(await prepareInput(kokoro, '猫', undefined, async () => [[tok('猫', 0)]])).toBeUndefined();
   });
 });
 
@@ -87,11 +88,7 @@ describe('speaking with the built-in voice', () => {
     const handle = createTtsHandler(() => ({ analyze, callHost }));
     const status = (await handle({ type: 'tts:status' }, {})) as Awaited<ReturnType<typeof import('./handler.ts').ttsStatus>>;
     expect(status.settings).toEqual({ preferBuiltIn: false });
-    expect(status.voices.map((v) => [v.lang, v.installed])).toEqual([
-      ['de', false],
-      ['zh', true],
-      ['ja', false],
-    ]);
+    expect(status.voices.map((v) => [v.id, v.installed])).toEqual(VOICES.map((v) => [v.id, v.id === voiceFor('zh')!.id]));
     expect(status.voices[0]).toMatchObject({ name: 'Thorsten', licence: { name: 'CC0 (public domain)' }, progress: { state: 'idle' } });
     expect(await handle({ type: 'tts:warm', lang: 'de' }, {})).toBe(false);
     expect(await handle({ type: 'tts:warm', lang: 'zh' }, {})).toBe(true);
@@ -100,5 +97,13 @@ describe('speaking with the built-in voice', () => {
     expect(callHost).toHaveBeenLastCalledWith({ type: 'ttsHost:forget', voiceId: voiceFor('zh')!.id });
     expect(await handle({ type: 'tts:speak', lang: 'zh', text: '你好' }, {})).toBeNull();
     expect(handle({ type: 'other:thing' }, {})).toBeUndefined();
+  });
+
+  it('closes the voice page when it says no voice is loaded (tts:hostIdle)', async () => {
+    const closeHost = vi.fn(async () => true);
+    const handle = createTtsHandler(() => ({ analyze, callHost: host({ ok: true }), closeHost }));
+    expect(await handle({ type: 'tts:hostIdle' }, {})).toBe(true);
+    expect(closeHost).toHaveBeenCalledOnce();
+    expect(await createTtsHandler(() => ({ analyze, callHost: host({ ok: true }) }))({ type: 'tts:hostIdle' }, {})).toBe(false);
   });
 });

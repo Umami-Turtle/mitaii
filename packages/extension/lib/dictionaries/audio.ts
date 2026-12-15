@@ -133,8 +133,10 @@ function creditOf(page: ApiPage): Omit<CommonsCredit, 'file' | 'page'> {
 
 /**
  * The recordings among the API's results that are exactly this word, best first: Wiktionary's by name
- * (plain before numbered before regional), then Lingua Libre's (the bare word before "der Hund"); the
- * word's own capitalisation first in each. Exported for tests.
+ * (plain before numbered before regional), then Lingua Libre's (the bare word before "der Hund"). A file
+ * spelled with other capitals is kept only when none has the word's own: in German they are other words
+ * (`De-stiefel.ogg` is the verb's "stiefel!", not the noun *Stiefel*), while a word met at the start of a
+ * sentence still finds its lower-case file. Exported for tests.
  */
 export function pickClips(lang: string, words: string[], pages: ApiPage[]): AudioClip[] {
   const codes = ISO3[lang] ?? [];
@@ -143,7 +145,7 @@ export function pickClips(lang: string, words: string[], pages: ApiPage[]): Audi
   const articles = (ARTICLES[lang] ?? []).join('|');
   const ll = new RegExp(`^(?:File:)?LL-Q\\d+ \\((?:${codes.join('|')})\\)-(.+)-(${articles ? `(?:${articles}) ` : ''})?${word}\\.(?:${AUDIO_EXT})$`, 'i');
   const wikt = WIKTIONARY_BY_WORD.has(lang) || lang === 'zh' ? new RegExp(`^(?:File:)?${prefixOf(lang)}(?:-([a-z]{2}))?[- ]${word}(\\d?)\\.(?:${AUDIO_EXT})$`, 'i') : null;
-  const scored: { clip: AudioClip; score: number }[] = [];
+  const scored: { clip: AudioClip; score: number; exact: boolean }[] = [];
   for (const page of pages) {
     if (page.missing !== undefined || !page.imageinfo?.[0]) continue;
     const title = page.title.replace(/^File:/, '');
@@ -151,17 +153,20 @@ export function pickClips(lang: string, words: string[], pages: ApiPage[]): Audi
     const w = wikt?.exec(title);
     if (w) {
       const clip = commonsClip(title, 'wiktionary');
-      scored.push({ clip: { ...clip, ...creditOf(page) }, score: (exactCase(w[2]!) ? 0 : 1) + (w[3] ? 2 : 0) + (w[1] ? 4 : 0) });
+      scored.push({ clip: { ...clip, ...creditOf(page) }, score: (w[3] ? 2 : 0) + (w[1] ? 4 : 0), exact: exactCase(w[2]!) });
       continue;
     }
     const l = ll.exec(title);
     if (l) {
       const clip = commonsClip(title, 'lingualibre');
-      scored.push({ clip: { ...clip, ...creditOf(page), author: l[1] }, score: (exactCase(l[3]!) ? 0 : 1) + (l[2] ? 2 : 0) });
+      scored.push({ clip: { ...clip, ...creditOf(page), author: l[1] }, score: l[2] ? 2 : 0, exact: exactCase(l[3]!) });
     }
   }
   const group = (c: AudioClip) => (c.source === 'wiktionary' ? 0 : 1);
-  return scored.sort((a, b) => group(a.clip) - group(b.clip) || a.score - b.score || a.clip.file!.localeCompare(b.clip.file!)).map((s) => s.clip);
+  const exact = scored.some((s) => s.exact);
+  return scored
+    .filter((s) => s.exact || !exact)
+    .sort((a, b) => group(a.clip) - group(b.clip) || a.score - b.score || a.clip.file!.localeCompare(b.clip.file!)).map((s) => s.clip);
 }
 
 // ------------------------------------------------------------------ requests

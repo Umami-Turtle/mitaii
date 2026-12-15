@@ -14,7 +14,7 @@ import { callModule } from '../modules/types.ts';
 import { commonsClip, entryAudioFiles } from './audio.ts';
 import { activeSources, DEFAULT_WORD_AUDIO, loadWordAudio, ONLINE_SOURCES, type WordAudioSettings } from './audio-settings.ts';
 import type { AudioClip, AudioFound, AudioSourceId, CommonsCredit } from './audio-types.ts';
-import { speak, type PlayResult } from './speak.ts';
+import { speak, warmVoice, type PlayResult, type SpeakOptions } from './speak.ts';
 
 export { entryAudioFiles };
 
@@ -24,7 +24,11 @@ export type AudioLine =
   | { kind: 'voice'; label: string }
   | { kind: 'loading' }
   | { kind: 'none'; online: boolean }
-  | { kind: 'blocked' };
+  /** The computer voice was asked for (from the menu) and this device has none for the language. */
+  | { kind: 'noVoice' }
+  | { kind: 'blocked' }
+  /** Turning recordings on failed (storage full, extension reloaded): say so rather than do nothing. */
+  | { kind: 'enableFailed' };
 
 /** One item of the menu. */
 export type AudioChoice = { kind: 'clip'; clip: AudioClip } | { kind: 'voice' };
@@ -34,7 +38,9 @@ export interface WordAudioDeps {
   credits?: (files: string[]) => Promise<CommonsCredit[]>;
   enable?: () => Promise<unknown>;
   settings?: () => Promise<WordAudioSettings>;
-  voice?: (lang: string, text: string) => Promise<PlayResult>;
+  voice?: (lang: string, text: string, options?: SpeakOptions) => Promise<PlayResult>;
+  /** Loads the built-in voice ahead of use (`warmVoice`). */
+  warm?: (lang: string) => Promise<void>;
   /** Starts playing a URL; rejects when the page or the file will not play. */
   playUrl?: (url: string) => Promise<void>;
 }
@@ -81,6 +87,9 @@ export class WordAudio {
   found: AudioFound | undefined;
   settings: WordAudioSettings = DEFAULT_WORD_AUDIO;
   busy = false;
+  /** Why the computer voice did not speak (no voice, and where to download one; or the built-in voice's error). */
+  voiceNote: string | undefined;
+  private warming = false;
   /** The play button was used: from then on the panel offers to turn recordings on when they are off. */
   tried = false;
   private searching: Promise<AudioFound> | undefined;
@@ -103,8 +112,26 @@ export class WordAudio {
       enable: deps.enable ?? (() => callModule({ type: 'audio:enable' })),
       settings: deps.settings ?? loadWordAudio,
       voice: deps.voice ?? speak,
+      warm: deps.warm ?? ((lang) => warmVoice(lang)),
       playUrl: deps.playUrl ?? playInPage,
     };
+  }
+
+  /**
+   * The pinned panel opened: when the computer voice is what the play button will use (no recording can
+   * play before it), the built-in voice starts loading now, so the first word plays sooner (Kokoro takes
+   * about 2 s to load). `warmVoice` itself skips it when the device's own voice will speak.
+   */
+  async warm(): Promise<void> {
+    if (this.warming) return;
+    this.warming = true;
+    const settings = await this.deps.settings().catch(() => DEFAULT_WORD_AUDIO);
+    const order = activeSources(settings);
+    const at = order.indexOf('voice');
+    if (at < 0) return;
+    const recordingFirst = order.slice(0, at).some((id) => (id === 'custom' ? settings.custom.length > 0 : id !== 'tatoeba' && settings.online));
+    if (recordingFirst) return;
+    await this.deps.warm(this.lang).catch(() => {});
   }
 
   /** The pack lists a recording of this word (so the offer can say one exists). */
@@ -191,7 +218,13 @@ export class WordAudio {
 
   /** The offer when recordings are off: turn them on and play. */
   async enable(): Promise<void> {
-    await this.deps.enable();
+    try {
+      await this.deps.enable();
+    } catch {
+      this.line = { kind: 'enableFailed' };
+      this.onChange();
+      return;
+    }
     this.searching = undefined;
     await this.play();
   }
@@ -218,9 +251,12 @@ export class WordAudio {
   }
 
   private async tryVoice(always = false): Promise<boolean> {
-    const result = await this.deps.voice(this.lang, this.term).catch((): PlayResult => ({ kind: 'none', label: '' }));
+    // The reading the panel knows (kana, pinyin) spares the built-in voice analysing the word.
+    const result = await this.deps.voice(this.lang, this.term, this.reading ? { reading: this.reading } : {}).catch((): PlayResult => ({ kind: 'none', label: '' }));
     if (result.kind === 'none') {
-      if (always) this.line = { kind: 'none', online: this.settings.online };
+      this.voiceNote = result.label || undefined;
+      // Only the voice is missing: recordings may well exist (one may just have played).
+      if (always) this.line = { kind: 'noVoice' };
       return false;
     }
     this.line = { kind: 'voice', label: result.label };

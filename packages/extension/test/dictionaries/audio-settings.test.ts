@@ -32,9 +32,9 @@ describe('Lingua Libre recordings', () => {
     page('File:LL-Q188 (deu)-Ionenlaser-hund.wav'),
   ];
 
-  it('picks recordings of exactly the word, case first, the speaker name may contain dashes', () => {
+  it('picks recordings of exactly the word, in its own capitals when it has some; the speaker name may contain dashes', () => {
     const clips = pickClips('de', ['Hund'], results);
-    expect(clips.map((c) => c.file)).toEqual(['LL-Q188 (deu)-Patrick Strasser-Mikhail (Past)-Hund.wav', 'LL-Q188 (deu)-Ionenlaser-hund.wav', 'LL-Q188 (deu)-Natschoba-der Hund.wav']);
+    expect(clips.map((c) => c.file)).toEqual(['LL-Q188 (deu)-Patrick Strasser-Mikhail (Past)-Hund.wav', 'LL-Q188 (deu)-Natschoba-der Hund.wav']);
     expect(clips[0]).toMatchObject({
       source: 'lingualibre',
       kind: 'word',

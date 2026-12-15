@@ -26,7 +26,7 @@ export async function connect(port = 6080) {
   await wait(m => m.from === 'root' && m.applicationType);
   const root = await request({ to: 'root', type: 'getRoot' });
   return {
-    root, request, close: () => sock.destroy(),
+    root, request, wait, close: () => sock.destroy(),
     installAddon: (path) => request({ to: root.addonsActor, type: 'installTemporaryAddon', addonPath: path, openDevTools: false }),
     async tabs() { return (await request({ to: 'root', type: 'listTabs' })).tabs; },
     // Loads a URL in the selected tab through the target actor, which (unlike `location.href` set from a

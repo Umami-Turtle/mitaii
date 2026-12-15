@@ -305,7 +305,10 @@ export function surfaceReading(token: Pick<Token, 'text' | 'lemma' | 'reading'>)
   const lemmaTail = toHiragana(lemma.slice(shared));
   const textTail = text.slice(shared);
   if (!KANA_ONLY.test(textTail || 'あ') || (lemmaTail && !KANA_ONLY.test(lemmaTail))) return undefined;
-  if (!reading.endsWith(lemmaTail)) return undefined;
+  // The pack sometimes gives the reading of the word as written (飲みます: のみます), not its lemma's.
+  if (textTail && reading.endsWith(toHiragana(textTail)) && reading.length > textTail.length) return reading;
+  // An adjective's stem (難し of 難しすぎる) may come with the stem's own reading (むずかし).
+  if (!reading.endsWith(lemmaTail)) return textTail ? undefined : reading;
   return reading.slice(0, reading.length - lemmaTail.length) + toHiragana(textTail);
 }
 
@@ -331,7 +334,7 @@ export function japanesePhonemes(tokens: Token[]): string[] {
     if (token.isWord) {
       const reading = surfaceReading(token);
       if (!reading) continue;
-      const spoken = spokenReading(particleReading(token, reading), token.pos === 'verb');
+      const spoken = spokenReading(particleReading(token, reading), token.pos === 'verb' && (token.lemma ?? token.text) === token.text);
       line += `${kanaToKokoro(spoken)} `;
       continue;
     }

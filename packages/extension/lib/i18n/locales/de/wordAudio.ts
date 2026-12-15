@@ -19,6 +19,7 @@ export const wordAudio: Translation<typeof en> = {
   'audio.offKnown': 'Für dieses Wort gibt es eine Aufnahme auf Wikimedia Commons. Aufnahmen sind aus.',
   'audio.off': 'Aufnahmen von Muttersprachlern sind aus.',
   'audio.turnOn': 'Aufnahmen einschalten',
+  'audio.enableFailed': 'Aufnahmen konnten nicht eingeschaltet werden. Versuche es noch einmal oder schalte sie unter Einstellungen → Wörterbücher ein.',
   'audio.offNote': 'Die Wörter, die du abspielst, werden dann an Wikimedia Commons und Tatoeba geschickt, um Aufnahmen zu finden.',
   'audio.source.wiktionary': 'Wiktionary',
   'audio.source.lingualibre': 'Lingua Libre',

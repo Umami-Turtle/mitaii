@@ -24,6 +24,7 @@ import { capture } from './capture.ts';
 import { errors } from './errors.ts';
 import { wordAudio } from './wordAudio.ts';
 import { tts } from './tts.ts';
+import { ttsVoices } from './ttsVoices.ts';
 
 /** Each area on its own (the translation files mirror these). One line per area. */
 export const EN_AREAS = {
@@ -47,6 +48,7 @@ export const EN_AREAS = {
   errors,
   wordAudio,
   tts,
+  ttsVoices,
 } as const;
 
 export const en = {
@@ -70,5 +72,6 @@ export const en = {
   ...errors,
   ...wordAudio,
   ...tts,
+  ...ttsVoices,
 } as const;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { voiceFor, type VoiceFileRole } from './catalog.ts';
+import { voiceById, voiceFor, type VoiceFileRole } from './catalog.ts';
 import { VoiceNotInstalledError, VoiceRuntime, type OrtLike, type OrtSession } from './runtime.ts';
 
 class Tensor {
@@ -39,7 +39,7 @@ function fakeOrt() {
 
 const de = voiceFor('de')!;
 const zh = voiceFor('zh')!;
-const ja = voiceFor('ja')!;
+const ja = voiceById('ja-kokoro-jf-alpha-1')!;
 const piperConfig = (map: Record<string, number[]>) => new TextEncoder().encode(JSON.stringify({ phoneme_id_map: { _: [0], '^': [1], $: [2], ...map }, vowel_clusters: [['a', 'ɪ']], inference: { noise_scale: 0.5, length_scale: 1, noise_w: 0.333 } }));
 
 function files(extra: Partial<Record<string, Uint8Array>> = {}) {
@@ -60,14 +60,16 @@ function runtime(readFile = files()) {
   const fake = fakeOrt();
   const timers: (() => void)[] = [];
   const espeak = { phonemize: vi.fn((text: string) => (text === 'Hai' ? 'h_ˈaɪ' : 'h_aɪ')) };
+  const onEmpty = vi.fn();
   const rt = new VoiceRuntime({
     ort: async () => fake.ort,
     readFile,
     espeak: async () => espeak,
     setTimer: (run) => timers.push(run),
     clearTimer: () => {},
+    onEmpty,
   });
-  return { rt, fake, timers, espeak, readFile };
+  return { rt, fake, timers, espeak, readFile, onEmpty };
 }
 
 describe('the voice runtime', () => {
@@ -118,6 +120,18 @@ describe('the voice runtime', () => {
     await vi.waitFor(() => expect(fake.released).toHaveLength(1));
     await rt.synth({ voiceId: de.id, input: { kind: 'text', text: 'Hai' } });
     expect(fake.ort.InferenceSession.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when the last loaded voice is unloaded, so the page can be closed to give its memory back', async () => {
+    const { rt, timers, onEmpty } = runtime();
+    rt.forget(de.id); // nothing loaded: nothing to say
+    expect(onEmpty).not.toHaveBeenCalled();
+    await rt.warm(de.id);
+    await rt.warm(zh.id);
+    rt.forget(de.id); // removed; Chinese is still loaded
+    expect(onEmpty).not.toHaveBeenCalled();
+    timers.at(-1)!(); // Chinese idle
+    expect(onEmpty).toHaveBeenCalledOnce();
   });
 
   it('says when a voice is not downloaded, and tries again later', async () => {

@@ -216,3 +216,28 @@ export function fileLabel(url: string): string | undefined {
   const stem = name.replace(/\.[a-z0-9]{2,5}$/i, '');
   return !stem || /^[0-9a-f-]{16,}$/i.test(stem) || /^[A-Za-z0-9_-]{24,}$/.test(stem) ? undefined : name;
 }
+
+/**
+ * Fetches a subtitle file or playlist from inside the page, the way players do. Most video CDNs answer
+ * `Access-Control-Allow-Origin: *`, and browsers refuse such an answer to a request that carries
+ * cookies, so the file is asked for without the page's cookies first; only when that fails is it
+ * asked for with them (sites that keep files behind a session). Found on Joyn and Arte, where every
+ * listed subtitle file failed with "Failed to fetch" (packages/e2e probe, docs/drm-sites.md).
+ */
+export async function fetchTrackText(url: string, fetcher: typeof fetch = fetch): Promise<string> {
+  let problem: unknown;
+  try {
+    const response = await fetcher(url);
+    if (response.ok) return await response.text();
+    problem = new Error(`the site answered ${response.status}`);
+  } catch (error) {
+    problem = error;
+  }
+  try {
+    const response = await fetcher(url, { credentials: 'include' });
+    if (response.ok) return await response.text();
+  } catch {
+    // Report the first problem: it is the one players meet too.
+  }
+  throw problem;
+}

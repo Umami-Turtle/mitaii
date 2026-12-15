@@ -1,0 +1,35 @@
+import type { ttsVoices as en } from '../../en/ttsVoices.ts';
+import type { Translation } from '../../types.ts';
+
+export const ttsVoices: Translation<typeof en> = {
+  'voiceChoice.choose': 'Stimme für {language}',
+  'voiceChoice.recommended': '{name} (empfohlen)',
+  'voiceChoice.size': '{size} Download, Lizenz {licence}.',
+  'voiceChoice.installedHere': 'Heruntergeladen.',
+  'voiceChoice.replaces': 'Wenn du diese Stimme herunterlädst, ersetzt sie deine jetzige Stimme für {language}.',
+  'voiceChoice.credit': 'Quelle: {credit}',
+  'voiceChoice.hint.kokoro': 'Natürlich und für alles frei nutzbar, aber langsam: einige Sekunden vor jedem Satz.',
+  'voiceChoice.hint.piperJapanese': 'Schnell, mit Tokioter Tonhöhenakzent aus einem Wörterbuch. Nur für nicht kommerzielle Nutzung.',
+  'voiceChoice.hint.supertonic': 'Natürlich, aber ein sehr großer Download und langsam: mehrere Sekunden vor jedem Wort.',
+
+  'voiceTerms.title': 'Bedingungen der Stimme {name}',
+  'voiceTerms.nonCommercial': 'Nur für nicht kommerzielle Nutzung frei (CC BY-NC-SA 4.0). Du darfst damit lernen, aber kein Geld damit verdienen.',
+  'voiceTerms.openrail': 'Frei nutzbar unter der Lizenz OpenRAIL-M. Sie verbietet, die Stimme zu nutzen:',
+  'voiceTerms.openrail.law': 'für alles, was gegen Gesetze verstößt;',
+  'voiceTerms.openrail.minors': 'um Kinder auszunutzen oder ihnen zu schaden;',
+  'voiceTerms.openrail.false': 'um falsche Informationen zu verbreiten, die anderen schaden sollen;',
+  'voiceTerms.openrail.personal': 'um persönliche Daten zu verbreiten, die jemandem schaden können;',
+  'voiceTerms.openrail.disclose': 'um ihre Sätze zu veröffentlichen, ohne deutlich zu sagen, dass eine Maschine sie erzeugt hat;',
+  'voiceTerms.openrail.defame': 'um jemanden zu verleumden, herabzusetzen oder zu belästigen;',
+  'voiceTerms.openrail.impersonate': 'um sich ohne Einwilligung als jemand anderes auszugeben (Deepfakes);',
+  'voiceTerms.openrail.legal': 'für vollautomatische Entscheidungen über die Rechte eines Menschen;',
+  'voiceTerms.openrail.discriminate': 'um Menschen oder Gruppen zu diskriminieren;',
+  'voiceTerms.openrail.vulnerable': 'um schutzbedürftige Menschen zu ihrem Schaden zu beeinflussen;',
+  'voiceTerms.openrail.medical': 'für medizinischen Rat oder die Deutung medizinischer Befunde;',
+  'voiceTerms.openrail.justice': 'für Gerichte, Polizei, Einwanderungs- oder Asylentscheidungen.',
+  'voiceTerms.full': 'Ganze Lizenz lesen ({licence})',
+  'voiceTerms.accept': 'Ich akzeptiere diese Bedingungen',
+  'voiceTerms.acceptLabel': 'Ich akzeptiere die Bedingungen der Stimme {name}',
+  'voiceTerms.needed': 'Akzeptiere oben die Bedingungen der Stimme, um sie herunterzuladen.',
+  'voiceTerms.error': 'Für diese Stimme musst du zuerst Bedingungen akzeptieren, unter Einstellungen → Wörterbücher → Computerstimmen.',
+};

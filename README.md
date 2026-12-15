@@ -20,9 +20,12 @@ Status: early. On YouTube and on any site that plays an HTML5 video, in Chromium
 - A review page schedules the cards with FSRS: the sentence with the word marked and its sound, then the meaning, the scene and a link back to the moment; an inbox for cards that look wrong.
 - **Optional AI help** with your own key (Claude, OpenAI-compatible services, or a local Ollama model): the meaning meant in this line, and "explain this line". Always labelled, off by default.
 - **Your data**: import Anki decks and known-word lists, export everything (including `.apkg`), daily local backups with one-click restore.
+- **Hear every word**: recordings by native speakers from Wikimedia Commons (Wiktionary and Lingua Libre), credited with speaker and licence, plus example sentences from Tatoeba and your own sources. With no recording and no voice on the computer, a built-in computer voice (downloaded once, then offline) speaks German, Japanese and Chinese.
+- **Dictionaries download when needed** from the [packs repository](https://github.com/Umami-Turtle/mitaii-packs) (German 5 MB, Japanese and Chinese about 22 MB each).
+- **Copy-protected sites** (Widevine) get the overlay and cards too; the card picture is the title's poster, because the browser shows extensions only black frames there.
 - The interface can be translated; German is the first translation.
 
-Some of these are built and unit-tested but not yet tried in a real browser: card sound, the Anki and Yomitan imports, backups, word audio, and AI help against a real provider. [docs/architecture.md](docs/architecture.md) ("Known limits") keeps the exact list.
+Every feature above has been tried in Chromium and Firefox by the end-to-end checks in `packages/e2e`. Not yet tried: tab-sound recording on a real copy-protected site, Netflix, and the permission prompts a learner clicks (tests cannot click them). [docs/architecture.md](docs/architecture.md) lists the known limits.
 
 | Where | Keys |
 |---|---|

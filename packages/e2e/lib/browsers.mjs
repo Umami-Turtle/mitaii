@@ -53,9 +53,9 @@ async function portFree(port) {
 /**
  * Options of both launchers: `drm` puts Widevine into the fresh profile (lib/widevine.mjs) so
  * copy-protected video can play; `extensions` are further unpacked extensions to load next to
- * mitaii (e.g. the DRM spy in `drm-spy/`).
+ * mitaii (e.g. the DRM spy in `drm-spy/`); `args` are further Chromium switches (voices.mjs).
  */
-export async function launchChromium({ hidden = true, port = 9333, drm = false, extensions = [] } = {}) {
+export async function launchChromium({ hidden = true, port = 9333, drm = false, extensions = [], args = [] } = {}) {
   await portFree(port);
   const { default: puppeteer } = await import('puppeteer-core');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'mitaii-e2e-chromium-'));
@@ -63,7 +63,7 @@ export async function launchChromium({ hidden = true, port = 9333, drm = false, 
   const bin = process.env.CHROMIUM ?? 'chromium';
   const load = [`${EXTENSION}chrome-mv3`, ...extensions].join(',');
   // E2E_NO_GPU=1: hardware acceleration off, as a learner would switch it off in the settings.
-  start(profile, `${bin} --user-data-dir=${profile} --remote-debugging-port=${port} --no-first-run --no-default-browser-check ${process.env.E2E_SPEAKERS ? '' : '--mute-audio '}${process.env.E2E_NO_GPU ? '--disable-gpu ' : ''}--autoplay-policy=no-user-gesture-required --lang=en-US --window-size=1280,800 --load-extension=${load} --disable-features=DisableLoadExtensionCommandLineSwitch about:blank`, { hidden });
+  start(profile, `${bin} --user-data-dir=${profile} --remote-debugging-port=${port} --no-first-run --no-default-browser-check ${process.env.E2E_SPEAKERS ? '' : '--mute-audio '}${process.env.E2E_NO_GPU ? '--disable-gpu ' : ''}--autoplay-policy=no-user-gesture-required --lang=en-US --window-size=1280,800 --load-extension=${load} --disable-features=DisableLoadExtensionCommandLineSwitch ${args.join(' ')} about:blank`, { hidden });
   const browser = await until(() => puppeteer.connect({ browserURL: `http://127.0.0.1:${port}`, defaultViewport: null }), 'Chromium');
   const prepared = new WeakSet();
   const find = async (urlPart) => {
@@ -149,7 +149,8 @@ export async function launchFirefox({ hidden = true, port = 6080, drm = false, e
     version: `Firefox ${(await rdp.evaluate('navigator.userAgent')).split('Firefox/')[1]}`,
     // A web page may not send itself to an extension page, so those go through the target actor.
     goto: (url) => (url.startsWith('moz-extension:') ? rdp.navigate(url) : rdp.evaluate(`(location.href = ${JSON.stringify(url)}, 1)`)).catch(() => {}),
-    evaluate: async (urlPart, fn, arg) => rdp.evaluate(body(fn, arg), { url: (await tab(urlPart)).url }),
+    // `options.timeout`: how long to wait for the page's answer (ms, default 20 s).
+    evaluate: async (urlPart, fn, arg, options = {}) => rdp.evaluate(body(fn, arg), { url: (await tab(urlPart)).url, ...(options.timeout && { timeout: options.timeout }) }),
     tabs: async () => (await rdp.tabs()).map((t) => t.url),
     async screenshot(urlPart, file) {
       const { browsingContextID } = await tab(urlPart);

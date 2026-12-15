@@ -17,6 +17,8 @@ import { callModule, type ModuleMessage } from '../modules/types.ts';
 import { requestVoiceAccess } from './download.ts';
 import type { TtsStatus, VoiceStatus } from './handler.ts';
 import { updateTtsSettings } from './settings.ts';
+import { setTermsAccepted } from './terms.ts';
+import { VoiceChoice, VoiceCredit, VoiceTermsBox } from './VoiceChoice.tsx';
 
 export interface VoicesSettingsDeps {
   call: (message: ModuleMessage) => Promise<unknown>;
@@ -24,6 +26,8 @@ export interface VoicesSettingsDeps {
   speak: (lang: string, text: string) => Promise<PlayResult>;
   systemVoices: () => SpeechSynthesisVoice[];
   setPrefer: (on: boolean) => Promise<unknown>;
+  /** Records the learner's "I accept" for a voice's terms (lib/tts/terms.ts). */
+  acceptTerms: (voiceId: string, accepted: boolean) => Promise<unknown>;
 }
 
 const DEFAULT_DEPS: VoicesSettingsDeps = {
@@ -32,6 +36,7 @@ const DEFAULT_DEPS: VoicesSettingsDeps = {
   speak: (lang, text) => speak(lang, text, { only: 'builtIn' }),
   systemVoices: () => globalThis.speechSynthesis?.getVoices() ?? [],
   setPrefer: (on) => updateTtsSettings({ preferBuiltIn: on }),
+  acceptTerms: setTermsAccepted,
 };
 
 /** The device's voices, which some browsers list a moment after the page loads. */
@@ -55,6 +60,9 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
   const [status, setStatus] = useState<TtsStatus | undefined>();
   const [notes, setNotes] = useState<Record<string, { text: string; error?: boolean }>>({});
   const [busy, setBusy] = useState<string | undefined>();
+  /** The voice picked per language, before it is downloaded; and terms accepted on this page. */
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [accepted, setAccepted] = useState<Record<string, boolean>>({});
   const system = useSystemVoices(deps.systemVoices);
 
   const refresh = useCallback(async () => {
@@ -82,7 +90,7 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
     const allowed = await deps.requestAccess().catch(() => false);
     if (!allowed) return note(voice.lang, t('tts.settings.denied'), true);
     note(voice.lang, '');
-    const work = deps.call({ type: 'tts:install', lang: voice.lang });
+    const work = deps.call({ type: 'tts:install', lang: voice.lang, voiceId: voice.id });
     void refresh();
     try {
       await work;
@@ -119,10 +127,21 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
     await deps.setPrefer(on);
   };
 
+  const accept = async (voice: VoiceStatus, on: boolean) => {
+    setAccepted((a) => ({ ...a, [voice.id]: on }));
+    await deps.acceptTerms(voice.id, on);
+  };
+
+  /** The language's voices, in catalog order of languages. */
+  const languages = new Map<string, VoiceStatus[]>();
+  for (const v of status?.voices ?? []) languages.set(v.lang, [...(languages.get(v.lang) ?? []), v]);
+  // The recommended voice first, the others in catalog order (like `voicesFor`).
+  for (const group of languages.values()) group.sort((a, b) => Number(Boolean(b.preferred)) - Number(Boolean(a.preferred)));
+
   /** What the play buttons use for this language now. */
-  const plays = (voice: VoiceStatus): string => {
-    const own = pickVoice(system, voice.lang);
-    if (voice.installed && (prefer || !own)) return t('tts.settings.playsBuiltIn', { name: voice.name });
+  const plays = (lang: string, installed: VoiceStatus | undefined): string => {
+    const own = pickVoice(system, lang);
+    if (installed && (prefer || !own)) return t('tts.settings.playsBuiltIn', { name: installed.name });
     if (own) return t('tts.settings.playsSystem', { name: own.name });
     return t('tts.settings.playsNothing');
   };
@@ -141,24 +160,29 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
         <FieldDescription className="section-note">{t('tts.settings.preferNote')}</FieldDescription>
       </Field>
       <ul className="setting-list voice-list">
-        {(status?.voices ?? []).map((voice) => {
+        {[...languages].map(([lang, group]) => {
+          const installed = group.find((v) => v.installed);
+          const preferred = group.find((v) => v.preferred) ?? group[0]!;
+          const voice = group.find((v) => v.id === (chosen[lang] ?? installed?.id)) ?? preferred;
           const language = languageName(voice.lang);
           const size = formatFileSize(voice.size, getLocale());
           const progress = voice.progress;
           const running = progress.state === 'downloading';
+          const isAccepted = !voice.terms || (accepted[voice.id] ?? voice.accepted ?? false);
           const shown = notes[voice.lang] ?? (progress.state === 'error' && progress.error ? { text: progress.error, error: true } : undefined);
           return (
-            <li key={voice.lang} className="voice-row" aria-labelledby={`voice-${voice.lang}`}>
+            <li key={lang} className="voice-row" aria-labelledby={`voice-${lang}`}>
               <div className="setting-row">
                 <div>
-                  <b id={`voice-${voice.lang}`}>{t('tts.settings.language', { language, name: voice.name })}</b>
+                  <b id={`voice-${lang}`}>{t('tts.settings.language', { language, name: voice.name })}</b>
                   <div className="section-note">
                     {t('tts.settings.details', { size, source: voice.source.name })} ·{' '}
                     <a href={voice.licence.url} target="_blank" rel="noreferrer">
                       {t('tts.settings.licence', { licence: voice.licence.name })}
                     </a>
                   </div>
-                  <div className="section-note">{t('tts.settings.plays', { what: plays(voice) })}</div>
+                  <VoiceCredit voice={voice} />
+                  <div className="section-note">{t('tts.settings.plays', { what: plays(lang, installed) })}</div>
                 </div>
                 <div className="voice-controls">
                   {voice.installed ? (
@@ -172,12 +196,16 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
                       </Button>
                     </>
                   ) : (
-                    <Button aria-label={t('tts.settings.downloadLabel', { language, size })} disabled={running} focusableWhenDisabled onClick={() => void download(voice)}>
+                    <Button aria-label={t('tts.settings.downloadLabel', { language, size })} disabled={running || !isAccepted} focusableWhenDisabled onClick={() => void download(voice)}>
                       {running ? t('tts.settings.downloading', { percent: formatPercent(progress.received / Math.max(1, progress.total)) }) : t('tts.settings.download', { size })}
                     </Button>
                   )}
                 </div>
               </div>
+              {group.length > 1 && <VoiceChoice language={language} voices={group} value={voice.id} onChange={(id) => setChosen((c) => ({ ...c, [lang]: id }))} />}
+              {voice.terms && !voice.installed && <VoiceTermsBox voice={voice} accepted={isAccepted} onAccept={(on) => void accept(voice, on)} />}
+              {!voice.installed && !isAccepted && <p className="section-note">{t('voiceTerms.needed')}</p>}
+              {!voice.installed && installed && <p className="section-note">{t('voiceChoice.replaces', { language })}</p>}
               {running && (
                 <Progress value={progress.received} max={Math.max(1, progress.total)} aria-label={t('tts.settings.downloadLabel', { language, size })} getValueLabel={() => t('tts.settings.downloading', { percent: formatPercent(progress.received / Math.max(1, progress.total)) })}>
                   <ProgressTrack>

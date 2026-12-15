@@ -42,18 +42,37 @@ export const AUDIO_TEXT = {
   failed: (reason: string) => t('tts.label.failed', { reason }),
 };
 
+/**
+ * Set once the browser has had its chance to list its voices in this page: from then on an empty list
+ * means the device has none, and each word is not held up waiting for voices that never come (W21:
+ * 600 ms on every play on a machine without voices).
+ */
+let voicesListed = false;
+
+/** For tests. */
+export function forgetVoiceList(): void {
+  voicesListed = false;
+}
+
 /** The browser's voices; Chromium fills the list a moment after the page loads. */
-async function voices(): Promise<SpeechSynthesisVoice[]> {
+export async function deviceVoices(): Promise<SpeechSynthesisVoice[]> {
   const synth = globalThis.speechSynthesis;
   if (!synth) return [];
   const now = synth.getVoices();
-  if (now.length) return now;
+  if (now.length || voicesListed) return now;
   return new Promise((resolve) => {
-    const finish = () => resolve(synth.getVoices());
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      voicesListed = true;
+      resolve(synth.getVoices());
+    };
     synth.addEventListener?.('voiceschanged', finish, { once: true });
     setTimeout(finish, 600);
   });
 }
+const voices = deviceVoices;
 
 /** The voice to use for a language: a local one first (it works offline), then any. */
 export function pickVoice(list: SpeechSynthesisVoice[], lang: string): SpeechSynthesisVoice | undefined {

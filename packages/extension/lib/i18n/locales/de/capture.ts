@@ -2,7 +2,7 @@ import type { capture as en } from '../../en/capture.ts';
 import type { Translation } from '../../types.ts';
 
 export const capture: Translation<typeof en> = {
-  'capture.blackFrame': 'Diese Seite zeigt Erweiterungen nur schwarze Bilder, deshalb nimmt die Karte das Titelbild. Wenn du in den Browser-Einstellungen „Hardwarebeschleunigung verwenden“ ausschaltest, kann mitaii das Video oft sehen.',
+  'capture.blackFrame': 'Diese Seite schützt ihr Video, deshalb zeigt der Browser Erweiterungen nur schwarze Bilder. Die Karte nimmt stattdessen das Titelbild.',
   'capture.noAudioYet': 'Kein Ton gespeichert: Die Zeile war noch nicht zu hören. Spiel sie einmal ab und speichere sie dann noch einmal.',
   'capture.audioOff': 'Das Aufnehmen des Tons von Zeilen ist in den Einstellungen ausgeschaltet.',
   'capture.audioWaitingForClick': 'Die Tonaufnahme beginnt, sobald du auf der Seite klickst oder eine Taste drückst.',

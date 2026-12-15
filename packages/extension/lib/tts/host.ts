@@ -6,6 +6,7 @@
  * ONNX Runtime Web and eSpeak NG are loaded the first time a voice speaks, never before.
  */
 import { browser } from 'wxt/browser';
+import { callModule } from '../modules/types.ts';
 import { normalise, floatToBase64 } from './pcm.ts';
 import { VoiceNotInstalledError, VoiceRuntime, type SynthRequest } from './runtime.ts';
 import { readVoiceFile } from './store.ts';
@@ -43,7 +44,13 @@ async function loadEspeak() {
   return startEspeak(loader.default as never, bytes);
 }
 
-export function createHost(runtime = new VoiceRuntime({ ort: loadOrt, readFile: readVoiceFile, espeak: once(loadEspeak) })): HostApi {
+/**
+ * Once no voice is loaded, the background may close this page to give its memory back (a loaded
+ * Supertonic grows it by about 0.5 GB, which WebAssembly never returns): lib/tts/bridge.ts `closeHost`.
+ */
+const sayIdle = () => void callModule({ type: 'tts:hostIdle' }).catch(() => {});
+
+export function createHost(runtime = new VoiceRuntime({ ort: loadOrt, readFile: readVoiceFile, espeak: once(loadEspeak), onEmpty: sayIdle })): HostApi {
   return {
     async handle(message: HostMessage): Promise<HostReply> {
       try {

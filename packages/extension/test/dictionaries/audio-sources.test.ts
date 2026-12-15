@@ -75,7 +75,6 @@ describe('finding a word on Commons', () => {
   it('keeps Wiktionary’s and Lingua Libre’s files of the word, best first', () => {
     expect(pickClips('de', ['Stiefel'], stiefel).map((c) => [c.source, c.file, c.author])).toEqual([
       ['wiktionary', 'De-Stiefel.ogg', 'Jeuwre'],
-      ['wiktionary', 'De-stiefel.ogg', 'Jeuwre'],
       ['lingualibre', 'LL-Q188 (deu)-Natschoba-der Stiefel.wav', 'Natschoba'],
     ]);
     expect(pickClips('de', ['der'], der).map((c) => c.file)).toEqual(['De-der.ogg', 'De-der2.ogg', 'LL-Q188 (deu)-Lucas Werkmeister-der.wav']);
@@ -91,6 +90,14 @@ describe('finding a word on Commons', () => {
     expect(pickClips('zh', spellings('zh', '先生', 'xian1 sheng5'), [page('File:Zh-xiānsheng.ogg'), page('File:Zh-yue-先生.opus')]).map((c) => c.file)).toEqual(['Zh-xiānsheng.ogg']);
   });
 
+  it('leaves out files spelled with other capitals when the word’s own spelling has one, keeps them otherwise', () => {
+    // De-stiefel.ogg is “stiefel!” (the verb), another word than the noun: the menu listed both, alike.
+    expect(pickClips('de', ['Stiefel'], stiefel).map((c) => c.file)).not.toContain('De-stiefel.ogg');
+    // A word met at the start of a sentence (“Hund” for hund) still finds the lower-case file.
+    expect(pickClips('en', ['Dog'], [page('File:En-us-dog.ogg'), page('File:LL-Q1860 (eng)-X-dog.wav')]).map((c) => c.file)).toEqual(['En-us-dog.ogg', 'LL-Q1860 (eng)-X-dog.wav']);
+    expect(pickClips('de', ['Hund'], [page('File:De-hund.ogg')]).map((c) => c.file)).toEqual(['De-hund.ogg']);
+  });
+
   it('reads an author out of Commons’ HTML', () => {
     expect(plainText('<a href="//x">Jeuwre</a> &amp; friends')).toBe('Jeuwre & friends');
   });
@@ -104,7 +111,7 @@ describe('finding a word on Commons', () => {
       return json(pagesOf(...stiefel));
     });
     const clips = await searchCommons('de', 'Stiefel', undefined, fetchImpl as unknown as typeof fetch);
-    expect(clips).toHaveLength(3);
+    expect(clips.map((c) => c.file)).toEqual(['De-Stiefel.ogg', 'LL-Q188 (deu)-Natschoba-der Stiefel.wav']);
     expect(calls[1]).toBe('intitle:"Stiefel" intitle:"(deu)"');
     expect(SEARCH_TIMEOUT_MS).toBeGreaterThan(1000);
   });

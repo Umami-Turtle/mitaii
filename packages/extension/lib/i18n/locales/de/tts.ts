@@ -39,6 +39,7 @@ export const tts: Translation<typeof en> = {
   'tts.error.checksum': 'Die heruntergeladene Datei war beschädigt ({file}). Bitte versuch es noch einmal.',
   'tts.error.noAccess': 'mitaii braucht Zugriff auf Hugging Face, um die Stimme herunterzuladen.',
   'tts.error.unknownLanguage': 'Für diese Sprache gibt es noch keine eingebaute Stimme.',
+  'tts.error.storage': 'Die Stimme wurde heruntergeladen, konnte aber nicht gespeichert werden: Vielleicht ist dein Speicher voll. Mach etwas Platz frei und versuch es noch einmal.',
 
   'tts.primer.builtIn': 'Gesprochen von mitaiis eingebauter Computerstimme: synthetisch, keine Aufnahme.',
   'tts.primer.download': 'Dieses Gerät hat keine Stimme für die Sprache. Lade unter Einstellungen → Wörterbücher mitaiis eingebaute Stimme herunter, um die Beispiele zu hören.',

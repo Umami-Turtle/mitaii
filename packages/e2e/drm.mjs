@@ -32,7 +32,8 @@ const h = await setUp('drm.mjs', { launch: { drm: true, extensions: [fileURLToPa
 const { b, site } = h;
 console.log(`Widevine ${b.widevine ?? '(Firefox downloads it)'}`);
 
-await addDrmPage(site.dir);
+// Subtitles from the other local host, served with `Access-Control-Allow-Origin: *` like a CDN's.
+await addDrmPage(site.dir, { subtitleOrigin: site.origin.replace('127.0.0.1', 'localhost') });
 
 const PAGE = '/drm/player.html';
 const OVERLAY = () => {

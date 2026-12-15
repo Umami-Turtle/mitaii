@@ -15,7 +15,9 @@
     "data:chromium": "node data.mjs chromium",
     "data:firefox": "node data.mjs firefox",
     "media:chromium": "node media.mjs chromium",
-    "media:firefox": "node media.mjs firefox"
+    "media:firefox": "node media.mjs firefox",
+    "drm:chromium": "node drm.mjs chromium",
+    "drm:firefox": "node drm.mjs firefox"
   },
   "dependencies": {
     "puppeteer-core": "^26.1.0"

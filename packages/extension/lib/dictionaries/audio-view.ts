@@ -57,10 +57,16 @@ export function audioLine(audio: WordAudio): HTMLElement | null {
       return h('div', 'audio-label voice', line.label);
     case 'loading':
       return h('div', 'audio-label loading', t('audio.loading'));
+    case 'noVoice':
+      // The voice's own note says where to download the built-in voice, or why it could not speak.
+      return h('div', 'audio-label none', audio.voiceNote ?? t('audio.noVoice'));
     case 'blocked':
       return h('div', 'audio-label none', t('audio.notPlayable'));
+    case 'enableFailed':
+      return h('div', 'audio-label none', t('audio.enableFailed'));
     case 'none':
-      return h('div', 'audio-label none', !line.online ? t('audio.noVoice') : t('audio.none'));
+      if (!line.online) return h('div', 'audio-label none', audio.voiceNote ?? t('audio.noVoice'));
+      return h('div', 'audio-label none', audio.voiceNote ? `${t('audio.noneOnline')}. ${audio.voiceNote}` : t('audio.none'));
   }
 }
 

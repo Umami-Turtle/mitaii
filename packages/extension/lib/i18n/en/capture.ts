@@ -1,6 +1,6 @@
 /** What capturing pictures and sound for cards says (lib/capture/**); short enough for the overlay's toast. */
 export const capture = {
-  'capture.blackFrame': 'This site only shows black pictures to extensions, so the card uses the title’s poster. Turning off “Use hardware acceleration” in the browser’s settings often lets mitaii see the video.',
+  'capture.blackFrame': 'This site protects its video, so the browser shows extensions only black pictures. The card uses the title’s poster instead.',
   'capture.noAudioYet': 'No sound saved: the line had not been heard yet. Play the line once and mine it again.',
   'capture.audioOff': 'Recording the sound of lines is turned off in the settings.',
   'capture.audioWaitingForClick': 'Sound recording starts after you click or press a key on the page.',

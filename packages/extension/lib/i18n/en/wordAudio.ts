@@ -20,6 +20,7 @@ export const wordAudio = {
   'audio.offKnown': 'This word has a recording on Wikimedia Commons. Recordings are off.',
   'audio.off': 'Recordings of native speakers are off.',
   'audio.turnOn': 'Turn on recordings',
+  'audio.enableFailed': 'Recordings could not be turned on. Try again, or turn them on in Settings → Dictionaries.',
   'audio.offNote': 'The words you play are then sent to Wikimedia Commons and Tatoeba to find recordings.',
   'audio.source.wiktionary': 'Wiktionary',
   'audio.source.lingualibre': 'Lingua Libre',

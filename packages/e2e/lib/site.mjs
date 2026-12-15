@@ -198,6 +198,9 @@ export function startSite(port = 8765) {
     if (!file.startsWith(dir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end(); return; }
     const size = fs.statSync(file).size;
     const type = types[path.extname(file)] ?? 'application/octet-stream';
+    // Files under /cdn/ are served like a video CDN's: to any origin ("*"), which browsers refuse to a
+    // request carrying cookies (drm.mjs's subtitles).
+    if (url.pathname.startsWith('/cdn/')) res.setHeader('access-control-allow-origin', '*');
     const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range ?? '');
     if (range) {
       const start = range[1] ? Number(range[1]) : 0;

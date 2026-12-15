@@ -260,6 +260,39 @@ describe('overlay', () => {
     expect([...panel.querySelectorAll('li')].filter((li) => !li.hidden)).toHaveLength(1);
   });
 
+  it('lets Enter and Space press a focused button of its own (the word panel’s audio controls)', () => {
+    const button = document.createElement('button');
+    root().append(button);
+    // Without the focus (a mouse click elsewhere), Space is still the video's.
+    const unfocused = new KeyboardEvent('keydown', { key: ' ', bubbles: true, composed: true, cancelable: true });
+    button.dispatchEvent(unfocused);
+    expect(unfocused.defaultPrevented).toBe(true);
+    expect(state.paused).toBe(true);
+    press(' ');
+    expect(state.paused).toBe(false);
+    button.focus();
+    for (const key of [' ', 'Enter']) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, composed: true, cancelable: true });
+      button.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(state.paused).toBe(false);
+    // Elsewhere, Space still pauses.
+    press(' ');
+    expect(state.paused).toBe(true);
+    press(' ');
+    // Pressed with the mouse, the button keeps the focus, but Space stays the video's until the focus moves.
+    button.blur();
+    button.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    button.focus();
+    const afterClick = new KeyboardEvent('keydown', { key: ' ', bubbles: true, composed: true, cancelable: true });
+    button.dispatchEvent(afterClick);
+    expect(afterClick.defaultPrevented).toBe(true);
+    expect(state.paused).toBe(true);
+    button.blur();
+    expect(button.hasAttribute('data-pointer')).toBe(false);
+  });
+
   it('opens the cheat sheet on one key and closes it with Escape', () => {
     press('?', { shiftKey: true });
     const sheet = root().querySelector<HTMLElement>('.cheatsheet')!;

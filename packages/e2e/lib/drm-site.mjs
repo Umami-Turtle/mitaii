@@ -28,13 +28,20 @@ async function cached(name) {
   return fs.readFileSync(file, 'utf8');
 }
 
-/** Writes the page and its files into `dir`/drm (the local site's folder); the page is `/drm/player.html`. */
-export async function addDrmPage(dir) {
+/**
+ * Writes the page and its files into `dir`/drm (the local site's folder); the page is `/drm/player.html`.
+ * The subtitle files are served from `subtitleOrigin` (the other local host) under /cdn/, with
+ * `Access-Control-Allow-Origin: *`, as video CDNs serve them.
+ */
+export async function addDrmPage(dir, { subtitleOrigin } = {}) {
   const manifest = await cached('dash.mpd');
   const subtitleFiles = [...manifest.matchAll(/<BaseURL>(s-[\w-]+\.webvtt)<\/BaseURL>/g)].map((m) => m[1]);
   fs.mkdirSync(path.join(dir, 'drm'), { recursive: true });
-  for (const name of subtitleFiles) fs.writeFileSync(path.join(dir, 'drm', name), await cached(name));
-  fs.writeFileSync(path.join(dir, 'drm', 'dash.mpd'), manifest.replace(/<BaseURL>([^<]+\.(?:mp4|webm))<\/BaseURL>/g, `<BaseURL>${STREAM}$1</BaseURL>`));
+  fs.mkdirSync(path.join(dir, 'cdn'), { recursive: true });
+  for (const name of subtitleFiles) fs.writeFileSync(path.join(dir, 'cdn', name), await cached(name));
+  fs.writeFileSync(path.join(dir, 'drm', 'dash.mpd'), manifest
+    .replace(/<BaseURL>([^<]+\.(?:mp4|webm))<\/BaseURL>/g, `<BaseURL>${STREAM}$1</BaseURL>`)
+    .replace(/<BaseURL>(s-[\w-]+\.webvtt)<\/BaseURL>/g, `<BaseURL>${subtitleOrigin ? `${subtitleOrigin}/cdn/` : '../cdn/'}$1</BaseURL>`));
   // The poster: plain orange, so a card's picture tells whether it came from the poster.
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=0xff8800:s=640x272', '-frames:v', '1', path.join(dir, 'drm', 'poster.jpg')]);
   fs.writeFileSync(path.join(dir, 'drm', 'player.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Sintel (Widevine test stream)</title>

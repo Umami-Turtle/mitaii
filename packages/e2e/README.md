@@ -105,10 +105,46 @@ line, too, stays on screen.
 `run.mjs` (YouTube) also checks card sound: after the review, it plays on, mines a line heard from
 its start and decodes that card's clip.
 
-Not checked by these scripts: Wikimedia Commons recordings (the test build has no permission for
-Commons and a test cannot click the prompt); speech synthesis (this machine has no system voices,
-so both browsers report none and the popup says so); a DRM site. AI help and the pack download have
+Not checked by these scripts: speech synthesis (this machine has no system voices, so both browsers
+report none and the popup says so); a real DRM site (`drm.mjs` uses a test stream; see `docs/drm-sites.md`). Wikimedia Commons recordings have their own script,
+`audio.mjs`. AI help and the pack download have
 their own scripts below.
+
+## `audio.mjs`: word recordings
+
+```sh
+node audio.mjs chromium
+node audio.mjs firefox --only panel,search,menu,csp,youtube,settings,page
+```
+
+About two minutes per browser; needs the network (Wikimedia Commons, Tatoeba, YouTube). On the local
+site, with a fresh profile and the usual test build, which holds no permission for Commons or Tatoeba
+(the script checks that with `permissions.contains`):
+
+- **panel**: recordings off, the pinned panel on *Stiefel*: the play button offers “This word has a
+  recording on Wikimedia Commons. Recordings are off.” with **Turn on recordings**; one click plays the
+  pack's `De-Stiefel.ogg`, credited “Recording by Jeuwre · CC BY-SA 4.0 · Wiktionary” with a link to the
+  file page, and the file loads in the page (`loadedmetadata`, 1.73 s).
+- **search**: `audio:find` from the background for *der*, *Hund* (Wiktionary's, the Austrian
+  `De-at-Hund.ogg`, Lingua Libre's, Tatoeba sentences), 猫 and 先生 (Japanese), 你好 and 先生 (Mandarin,
+  by pinyin); the second search comes from the cache.
+- **menu**: ▾ opens with Enter and with a click, keeps the focus, lists the recordings with speaker
+  and licence, a Tatoeba sentence and the computer voice; choosing Lingua Libre's plays it and marks
+  it. Enter is a real key press in Chromium; Firefox's debugging port has no key input, so the key
+  event is dispatched and must not be cancelled by the page, and a click stands for the activation.
+- **csp**: a page whose policy allows only its own media (`media-src 'self'`), pinning *Hund*, none
+  of whose files was played before: the page's own script is refused the Commons file, and so is
+  mitaii's player, which runs in the page in both browsers. The panel falls through to the learner's
+  own source on the site, and with that missing too says “This page does not let mitaii play sound
+  from other sites…”. In one Firefox run the strict page's own script was given a file played
+  earlier on another page of the site (De-Stiefel.ogg, from the panel step) despite the policy; in
+  others it was refused. The script prints what it saw. YouTube's policy limits scripts, not media:
+  the Commons file loads in a watch page.
+- **settings**: Settings → Dictionaries → Word audio: the switch, moving a source up and down,
+  turning one off, adding an own sound source; a list (JSON) source asks for its site's permission
+  (the request is caught in the page and refused, since a test cannot click the prompt).
+- **page**: Shift-pointing at *Stiefel* in an article: the quick popup's small play button plays
+  the recording and the popup stays a quick popup.
 
 ## `ai.mjs`: AI help with a real key
 
@@ -133,6 +169,112 @@ Builds the store way (`MITAII_STORE_BUILD=1`, no packs bundled) with GitHub host
 in `WXT_PACK_REPO`), downloads, unpacks and verifies the German pack (5.1 MB, about 10 s in
 Chromium and 30 s in Firefox), then looks words up with it. Needs the network.
 
+## `voices.mjs`: the built-in computer voices
+
+```sh
+TMPDIR=~/.cache/mitaii-tmp node voices.mjs chromium
+node voices.mjs firefox --only start,settings,ort,panel,csp,primer,reload,remove
+```
+
+On a machine with no voices of its own (this one), with a test build that is granted the Hugging
+Face hosts upfront (`WXT_E2E_VOICES=1`; in Chromium also `tabCapture`, so no prompt is needed):
+
+- **start**: no device voices; the beginner primer and the word panel say where to download one
+  (Settings → Dictionaries → Computer voices).
+- **settings**: sizes and licences shown; Download from the button (63 MB, through Hugging Face's
+  redirect to its CDN), the progress moves, the stored files are hashed again and match; Test speaks
+  (the Web Audio buffer the page plays is checked for loudness).
+- **ort**: `offscreen.html` opened as a tab runs ONNX Runtime's WebAssembly under the extension's
+  content security policy.
+- **panel**, **csp**: the pinned word panel on a local video page, and on one whose
+  Content-Security-Policy allows only its own scripts and media, says “Computer voice (built-in,
+  Thorsten), not a recording”; first word and repeat timed in the page. In Chromium the sound the
+  content script plays is checked through its own world (DevTools protocol); Firefox's debugging port
+  has no way into a content script, so there the background's samples are checked instead.
+- **cjk**: the Chinese (63 MB) and Japanese (93 MB) voices: download, first sentence, repeat, a word
+  with its reading, and the panels on Chinese and Japanese video pages (Kokoro warmed while the panel
+  is open).
+- **primer**: German examples, a pinyin tone and the tone drill make sound.
+- **capture** (Chromium): the offscreen document is shared with tab-sound recording: the voice speaks
+  while a tab is recorded (recording made the document), and recording starts in the document the
+  voice made. Chromium's `--allowlisted-extension-id` switch stands in for the toolbar click that
+  `tabCapture` otherwise needs.
+- **reload**: the voice comes back after the page it runs in is gone (Chromium: the offscreen
+  document closed; Firefox: the background script terminated over the debugging port, as when idle).
+- **remove**: Remove forgets the record and the files.
+
+The Japanese voices with use terms (W22, checked by W23):
+
+- **terms**: Settings → Computer voices, Japanese row: a radio group “Voice for Japanese” with
+  Hi-Fi-CAPTAIN (recommended, listed and picked first), Kokoro and Supertonic 3; the terms group of
+  the picked voice (non-commercial for Hi-Fi-CAPTAIN; OpenRAIL-M's 12 restrictions for Supertonic),
+  the licence link and the credit line. Download is disabled until “I accept these terms” is ticked
+  (a click on it starts nothing), stays enabled after a reload (`ttsTerms` in storage) and is
+  disabled again when unticked. `tts:install` refuses without acceptance (the default Japanese
+  voice, each voice by id, Supertonic for German) and stores nothing. In Chromium the row's
+  accessibility tree is checked too (names and roles of the radio group, radios, terms group,
+  checkbox and button).
+- **captain**: Hi-Fi-CAPTAIN (76.8 MB) downloaded from its row and hashed; the accent list is in the
+  build (the background is bundled as one file, so it is inlined there as a `data:` URL) and is
+  used: 橋 and 箸, both read はし, come out as different sounds (without the list both would be said
+  flat and the second would be the first's cached sound). First word with the voice page unloaded,
+  first sentence, repeat, Test, the memory the loaded voice takes, and the word panel on the
+  Japanese video page (“Computer voice (built-in, Hi-Fi-CAPTAIN), not a recording”).
+- **supertonic** (only when named in `--only`: about 800 MB): Supertonic 3 for Japanese from its
+  row (the “replaces the Japanese voice you have now” note shown), `navigator.storage.estimate()`
+  before and after, hashes, timings, memory with the voice loaded and with its page unloaded, the
+  panel; then for German (downloaded and stored again under the German voice's id); Remove of both
+  frees the storage, and the voice page closes once no voice is loaded, giving its memory back.
+  Memory is the resident size of the browser's processes from `/proc` (Linux): Chromium runs the
+  service worker, the offscreen document and the extension's pages in one process, so the voice's
+  share is the difference between the voice loaded and its page closed, after a forced garbage
+  collection.
+
+```sh
+TMPDIR=~/.cache/mitaii-tmp node voices.mjs chromium --only terms,captain
+TMPDIR=~/.cache/mitaii-tmp node voices.mjs firefox --only captain,supertonic
+```
+
+About 300 MB of voices are downloaded into the fresh profile (1.1 GB with `supertonic`): where `/tmp`
+is a small tmpfs, set `TMPDIR` to a folder on disk (a full disk shows as “could not be saved: your
+disk may be full”). Firefox refuses `permissions.request()` from a click sent over the debugging
+port, so there the download is started by message after the button's refusal is seen, and the page
+is reloaded to show the result. Firefox's debugging port also turns a rejected evaluation into
+`undefined` and drops an exception's message, so refusals are returned by the page as values.
+
+## `drm.mjs`: copy-protected (DRM) video
+
+```sh
+node drm.mjs chromium
+node drm.mjs firefox --shots /tmp/shots
+E2E_NO_GPU=1 node drm.mjs chromium     # hardware acceleration off
+```
+
+About a minute per browser. A local page plays Google's public Widevine test stream of the open film
+Sintel (the stream the Shaka Player demo uses, licences from Google's free test licence server) with a
+tiny DASH player written for the test (`lib/drm-site.mjs`): it asks for Widevine, gets a licence,
+feeds the encrypted segments to the video, and fetches and draws the German subtitle file itself, as
+streaming sites do. The page has an orange poster. It checks that the licence arrives and the video
+plays as protected; that the overlay shows the German line from the player's subtitle request (and
+lists the manifest's other languages); what a canvas copy of the frame reads as (black in both
+browsers, with or without hardware acceleration); and that a mined card gets the poster instead of the
+black frame, with the one-time explanation, and the right note about sound (Chromium: use the toolbar
+button to record the tab; Firefox: cannot record).
+
+Needs the network and Widevine. Neither a fresh Chromium nor a fresh Firefox profile has Widevine, so
+the launchers' `drm` option (`lib/widevine.mjs`) copies the module already on this machine (left by
+the learner's own Chromium or Firefox, or `WIDEVINE_DIR`) into the throwaway profile, and turns DRM on
+in Firefox's preferences. Without a copy the script stops and says so. The manifest and subtitle files
+are kept in `~/.cache/mitaii-e2e/sintel-widevine`; the video streams from Google each run.
+
+The DRM spy (`drm-spy/`, a second unpacked extension loaded next to mitaii in both browsers) runs in
+every frame's page world before the page's scripts and reports which key systems the page asked for
+and got, licence requests, the videos and their text tracks, subtitle-like requests, whether a frame
+reads back through a canvas, and mitaii's overlay. Every frame reports to the top frame
+(`window.__e2eDrm`), so Firefox, driven over its debugging port, sees cross-origin frames too.
+
+`docs/drm-sites.md` has the real sites tried and which to test by hand.
+
 ## `sources.mjs`: subtitle sources that need a key
 
 ```sh
@@ -154,6 +296,12 @@ and each frame's session (tracks, choices, message). `--sites` turns on only tho
 learner would (default: every site). `--play-clicks n` clicks the middle of the largest video;
 `--start "<js>"` runs a script in every frame to start a player; `--eval "<js>"` reports a value
 from every frame at the end; `--no-build` reuses the last build; `--shot file.png`.
+
+`--browser firefox` runs the same in Firefox (top frame only for `--click`, `--start` and `--eval`;
+no real clicks). `--tap x,y;x,y` clicks at viewport positions (read off a `--shot`) for buttons a
+script cannot reach. `--start` runs in every frame at once, twice (`--start-repeat n`). Every probe
+loads the DRM spy and puts Widevine into the profile (`--no-drm` to skip), and prints the spy's report:
+key systems asked for and granted, licence, whether the frame reads as black.
 
 Found the hard way: a hidden window needs focus emulation or some players never load; a browser
 left over from an interrupted run keeps the debugging port, so the launcher now refuses to start

@@ -7,6 +7,7 @@
 import { voiceById, type VoiceFileRole, type VoiceInfo } from './catalog.ts';
 import { KOKORO_VOCAB } from './kokoro-vocab.ts';
 import { espeakPhonemes, espeakSentence, kokoroChunks, kokoroIds, piperIds, pinyinIds, sentences, type IdMap } from './phonemes.ts';
+import { SupertonicModel } from './supertonic.ts';
 
 /** What the runtime needs from ONNX Runtime (`onnxruntime-web`). */
 export interface OrtSession {
@@ -33,7 +34,11 @@ export type SynthInput =
   /** Chinese: pinyin phonemes (initial, final, tone, punctuation), one list per sentence. */
   | { kind: 'pinyin'; sentences: string[][] }
   /** Japanese: Kokoro phoneme strings, one per sentence. */
-  | { kind: 'kokoro'; sentences: string[] };
+  | { kind: 'kokoro'; sentences: string[] }
+  /** Piper voices whose phonemes are made in the background (Japanese): one list per sentence. */
+  | { kind: 'phonemes'; sentences: string[][] }
+  /** Supertonic: the text it reads (Japanese as kana) and its language tag. */
+  | { kind: 'supertonic'; text: string; lang: string };
 
 export interface SynthRequest {
   voiceId: string;
@@ -55,6 +60,11 @@ export interface RuntimeDeps {
   idleMs?: number;
   setTimer?: (run: () => void, ms: number) => unknown;
   clearTimer?: (timer: unknown) => void;
+  /**
+   * Called when the last loaded voice is unloaded (idle, or removed). WebAssembly memory never
+   * shrinks, so only closing the page the voices run in gives it back (lib/tts/bridge.ts `closeHost`).
+   */
+  onEmpty?: () => void;
 }
 
 interface PiperConfig {
@@ -70,6 +80,8 @@ interface LoadedVoice {
   piper?: PiperConfig;
   /** Kokoro: 510 style vectors of 256 floats, chosen by input length. */
   style?: Float32Array;
+  /** Supertonic: its four models (lib/tts/supertonic.ts); `session` then only releases them. */
+  supertonic?: SupertonicModel;
   timer?: unknown;
 }
 
@@ -94,6 +106,7 @@ export class VoiceRuntime {
   }
 
   private async load(info: VoiceInfo): Promise<LoadedVoice> {
+    if (info.engine === 'supertonic') return this.loadSupertonic(info);
     const model = await this.deps.readFile(info.id, 'model');
     if (!model) throw new VoiceNotInstalledError(info.id);
     const ort = await this.ort();
@@ -109,6 +122,20 @@ export class VoiceRuntime {
       voice.piper = JSON.parse(new TextDecoder().decode(config)) as PiperConfig;
     }
     return voice;
+  }
+
+  private async loadSupertonic(info: VoiceInfo): Promise<LoadedVoice> {
+    const roles = ['durations', 'encoder', 'model', 'vocoder', 'config', 'indexer', 'style'] as const;
+    const files: Partial<Record<(typeof roles)[number], Uint8Array>> = {};
+    for (const role of roles) {
+      const file = await this.deps.readFile(info.id, role);
+      if (!file) throw new VoiceNotInstalledError(info.id);
+      files[role] = file;
+    }
+    const ort = await this.ort();
+    const model = await SupertonicModel.load(ort, { durations: files.durations!, encoder: files.encoder!, estimator: files.model!, vocoder: files.vocoder!, config: files.config!, indexer: files.indexer!, style: files.style! });
+    const session: OrtSession = { inputNames: [], outputNames: [], run: () => Promise.reject(new Error('Supertonic runs through its model')), release: () => model.release() };
+    return { info, session, supertonic: model };
   }
 
   /** The voice, loading it the first time; each use postpones unloading it. */
@@ -150,6 +177,7 @@ export class VoiceRuntime {
     this.loaded.delete(voiceId);
     for (const key of [...this.cache.keys()]) if (key.startsWith(`${voiceId}\u0000`)) this.cache.delete(key);
     void pending?.then((v) => v.session.release?.()).catch(() => {});
+    if (pending && this.loaded.size === 0) this.deps.onEmpty?.();
   }
 
   async synth(request: SynthRequest): Promise<SynthResult> {
@@ -162,6 +190,14 @@ export class VoiceRuntime {
       return hit;
     }
     const voice = await this.voice(request.voiceId);
+    if (voice.supertonic) {
+      if (request.input.kind !== 'supertonic') throw new Error(`voice ${voice.info.id} reads text, not ${request.input.kind}`);
+      const samples = await voice.supertonic.synth(request.input.text, request.input.lang, voice.info.supertonic?.steps ?? 8, request.speed ?? 1);
+      const result = { samples, sampleRate: voice.supertonic.sampleRate };
+      this.cache.set(key, result);
+      while (this.cache.size > CACHE_SIZE) this.cache.delete(this.cache.keys().next().value!);
+      return result;
+    }
     const pieces = await this.idSequences(voice, request.input);
     const ort = await this.ort();
     const clips: Float32Array[] = [];
@@ -187,6 +223,10 @@ export class VoiceRuntime {
         )
         .filter((p) => p.length)
         .map((p) => piperIds(p, config.phoneme_id_map));
+    }
+    if (engine === 'piper-japanese') {
+      if (input.kind !== 'phonemes') throw new Error(`voice ${voice.info.id} reads phonemes, not ${input.kind}`);
+      return input.sentences.filter((s) => s.length).map((s) => piperIds(s, voice.piper!.phoneme_id_map));
     }
     if (engine === 'piper-pinyin') {
       if (input.kind !== 'pinyin') throw new Error(`voice ${voice.info.id} reads pinyin, not ${input.kind}`);

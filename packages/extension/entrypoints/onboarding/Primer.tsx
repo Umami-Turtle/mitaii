@@ -26,6 +26,7 @@ import { useT } from '../../lib/i18n/react.tsx';
 import { seededRandom } from '../../lib/onboarding/vocab-test.ts';
 import { send } from '../../lib/protocol.ts';
 import { StepTitle } from './StepTitle.tsx';
+import { BuiltInVoiceNote } from '../../lib/tts/BuiltInVoiceNote.tsx';
 import { formatNumber } from '../../lib/i18n/format.ts';
 
 /** Voices load asynchronously in some browsers. */
@@ -45,7 +46,7 @@ function useVoice(lang: string): boolean {
 function VoiceNote({ lang }: { lang: string }) {
   useT();
   const voice = useVoice(lang);
-  return <p className="muted">{voice ? t('primer.synthesised') : t('primer.noVoice')}</p>;
+  return voice ? <p className="muted">{t('primer.synthesised')}</p> : <BuiltInVoiceNote lang={lang} />;
 }
 
 // ----------------------------------------------------------------- Japanese
@@ -157,7 +158,7 @@ function ToneDrill() {
     <div className="quiz" role="group" aria-labelledby="tone-drill-title">
       <h4 id="tone-drill-title">{t('primer.zh.drill')}</h4>
       <div className="actions">
-        <Button data-variant="solid" onClick={() => speak('zh', word.hanzi)}>
+        <Button data-variant="solid" onClick={() => speak('zh', word.hanzi, undefined, word.pinyin)}>
           {t('primer.zh.play')}
         </Button>
         {[1, 2, 3, 4].map((n) => (
@@ -193,7 +194,7 @@ function ChinesePrimer() {
               {t('common.separator')}
               {t(tone.meaning)}. {t(tone.how)}
             </span>
-            <Button data-variant="ghost" onClick={() => speak('zh', tone.hanzi)}>
+            <Button data-variant="ghost" onClick={() => speak('zh', tone.hanzi, undefined, tone.pinyin)}>
               {t('primer.zh.hear', { pinyin: tone.pinyin })}
             </Button>
           </li>

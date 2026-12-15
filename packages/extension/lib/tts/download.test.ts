@@ -93,6 +93,22 @@ describe('downloading a voice', () => {
     expect(again).toHaveLength(0);
   });
 
+  it('says the disk may be full when the browser cannot store a file (W21: Chromium, a full disk)', async () => {
+    fake.current.granted.add(catalog.VOICE_ORIGINS[0]!).add(catalog.VOICE_ORIGINS[1]!);
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => {
+      throw new DOMException('Failed to write blobs (IOError)', 'UnknownError');
+    });
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await expect(installVoice('de', { fetch: serve({ model, config }, catalog.voiceFor('de')!) })).rejects.toThrow(DOWNLOAD_TEXT.storage);
+      expect(voiceProgress('de')).toMatchObject({ state: 'error', error: DOWNLOAD_TEXT.storage });
+    } finally {
+      put.mockRestore();
+      quiet.mockRestore();
+    }
+    expect(await installedVoice('de')).toBeUndefined();
+  });
+
   it('joins a download already running for the language', async () => {
     const voice = catalog.voiceFor('de')!;
     const fetchImpl = serve({ model, config }, voice);
@@ -125,9 +141,11 @@ describe('the catalog', () => {
         expect(f.url).toMatch(/^https:\/\/huggingface\.co\/.+\/resolve\/[0-9a-f]{40}\//);
         expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
       }
-      expect(['CC0 (public domain)', 'Apache-2.0']).toContain(v.licence.name);
+      // Open licences need nothing more; any other licence comes with terms the learner accepts first.
+      if (v.terms) expect({ 'non-commercial': 'CC BY-NC-SA 4.0', 'openrail-m': 'OpenRAIL-M' }[v.terms]).toBe(v.licence.name);
+      else expect(['CC0 (public domain)', 'Apache-2.0']).toContain(v.licence.name);
     }
-    expect(catalog.voiceFor('ja-JP')?.engine).toBe('kokoro');
+    expect(catalog.voiceFor('ja-JP')?.engine).toBe(catalog.OFFER_NON_COMMERCIAL_VOICES ? 'piper-japanese' : 'kokoro');
     expect(catalog.voiceFor('zh')?.engine).toBe('piper-pinyin');
     expect(catalog.voiceFor('fr')).toBeUndefined();
   });

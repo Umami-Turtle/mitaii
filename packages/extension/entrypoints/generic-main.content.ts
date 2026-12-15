@@ -14,6 +14,7 @@
  */
 import {
   dashTextTracks,
+  fetchTrackText,
   fileLabel,
   FROM_PAGE,
   hlsSegments,
@@ -166,7 +167,7 @@ export default defineContentScript({
     } as typeof open;
 
     async function loadHls(url: string): Promise<TrackSegment[]> {
-      const playlist = await (await nativeFetch(url, { credentials: 'include' })).text();
+      const playlist = await fetchTrackText(url, nativeFetch);
       const urls = hlsSegments(playlist, url);
       if (!urls.length) throw new Error('the subtitle playlist is empty');
       const bodies: string[] = new Array(urls.length);
@@ -174,7 +175,7 @@ export default defineContentScript({
       async function worker() {
         while (next < urls.length) {
           const i = next++;
-          bodies[i] = await (await nativeFetch(urls[i]!, { credentials: 'include' })).text();
+          bodies[i] = await fetchTrackText(urls[i]!, nativeFetch);
         }
       }
       await Promise.all(Array.from({ length: Math.min(6, urls.length) }, worker));
@@ -203,7 +204,7 @@ export default defineContentScript({
           return { ok: true, player, tracks: [...tracks.values()].map(({ text: _t, player: _p, key: _k, ...t }) => t) };
         }
         case 'fetch':
-          return { ok: true, name: fileName(request.url), text: await (await nativeFetch(request.url, { credentials: 'include' })).text() };
+          return { ok: true, name: fileName(request.url), text: await fetchTrackText(request.url, nativeFetch) };
         case 'playerCaptions':
           for (const player of PLAYERS) if (player.present()) player.setCaptionsHidden(request.hidden);
           return { ok: true };
@@ -213,7 +214,7 @@ export default defineContentScript({
       const name = track.label ?? fileName(track.url);
       if (track.kind === 'player') return { ok: true, name, cues: await track.player!.load(track.key!) };
       if (track.kind === 'hls') return { ok: true, name, segments: await loadHls(track.url) };
-      const text = track.text ?? (await (await nativeFetch(track.url, { credentials: 'include' })).text());
+      const text = track.text ?? (await fetchTrackText(track.url, nativeFetch));
       return { ok: true, name, text };
     }
 
