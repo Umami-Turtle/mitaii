@@ -295,6 +295,11 @@ all load. The first sentence is then said by the loaded voice. ² One Firefox ru
 - **The accent list** is in the build in both browsers, inlined into `background.js` as a base64
   `data:` URL (0.4 MB of a 0.7 MB file: the background is bundled as one file, so Vite inlines
   `?url` assets there), and it is used: 橋 and 箸, both read はし, come out as different sounds.
+  Since W32 (2026-12-15) it ships as a file of its own, `tts/ja-accent.txt` (added by
+  `packages/extension/modules/ja-accent.ts` only when non-commercial voices are offered), and the
+  background fetches it the first time the Japanese Piper voice speaks, instead of carrying 0.4 MB
+  of base64 that was parsed on every background start. `voices.mjs --only captain` checks it is not
+  inlined.
 - **Storage.** Supertonic fits IndexedDB in both: `navigator.storage.estimate()` 399.1 MB (Chromium)
   and 397.7 MB (Firefox) used, of 28 GB and 10.7 GB quota in these profiles; the voice it replaced
   was dropped. Chosen for German too, the same files are downloaded and stored again under the

@@ -34,6 +34,7 @@ vi.mock('@mitaii/engine', async () => ({
   }),
   emptyRecord: (lang: string, key: string, at: number) => ({ lang, key, state: 'new', confirmed: false, exposures: 0, glances: 0, lookups: 0, lapses: 0, firstSeen: at, lastSeen: at, updated: at }),
   applyEvent: (record: object, event: { at: number }) => ({ ...record, state: 'learning', updated: event.at }),
+  eventNeedsHistory: (_record: object | undefined, event: { type: string }) => event.type === 'undo' || event.type === 'cardRemoved',
 }));
 
 const ENTRY: Entry = { id: 7, headword: 'Bank', pos: ['noun'], senses: [{ glosses: ['bank (money)'] }, { glosses: ['bench', 'seat'] }], keys: [], common: true, info: { gender: 'f' } };

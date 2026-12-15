@@ -27,7 +27,7 @@ import type { Recording } from './types.ts';
 export const COMMONS_ORIGINS = ['https://commons.wikimedia.org/*', 'https://upload.wikimedia.org/*'];
 const API = 'https://commons.wikimedia.org/w/api.php';
 /** Wikimedia asks automated clients to name themselves (no personal details). */
-const HEADERS = { 'Api-User-Agent': 'mitaii browser extension (https://github.com/mitaii)' };
+const HEADERS = { 'Api-User-Agent': 'mitaii browser extension (https://github.com/Umami-Turtle/mitaii)' };
 /** The regular-expression search is given this long before the plain one is tried. */
 export const SEARCH_TIMEOUT_MS = 8000;
 

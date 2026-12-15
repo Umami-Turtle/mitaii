@@ -59,6 +59,35 @@ describe('AI help settings', () => {
     expect(calls.every((c) => c.url.startsWith('https://api.anthropic.com/') && c.headers['x-api-key'] === 'sk-ant-pasted')).toBe(true);
   });
 
+  it('offers OpenRouter with a fixed address, lists its free models and takes one (W32)', async () => {
+    const user = userEvent.setup();
+    stubFetch((call) =>
+      call.url.endsWith('/key')
+        ? json({ data: {} })
+        : json({ data: [{ id: 'qwen/qwen3-32b:free', pricing: { prompt: '0', completion: '0' }, supported_parameters: ['max_tokens', 'structured_outputs'] }, { id: 'openai/gpt-5.2', pricing: { prompt: '0.1', completion: '0.1' } }] }),
+    );
+    fake.current.granted.add('https://openrouter.ai/*');
+    fake.current.store.set('ai', { enabled: true });
+    render(<AiSection />);
+    await user.click(await screen.findByRole('radio', { name: 'OpenRouter' }));
+    await waitFor(() => expect(saved()?.provider).toBe('openrouter'));
+    expect(screen.queryByLabelText('Address')).toBeNull();
+    expect((screen.getByLabelText('Model for word meanings') as HTMLInputElement).value).toBe('openrouter/free');
+    expect(screen.getByRole('status').textContent).toBe(AI_TEXT.noKey);
+    await user.click(screen.getByLabelText('API key'));
+    await user.paste('sk-or-pasted');
+    await user.click(await screen.findByRole('button', { name: 'Test connection' }));
+    await screen.findByText('Free models: qwen/qwen3-32b:free');
+    // A model typed by hand, then the button: back to the free models router for both.
+    await user.clear(screen.getByLabelText('Model for word meanings'));
+    await user.type(screen.getByLabelText('Model for word meanings'), 'qwen/qwen3-32b:free');
+    await waitFor(() => expect((saved()?.providers.openrouter as unknown as { wordModel: string }).wordModel).toBe('qwen/qwen3-32b:free'));
+    await user.click(screen.getByRole('button', { name: 'Use a free model' }));
+    await waitFor(() => expect((saved()?.providers.openrouter as unknown as { wordModel: string }).wordModel).toBe('openrouter/free'));
+    expect((saved()?.providers.openrouter as unknown as { explainModel: string }).explainModel).toBe('openrouter/free');
+    expect(screen.getByText(/Now using openrouter\/free for both/)).toBeTruthy();
+  });
+
   it('switches to Ollama: an address, no key, and a way to grant access', async () => {
     const user = userEvent.setup();
     fake.current.store.set('ai', { enabled: true });

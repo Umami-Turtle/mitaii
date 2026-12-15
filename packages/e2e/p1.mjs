@@ -203,12 +203,13 @@ try {
     // Later the learner pins it again: now that lookup is an earlier automatic change, with its reason and an Undo.
     const again = await h.evaluate('words.html', WORD, { text: 'Hause', pin: true, wait: 1800, clickUndo: true });
     assert.ok(again.undo, `no Undo in the pinned panel for an earlier lookup: ${again.popup}`);
-    // The reason is the line just before the Undo button: "Looked up 4 times." (a hover long enough to
-    // count as a glance, then the pin, on each visit).
+    // The reason is the line just before the Undo button: "Looked up twice." A hover long enough to
+    // count as a glance, then the pin, is one look per visit (KNOW-14, W32: it was "4 times" before).
     const reasonOf = (text) => text.split(' | ').find((x, i, all) => all[i + 1] === 'Undo' || /^(Looked up|Seen|You took|You have not)/.test(x))?.trim() ?? '';
-    const looks = (text) => Number(/Looked up (\d+) times|Looked up (once)/.exec(text)?.[1] ?? (/Looked up once/.test(text) ? 1 : 0));
+    const looks = (text) => Number(/Looked up (\d+) times/.exec(text)?.[1] ?? (/Looked up twice/.test(text) ? 2 : /Looked up once/.test(text) ? 1 : 0));
     const reason = reasonOf(again.popup);
     const reasonAfter = reasonOf(again.afterClick ?? '');
+    assert.equal(looks(reason), 2, `two visits (each a hover, then a pin) should be two looks: “${reason}”`);
     assert.ok(again.afterClick && reasonAfter !== reason, `Undo (button) changed nothing: “${reason}” → “${reasonAfter}”`);
     assert.ok(/took back|not met/i.test(reasonAfter) || looks(reasonAfter) === looks(reason) - 1, `after Undo the reason should count one look fewer: “${reason}” → “${reasonAfter}”`);
     const restyled = (await h.evaluate('words.html', LINE)).words.find((w) => w.text === 'Hause');
@@ -223,14 +224,14 @@ try {
     assert.match(z.undo.text, /Z/, `the Undo button does not show its key: ${z.undo.text}`);
     const zBefore = reasonOf(z.popup), zAfter = reasonOf(z.after);
     assert.ok(/took back|not met/i.test(zAfter) || looks(zAfter) === looks(zBefore) - 1, `Z did not undo: “${zBefore}” → “${zAfter}”`);
-    // Z again and again in one pinned view takes back every earlier look; this visit's own glance and
-    // lookup are never offered, so it ends at those.
+    // Z again and again in one pinned view takes back every earlier look; this visit's own look (its
+    // glance and pin count once) is never offered, so it ends there.
     const z6 = await h.evaluate('words.html', WORD, { text: 'bleibe', pin: true, wait: 1500, keys: Array.from({ length: 8 }, () => ({ key: 'z', code: 'KeyZ', wait: 1000 })) });
     const last = reasonOf(z6.after);
     assert.equal(z6.undoAfterKeys, false, `Undo still offered after pressing Z eight times: ${z6.after}`);
     // Z took back the word's change, not a card: no card was made.
     const cards = await h.records('cards');
-    h.say('undo (Z)', `“${zBefore}” → “${zAfter}”; on a later visit (which itself adds a glance and a lookup) Z pressed until nothing is left to undo: “${reasonOf(z6.popup)}” → “${last}”; cards: ${cards.length} (${seconds(t0)})`);
+    h.say('undo (Z)', `“${zBefore}” → “${zAfter}”; on a later visit (which itself adds one look) Z pressed until nothing is left to undo: “${reasonOf(z6.popup)}” → “${last}”; cards: ${cards.length} (${seconds(t0)})`);
   }
 
   // ------------------------------------------------------------------ LANG-02: support tiers on the pages

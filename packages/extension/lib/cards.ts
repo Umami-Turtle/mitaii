@@ -7,7 +7,7 @@ import type { CardMemory, Outcome, Rating } from '@mitaii/engine';
 /** Where a scene came from, with enough to return to the exact moment. */
 export interface SceneSource {
   /** `web`: any other site, through the generic adapter. `local`: a video file played in mitaii's player page (MINE-07): no URL, the file's name is the title. */
-  site: 'youtube' | 'web' | 'local';
+  site: 'youtube' | 'web' | 'local' | 'netflix' | 'bilibili';
   /** The site's own id for the video; for `web`, the page address without its fragment. */
   id: string;
   title: string;
@@ -17,6 +17,9 @@ export interface SceneSource {
 }
 
 /** One moment in which a card's word or sentence was met. */
+/** Why a scene has no sound (see `Scene.audioMissing`). */
+export type AudioMissing = 'protectedNeedsTab' | 'protectedFirefox';
+
 export interface Scene {
   id: string;
   sentence: string;
@@ -28,6 +31,12 @@ export interface Scene {
   hasFrame: boolean;
   /** Whether a clip of the line's audio was stored; absent where audio capture does not exist yet. */
   hasAudio?: boolean;
+  /**
+   * Why the line's sound could not be recorded, when the reason is worth telling (MINE-06): the
+   * video was copy-protected and the tab's sound was not being recorded (`protectedNeedsTab`, Chromium)
+   * or the browser cannot record it at all (`protectedFirefox`). Set with `hasAudio: false`.
+   */
+  audioMissing?: AudioMissing;
   /**
    * True when the subtitles show someone else speaking during this line (MINE-10): another line
    * overlaps it in time, or an ASS/SSA line given to another speaker does. Dialogue dashes in the

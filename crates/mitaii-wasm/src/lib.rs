@@ -256,9 +256,26 @@ pub fn empty_record(lang: &str, key: &str, at: f64) -> Result<String, JsError> {
     to_json(&knowledge::empty_record(lang, key, at as i64))
 }
 
+/// True when the event (JSON) cannot be applied to the record (JSON) alone
+/// and the item's log must be replayed with it: an undo, a card removal, or
+/// a lookup that may take the place of a glance just before it.
+#[wasm_bindgen(js_name = eventNeedsHistory)]
+pub fn event_needs_history(
+    record: &str,
+    event: &str,
+    rules: Option<String>,
+) -> Result<bool, JsError> {
+    Ok(knowledge::needs_history(
+        &from_json::<KnowledgeRecord>(record)?,
+        from_json::<KnowledgeEvent>(event)?,
+        &knowledge_rules(rules)?,
+    ))
+}
+
 /// The record (JSON) after an event (JSON), as JSON. `rules` is JSON
 /// knowledge rules, or undefined for the defaults. Throws for events that
-/// cancel earlier ones (undo, cardRemoved): use `replayEvents` for those.
+/// cancel earlier ones (undo, cardRemoved,
+/// see `eventNeedsHistory`): use `replayEvents` for those.
 #[wasm_bindgen(js_name = applyEvent)]
 pub fn apply_event(record: &str, event: &str, rules: Option<String>) -> Result<String, JsError> {
     to_json(

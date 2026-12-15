@@ -16,6 +16,10 @@ import { loadSettings, send, type ParsedSubtitles, type Settings } from '../lib/
 import { VideoSession } from '../lib/session.ts';
 import { Stage } from '../lib/stage.ts';
 import { guessTitle } from '../lib/title-guess.ts';
+import { startBilibili } from '../lib/adapters/bilibili.ts';
+import { isBilibiliHost } from '../lib/adapters/bilibili-urls.ts';
+import { isNetflixHost } from '../lib/adapters/netflix-bridge.ts';
+import { startNetflix } from '../lib/adapters/netflix.ts';
 
 const names = new Intl.DisplayNames(['en'], { type: 'language' });
 const languageName = (code: string) => names.of(code) ?? code;
@@ -77,6 +81,10 @@ export default defineContentScript({
     const win = window as unknown as { __mitaiiGeneric?: boolean };
     if (win.__mitaiiGeneric) return;
     win.__mitaiiGeneric = true;
+    // W30 (SUB-43): Bilibili's own pages have an adapter of their own.
+    if (window.top === window && isBilibiliHost(location.hostname)) return startBilibili();
+    // W33 (SUB-41): Netflix has an adapter of its own (lib/adapters/netflix.ts).
+    if (isNetflixHost(location.hostname)) return void (window === top && startNetflix());
 
     let settings: Settings | undefined;
     let video: HTMLVideoElement | undefined;

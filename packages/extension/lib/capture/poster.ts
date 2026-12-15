@@ -1,9 +1,12 @@
+import { sitePoster } from '../site-player.ts';
+
 /**
  * The title's poster, for cards whose video frame came out black (MINE-06): the video's own
  * `poster`, else the page's preview image (Open Graph, Twitter card, `image_src`).
  */
 export function posterUrl(video: HTMLVideoElement, doc: Document = video.ownerDocument): string | undefined {
   const candidates = [
+    sitePoster(video), // W33 (SUB-41): the site adapter's artwork (Netflix has no poster or og:image on its player)
     video.getAttribute('poster'),
     doc.querySelector<HTMLMetaElement>('meta[property="og:image"], meta[property="og:image:url"]')?.content,
     doc.querySelector<HTMLMetaElement>('meta[name="twitter:image"], meta[name="twitter:image:src"]')?.content,

@@ -30,6 +30,7 @@ import type {
   SubtitleFile,
   Token,
 } from './view.ts';
+import { needsHistory } from './view.ts';
 
 export * from './view.ts';
 
@@ -319,9 +320,20 @@ export function emptyRecord(lang: string, key: string, at: number): KnowledgeRec
 }
 
 /**
+ * True when `event` cannot be applied to `record` alone and the item's log must be replayed with
+ * it (`replayEvents`): an undo or card removal (`needsHistory`), or a lookup that may take the
+ * place of a glance moments before it (a hover then a click is one look; `visitMs` in the rules).
+ */
+export function eventNeedsHistory(record: KnowledgeRecord | undefined, event: KnowledgeEvent, rules?: KnowledgeRules): boolean {
+  if (needsHistory(event)) return true;
+  if (!record || event.type !== 'lookup') return false;
+  return guarded(() => wasm.eventNeedsHistory(JSON.stringify(record), JSON.stringify(event), rules && JSON.stringify(rules)));
+}
+
+/**
  * The record as it is after `event`. The record passed in is not changed. Throws for events that
- * cancel earlier ones (`undo`, `cardRemoved`; see `needsHistory`): replay the item's log with
- * `replayEvents` instead.
+ * cancel earlier ones (`undo`, `cardRemoved`) and for a lookup that may take a glance's place; see
+ * `eventNeedsHistory`: replay the item's log with `replayEvents` instead.
  */
 export function applyEvent(record: KnowledgeRecord, event: KnowledgeEvent, rules?: KnowledgeRules): KnowledgeRecord {
   return JSON.parse(guarded(() => wasm.applyEvent(JSON.stringify(record), JSON.stringify(event), rules && JSON.stringify(rules)))) as KnowledgeRecord;

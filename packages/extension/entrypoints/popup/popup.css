@@ -51,6 +51,7 @@ body { width: 300px; }
 
 .tab-sound { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .tab-sound .muted { font-size: 12px; }
+.tab-sound-why { margin: 0; font-size: 13px; }
 .pack-status { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
 /* W28: nothing in the popup may be wider than it; long host names and words wrap. */
 .popup > * { min-width: 0; }

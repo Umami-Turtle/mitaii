@@ -55,7 +55,7 @@ export interface ReaderStats {
 
 export class BurnedInReader {
   private readonly engine: OcrEngine;
-  private readonly options: ReaderOptions & { recheck: number; lineSeparator: string };
+  private options: ReaderOptions & { recheck: number; lineSeparator: string };
   private readonly tracker: CueTracker;
   private lastMask: TextMask | undefined;
   private lastText = '';
@@ -106,6 +106,18 @@ export class BurnedInReader {
     this.tracker.add(reading);
     this.stats.otherMs += performance.now() - t0 - ocrMs;
     return reading;
+  }
+
+  /** The band in use. */
+  get band(): Rect {
+    return this.options.band;
+  }
+
+  /** Moves the band (W31: once it was found from the first lines read). The next frame is read afresh. */
+  setBand(band: Rect): void {
+    this.options.band = band;
+    this.lastMask = undefined;
+    this.focus = undefined;
   }
 
   /** Cues that will not change any more (safe to show). */

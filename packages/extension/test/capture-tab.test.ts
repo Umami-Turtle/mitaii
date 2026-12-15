@@ -5,10 +5,21 @@ import { packSpeech } from '../lib/capture/speech.ts';
 import { TabRecorder } from '../lib/capture/tab-recorder.ts';
 
 const sendMessage = vi.fn();
-vi.mock('wxt/browser', () => ({ browser: { runtime: { sendMessage: (m: unknown) => sendMessage(m) }, storage: { local: { get: async () => ({}), set: async () => {} } } } }));
+const session = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
+const action = vi.hoisted(() => ({ setBadgeText: vi.fn(async (_d: { tabId: number; text: string }) => {}), setBadgeBackgroundColor: vi.fn(async () => {}), setTitle: vi.fn(async (_d: { tabId: number; title: string }) => {}) }));
+vi.mock('wxt/browser', () => ({
+  browser: {
+    runtime: { sendMessage: (m: unknown) => sendMessage(m) },
+    storage: {
+      local: { get: async () => ({}), set: async () => {} },
+      session: { get: async (key: string) => ({ [key]: session.data[key] }), set: async (items: Record<string, unknown>) => void Object.assign(session.data, items) },
+    },
+    action,
+  },
+}));
 vi.mock('../lib/languages.ts', () => ({ engineReady: async () => undefined }));
 
-const { startTabAudio, tabAudioStatus, tabAudioSupported } = await import('../lib/capture/tab-audio.ts');
+const { protectedSeen, startTabAudio, stopTabAudio, tabAudioStatus, tabAudioSupported } = await import('../lib/capture/tab-audio.ts');
 const { captureHandler } = await import('../lib/capture/handler.ts');
 
 function fakeChrome(options: { invoked?: boolean } = {}) {
@@ -30,7 +41,12 @@ function fakeChrome(options: { invoked?: boolean } = {}) {
   };
 }
 
-beforeEach(() => sendMessage.mockReset());
+beforeEach(() => {
+  sendMessage.mockReset();
+  session.data = {};
+  action.setBadgeText.mockClear();
+  action.setTitle.mockClear();
+});
 
 describe('tab sound (Chromium, protected sites)', () => {
   it('is unavailable without tabCapture (Firefox)', async () => {
@@ -49,6 +65,31 @@ describe('tab sound (Chromium, protected sites)', () => {
 
   it('asks the learner to use the toolbar button when the tab was not invoked', async () => {
     await expect(startTabAudio(3, fakeChrome())).rejects.toThrow('Click the mitaii button');
+  });
+
+  it('marks the toolbar button on a tab playing a protected video, and says so to the popup (W32)', async () => {
+    const chrome = fakeChrome({ invoked: true });
+    sendMessage.mockResolvedValue(null);
+    await protectedSeen(5, chrome);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 5, text: '♪' });
+    expect(action.setTitle.mock.calls.at(-1)![0].title).toMatch(/record this tab’s sound/);
+    expect(await tabAudioStatus(5, chrome)).toEqual({ supported: true, running: false, protectedVideo: true });
+    expect(await tabAudioStatus(6, chrome)).toEqual({ supported: true, running: false });
+    // Recording shows ●, stopping goes back to ♪.
+    await startTabAudio(5, chrome);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 5, text: '●' });
+    await stopTabAudio(5, chrome);
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ tabId: 5, text: '♪' });
+    // The popup names its tab: the status is for that tab, not the popup's (it has none).
+    sendMessage.mockResolvedValue({ tabId: 5 });
+    const handled = captureHandler({ type: 'capture:tabStatus', tabId: 5 }, {} as never) as Promise<{ protectedVideo?: boolean }>;
+    expect(await handled).toMatchObject({ protectedVideo: true });
+  });
+
+  it('marks nothing in Firefox, which cannot record a tab', async () => {
+    await protectedSeen(5, { runtime: { getURL: (p) => p } });
+    expect(action.setBadgeText).not.toHaveBeenCalled();
+    expect(await tabAudioStatus(5, { runtime: { getURL: (p) => p } })).toEqual({ supported: false, running: false, protectedVideo: true });
   });
 
   it('opens one offscreen document and hands it the stream', async () => {

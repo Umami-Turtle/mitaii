@@ -4,7 +4,8 @@
  * The scene gets `hasAudio: true`. Used by the background (saving) and by extension pages
  * (reading, adjusting); content scripts go through the `capture:*` messages (handler.ts).
  */
-import type { Card } from '../cards.ts';
+import type { AudioMissing, Card } from '../cards.ts';
+import { FLAG_ORDER } from '../review/flags.ts';
 import { done, main, result } from '../db.ts';
 import { adjustRange, type AudioClip } from './clip.ts';
 
@@ -35,9 +36,14 @@ export async function saveSceneAudio(cardId: string, sceneId: string, clip: Audi
   }
   const record = (await result(media.get(sceneId) as IDBRequest<SceneMedia | undefined>)) ?? { id: sceneId, cardId };
   media.put({ ...record, audio: clip } satisfies SceneMedia);
-  if (!scene.hasAudio) cards.put({ ...card, scenes: card.scenes.map((s) => (s.id === sceneId ? { ...s, hasAudio: true } : s)) });
+  if (!scene.hasAudio) cards.put({ ...card, scenes: card.scenes.map((s) => (s.id === sceneId ? withoutMissing({ ...s, hasAudio: true }) : s)) });
   await done(tx);
   return true;
+}
+
+function withoutMissing<T extends { audioMissing?: AudioMissing }>(scene: T): T {
+  const { audioMissing: _, ...rest } = scene;
+  return rest as T;
 }
 
 export async function sceneAudio(sceneId: string): Promise<AudioClip | undefined> {
@@ -93,6 +99,31 @@ export async function deleteSceneAudio(cardId: string, sceneId: string): Promise
   const card = await result(cards.get(cardId) as IDBRequest<Card | undefined>);
   if (card) cards.put({ ...card, scenes: card.scenes.map((s) => (s.id === sceneId ? { ...s, hasAudio: false } : s)) });
   await done(tx);
+}
+
+/**
+ * Note on a scene why its sound could not be recorded (MINE-06: a copy-protected video), so the
+ * review inbox raises "No audio" and says why. False when the scene no longer exists, or already
+ * has its sound.
+ */
+export async function markAudioMissing(cardId: string, sceneId: string, reason: AudioMissing): Promise<boolean> {
+  const db = await main();
+  const tx = db.transaction('cards', 'readwrite');
+  const cards = tx.objectStore('cards');
+  const card = await result(cards.get(cardId) as IDBRequest<Card | undefined>);
+  const scene = card?.scenes.find((s) => s.id === sceneId);
+  if (!card || !scene || scene.hasAudio) {
+    await done(tx);
+    return false;
+  }
+  const raised = new Set([...(card.flags ?? []), ...(card.dismissed?.includes('audio') ? [] : (['audio'] as const))]);
+  cards.put({
+    ...card,
+    scenes: card.scenes.map((s) => (s.id === sceneId ? { ...s, hasAudio: false, audioMissing: reason } : s)),
+    ...(raised.size && { flags: FLAG_ORDER.filter((f) => raised.has(f)) }),
+  });
+  await done(tx);
+  return true;
 }
 
 /** Mark a scene's stored frame as the title's poster (so the review page can say so). */

@@ -81,7 +81,7 @@
 .play-more {
   all: unset;
   box-sizing: border-box;
-  width: 16px;
+  width: 24px; /* WCAG 2.5.8: at least 24 px to click */
   height: 24px;
   display: inline-grid;
   place-items: center;

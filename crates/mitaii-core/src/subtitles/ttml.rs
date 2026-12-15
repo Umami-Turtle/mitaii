@@ -8,6 +8,14 @@
 //! milliseconds, frames or ticks (`1.5s`, `36f`, `15000000t`), using the
 //! document's `ttp:frameRate`, `ttp:frameRateMultiplier`, `ttp:subFrameRate`
 //! and `ttp:tickRate`.
+//!
+//! Ruby (IMSC 1.1, Netflix's Japanese subtitles): the readings, marked
+//! `tts:ruby="text"` on the element or on a style it refers to, are dropped;
+//! the base text is the line. Lines shown at the same time in different
+//! places (separate `<p>`s with equal times) become one line, in document
+//! order.
+
+use std::collections::HashSet;
 
 use super::formats::{ParseError, Raw};
 use super::{Cue, tidy_space};
@@ -33,13 +41,22 @@ pub(super) fn parse(text: &str) -> Result<Raw, ParseError> {
         return Err(ParseError::Invalid("no <tt> element".to_owned()));
     }
     let rates = rates(root);
+    let ruby = ruby_styles(root);
     let mut out = Vec::new();
     let mut untimed = 0;
     // Walking from the root reaches <body> (and skips <head>), so the body's
     // own times count too.
-    walk(root, 0.0, None, &rates, &mut out, &mut untimed);
+    walk(root, 0.0, None, &rates, &ruby, &mut out, &mut untimed);
     // A cue with a start but no end lasts until the next one (or 4 s).
     out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    // Lines shown together in different regions: one line (the sort is stable).
+    out.dedup_by(|later, kept| {
+        let together = later.0 == kept.0 && later.1 == kept.1 && later.1.is_some();
+        if together && later.2 != kept.2 {
+            kept.2 = format!("{}\n{}", kept.2, later.2);
+        }
+        together
+    });
     let cues = (0..out.len())
         .map(|i| {
             let (start, end, ref text) = out[i];
@@ -53,6 +70,24 @@ pub(super) fn parse(text: &str) -> Result<Raw, ParseError> {
             .push(format!("{untimed} line(s) without times skipped"));
     }
     Ok(raw)
+}
+
+/// Ruby roles whose text is a reading or its brackets, not the line itself.
+const RUBY_DROPPED: [&str; 3] = ["text", "textContainer", "delimiter"];
+
+/// Ids of the styles that make an element a ruby reading.
+fn ruby_styles<'a>(root: Node<'a, '_>) -> HashSet<&'a str> {
+    root.descendants()
+        .filter(|n| n.tag_name().name() == "style")
+        .filter(|n| attr(*n, "ruby").is_some_and(|r| RUBY_DROPPED.contains(&r)))
+        .filter_map(|n| attr(n, "id"))
+        .collect()
+}
+
+/// Whether an element is a ruby reading, by its own `tts:ruby` or a style it refers to.
+fn is_ruby_reading(node: Node, ruby: &HashSet<&str>) -> bool {
+    attr(node, "ruby").is_some_and(|r| RUBY_DROPPED.contains(&r))
+        || attr(node, "style").is_some_and(|s| s.split_whitespace().any(|id| ruby.contains(id)))
 }
 
 fn attr<'a>(node: Node<'a, '_>, local: &str) -> Option<&'a str> {
@@ -100,6 +135,7 @@ fn walk(
     offset: f64,
     parent_end: Option<f64>,
     rates: &Rates,
+    ruby: &HashSet<&str>,
     out: &mut Vec<(f64, Option<f64>, String)>,
     untimed: &mut usize,
 ) {
@@ -117,7 +153,7 @@ fn walk(
             })
             .or(parent_end);
         match name {
-            "div" | "body" => walk(child, start, end, rates, out, untimed),
+            "div" | "body" => walk(child, start, end, rates, ruby, out, untimed),
             "p" => {
                 let timed = begin.is_some() || end.is_some();
                 let timed_spans: Vec<Node> = child
@@ -139,11 +175,11 @@ fn walk(
                                     .and_then(|t| time(t, rates))
                                     .map(|d| s + d)
                             });
-                        out.push((s, e, text_of(span)));
+                        out.push((s, e, text_of(span, ruby)));
                     }
                 } else if timed {
-                    out.push((start, end, text_of(child)));
-                } else if !text_of(child).is_empty() {
+                    out.push((start, end, text_of(child, ruby)));
+                } else if !text_of(child, ruby).is_empty() {
                     *untimed += 1;
                 }
             }
@@ -154,8 +190,8 @@ fn walk(
 
 /// The visible text of an element: XML white space collapsed, `<br/>` as a
 /// line break.
-fn text_of(node: Node) -> String {
-    fn collect(node: Node, out: &mut String) {
+fn text_of(node: Node, ruby: &HashSet<&str>) -> String {
+    fn collect(node: Node, ruby: &HashSet<&str>, out: &mut String) {
         for child in node.children() {
             if child.is_text() {
                 for c in child.text().unwrap_or("").chars() {
@@ -169,13 +205,14 @@ fn text_of(node: Node) -> String {
                 match child.tag_name().name() {
                     "br" => out.push('\n'),
                     "metadata" => {}
-                    _ => collect(child, out),
+                    _ if is_ruby_reading(child, ruby) => {}
+                    _ => collect(child, ruby, out),
                 }
             }
         }
     }
     let mut out = String::new();
-    collect(node, &mut out);
+    collect(node, ruby, &mut out);
     tidy_space(&out)
 }
 
@@ -293,6 +330,40 @@ mod tests {
             vec![
                 (1000, 2000, "eins".to_owned()),
                 (3000, 4000, "zwei".to_owned())
+            ]
+        );
+    }
+
+    #[test]
+    fn drops_ruby_readings_and_joins_lines_shown_together() {
+        // Shaped like Netflix's IMSC 1.1 for Japanese (synthetic text): readings in ruby spans,
+        // a side line in another region at the same time.
+        let imsc = r#"<?xml version="1.0" encoding="UTF-8"?>
+<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter"
+    xmlns:tts="http://www.w3.org/ns/ttml#styling" ttp:tickRate="10000000" xml:lang="ja">
+  <head>
+    <styling>
+      <style xml:id="rc" tts:ruby="container"/>
+      <style xml:id="rb" tts:ruby="base"/>
+      <style xml:id="rt" tts:ruby="text" tts:fontSize="50%"/>
+    </styling>
+    <layout>
+      <region xml:id="bottom" tts:origin="10% 80%" tts:extent="80% 15%"/>
+      <region xml:id="right" tts:origin="85% 10%" tts:extent="10% 80%"/>
+    </layout>
+  </head>
+  <body><div>
+    <p begin="10000000t" end="30000000t" region="bottom"><span style="rc"><span style="rb">東京</span><span style="s1 rt">とうきょう</span></span>へ<span tts:ruby="container"><span tts:ruby="base">行</span><span tts:ruby="text">い</span></span>く</p>
+    <p begin="10000000t" end="30000000t" region="right">（駅のアナウンス）</p>
+    <p begin="40000000t" end="50000000t" region="bottom">同じ</p>
+    <p begin="40000000t" end="50000000t" region="right">同じ</p>
+  </div></body>
+</tt>"#;
+        assert_eq!(
+            summary(imsc),
+            vec![
+                (1000, 3000, "東京へ行く\n（駅のアナウンス）".to_owned()),
+                (4000, 5000, "同じ".to_owned()),
             ]
         );
     }

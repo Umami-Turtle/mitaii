@@ -360,6 +360,12 @@ export interface KnowledgeRules {
    * drops it.
    */
   glanceDropsAssumed?: boolean;
+  /**
+   * A glance followed by a lookup of the same item within this time (no other look, mark, card or
+   * undo between) is one look: the lookup takes the glance's place, so hovering a word and then
+   * clicking it counts once. Default 60 000 (one minute); 0 counts both.
+   */
+  visitMs?: number;
 }
 
 /** Why a word is left out of comprehension figures without the learner having ignored it (KNOW-18). */
@@ -478,7 +484,8 @@ export function pinyinMarks(numbered: string): string {
 
 /**
  * True for knowledge events that cancel earlier ones (`undo`, `cardRemoved`): they cannot be
- * applied to a record alone, only by replaying the item's whole log with them.
+ * applied to a record alone, only by replaying the item's whole log with them. A lookup can also
+ * need the log, when it may take a glance's place: ask `eventNeedsHistory` with the record.
  */
 export function needsHistory(event: KnowledgeEvent): boolean {
   return event.type === 'undo' || event.type === 'cardRemoved';

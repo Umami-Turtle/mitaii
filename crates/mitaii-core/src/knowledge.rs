@@ -222,7 +222,9 @@ impl KnowledgeEvent {
     }
 
     /// Events that cancel earlier ones, so they can only be applied by
-    /// replaying the item's whole log.
+    /// replaying the item's whole log. A lookup can also take the place of a
+    /// glance just before it (see [`Rules::visit_ms`]); [`needs_history`]
+    /// says, for a given record, whether this one might.
     pub fn needs_history(&self) -> bool {
         matches!(self, Self::Undo { .. } | Self::CardRemoved { .. })
     }
@@ -252,6 +254,13 @@ pub struct Rules {
     /// to double-check it must not bring its underline back. The glance still
     /// counts in the record; a full lookup drops the assumption either way.
     pub glance_drops_assumed: bool,
+    /// A glance followed by a lookup of the same item within this time, with
+    /// no other look, mark, card or undo between them, is one look: the
+    /// lookup takes the glance's place (the owner's decision, 2026-12-15).
+    /// Hovering a word long enough for the quick popup and then clicking it is
+    /// one visit, so it counts once, as a lookup, and one Undo takes it back.
+    /// Exposures in between do not break the visit. 0 counts both.
+    pub visit_ms: i64,
 }
 
 impl Default for Rules {
@@ -262,6 +271,7 @@ impl Default for Rules {
             assume_known_sessions: 3,
             session_gap_ms: 30 * 60_000,
             glance_drops_assumed: false,
+            visit_ms: 60_000,
         }
     }
 }
@@ -316,10 +326,23 @@ pub fn apply_event(
     event: KnowledgeEvent,
     rules: &Rules,
 ) -> Result<KnowledgeRecord, KnowledgeError> {
-    if event.needs_history() {
+    if needs_history(record, event, rules) {
         return Err(KnowledgeError::NeedsHistory);
     }
     Ok(step(record, event, rules))
+}
+
+/// True when `event` cannot be applied to `record` alone and the item's log
+/// must be replayed with it: an undo or card removal, or a lookup that may
+/// take the place of a glance moments before it ([`Rules::visit_ms`]). The
+/// test for the lookup is cautious: any glance on record and any event of
+/// the item within the visit time.
+pub fn needs_history(record: &KnowledgeRecord, event: KnowledgeEvent, rules: &Rules) -> bool {
+    event.needs_history()
+        || matches!(event, KnowledgeEvent::Lookup { .. })
+            && rules.visit_ms > 0
+            && record.glances > 0
+            && event.at() - record.updated <= rules.visit_ms
 }
 
 /// Rebuilds an item's record from its whole log, or `None` for an empty log.
@@ -333,7 +356,7 @@ pub fn replay(
 ) -> Option<KnowledgeRecord> {
     let mut events = events.to_vec();
     events.sort_by_key(KnowledgeEvent::at);
-    let cancelled = cancelled(&events);
+    let cancelled = cancelled(&events, rules);
     let first = events.first()?;
     let start = empty_record(lang, key, first.at());
     Some(
@@ -345,13 +368,29 @@ pub fn replay(
     )
 }
 
-/// Which events (sorted by time) are cancelled by a later undo or card removal.
-fn cancelled(events: &[KnowledgeEvent]) -> Vec<bool> {
+/// Which events (sorted by time) are cancelled by a later undo or card
+/// removal, or taken over by the lookup that followed them in the same visit.
+fn cancelled(events: &[KnowledgeEvent], rules: &Rules) -> Vec<bool> {
     let mut cancelled = vec![false; events.len()];
     // The current card's events, and whether it ever matured.
     let mut card: Vec<usize> = Vec::new();
     let mut matured = false;
+    // The latest glance a lookup could still take the place of.
+    let mut visit: Option<usize> = None;
     for (i, event) in events.iter().enumerate() {
+        match *event {
+            KnowledgeEvent::Exposure { .. } => {}
+            KnowledgeEvent::Glance { .. } => visit = Some(i),
+            KnowledgeEvent::Lookup { at } => {
+                if let Some(j) = visit.take()
+                    && rules.visit_ms > 0
+                    && at - events[j].at() <= rules.visit_ms
+                {
+                    cancelled[j] = true;
+                }
+            }
+            _ => visit = None,
+        }
         match *event {
             KnowledgeEvent::Undo { of, .. } => {
                 let target = (0..i)
@@ -728,12 +767,13 @@ mod tests {
 
     #[test]
     fn records_a_lapse_not_a_demotion_when_a_confirmed_word_is_looked_up() {
-        let r = run(&[mark(1, Mark::Known), Glance { at: 2 }, Lookup { at: 3 }]);
+        // The glance and the lookup in separate visits (see visit_ms).
+        let r = run(&[mark(1, Mark::Known), Glance { at: 2 }, Lookup { at: HOUR }]);
         assert_eq!(
             (r.state, r.confirmed, r.lapses, r.glances, r.lookups),
             (KnowledgeState::Known, true, 1, 1, 1)
         );
-        assert_eq!(r.updated, 3);
+        assert_eq!(r.updated, HOUR);
         assert_eq!(r.change.unwrap().cause, Cause::Mark);
     }
 
@@ -1099,6 +1139,109 @@ mod tests {
             Exposure { at: 2 * HOUR + MIN },
         ]);
         assert_eq!((r.exposures, r.sessions), (4, 2));
+    }
+
+    #[test]
+    fn a_glance_then_a_click_in_one_visit_counts_once_as_a_lookup() {
+        use KnowledgeState::{LookedUp, Seen};
+        let sec = 1_000;
+        let visit = [
+            Exposure { at: 0 },
+            Glance { at: 10 * sec },
+            Lookup { at: 12 * sec },
+        ];
+        let r = run(&visit);
+        assert_eq!((r.state, r.glances, r.lookups), (LookedUp, 0, 1));
+        let change = r.change.unwrap();
+        assert_eq!((change.cause, change.at, change.from), (Cause::Lookup, 12 * sec, Seen));
+        assert_eq!(explain(Some(&r), None).text, "Seen once, looked up once.");
+        // One Undo takes the whole visit back.
+        let undone = run(&[&visit[..], &[Undo { at: 20 * sec, of: 12 * sec }]].concat());
+        assert_eq!((undone.state, undone.glances, undone.lookups), (Seen, 0, 0));
+        // Exposures in between do not break the visit.
+        let r = run(&[Glance { at: 0 }, Exposure { at: 3 * sec }, Lookup { at: 5 * sec }]);
+        assert_eq!((r.glances, r.lookups, r.exposures), (0, 1, 1));
+        // Only the latest glance is taken over; an earlier one was its own visit.
+        let r = run(&[Glance { at: 0 }, Glance { at: 20 * sec }, Lookup { at: 21 * sec }]);
+        assert_eq!((r.glances, r.lookups), (1, 1));
+    }
+
+    #[test]
+    fn a_glance_and_a_lookup_in_different_visits_both_count() {
+        let sec = 1_000;
+        // Too far apart.
+        let r = run(&[Glance { at: 0 }, Lookup { at: 2 * MIN }]);
+        assert_eq!((r.glances, r.lookups), (1, 1));
+        // A mark, card or undo in between ends the visit.
+        let r = run(&[Glance { at: 0 }, mark(sec, Mark::New), Lookup { at: 2 * sec }]);
+        assert_eq!((r.glances, r.lookups), (1, 1));
+        let r = run(&[
+            Lookup { at: 0 },
+            Glance { at: 10 * sec },
+            Undo { at: 11 * sec, of: 0 },
+            Lookup { at: 12 * sec },
+        ]);
+        assert_eq!((r.glances, r.lookups), (1, 1));
+        // A lookup before the glance is not merged with it.
+        let r = run(&[Lookup { at: 0 }, Glance { at: sec }]);
+        assert_eq!((r.glances, r.lookups), (1, 1));
+        // With the rule off, both count, as before.
+        let both = Rules {
+            visit_ms: 0,
+            ..Rules::default()
+        };
+        let r = run_with(&[Glance { at: 0 }, Lookup { at: sec }], &both);
+        assert_eq!((r.glances, r.lookups), (1, 1));
+        assert_eq!(apply_event(&r, Lookup { at: 2 * sec }, &both).map(|r| r.lookups), Ok(2));
+    }
+
+    #[test]
+    fn a_click_after_a_glance_on_an_assumed_word_drops_the_assumption_once() {
+        use KnowledgeState::{Known, LookedUp};
+        let r = run(&[
+            KnowledgeEvent::AssumeKnown { at: 0 },
+            Glance { at: HOUR },
+            Lookup { at: HOUR + 2_000 },
+        ]);
+        assert_eq!((r.state, r.glances, r.lookups), (LookedUp, 0, 1));
+        let change = r.change.unwrap();
+        assert_eq!((change.cause, change.from), (Cause::Lookup, Known));
+    }
+
+    #[test]
+    fn a_lookup_that_may_take_a_glances_place_needs_the_log() {
+        let sec = 1_000;
+        let glanced = run(&[Exposure { at: 0 }, Glance { at: 10 * sec }]);
+        assert_eq!(
+            apply_event(&glanced, Lookup { at: 12 * sec }, &rules()),
+            Err(KnowledgeError::NeedsHistory)
+        );
+        // A glance applies directly, and so does a lookup long after any event.
+        assert!(apply_event(&glanced, Glance { at: 12 * sec }, &rules()).is_ok());
+        assert!(apply_event(&glanced, Lookup { at: 10 * sec + 2 * MIN }, &rules()).is_ok());
+        // Never glanced: nothing to take the place of.
+        let seen = run(&[Exposure { at: 0 }]);
+        assert!(apply_event(&seen, Lookup { at: sec }, &rules()).is_ok());
+        // Recording one event at a time, as the app does, matches the replay.
+        let mut log = watching(2, 3);
+        log.extend([
+            Glance { at: 3 * 24 * HOUR },
+            Exposure { at: 3 * 24 * HOUR + 2 * sec },
+            Lookup { at: 3 * 24 * HOUR + 4 * sec },
+            Glance { at: 4 * 24 * HOUR },
+            Lookup { at: 4 * 24 * HOUR + 2 * MIN },
+            Glance { at: 5 * 24 * HOUR },
+            Lookup { at: 5 * 24 * HOUR + sec },
+            Undo {
+                at: 5 * 24 * HOUR + 2 * sec,
+                of: 5 * 24 * HOUR + sec,
+            },
+        ]);
+        for rules in [rules(), assuming()] {
+            assert_eq!(incremental(&log, &rules), run_with(&log, &rules));
+        }
+        let r = run(&log);
+        assert_eq!((r.glances, r.lookups), (1, 2));
     }
 
     #[test]

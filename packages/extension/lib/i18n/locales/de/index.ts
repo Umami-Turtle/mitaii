@@ -28,6 +28,10 @@ import { clipAdjust } from './clipAdjust.ts';
 import { removals } from './removals.ts';
 import { kanji } from './kanji.ts'; // W25 (DICT-04)
 import { voiceRows } from './voiceRows.ts'; // W28
+import { netflix } from './netflix.ts'; // W33 (SUB-41)
+import { ocr } from './ocr.ts'; // W31
+import { ocrSettings } from './ocrSettings.ts'; // W31
+import { bilibili } from './bilibili.ts'; // W30 (SUB-43)
 
 // One line per area.
 const de: LocaleTexts = {
@@ -57,5 +61,9 @@ const de: LocaleTexts = {
   ...removals,
   ...kanji,
   ...voiceRows,
+  ...netflix,
+  ...ocr,
+  ...ocrSettings,
+  ...bilibili,
 };
 export default de;

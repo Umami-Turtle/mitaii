@@ -120,7 +120,7 @@ export interface ParsedSubtitles {
 }
 
 /** Where a subtitle track came from. */
-export type SourceOrigin = 'site' | 'page' | 'network' | 'file' | 'online';
+export type SourceOrigin = 'site' | 'page' | 'network' | 'file' | 'online' | 'picture'; // picture: W31, read from the video's picture (lib/ocr)
 
 export interface SourceInfo {
   id: string;

@@ -196,12 +196,22 @@ describe('capturing a line', () => {
   it('records protected videos through the tab’s sound, or says it cannot', async () => {
     const firefox = setup({ protectedVideo: true, send: (m) => (m.type === 'capture:tabStatus' ? { supported: false, running: false } : null) });
     await vi.advanceTimersByTimeAsync(0);
-    expect((await (await firefox.capture.captureLine({ startMs: 0, endMs: 1000 })).audio).note).toBe(CAPTURE_TEXT.protectedFirefox);
+    expect(await (await firefox.capture.captureLine({ startMs: 0, endMs: 1000 })).audio).toEqual({ note: CAPTURE_TEXT.protectedFirefox, missing: 'protectedFirefox' });
+    expect(CAPTURE_TEXT.protectedFirefox).toMatch(/Firefox cannot record the sound of protected videos/);
+    expect(CAPTURE_TEXT.protectedNeedsTab).toMatch(/toolbar.*Record this tab’s sound for cards/);
     firefox.capture.dispose();
 
     const notStarted = setup({ protectedVideo: true, send: (m) => (m.type === 'capture:tabStatus' ? { supported: true, running: false } : null) });
     await vi.advanceTimersByTimeAsync(0);
-    expect((await (await notStarted.capture.captureLine({ startMs: 0, endMs: 1000 })).audio).note).toBe(CAPTURE_TEXT.protectedNeedsTab);
+    const missing = await (await notStarted.capture.captureLine({ startMs: 0, endMs: 1000 })).audio;
+    expect(missing).toMatchObject({ note: CAPTURE_TEXT.protectedNeedsTab, missing: 'protectedNeedsTab' });
+    // The card keeps the reason, for the review inbox.
+    expect(await notStarted.capture.saveAudio(Promise.resolve(missing), 'card', 'scene')).toBe(CAPTURE_TEXT.protectedNeedsTab);
+    expect(notStarted.sent.at(-1)).toEqual({ type: 'capture:audioMissing', cardId: 'card', sceneId: 'scene', reason: 'protectedNeedsTab' });
+    // Playing, the protected video is reported once, so the toolbar button can offer recording.
+    notStarted.state.paused = false;
+    await notStarted.run(1000);
+    expect(notStarted.sent.filter((m) => m.type === 'capture:protectedSeen')).toHaveLength(1);
     notStarted.capture.dispose();
 
     const tabClip = { data: 'data:audio/ogg;base64,', origin: 'tab' };

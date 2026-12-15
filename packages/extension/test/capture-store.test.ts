@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioClip } from '../lib/capture/clip.ts';
-import { adjustSceneAudio, audioFor, deleteSceneAudio, markPosterFrame, saveSceneAudio, sceneAudio } from '../lib/capture/store.ts';
+import { adjustSceneAudio, audioFor, deleteSceneAudio, markAudioMissing, markPosterFrame, saveSceneAudio, sceneAudio } from '../lib/capture/store.ts';
 import { addMined, framesFor, getCard, removeScene } from '../lib/cards-db.ts';
 import type { MineRequest } from '../lib/cards.ts';
 import { closeMain, main, result } from '../lib/db.ts';
@@ -49,6 +49,21 @@ describe('card audio storage', () => {
     expect(await audioFor(saved)).toEqual({ [sceneId!]: clip });
     // The frame is untouched.
     expect(await framesFor(saved)).toEqual({ [sceneId!]: 'data:image/jpeg;base64,FRAME' });
+  });
+
+  it('keeps why a protected video gave no sound, raises the inbox flag, and drops it with a clip (W32)', async () => {
+    const { card, sceneId } = await addMined(request('Das Haus.', 'data:image/jpeg;base64,FRAME'), undefined, 1);
+    expect(await markAudioMissing(card.id, sceneId!, 'protectedFirefox')).toBe(true);
+    let saved = (await getCard(card.id))!;
+    expect(saved.scenes[0]).toMatchObject({ hasAudio: false, audioMissing: 'protectedFirefox' });
+    expect(saved.flags).toContain('audio');
+    expect(await markAudioMissing('nope', sceneId!, 'protectedFirefox')).toBe(false);
+    expect(await saveSceneAudio(card.id, sceneId!, clip)).toBe(true);
+    saved = (await getCard(card.id))!;
+    expect(saved.scenes[0]!.hasAudio).toBe(true);
+    expect(saved.scenes[0]!.audioMissing).toBeUndefined();
+    // A scene that has its sound is left alone.
+    expect(await markAudioMissing(card.id, sceneId!, 'protectedNeedsTab')).toBe(false);
   });
 
   it('stores audio for a scene without a frame', async () => {

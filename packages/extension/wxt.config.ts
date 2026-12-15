@@ -71,6 +71,14 @@ export default defineConfig({
         suggested_key: { default: 'Alt+Shift+R' },
         description: 'Open flashcard reviews',
       },
+      // Chromium: recording a tab's sound may start from a shortcut as well as the toolbar (not from
+      // a click in the page). Firefox cannot record a tab's sound at all.
+      ...(browser !== 'firefox' && {
+        'record-tab-sound': {
+          suggested_key: { default: 'Alt+Shift+A' },
+          description: "Record this tab's sound, or stop recording it",
+        },
+      }),
     },
     // The engine is WebAssembly.
     content_security_policy: {

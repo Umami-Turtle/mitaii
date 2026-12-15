@@ -6,7 +6,7 @@
  * same operations. Dictionaries are not stored here: the engine reads each language's
  * pack file directly (see languages.ts).
  */
-import { applyEvent, emptyRecord, needsHistory, replayEvents, type KnowledgeEvent, type KnowledgeRecord } from '@mitaii/engine';
+import { applyEvent, emptyRecord, eventNeedsHistory, replayEvents, type KnowledgeEvent, type KnowledgeRecord } from '@mitaii/engine';
 import { KNOWLEDGE_RULES } from './knowledge/rules.ts';
 import { engineReady } from './languages.ts';
 
@@ -119,8 +119,10 @@ export async function knowledgeFor(lang: string, keys: string[]): Promise<Map<st
  * Apply one event to each item, record it in the history, and return the new records.
  *
  * Most events update the stored record directly. An `undo` or `cardRemoved` cancels earlier
- * events, so for those the item's record is rebuilt from its whole history (KNOW-02, KNOW-25);
- * so is a record stored before the evidence model (it lacks `card`), the first time it changes.
+ * events, so for those the item's record is rebuilt from its whole history (KNOW-02, KNOW-25),
+ * and so is a lookup that may take the place of a glance just before it (KNOW-14: a hover then a
+ * click is one look); so is a record stored before the evidence model (it lacks `card`), the first
+ * time it changes.
  */
 export async function recordEvents(lang: string, keys: string[], event: KnowledgeEvent): Promise<KnowledgeRecord[]> {
   // The knowledge rules live in the engine, and a transaction cannot wait for it to load.
@@ -138,7 +140,9 @@ export async function recordEvents(lang: string, keys: string[], event: Knowledg
     const req = store.get([lang, key]);
     req.onsuccess = () => {
       const stored = req.result as KnowledgeRecord | undefined;
-      if (!needsHistory(event) && (!stored || stored.card !== undefined)) {
+      // A lookup moments after a glance takes the glance's place (one look per visit), which only
+      // the log can show.
+      if (!eventNeedsHistory(stored, event, KNOWLEDGE_RULES) && (!stored || stored.card !== undefined)) {
         save(key, applyEvent(stored ?? emptyRecord(lang, key, event.at), event, KNOWLEDGE_RULES));
         return;
       }
@@ -147,7 +151,7 @@ export async function recordEvents(lang: string, keys: string[], event: Knowledg
         const events = history.result as KnowledgeEvent[];
         // A record with no history (it cannot happen through this function) is kept as it is.
         const replayed = events.length ? replayEvents(lang, key, [...events, event], KNOWLEDGE_RULES) : undefined;
-        save(key, replayed ?? (needsHistory(event) ? (stored ?? emptyRecord(lang, key, event.at)) : applyEvent(stored!, event, KNOWLEDGE_RULES)));
+        save(key, replayed ?? (eventNeedsHistory(stored, event, KNOWLEDGE_RULES) ? (stored ?? emptyRecord(lang, key, event.at)) : applyEvent(stored!, event, KNOWLEDGE_RULES)));
       };
     };
   }

@@ -8,8 +8,8 @@ import type { CaptureMessage } from './messages.ts';
 import { fetchImage } from './poster.ts';
 import { unpackSpeech } from './speech.ts';
 import { CAPTURE_TEXT } from './strings.ts';
-import { markPosterFrame, saveSceneAudio } from './store.ts';
-import { startTabAudio, stopTabAudio, tabAudioStatus, tabClip } from './tab-audio.ts';
+import { markAudioMissing, markPosterFrame, saveSceneAudio } from './store.ts';
+import { protectedSeen, startTabAudio, stopTabAudio, tabAudioStatus, tabClip } from './tab-audio.ts';
 
 export const captureHandler: ModuleHandler = (raw, sender) => {
   if (typeof raw?.type !== 'string' || !raw.type.startsWith('capture:')) return undefined;
@@ -25,7 +25,12 @@ export const captureHandler: ModuleHandler = (raw, sender) => {
     case 'capture:image':
       return fetchImage(message.url).then((data) => data ?? null);
     case 'capture:tabStatus':
-      return tabAudioStatus(tabId);
+      // The toolbar popup names the tab; the overlay asks for its own.
+      return tabAudioStatus(message.tabId ?? tabId);
+    case 'capture:protectedSeen':
+      return tabId == null ? Promise.resolve(null) : protectedSeen(tabId).then(() => null);
+    case 'capture:audioMissing':
+      return markAudioMissing(message.cardId, message.sceneId, message.reason);
     case 'capture:tabStart': {
       const target = message.tabId ?? tabId;
       if (target == null) return Promise.reject(new Error(CAPTURE_TEXT.noTab));

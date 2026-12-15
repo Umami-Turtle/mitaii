@@ -1,6 +1,6 @@
 /** The review page's texts that depend on the card or the plan; the words are in lib/i18n/en/review.ts. */
 import type { Rating } from '@mitaii/engine';
-import type { CardFlag, CardStage } from '../../lib/cards.ts';
+import type { Card, CardFlag, CardStage } from '../../lib/cards.ts';
 import { t } from '../../lib/i18n/index.ts';
 
 export function promptText(stage: CardStage, fresh: boolean): string {
@@ -23,7 +23,11 @@ export function stageName(stage: CardStage): string {
   return t(`review.stage.${stage}`);
 }
 
-export function flagText(flag: CardFlag): { title: string; detail: string } {
+export function flagText(flag: CardFlag, card?: Pick<Card, 'scenes'>): { title: string; detail: string } {
+  // A card saved from a copy-protected video says why it has no sound, and what helps (MINE-06).
+  const missing = flag === 'audio' ? card?.scenes.find((s) => s.audioMissing)?.audioMissing : undefined;
+  if (missing === 'protectedFirefox') return { title: t('review.flag.audio'), detail: t('capture.cardProtectedFirefox') };
+  if (missing === 'protectedNeedsTab') return { title: t('review.flag.audio'), detail: t('capture.cardProtectedNeedsTab') };
   return { title: t(`review.flag.${flag}`), detail: t(`review.flag.${flag}Detail`) };
 }
 

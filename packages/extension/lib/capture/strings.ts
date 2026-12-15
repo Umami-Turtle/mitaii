@@ -36,6 +36,21 @@ export const CAPTURE_TEXT = {
   get protectedFirefox() {
     return t('capture.protectedFirefox');
   },
+  get cardProtectedNeedsTab() {
+    return t('capture.cardProtectedNeedsTab');
+  },
+  get cardProtectedFirefox() {
+    return t('capture.cardProtectedFirefox');
+  },
+  get badgeTitle() {
+    return t('capture.badgeTitle');
+  },
+  get badgeTitleRecording() {
+    return t('capture.badgeTitleRecording');
+  },
+  get popupProtected() {
+    return t('capture.popupProtected');
+  },
   get tabAudioUnsupported() {
     return t('capture.tabAudioUnsupported');
   },

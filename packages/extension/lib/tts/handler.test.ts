@@ -125,6 +125,21 @@ describe('speaking with the built-in voice', () => {
     fetchSpy.mockRestore();
   });
 
+  it('fetches the accent list from its own file once, and again after a failure', async () => {
+    const list = '# Pitch accent of common Japanese words\n箸\tはし\t1\n橋\tはし\t2\n';
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('missing', { status: 404 }))
+      .mockImplementation(async () => new Response(list));
+    await expect(loadAccents(true, 'chrome-extension://x/tts/ja-accent.txt')).rejects.toThrow(/could not be read \(404\)/);
+    const lookup = await loadAccents(true, 'chrome-extension://x/tts/ja-accent.txt');
+    await loadAccents(true, 'chrome-extension://x/tts/ja-accent.txt');
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(fetchSpy).toHaveBeenLastCalledWith('chrome-extension://x/tts/ja-accent.txt');
+    expect(lookup('箸', 'はし')).toBe(1);
+    fetchSpy.mockRestore();
+  });
+
   it('closes the voice page when it says no voice is loaded (tts:hostIdle)', async () => {
     const closeHost = vi.fn(async () => true);
     const handle = createTtsHandler(() => ({ analyze, callHost: host({ ok: true }), closeHost }));

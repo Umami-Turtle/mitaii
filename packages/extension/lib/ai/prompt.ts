@@ -222,6 +222,16 @@ export function parseJson(text: string): unknown {
   try {
     return JSON.parse(trimmed);
   } catch {
+    // Models asked only in the instructions (some free ones on OpenRouter) may put words around it.
+    const start = trimmed.indexOf('{');
+    const end = trimmed.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      try {
+        return JSON.parse(trimmed.slice(start, end + 1));
+      } catch {
+        // fall through
+      }
+    }
     throw new BadAnswer('not JSON');
   }
 }

@@ -179,6 +179,16 @@ picked for the line in the popup, "explain this line" and an AI translation of a
 The key is read from the file, written only into the test browser's storage and never printed.
 Without the variable it exits at once.
 
+OpenRouter (W32, AI-05) runs the same checks against a free model:
+
+```sh
+MITAII_OPENROUTER_KEY_FILE=/path/to/file-with-key node ai.mjs chromium --provider openrouter
+```
+
+Test connection checks the key and lists the free models; the first one (JSON schema support first)
+is used for both models. Usage must be counted with cost 0. A free model's rate limit (429) is waited
+out once (61 s) and then reported plainly. The key is masked in every printed line.
+
 ## `packs.mjs`: downloading a language pack
 
 ```sh
@@ -372,6 +382,10 @@ lists the manifest's other languages); what a canvas copy of the frame reads as 
 browsers, with or without hardware acceleration); and that a mined card gets the poster instead of the
 black frame, with the one-time explanation, and the right note about sound (Chromium: use the toolbar
 button to record the tab; Firefox: cannot record).
+The `sound` step (W32, MINE-06) checks that the card keeps the reason it has no sound
+(`protectedNeedsTab` or `protectedFirefox`) and raises the inbox's audio flag, that the background
+knows the tab plays a protected video, and that in Chromium the toolbar button shows ♪ with its
+tooltip (no badge in Firefox); `routes` prints which recording APIs this browser offers.
 
 Needs the network and Widevine. Neither a fresh Chromium nor a fresh Firefox profile has Widevine, so
 the launchers' `drm` option (`lib/widevine.mjs`) copies the module already on this machine (left by
@@ -387,6 +401,64 @@ reads back through a canvas, and mitaii's overlay. Every frame reports to the to
 
 `docs/drm-sites.md` has the real sites tried and which to test by hand.
 
+## `netflix.mjs` and `netflix-fake.mjs`: Netflix (SUB-41, W33)
+
+`netflix-fake.mjs` needs nothing: a local server answers as `www.netflix.com` (the test browser uses it
+as its proxy; Chromium gets a throwaway self-signed certificate and `--ignore-certificate-errors`,
+Firefox turns its HSTS preload list off and stays on http) with a page that imitates what mitaii uses
+of Netflix's player: the manifest written with `JSON.stringify` and parsed with `JSON.parse`, the
+`/metadata` reply, the player API (`seek`, the track list, selecting a track to get its address) and
+`.player-timedtext`. The video is the plain local test video, so this checks mitaii's wiring, not
+Netflix.
+
+```sh
+node netflix-fake.mjs chromium
+node netflix-fake.mjs firefox --shots /tmp/shots
+```
+
+Steps: `line` (target language shown, the learner's own as translation, Netflix's own subtitles hidden,
+the hidden Korean track asked for and marked, the Japanese picture track unreadable, the title with
+season and episode), `seek` (A/S/D move only through the player's `seek`, never `video.currentTime`),
+`fullscreen` (the line moves into the fullscreen element), `mine` (a card with the title and the
+`/watch/<id>` address) and `episode` (a changed address starts the next episode without a page load).
+Last run 2026-12-15: all 5 passed in Chrome 159 and Firefox 162.
+
+`netflix.mjs` runs on the real site, in a browser profile the owner logged in to by hand. mitaii and the
+scripts never log in or touch the account.
+
+**Preparing the profile, once per browser (the owner):**
+
+```sh
+export MITAII_NETFLIX_PROFILE_CHROMIUM=~/.local/share/mitaii-e2e/netflix-chromium   # outside the repository
+export MITAII_NETFLIX_PROFILE_FIREFOX=~/.local/share/mitaii-e2e/netflix-firefox
+node netflix.mjs chromium --prepare
+node netflix.mjs firefox --prepare
+```
+
+Each opens the test browser visibly on Netflix's sign-in page, with Widevine copied in
+(`lib/widevine.mjs`). Log in, choose the Netflix profile to use, play any title for a few seconds, then
+press Enter in the terminal: the browser closes and the profile stays (cookies included, so keep the
+folder private). The Firefox profile gets the test preferences in its `user.js` (muted, remote
+debugging on): use it for these tests only.
+
+**Running it (the lead):**
+
+```sh
+node netflix.mjs chromium --title 80000000 --lang de --shots /tmp/shots
+node netflix.mjs firefox --title 80000000 --lang ja
+```
+
+`--title` (or `MITAII_NETFLIX_TITLE`) is the number in `netflix.com/watch/<id>`; choose a title with
+subtitles in `--lang`, ideally ones Netflix's menu hides for the account's region. It builds the
+extension with every host granted, turns mitaii on for netflix.com only, plays the title out of sight,
+and checks the line (and that Netflix's own subtitles are hidden), every listed track (hidden ones and
+picture-only ones counted; "NOT CHECKED" when none is hidden), a lookup, the line keys A/S/D seeking
+through Netflix's player without an M7xxx error, the line in fullscreen, and a mined card (site,
+title with season and episode, `/watch/<id>`, the artwork as its picture, the sound note for the
+browser). A card's picture missing is reported as not checked, with the likely reason (the artwork's
+host). Earlier runs' cards stay in the profile; the check looks at the new one. If Netflix asks "Who's
+watching?", the first profile is chosen. Run it under the build lock like the other browser checks.
+
 ## `sources.mjs`: subtitle sources that need a key
 
 ```sh
@@ -395,6 +467,44 @@ node sources.mjs chromium
 
 Searches and downloads live from OpenSubtitles, SubDL and Jimaku, each only if its key is in the
 repository's `.env.local` (copy `.env.example`). Without keys it says so and exits.
+
+## `ocr.mjs`: subtitles read from the picture (SUB-44, W31)
+
+```sh
+TMPDIR=~/.cache/mitaii-tmp node ocr.mjs chromium
+node ocr.mjs firefox --only settings,german,lookup,mine,kept
+node ocr.mjs firefox --only bilibili                # a real Bilibili episode: network, W30's adapter
+```
+
+About four minutes per browser (the last 90 s wait for the reader to unload). It needs ffmpeg with libass
+and Noto Sans CJK (`fc-match "Noto Sans CJK SC"`). The test build is granted the Hugging Face hosts
+upfront (`WXT_E2E_VOICES=1`). Two 26 s videos are made with German and Chinese lines burned in
+(white, black outline, over a moving gradient with grain). Then:
+
+- **baseline**: the German page plays 20 s before anything is downloaded, to measure the browser's CPU
+  without reading.
+- **settings**: Settings → Reading from the picture shows the size (23 MB), the licence and the delay.
+  Its switch downloads the text reader from Hugging Face. The three stored files hash to their names.
+  Where the click is refused as not coming from the learner, the download is started by message, as
+  in `voices.mjs`.
+- **german**: on a plain page with no track, reading starts by itself and says that lines appear a
+  moment after they show. It checks each line read exactly (spaces ignored), how late it shows, the bands read, the
+  recogniser's time, CPU against the baseline (from `/proc`, the browser's whole process tree), and
+  dropped video frames.
+- **lookup**, **mine**: a word of a read line opens its popup; E saves a card whose sentence is the
+  read line.
+- **kept**: seeking back reads no band again, and after a reload the line comes back from the store,
+  again with no band read.
+- **cross**: another site's video without CORS says “This video’s picture can’t be read…”.
+- **chinese**: Chinese as the target, the file opened in the player page with no subtitle file.
+- **memory**, **idle**: the processes' memory with the reader loaded; 90 s after the last read, the
+  page it runs in is closed (Chromium's offscreen document, Firefox's hidden frame), as `ocr:status`
+  (`hostOpen`) reports from the background.
+- **bilibili** (opt-in, alone or after the rest): builds with mitaii on for every site
+  (`WXT_E2E_ALL_SITES=1`, as `bilibili.mjs`), downloads the reader by message if needed, opens 罗小黑战记
+  ep32374 (logged out), chooses its "Read from the picture" track through the session's messages
+  (the episode also has an `ai-zh` track, which is otherwise preferred), and waits for a Chinese line
+  read from the picture. 2026-12-15: “就叫…小黑吧” at 84 s in both browsers.
 
 ## `probe.mjs`: why does mitaii not work on this site?
 
@@ -481,33 +591,44 @@ the database.
   - ARD's own subtitles stay on under mitaii's line until they are hidden with the “hide this”
     picker.
 
-## `bilibili.mjs`: what mitaii can do on Bilibili today (W29)
+## `bilibili.mjs`: Bilibili (W29 facts, W30 adapter)
 
 ```sh
 node bilibili.mjs chromium --shots /tmp/shots
-node bilibili.mjs firefox --only video,bangumi
+node bilibili.mjs firefox --only video,screen,parts,bangumi
 ```
 
-About three minutes per browser, logged out, with the network. It reports facts rather than checking
-a feature, because there is no Bilibili adapter yet. They are written up in
-`docs/burned-in-subtitles.md`, sections 2 and 7. The script covers two pages:
-- **video:** the first popular video with a Chinese track, chosen live from Bilibili's popular list.
-- **bangumi:** the free episode 罗小黑战记 `ep32374`.
+About five minutes per browser, logged out, from Germany, with the network. The script turns mitaii on
+for bilibili.com only and picks its videos live, so it keeps working as the lists change:
 
-For each page it reports:
-- what the overlay shows before anything is loaded;
-- which subtitle requests the page makes itself (`/x/v2/dm/view`, `/x/player/wbi/v2`, subtitle
-  files);
-- what `dm/view` lists when the script asks it from the page;
-- whether a canvas can read the video's frame, in the page and, in Chromium, in mitaii's
-  content-script world.
+- **video:** the first video on Bilibili's popular list with a Chinese track. Its lines must show over
+  the video, each checked against the track's own file. Hovering a word opens its popup. E saves a card
+  whose source is `bilibili` with the video's id and plain address, with a picture from the video (not
+  black) and the line's sound. The page's frames are also read through a canvas (W29's fact).
+- **screen:** Bilibili's web-fullscreen and fullscreen. The overlay must stay inside the player, the
+  element at the middle of the line must be the overlay (no danmaku or control on top of it), and the
+  line must end above the control bar. In Firefox the player's own fullscreen button does nothing when
+  clicked from script. The script then focuses the tab and calls `requestFullscreen()` on the player
+  container, the element the button makes fullscreen in Chromium. Firefox has not granted that yet, so
+  the step is reported as not checked there.
+- **parts:** a popular multi-part video whose part 2 has a Chinese track. Clicking part 2 in the page's
+  list must give a new overlay with part 2's lines. A card from part 2 must be for `BV…:p2` at
+  `…/?p=2`, and that address with `&t=` must open part 2 at that second ("Replay the moment").
+- **bangumi:** the first of 灵笼 第一季 `ep277090`, 新世界加载中 `ep1840773` or 片场日记2 `ep775776` that
+  plays logged out and has no track. It must say so: either the adapter's plain message, or W31's offer
+  to read the picture (SUB-44), which appears once that is built.
 
-It then converts the `ai-zh` track (BCC JSON) to SRT, drops it on the video, and mines a line. That
-shows mitaii's own frame and sound capture working, and the card's picture and sound are read back.
-Two things found on the way:
-- `dm/view` lists the track files as `http://`, so the script rewrites them to `https://`.
+Notes:
+- Bilibili may redirect to `/en/video/…` for an English browser. Some entries on the popular list are
+  episodes that redirect to a bangumi page, so they are skipped.
 - A bare `video.play()` issued before Bilibili's player has set itself up is paused again in Firefox,
-  so the script waits 3 s and starts the video with `window.player.play()`.
+  so the script waits 3 s and starts the video with `window.player.play()` (W29).
+- Firefox's remote protocol has once timed out while the script asked for an episode's details. The
+  next episode in the list is then used.
+- After several runs in a row, Bilibili's video in Firefox stayed paused at about 1 s and the run failed
+  with "the video did not play". Possibly a limit on logged-out viewing from one address; not
+  investigated. The driver's tab is found by its host, because one popular video moved to an address
+  without its id after loading.
 
 ## `run.mjs`: YouTube
 
@@ -549,3 +670,21 @@ Things that are not obvious, all found the hard way:
 - **Adverts can run for minutes** before the video; the script waits them out.
 - This is not part of `bun run test`: it depends on a live site and takes a
   minute or more per run.
+
+## `a11y.mjs`: contrast and the accessibility tree (UX-03, W32)
+
+```sh
+node a11y.mjs chromium [--shots DIR]
+node a11y.mjs firefox            # runs itself twice: light, then dark
+```
+
+About 4 minutes per browser and theme pair. Injects axe-core (dev dependency, MPL-2.0) through the
+debugging protocol into the toolbar popup, every settings section, the review, subtitles, welcome and
+player pages, and on the local video page into the overlay's line, word popup, word panel (Enter),
+cheat sheet (Shift+?) and transcript (Shift+T), in the light and dark page theme and the overlay's
+light and dark panel theme. Fails on any WCAG 2.2 A/AA violation; contrast axe-core cannot decide
+(text over a picture or video) is listed to look at in the screenshots. Then reads the tree a screen
+reader gets (Chromium `Accessibility.getFullAXTree`, Firefox's accessibility actor): controls without
+a name fail; headings, landmarks and live regions are printed, and learned-language text must carry
+its `lang`. It does not run a screen reader.
+

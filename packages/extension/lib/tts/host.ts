@@ -21,6 +21,8 @@ export type HostReply = { audio: string; sampleRate: number; ms: number } | { ok
 /** What the Firefox background calls on the hidden frame's window. */
 export interface HostApi {
   handle(message: HostMessage): Promise<HostReply>;
+  /** Whether a voice is loaded now. */
+  busy?(): boolean;
 }
 
 declare global {
@@ -28,7 +30,8 @@ declare global {
   var mitaiiTtsHost: HostApi | undefined;
 }
 
-async function loadOrt() {
+/** ONNX Runtime Web for this page, shared with the subtitle reader (lib/ocr/host.ts). */
+export async function loadOrt() {
   const [ort, wasm] = await Promise.all([import('onnxruntime-web/wasm'), import('onnxruntime-web/ort-wasm-simd-threaded.wasm?url')]);
   // Extension pages are not cross-origin isolated: one thread, no proxy worker.
   ort.env.wasm.numThreads = 1;
@@ -48,14 +51,21 @@ async function loadEspeak() {
  * Once no voice is loaded, the background may close this page to give its memory back (a loaded
  * Supertonic grows it by about 0.5 GB, which WebAssembly never returns): lib/tts/bridge.ts `closeHost`.
  */
-const sayIdle = () => void callModule({ type: 'tts:hostIdle' }).catch(() => {});
+/** Whether a voice is loaded (W31: the subtitle reader in the same page asks before giving the page up). */
+let voiceLoaded = false;
+const sayIdle = () => {
+  voiceLoaded = false;
+  void callModule({ type: 'tts:hostIdle' }).catch(() => {});
+};
 
 export function createHost(runtime = new VoiceRuntime({ ort: loadOrt, readFile: readVoiceFile, espeak: once(loadEspeak), onEmpty: sayIdle })): HostApi {
   return {
+    busy: () => voiceLoaded,
     async handle(message: HostMessage): Promise<HostReply> {
       try {
         if (message.type === 'ttsHost:warm') {
           await runtime.warm(message.voiceId);
+          voiceLoaded = true;
           return { ok: true };
         }
         if (message.type === 'ttsHost:forget') {
@@ -64,6 +74,7 @@ export function createHost(runtime = new VoiceRuntime({ ort: loadOrt, readFile: 
         }
         const started = performance.now();
         const result = await runtime.synth(message.request);
+        voiceLoaded = true;
         return { audio: floatToBase64(normalise(result.samples)), sampleRate: result.sampleRate, ms: Math.round(performance.now() - started) };
       } catch (error) {
         if (error instanceof VoiceNotInstalledError) return { error: 'not installed', notInstalled: true };

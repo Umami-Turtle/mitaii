@@ -45,4 +45,8 @@ export interface SiteAdapter {
   cleanup?(): void;
   /** Document events after which the page shows another video without reloading. */
   navigationEvents?: string[];
+  /** W33 (SUB-41): seek through the site's own player, for sites whose player breaks when `video.currentTime` is set (Netflix). */
+  seek?(seconds: number, video: HTMLVideoElement): void;
+  /** W33 (SUB-41): a picture of what plays, for cards whose frames are black (copy-protected video). */
+  poster?(): string | undefined;
 }

@@ -5,6 +5,7 @@ import {
   cardHistoryEvents,
   classifyTokens,
   emptyRecord,
+  eventNeedsHistory,
   explainState,
   linesComprehension,
   needsHistory,
@@ -24,7 +25,7 @@ const DAY = 86_400_000;
 function record(events: KnowledgeEvent[], rules?: Parameters<typeof applyEvent>[2]): KnowledgeRecord {
   let r: KnowledgeRecord | undefined;
   events.forEach((event, i) => {
-    r = needsHistory(event)
+    r = eventNeedsHistory(r, event, rules)
       ? replayEvents('de', 'gehen|verb', events.slice(0, i + 1), rules)
       : applyEvent(r ?? emptyRecord('de', 'gehen|verb', event.at), event, rules);
   });
@@ -57,6 +58,30 @@ describe('knowledge log', () => {
     expect(() => applyEvent(emptyRecord('de', 'x', 0), { type: 'cardRemoved', at: 1 })).toThrow(/replay/);
     expect(needsHistory({ type: 'undo', at: 1, of: 0 })).toBe(true);
     expect(needsHistory({ type: 'lookup', at: 1 })).toBe(false);
+  });
+
+  it('counts a glance then a click on the same word as one lookup (one visit)', () => {
+    const visit: KnowledgeEvent[] = [
+      { type: 'exposure', at: 0 },
+      { type: 'glance', at: 10_000 },
+      { type: 'lookup', at: 12_000 },
+    ];
+    const glanced = record(visit.slice(0, 2));
+    // The lookup may take the glance's place, so it needs the log.
+    expect(eventNeedsHistory(glanced, visit[2]!)).toBe(true);
+    expect(() => applyEvent(glanced, visit[2]!)).toThrow(/replay/);
+    expect(eventNeedsHistory(glanced, { type: 'lookup', at: 10_000 + 120_000 })).toBe(false);
+    expect(eventNeedsHistory(undefined, { type: 'lookup', at: 1 })).toBe(false);
+    const r = record(visit);
+    expect(r).toMatchObject({ state: 'lookedUp', glances: 0, lookups: 1, change: { cause: 'lookup', at: 12_000, from: 'seen' } });
+    expect(replayEvents('de', 'gehen|verb', visit)).toEqual(r);
+    expect(explainState(r).text).toBe('Seen once, looked up once.');
+    // One Undo takes the whole visit back.
+    const undone = record([...visit, { type: 'undo', at: 20_000, of: 12_000 }]);
+    expect(undone).toMatchObject({ state: 'seen', glances: 0, lookups: 0 });
+    // Far apart, or with the rule off, both count.
+    expect(record([visit[1]!, { type: 'lookup', at: 200_000 }])).toMatchObject({ glances: 1, lookups: 1 });
+    expect(record(visit, { visitMs: 0 })).toMatchObject({ glances: 1, lookups: 1 });
   });
 
   it('takes back a mined card as if it had never been made (KNOW-25)', () => {

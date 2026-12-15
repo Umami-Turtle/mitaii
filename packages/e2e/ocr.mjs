@@ -1,0 +1,414 @@
+// End-to-end check of reading burned-in subtitles from the picture (SUB-44, W31), in a real browser.
+//
+// Two videos are made with ffmpeg and libass: German and Chinese lines burned into a moving picture
+// (Noto Sans CJK, white with a black outline, as most hard subs are). Then:
+//
+// - baseline: the German page plays 20 s without reading, to measure the browser's CPU without it.
+// - settings: Settings → Reading from the picture shows the size and licence; its switch downloads
+//   the text reader from Hugging Face (23 MB) into `mitaii-ocr`; the stored files hash to their names.
+// - german: on a plain web page with no subtitle track (the generic adapter), reading starts by itself
+//   ("start by itself" is on); each burned-in line shows in the overlay as words. Measured: lines read
+//   exactly, how long after a line appears on screen it shows in mitaii, bands read, the recogniser's
+//   time, CPU of the browser's processes against the baseline, dropped video frames.
+// - lookup: paused in a read line, hovering a word opens its popup.
+// - mine: E saves a card whose sentence is the read line.
+// - kept: seeking back plays read stretches without reading again; after a reload the lines are there
+//   from the store, with no new reading.
+// - cross: a video from another site that does not allow reading its picture: a clear message.
+// - chinese: Chinese as the target, the video file opened in the player page (no subtitle file): its
+//   lines are read too.
+// - memory: the browser's processes while the reader is loaded.
+// - idle: after 90 s without reading, the page the reader runs in is closed (memory given back).
+// - bilibili (only with `--only bilibili`, needs the network and W30's adapter): a real bangumi episode
+//   with burned-in Chinese, read from the picture.
+//
+//   TMPDIR=… node ocr.mjs <chromium|firefox> [--shots <dir>] [--visible] [--only baseline,settings,german,…] [--no-build]
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { setUp, sleep } from './lib/harness.mjs';
+import { CHINESE_LINES, cueStart, GERMAN_LINES } from './lib/site.mjs';
+
+// The Hugging Face hosts are granted in this build (as for the voices): a test cannot click a prompt.
+// The Bilibili step needs mitaii turned on for every site, as bilibili.mjs builds it (W30).
+const wantsBilibili = process.argv.some((a) => /\bbilibili\b/.test(a));
+const h = await setUp('ocr.mjs', { env: { WXT_E2E_VOICES: '1', ...(wantsBilibili && { WXT_E2E_ALL_SITES: '1' }) } });
+const { b, site } = h;
+const chromium = h.browserName === 'chromium';
+
+// ------------------------------------------------------------------ fixtures
+const DE = GERMAN_LINES.slice(0, 6);
+const ZH = [...CHINESE_LINES, '你今天怎么来得这么早？', '别担心，一切都会好起来的。', '我们明天一起去看电影吧。'];
+const LINE_MS = 3500;
+const SECONDS = 26;
+const cdn = path.join(site.dir, 'cdn');
+fs.mkdirSync(cdn, { recursive: true });
+const fontFile = (() => { try { return execFileSync('fc-match', ['-f', '%{file}', 'Noto Sans CJK SC'], { encoding: 'utf8' }).trim(); } catch { return ''; } })();
+if (!/NotoSansCJK/i.test(fontFile)) { console.error(`Noto Sans CJK is needed to draw the Chinese lines (fc-match gave "${fontFile}")`); process.exit(2); }
+const assTime = (ms) => { const s = ms / 1000; return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`; };
+const ass = (lines) => `[Script Info]\nScriptType: v4.00+\nPlayResX: 960\nPlayResY: 540\n\n[V4+ Styles]\n`
+  + 'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
+  + 'Style: Default,Noto Sans CJK SC,36,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,2.5,0,2,20,20,30,1\n\n[Events]\n'
+  + 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
+  + lines.map((text, i) => `Dialogue: 0,${assTime(cueStart(i))},${assTime(cueStart(i) + LINE_MS)},Default,,0,0,0,,${text}`).join('\n') + '\n';
+function burn(name, lines) {
+  const sub = path.join(cdn, `${name}.ass`);
+  fs.writeFileSync(sub, ass(lines));
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error',
+    '-f', 'lavfi', '-i', `gradients=s=960x540:r=25:speed=0.012:c0=0x2a4a6a:c1=0xb07a4a:c2=0x30502a:c3=0x806090:d=${SECONDS}`,
+    '-f', 'lavfi', '-i', `anullsrc=r=48000:cl=mono:d=${SECONDS}`,
+    '-vf', `noise=alls=10:allf=t,subtitles=${sub}:fontsdir=${path.dirname(fontFile)}`,
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-movflags', '+faststart', path.join(cdn, `${name}.mp4`)]);
+}
+burn('de-burned', DE);
+burn('zh-burned', ZH);
+const html = (title, body) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body style="margin:0;background:#111">${body}</body></html>`;
+fs.writeFileSync(path.join(site.dir, 'ocr-de.html'), html('Burned-in German', '<video src="/cdn/de-burned.mp4" muted playsinline controls width="960" height="540"></video>'));
+// Another site's video without CORS: drawn on a canvas, it taints it.
+fs.writeFileSync(path.join(site.dir, 'ocr-cross.html'), html('Another site’s video', `<video src="http://localhost:8765/cdn-less/de-burned.mp4" muted playsinline controls width="960" height="540"></video>`));
+fs.mkdirSync(path.join(site.dir, 'cdn-less'), { recursive: true });
+fs.copyFileSync(path.join(cdn, 'de-burned.mp4'), path.join(site.dir, 'cdn-less', 'de-burned.mp4'));
+
+// ------------------------------------------------------------------ helpers
+const squash = (s) => s.normalize('NFKC').replace(/\s+/g, '');
+/** Page-side: what the overlay shows (readings in <rt> left out). */
+const OVERLAY = () => {
+  const r = document.querySelector('[data-mitaii="overlay"]')?.shadowRoot;
+  const v = document.querySelector('video');
+  const lineEl = r?.querySelector('.line');
+  let line = '';
+  if (lineEl) { const c = lineEl.cloneNode(true); c.querySelectorAll('rt').forEach((x) => x.remove()); line = c.textContent; }
+  const q = v?.getVideoPlaybackQuality?.();
+  return { has: !!r, t: v?.currentTime ?? 0, paused: v?.paused ?? true, line, words: lineEl ? lineEl.querySelectorAll('.word').length : 0, message: r?.querySelector('.message:not([hidden])')?.textContent ?? '', toast: r?.querySelector('.toast.open')?.innerText.replace(/\n+/g, ' | ') ?? '', dropped: q?.droppedVideoFrames ?? null, frames: q?.totalVideoFrames ?? null };
+};
+const overlay = (page) => h.evaluate(page, OVERLAY);
+const PLAY_FROM = async (s) => {
+  const v = document.querySelector('video');
+  if (Math.abs(v.currentTime - s) > 0.05) await new Promise((done) => { v.addEventListener('seeked', done, { once: true }); v.currentTime = s; setTimeout(done, 3000); });
+  await v.play().catch(() => {});
+  return v.paused ? 'paused' : 'playing';
+};
+const PAUSE_AT = async (s) => {
+  const v = document.querySelector('video');
+  v.pause();
+  await new Promise((done) => { v.addEventListener('seeked', done, { once: true }); v.currentTime = s; setTimeout(done, 3000); });
+  return v.currentTime;
+};
+const status = (lang = 'de') => h.message({ type: 'ocr:status', lang });
+
+/** CPU ticks (1/100 s) and resident memory of the test browser's processes, from /proc. */
+function browserProcs() {
+  const procs = [];
+  for (const pid of fs.readdirSync('/proc')) {
+    if (!/^\d+$/.test(pid)) continue;
+    try {
+      const cmd = fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0').join(' ').trim();
+      const st = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+      const fields = st.slice(st.lastIndexOf(')') + 2).split(' ');
+      const statusText = fs.readFileSync(`/proc/${pid}/status`, 'utf8');
+      procs.push({ pid: Number(pid), ppid: Number(fields[1]), ticks: Number(fields[11]) + Number(fields[12]), rss: Number(/VmRSS:\s+(\d+)/.exec(statusText)?.[1] ?? 0), cmd });
+    } catch { /* gone */ }
+  }
+  const mark = chromium ? '--remote-debugging-port=9333' : '--start-debugger-server 6080';
+  const root = procs.find((p) => !/^(\S*\/)?(sh|timeout|flock)\s/.test(p.cmd) && p.cmd.includes(mark));
+  if (!root) return [];
+  const tree = [root];
+  for (let i = 0; i < tree.length; i++) for (const p of procs) if (p.ppid === tree[i].pid) tree.push(p);
+  const kind = (p) => {
+    if (p === root) return 'browser';
+    const type = /--type=(\S+)/.exec(p.cmd)?.[1];
+    if (type) return p.cmd.includes('--extension-process') ? 'extension' : type;
+    return p.cmd.split(' ').at(-1) || '?';
+  };
+  return tree.map((p) => ({ pid: p.pid, kind: kind(p), ticks: p.ticks, rss: p.rss }));
+}
+/** Starts a CPU measurement; the returned function gives cores used since, in total and by process kind. */
+function cpuMeter() {
+  const before = new Map(browserProcs().map((p) => [p.pid, p]));
+  const started = Date.now();
+  return () => {
+    const seconds = (Date.now() - started) / 1000;
+    const byKind = {};
+    let total = 0;
+    for (const p of browserProcs()) {
+      const d = p.ticks - (before.get(p.pid)?.ticks ?? 0);
+      total += d;
+      byKind[p.kind] = (byKind[p.kind] ?? 0) + d;
+    }
+    const cores = (ticks) => ticks / 100 / seconds;
+    return { seconds, total: cores(total), byKind: Object.fromEntries(Object.entries(byKind).filter(([, d]) => d > 0).map(([k, d]) => [k, cores(d)]).sort((a, b) => b[1] - a[1])) };
+  };
+}
+const pct = (x) => `${(x * 100).toFixed(0)} %`;
+const cpuLine = (m) => `${pct(m.total)} of one core (${Object.entries(m.byKind).slice(0, 4).map(([k, v]) => `${k} ${pct(v)}`).join(', ')})`;
+const memLine = () => browserProcs().sort((a, b) => b.rss - a.rss).slice(0, 5).map((p) => `${p.kind} ${Math.round(p.rss / 1024)} MB`).join(', ');
+
+/**
+ * Plays `page` from `from` to `to` seconds, watching the overlay every 250 ms: for each expected line,
+ * when it first showed exactly (and the closest reading otherwise).
+ */
+async function watchLines(page, lines, from, to) {
+  await h.evaluate(page, PLAY_FROM, from);
+  const seen = new Map();
+  const shown = [];
+  const startQ = await overlay(page);
+  let last = startQ;
+  const deadline = Date.now() + (to - from + 15) * 1000;
+  while (Date.now() < deadline) {
+    const o = await overlay(page).catch(() => null);
+    if (o) {
+      last = o;
+      if (o.line && shown[shown.length - 1] !== o.line) shown.push(o.line);
+      lines.forEach((text, i) => { if (!seen.has(i) && squash(o.line) === squash(text)) seen.set(i, o.t); });
+      if (o.t >= to || (o.paused && o.t > from + 1)) break;
+    }
+    await sleep(250);
+  }
+  const delays = [...seen].map(([i, t]) => t * 1000 - cueStart(i));
+  return { seen, shown, delays, dropped: last.dropped != null && startQ.dropped != null ? last.dropped - startQ.dropped : null, frames: last.frames != null && startQ.frames != null ? last.frames - startQ.frames : null, last };
+}
+
+try {
+  const origin = await h.extensionOrigin();
+  await h.closeWelcome();
+  const DE_PAGE = 'ocr-de.html';
+  const deUrl = `${site.origin}/${DE_PAGE}`;
+  let baseline;
+
+  // ------------------------------------------------------------------ baseline: playing without reading
+  if (h.wants('baseline')) {
+    h.step = 'baseline';
+    await h.open(deUrl);
+    await sleep(1500);
+    const meter = cpuMeter();
+    const watched = await watchLines(DE_PAGE, DE, 0, 20);
+    baseline = meter();
+    assert.equal(watched.seen.size, 0, 'lines showed before the text reader was downloaded');
+    h.say('baseline', `20 s of playback without reading: ${cpuLine(baseline)}; dropped frames ${watched.dropped}/${watched.frames}`);
+  }
+
+  // ------------------------------------------------------------------ settings: download from the switch
+  if (h.wants('settings') || h.wants('german') || h.wants('chinese')) {
+    h.step = 'settings';
+    const PAGE = 'options.html';
+    await h.open(`${origin}/options.html#picture`);
+    const text = await h.until(() => h.evaluate(PAGE, () => {
+      const panel = [...document.querySelectorAll('[role="tabpanel"]')].find((p) => /Reading from the picture/.test(p.querySelector('h2')?.textContent ?? ''));
+      return panel && /Downloads a text reader once/.test(panel.textContent) ? panel.textContent : null;
+    }), 'Settings has no “Reading from the picture” section');
+    assert.match(text, /\(23 MB\)/, `size: ${text}`);
+    assert.match(text, /Apache-2\.0/, `licence: ${text}`);
+    assert.match(text, /a moment after it is shown/, 'the delay is not explained');
+    const started = Date.now();
+    // The section's first switch: "Read subtitles from the picture" (named by its label).
+    const name = await h.evaluate(PAGE, () => {
+      const sw = document.querySelector('.ocr-settings [role="switch"]');
+      const label = document.getElementById(sw.getAttribute('aria-labelledby') ?? '')?.textContent ?? sw.getAttribute('aria-label') ?? '';
+      sw.click();
+      return label;
+    });
+    assert.equal(name, 'Read subtitles from the picture', 'the first switch is not the reading switch');
+    let byMessage = false;
+    const done = await h.until(async () => {
+      const page = await h.evaluate(PAGE, () => ({ alert: document.querySelector('.ocr-settings [role="alert"]')?.textContent ?? '', bar: !!document.querySelector('.ocr-settings [role="progressbar"]'), text: document.querySelector('.ocr-settings')?.textContent ?? '' }));
+      if (page.alert && !byMessage) {
+        // A click sent over the debugging port is no user input: permissions.request() refuses even a
+        // granted host. Start the download the way the switch would.
+        h.note(`the switch said: ${page.alert}`);
+        byMessage = true;
+        await h.message({ type: 'ocr:install' });
+        await h.inExtension(async () => { const api = globalThis.browser ?? chrome; const { ocr } = await api.storage.local.get('ocr'); await api.storage.local.set({ ocr: { auto: true, band: 'auto', ...ocr, enabled: true } }); return 1; });
+      }
+      const s = await status();
+      return s.installed && s.settings.enabled ? s : { error: `${s.progress.state} ${s.progress.received}/${s.progress.total}` };
+    }, 'the text reader did not download', 180);
+    const seconds = ((Date.now() - started) / 1000).toFixed(1);
+    const files = await h.inExtension(async () => {
+      const db = await new Promise((res, rej) => { const r = indexedDB.open('mitaii-ocr'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const all = await new Promise((res) => { const r = db.transaction('blobs').objectStore('blobs').getAll(); r.onsuccess = () => res(r.result); });
+      db.close();
+      const hex = async (data) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', data))].map((x) => x.toString(16).padStart(2, '0')).join('');
+      return Promise.all(all.map(async (f) => ({ name: f.sha256, ok: (await hex(f.data)) === f.sha256, size: f.data.byteLength })));
+    });
+    assert.equal(files.length, 3, `stored files: ${JSON.stringify(files)}`);
+    assert.ok(files.every((f) => f.ok), 'a stored file does not match its checksum');
+    h.say('settings', `downloaded ${(done.size / 1e6).toFixed(1)} MB in ${seconds} s${byMessage ? ' (started by message after the switch’s refusal)' : ' from the switch'}; 3 files stored, hashes match`);
+    await h.shot(PAGE, 'settings');
+  }
+
+  // ------------------------------------------------------------------ German on a plain page
+  if (h.wants('german')) {
+    h.step = 'german';
+    const before = await status();
+    await h.open(deUrl);
+    // The generic adapter waits 6 s for a track; reading then starts by itself and says how it works.
+    const started = await h.until(() => overlay(DE_PAGE).then((o) => (/a moment after/.test(o.toast) || /Reading the picture/.test(o.message) ? o : null)), 'reading did not start by itself', 20);
+    h.note(`started: “${started.toast || started.message}”`);
+    const meter = cpuMeter();
+    const watched = await watchLines(DE_PAGE, DE, 0, 25);
+    const cpu = meter();
+    const after = await status();
+    const reads = after.reads.count - before.reads.count;
+    const ms = after.reads.ms - before.reads.ms;
+    const exact = watched.seen.size;
+    h.note(`shown: ${watched.shown.map((l) => `“${l}”`).join(', ')}`);
+    if (exact < 5) h.note(`diagnostics: ${reads} bands read, ${after.reads.failed - before.reads.failed} failed${after.reads.lastError ? ` (last: ${after.reads.lastError})` : ''}; overlay message “${watched.last.message}”, toast “${watched.last.toast}”`);
+    assert.ok(exact >= 5, `only ${exact} of ${DE.length} German lines were read exactly`);
+    const delays = watched.delays.sort((a, c) => a - c);
+    h.say('german', `${exact}/${DE.length} lines exact; shown ${Math.round(delays[0])}–${Math.round(delays.at(-1))} ms after they appear (median ${Math.round(delays[Math.floor(delays.length / 2)])}); ${reads} bands read in 25 s, ${Math.round(ms / Math.max(1, reads))} ms each in the recogniser`);
+    h.note(`CPU while reading: ${cpuLine(cpu)}${baseline ? `; without: ${pct(baseline.total)}` : ''}; dropped frames ${watched.dropped}/${watched.frames}`);
+    h.note(`memory: ${memLine()}`);
+    await h.shot(DE_PAGE, 'german');
+  }
+
+  // ------------------------------------------------------------------ a lookup on a read line
+  if (h.wants('german') && h.wants('lookup')) {
+    h.step = 'lookup';
+    await h.evaluate(DE_PAGE, PAUSE_AT, (cueStart(1) + 1500) / 1000);
+    const o = await h.until(() => overlay(DE_PAGE).then((x) => (x.words > 2 ? x : null)), 'no words in the read line while paused');
+    assert.equal(squash(o.line), squash(DE[1]));
+    const popup = await h.evaluate(DE_PAGE, async () => {
+      const pause = (ms) => new Promise((res) => setTimeout(res, ms));
+      const r = document.querySelector('[data-mitaii="overlay"]').shadowRoot;
+      r.querySelector('.stack').dispatchEvent(new MouseEvent('mouseenter'));
+      r.querySelectorAll('.line .word')[1].dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      await pause(900);
+      const p = r.querySelector('.popup');
+      const out = { open: p.classList.contains('open') || getComputedStyle(p).display !== 'none', text: p.innerText.split('\n').slice(0, 3).join(' | ') };
+      r.querySelector('.stack').dispatchEvent(new MouseEvent('mouseleave'));
+      return out;
+    });
+    assert.ok(popup.open && popup.text.trim(), `hovering a word of the read line opened no popup: ${JSON.stringify(popup)}`);
+    h.say('lookup', `“${o.line}”: ${popup.text}`);
+  }
+
+  // ------------------------------------------------------------------ a card from a read line
+  if (h.wants('german') && h.wants('mine')) {
+    h.step = 'mine';
+    await h.evaluate(DE_PAGE, PLAY_FROM, cueStart(2) / 1000 + 0.3);
+    await h.until(() => overlay(DE_PAGE).then((x) => (squash(x.line) === squash(DE[2]) ? x : null)), 'line 3 did not show');
+    const mined = await h.evaluate(DE_PAGE, async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', code: 'KeyE', bubbles: true }));
+      await new Promise((res) => setTimeout(res, 900));
+      return document.querySelector('[data-mitaii="overlay"]').shadowRoot.querySelector('.toast.open')?.innerText.replace(/\n+/g, ' | ') ?? '';
+    });
+    assert.match(mined, /saved/i, `mining the read line: ${mined}`);
+    const card = await h.until(async () => (await h.records('cards')).find((c) => c.kind === 'sentence') ?? { error: 'no card' }, 'no sentence card was saved');
+    assert.equal(squash(card.scenes[0].sentence), squash(DE[2]), 'the card’s sentence is not the read line');
+    h.say('mine', `card “${card.scenes[0].sentence}”, picture ${card.scenes[0].hasFrame ? 'yes' : 'no'}`);
+  }
+
+  // ------------------------------------------------------------------ kept: no reading twice
+  if (h.wants('german') && h.wants('kept')) {
+    h.step = 'kept';
+    const before = (await status()).reads.count;
+    const watched = await watchLines(DE_PAGE, DE, 0.5, 12);
+    const again = (await status()).reads.count - before;
+    assert.ok(watched.seen.size >= 2, `seeking back showed ${watched.seen.size} lines`);
+    assert.equal(again, 0, `seeking back into read video read ${again} bands again`);
+    await h.open(deUrl);
+    await h.evaluate(DE_PAGE, PAUSE_AT, (cueStart(3) + 1500) / 1000);
+    const o = await h.until(() => overlay(DE_PAGE).then((x) => (squash(x.line) === squash(DE[3]) ? x : null)), 'after a reload the read line did not come back', 20);
+    const afterReload = (await status()).reads.count - before;
+    assert.equal(afterReload, 0, `after a reload ${afterReload} bands were read again`);
+    h.say('kept', `seeking back: ${watched.seen.size} lines shown, 0 bands read; after a reload “${o.line}” shown from the store, 0 bands read`);
+  }
+
+  // ------------------------------------------------------------------ a picture that cannot be read
+  if (h.wants('cross')) {
+    h.step = 'cross';
+    await h.open(`http://127.0.0.1:8765/ocr-cross.html`);
+    await h.evaluate('ocr-cross.html', PLAY_FROM, 0);
+    const o = await h.until(() => overlay('ocr-cross.html').then((x) => (/can’t be read/.test(x.message) ? x : null)), 'no message for another site’s video', 30);
+    h.say('cross', `“${o.message}”`);
+  }
+
+  // ------------------------------------------------------------------ Chinese, in the player page
+  if (h.wants('chinese')) {
+    h.step = 'chinese';
+    await h.inExtension(async () => { const api = globalThis.browser ?? chrome; const { settings } = await api.storage.local.get('settings'); await api.storage.local.set({ settings: { ...settings, targetLang: 'zh' } }); return 1; });
+    const page = '/player.html';
+    await h.open(`${origin}${page}`);
+    await h.evaluate(page, async ([base, name]) => {
+      const dt = new DataTransfer();
+      dt.items.add(new File([await (await fetch(`${base}/cdn/${name}`)).arrayBuffer()], name));
+      document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+      return 1;
+    }, [site.origin, 'zh-burned.mp4']);
+    await h.until(() => overlay(page).then((o) => (o.has ? o : null)), 'no overlay over the dropped video');
+    await h.until(() => overlay(page).then((o) => (/a moment after/.test(o.toast) || /Reading the picture/.test(o.message) ? o : null)), 'reading did not start in the player page', 25);
+    const meter = cpuMeter();
+    const watched = await watchLines(page, ZH, 0, 25);
+    const cpu = meter();
+    h.note(`shown: ${watched.shown.map((l) => `“${l}”`).join(', ')}`);
+    assert.ok(watched.seen.size >= 5, `only ${watched.seen.size} of ${ZH.length} Chinese lines were read exactly`);
+    const delays = watched.delays.sort((a, c) => a - c);
+    h.say('chinese', `${watched.seen.size}/${ZH.length} lines exact; shown ${Math.round(delays[0])}–${Math.round(delays.at(-1))} ms after they appear; CPU ${cpuLine(cpu)}`);
+    await h.shot(page, 'chinese');
+  }
+
+  if (h.wants('memory')) {
+    h.say('memory', memLine());
+  }
+
+  // ------------------------------------------------------------------ idle: the reader's page closes
+  if (h.wants('idle') && (h.wants('german') || h.wants('chinese'))) {
+    h.step = 'idle';
+    for (const tab of await b.tabs()) if (/player\.html|ocr-de\.html/.test(tab)) await h.evaluate(tab, () => { document.querySelector('video')?.pause(); return 1; }).catch(() => {});
+    // Asked of the background itself: the offscreen document (Chromium) or its hidden frame (Firefox).
+    const open = async () => (await status()).hostOpen;
+    const was = await open();
+    const closed = await h.until(async () => ((await open()) ? { error: 'still open' } : true), 'the reader’s page stayed open after 90 s without reading', 150);
+    h.say('idle', `the reader’s page was ${was ? 'open' : 'already closed'} and ${closed ? 'closed itself after the idle time' : '?'}; ${memLine()}`);
+  }
+
+  // ------------------------------------------------------------------ a real Bilibili episode (opt-in)
+  if (h.only?.includes('bilibili')) {
+    h.step = 'bilibili';
+    await h.open(`${origin}/options.html#picture`); // an extension page for the helper (Firefox)
+    if (!(await status('zh')).installed) {
+      // Run alone (`--only bilibili`): download the reader by message, as the switch would.
+      await h.message({ type: 'ocr:install' });
+      await h.until(async () => ((await status('zh')).installed ? true : { error: 'not yet' }), 'the text reader did not download', 180);
+    }
+    await h.inExtension(async () => { const api = globalThis.browser ?? chrome; const { ocr } = await api.storage.local.get('ocr'); await api.storage.local.set({ ocr: { auto: true, band: 'auto', ...ocr, enabled: true } }); return 1; });
+    await h.inExtension(async () => { const api = globalThis.browser ?? chrome; const { settings } = await api.storage.local.get('settings'); await api.storage.local.set({ settings: { ...settings, targetLang: 'zh' } }); return 1; });
+    const url = 'https://www.bilibili.com/bangumi/play/ep32374';
+    await h.open(url);
+    await sleep(8000);
+    const tabState = await h.inExtension(async (u) => {
+      const api = globalThis.browser ?? chrome;
+      // The episode's address can change after loading (another episode id, extra parameters).
+      const tabs = await api.tabs.query({ url: '*://*.bilibili.com/*' });
+      const tab = tabs.find((t) => t.url?.startsWith(u)) ?? tabs[0];
+      if (!tab) return { reply: { ok: false, error: `no Bilibili tab (${u})` } };
+      const reply = await api.tabs.sendMessage(tab.id, { type: 'session:state' }).catch((e) => ({ ok: false, error: String(e) }));
+      return { tabId: tab.id, url: tab.url, reply };
+    }, url);
+    h.note(`tab: ${tabState.url}`);
+    const sources = tabState.reply?.value?.sources ?? [];
+    const picture = sources.find((s) => s.origin === 'picture');
+    if (!picture) {
+      h.skip('bilibili', `no “Read from the picture” track in the session (${JSON.stringify(tabState.reply).slice(0, 300)})`);
+    } else {
+      await h.inExtension(async ([tabId, id]) => (globalThis.browser ?? chrome).tabs.sendMessage(tabId, { type: 'session:select', role: 'subtitles', id }), [tabState.tabId, picture.id]);
+      await h.evaluate('bilibili.com', () => { document.querySelector('video')?.play(); return 1; });
+      const watched = await h.until(async () => {
+        const o = await h.evaluate('bilibili.com', OVERLAY);
+        return /\p{Script=Han}{3,}/u.test(o.line) ? o : { error: JSON.stringify(o) };
+      }, 'no Chinese line was read from the episode', 90);
+      h.say('bilibili', `read “${watched.line}” at ${watched.t.toFixed(1)} s`);
+    }
+  }
+
+  const skipped = h.results.filter((r) => r.endsWith('(not checked)'));
+  console.log(skipped.length ? `\nReading checks passed in ${b.version}, except ${skipped.join(', ')}.` : `\nAll reading-from-the-picture checks passed in ${b.version}.`);
+} catch (error) {
+  console.error(`\n✗ failed at ${h.step}: ${error.message}`);
+  if (process.env.E2E_DEBUG) console.error(error.stack);
+  process.exitCode = 1;
+} finally {
+  await b.close();
+  site.close();
+}

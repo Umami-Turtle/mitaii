@@ -14,7 +14,10 @@ import { word } from './word.ts';
 import { wordAudio } from './wordAudio.ts';
 import { tts } from './tts.ts';
 import { kanji } from './kanji.ts';
+import { ocr } from './ocr.ts'; // W31
+import { bilibili } from './bilibili.ts'; // W30 (SUB-43)
+import { netflix } from './netflix.ts'; // W33 (SUB-41)
 
-export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji } as const;
+export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix } as const;
 
-export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji } as const;
+export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix } as const;

@@ -23,6 +23,7 @@ export const subtitles = {
   'subtitles.origin.network': 'found on the page',
   'subtitles.origin.file': 'file',
   'subtitles.origin.online': 'online',
+  'subtitles.origin.picture': 'read from the picture', // W31
   'subtitles.drop': 'Drop a subtitle file here, or',
   'subtitles.choose': 'Choose a file…',
 

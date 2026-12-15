@@ -109,15 +109,18 @@ function TabSound({ tabId }: { tabId: number }) {
       (next) => (setStatus(next), setProblem(undefined)),
       (e: unknown) => setProblem(e instanceof Error ? e.message : String(e)),
     );
+  // On a copy-protected video (reported by the overlay) the offer says why and stands out (W32).
+  const protectedVideo = status?.protectedVideo === true;
   return (
-    <div className="tab-sound">
+    <div className="tab-sound" data-protected={protectedVideo || undefined}>
+      {protectedVideo && <p className="tab-sound-why">{t('capture.popupProtected')}</p>}
       {status?.running ? (
         <Button data-variant="ghost" onClick={() => void run('capture:tabStop')}>
           {t('popup.tabSound.stop')}
         </Button>
       ) : (
         <Button
-          data-variant="ghost"
+          data-variant={protectedVideo ? 'solid' : 'ghost'}
           onClick={() =>
             // The request must be the first thing the click does, or the browser refuses it.
             void browser.permissions

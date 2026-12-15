@@ -115,3 +115,101 @@ node probe.mjs "<url>" --browser firefox ...               # the same in Firefox
 
 The probe prints, per frame, the DRM spy's report (key systems asked for and granted, licence,
 whether the frame reads as black, subtitle requests) and mitaii's sources for the video.
+
+## Netflix (SUB-41, W33)
+
+Research date: 2026-12-15. No Netflix account was used: everything below is read from the sources
+named, built against synthetic data, and checked in the browsers on an imitation of Netflix's player
+(`packages/e2e/netflix-fake.mjs`). The real check, `packages/e2e/netflix.mjs`, waits for the owner's
+account (see `packages/e2e/README.md`, "Netflix").
+
+Sources read (for the approach; no code copied):
+
+- **[NSD]** Tithen-Firion's "Netflix - subtitle downloader" userscript, v4.2.9, MIT, last changed
+  2026-06-16 (`github.com/Tithen-Firion/UserScripts`, `Netflix_-_subtitle_downloader.user.js`).
+- **[asb]** asbplayer at commit `9e56e38` (2026-12-14), `extension/src/entrypoints/netflix-page.ts`
+  and its subtitle reader (`github.com/killergerbah/asbplayer`). Its LICENSE file at that commit is the
+  AGPL-3.0 (not MIT as once assumed); either way compatible with mitaii.
+- Language Reactor is closed source and was not looked at.
+
+### How Netflix delivers subtitles
+
+- **The manifest.** When a title starts, the player writes a manifest request with `JSON.stringify`
+  (an object whose `url` contains `manifest` or `licensedManifest`, with `params.profiles`,
+  `params.showAllSubDubTracks`, `params.preferredTextLocale`) and parses the reply with `JSON.parse`.
+  The reply's `result` has `movieId` and `timedtexttracks` (older: `textTracks`). Each track has
+  `language` (BCP 47), `rawTrackType` (`subtitles` / `closedcaptions`), `isForcedNarrative`,
+  `isNoneTrack` (the "Off" entry), `trackVariant`, and `ttDownloadables` (older: `downloadables`) keyed
+  by format: `webvtt-lssdh-ios8` (WebVTT), `dfxp-ls-sdh` (DFXP), `imsc1.1` (IMSC 1.1), `simplesdh`.
+  Each holds its addresses as `downloadUrls: { cdnId: url }` or `urls: [{ url }]`. — **Documented** [NSD].
+- **Text formats are offered only when asked for:** the userscript adds those four profiles to
+  `params.profiles`. — **Documented** [NSD]. mitaii appends them (the userscript puts them first);
+  that the order does not matter is **Assumed**.
+- **Hidden languages.** `showAllSubDubTracks = true` asks for every language, including those the
+  menu hides in the account's region; the userscript notes that Netflix has since "limited" this and
+  that a language is listed when it is the `preferredTextLocale`. — **Documented** [NSD]. mitaii sets
+  both, with the learner's language as the preferred one, only while mitaii is on for netflix.com.
+  Whether the learner's own language (the translation line) is still listed when hidden is
+  **Assumed** not; it usually is in the menu anyway.
+- **Picture tracks.** `nflx-cmisc` downloadables are images of text, and the player marks such tracks
+  `isImageBased`; text readers skip them. — **Documented** [asb]; that a track can have *only*
+  pictures (some languages' subtitles) is **Assumed** from the brief and older reports. mitaii lists
+  them as unreadable. Reading them from the picture (W31's OCR) is no way out on Netflix: the video's
+  frames are black to extensions under Widevine (section above), so only the image files themselves
+  could be read, which mitaii does not download.
+- **The player's own list (newer route).** asbplayer no longer reads the manifest: it asks the player
+  (`netflix.appContext.state.playerApp.getAPI().videoPlayer`, the last of
+  `getAllPlayerSessionIds()`, `getVideoPlayerBySessionId(id)`) for `getTimedTextTrackList()`
+  (`trackId`, `bcp47`, `displayName`, `rawTrackType` in capitals, `isNoneTrack`, `isForcedNarrative`,
+  `isImageBased`), and finds download addresses in the player's state
+  (`getState().videoPlayer.cadmiumPlayerRepository.playersById[sessionId]`) as objects
+  `{ type: 'timedtext', trackId, urls: [{ url }] }`, IMSC 1.1. A track gets an address only once the
+  player has loaded it, so asbplayer selects it with `setTimedTextTrack` for a moment and puts the old
+  one back. — **Documented** [asb]. mitaii does both: the manifest first, the player's list to fill
+  gaps (and to tell which manifest tracks the menu hides), selecting a track briefly when neither has
+  an address.
+- **The files.** Netflix's IMSC uses tick times (`ttp:tickRate="10000000"`, `begin="10000000t"`) and
+  ruby for Japanese readings (`tts:ruby` on styles: container / base / text); lines shown in two places
+  at once are separate `<p>`s in different regions. — **Documented** [asb] (its reader and tests).
+  mitaii's TTML parser already read ticks; it now drops ruby readings (and `<rt>`/`<rp>` in WebVTT) and
+  joins lines with equal times into one (`crates/mitaii-core/src/subtitles/ttml.rs`, unit-tested with
+  synthetic IMSC). The addresses are on Netflix's CDN and are fetched from the page, as the player does.
+
+### Seeking, title, episodes, picture quality
+
+- **Seeking.** Setting `video.currentTime` on Netflix makes the player fail ("Whoops, something went
+  wrong", error M7375) — reported by developers ([Stack Overflow, archived](https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/61963921/seek-to-a-point-in-a-netflix-video))
+  and extension makers ([Turn Off the Lights](https://www.turnoffthelights.com/support/browser-extension/how-to-solve-this-netflix-error-code-m7375-when-using-turn-off-the-lights/));
+  Netflix's own help names extensions as a cause of M73xx errors
+  ([M7353-5101](https://help.netflix.com/en/node/101923)). **Documented** (not reproduced here). The way
+  round is the player's `seek(ms)`, called from the page's world (a content script cannot see the
+  `netflix` global). — **Documented** [asb], same Stack Overflow thread. asbplayer also forces the
+  player's "precise seeking" by wrapping `Function.prototype.apply`; mitaii does not (it would slow
+  every function call on the page), so seeks may land at Netflix's nearest seek point (**Assumed**;
+  `netflix.mjs` prints where each line key lands).
+- **Title, season, episode.** Netflix's `/metadata?movieid=` reply: `video.type` (`show`, `movie`,
+  `supplemental`), `video.title`, `video.currentEpisode`, `video.seasons[].seq` and
+  `.episodes[].{id, seq, title}`. — **Documented** [NSD]. The player API has
+  `getVideoMetadataByVideoId(id).getCurrentVideo()` with `getTitle()`, `isEpisodic()`,
+  `getSeason()._season.seq`, `getEpisodeNumber()`, `getEpisodeTitle()`. — **Documented** [asb]. The
+  artwork fields (`artwork`, `boxart`, `storyart` with `url`, `w`) mitaii takes the card picture from
+  are **Assumed**; without them a card from Netflix has no picture.
+- **Episode changes** happen without a page load: the address moves to `/watch/<new id>` (**Assumed**;
+  common knowledge, asbplayer re-reads per title). mitaii watches the address and starts over.
+- **"Replay the moment"**: `https://www.netflix.com/watch/<id>?t=<seconds>` (**Assumed**, from the
+  brief and share links; not checked).
+- **Netflix's own subtitles** are drawn in `.player-timedtext` (**Assumed**, long-standing class
+  name); mitaii hides it while it shows a track. The fullscreen button's `data-uia` name used by the
+  e2e script is **Assumed** too.
+- **720p on Linux.** Netflix's help tables (German and Polish editions,
+  [de](https://help.netflix.com/de/node/30081)) cap Chrome and Firefox on Linux at 720p (HD); the
+  English page is less clear ([en](https://help.netflix.com/en/node/23742)). **Documented**, with that
+  caveat. It does not matter to mitaii: subtitles are text and the frames are black to extensions at
+  any resolution.
+
+### What mitaii does on Netflix (W33)
+
+Netflix is a site the learner turns on, like any other (no permission at install). On netflix.com the
+any-site scripts hand over to the Netflix adapter (`lib/adapters/netflix*.ts`; architecture section 42).
+Cards get the sound only through Chromium's tab recording ("Record this tab's sound for cards"), and
+Firefox says it cannot record; the picture is the title's artwork when the metadata has one.

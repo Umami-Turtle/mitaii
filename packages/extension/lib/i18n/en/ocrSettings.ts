@@ -1,0 +1,22 @@
+/** W31 (SUB-44): Settings → Reading from the picture (lib/ocr/OcrSettings.tsx). */
+export const ocrSettings = {
+  'ocrSettings.intro': 'Many videos, Chinese ones especially, have their subtitles drawn into the picture. mitaii can read them, so you can look words up, save cards and see the transcript as with any other subtitles.',
+  'ocrSettings.switch': 'Read subtitles from the picture',
+  'ocrSettings.switchHint': 'Downloads a text reader once ({size}). It reads Chinese, Japanese, German and other languages written in Latin letters.',
+  'ocrSettings.downloading': 'Downloading the text reader: {percent}',
+  'ocrSettings.downloaded': 'The text reader is downloaded ({size}). It stays until you remove it.',
+  'ocrSettings.remove': 'Remove the text reader',
+  'ocrSettings.removed': 'The text reader was removed.',
+  'ocrSettings.auto': 'Start by itself when a video has no subtitles',
+  'ocrSettings.autoHint': 'Otherwise choose “Read from the picture” in the subtitle list when you want it.',
+  'ocrSettings.band': 'Where the subtitles are',
+  'ocrSettings.band.auto': 'Find them by themselves',
+  'ocrSettings.band.bottom': 'Bottom of the picture',
+  'ocrSettings.band.top': 'Top of the picture',
+  'ocrSettings.delay': 'Each line appears a moment after it is shown in the video, and reading uses some computer power while the video plays. What was read is kept, so going back or watching again reads nothing new.',
+  'ocrSettings.language': 'Your language, {language}, can be read.',
+  'ocrSettings.languageMissing': 'Reading {language} from the picture isn’t available yet.',
+  'ocrSettings.forget': 'Forget what was read',
+  'ocrSettings.forgotten': 'Everything read from pictures so far was forgotten.',
+  'ocrSettings.licence': 'The text reader is PaddleOCR by PaddlePaddle (Apache-2.0 licence), downloaded from Hugging Face.',
+} as const;

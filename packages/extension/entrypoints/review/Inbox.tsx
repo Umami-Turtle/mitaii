@@ -86,7 +86,7 @@ export function Inbox({ lang, onCount }: { lang: string; onCount: (count: number
                   <ul className="flags">
                     {card.flags!.map((flag) => (
                       <li key={flag} data-flag={flag}>
-                        <strong>{flagText(flag).title}.</strong> <span className="muted">{flagText(flag).detail}</span>
+                        <strong>{flagText(flag, card).title}.</strong> <span className="muted">{flagText(flag, card).detail}</span>
                       </li>
                     ))}
                   </ul>

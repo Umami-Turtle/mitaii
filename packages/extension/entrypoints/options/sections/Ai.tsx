@@ -12,7 +12,7 @@ import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { callAi } from '../../../lib/ai/client.ts';
-import { DEFAULT_AI_SETTINGS, loadAiSettings, PROVIDER_NAMES, providerOrigin, settingsProblem, updateAiSettings } from '../../../lib/ai/settings.ts';
+import { DEFAULT_AI_SETTINGS, loadAiSettings, OPENROUTER_FREE_ROUTER, PROVIDER_NAMES, providerOrigin, settingsProblem, updateAiSettings } from '../../../lib/ai/settings.ts';
 import type { AiSettings, AiStatus, AiTestResult, ProviderId, ProviderSettings } from '../../../lib/ai/types.ts';
 import { formatNumber } from '../../../lib/i18n/format.ts';
 import { t } from '../../../lib/i18n/index.ts';
@@ -39,6 +39,41 @@ async function permitted(baseUrl: string): Promise<boolean> {
   const origin = providerOrigin(baseUrl);
   if (!origin) return false;
   return browser.permissions.contains({ origins: [origin] }).catch(() => false);
+}
+
+/**
+ * OpenRouter (W32): after Test connection, the free models it lists, and one button that takes the
+ * free models router for both kinds of work (it picks, each time, a free model that is answering).
+ */
+function OpenrouterFree({ test, onUse }: { test: AiTestResult | undefined; onUse: (model: string) => void }) {
+  const [picked, setPicked] = useState<string>();
+  // Kept after the models change (which clears the test result), so the choice can be confirmed.
+  const [free, setFree] = useState<string[]>();
+  useEffect(() => {
+    if (!test?.freeModels) return;
+    setFree(test.freeModels);
+    setPicked(undefined);
+  }, [test]);
+  if (!free) return <p className="section-note">{t('ai.openrouter.modelHint')}</p>;
+  if (!free.length) return <p className="section-note">{t('ai.openrouter.noFree')}</p>;
+  const shown = free.slice(0, 8);
+  return (
+    <div className="setting-row">
+      <p className="section-note" role="status">
+        {picked ? t('ai.openrouter.usingFree', { model: picked }) : t('ai.openrouter.freeModels', { models: shown.join(', ') + (free.length > shown.length ? ', …' : '') })}
+      </p>
+      <Button
+        onClick={() => {
+          // The router, not one model: single free models are often rate-limited upstream (Tested
+          // 2026-12-15: 4 of 13 answered 429 at once), and the router picks one that answers.
+          setPicked(OPENROUTER_FREE_ROUTER);
+          onUse(OPENROUTER_FREE_ROUTER);
+        }}
+      >
+        {t('ai.openrouter.useFree')}
+      </Button>
+    </div>
+  );
 }
 
 export function AiSection() {
@@ -145,13 +180,13 @@ export function AiSection() {
                 </Radio>
                 {PROVIDER_NAMES[p]}
               </label>
-              <FieldDescription className="section-note">{t(`settings.ai.hint.${p}`)}</FieldDescription>
+              <FieldDescription className="section-note">{p === 'openrouter' ? t('ai.openrouter.hint') : t(`settings.ai.hint.${p}`)}</FieldDescription>
             </Field>
           ))}
         </RadioGroup>
       </Field>
 
-      {id !== 'anthropic' && (
+      {id !== 'anthropic' && id !== 'openrouter' && (
         <Field>
           <FieldLabel>{t('settings.ai.address')}</FieldLabel>
           <Input type="url" value={provider.baseUrl} onValueChange={(v) => setProvider({ baseUrl: v })} spellCheck={false} />
@@ -180,6 +215,7 @@ export function AiSection() {
         <Input value={provider.explainModel} onValueChange={(v) => setProvider({ explainModel: v })} spellCheck={false} />
         <FieldDescription className="section-note">{t('settings.ai.explainModelHint')}</FieldDescription>
       </Field>
+      {id === 'openrouter' && <OpenrouterFree test={test} onUse={(model) => setProvider({ wordModel: model, explainModel: model })} />}
 
       <Field>
         <div className="setting-row">

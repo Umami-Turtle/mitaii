@@ -3,6 +3,7 @@
  * messages between the background and the offscreen document that records tab sound (Chromium).
  */
 import type { SpeechSpan } from '@mitaii/engine';
+import type { AudioMissing } from '../cards.ts';
 import type { AudioClip, ClipOptions } from './clip.ts';
 import type { SpeechInput } from './speech.ts';
 import type { PlayedPiece } from './timeline.ts';
@@ -21,6 +22,8 @@ export interface TabAudioStatus {
   supported: boolean;
   /** This tab's sound is being recorded now. */
   running: boolean;
+  /** A copy-protected video was seen playing in this tab (MINE-06), reported by the overlay. */
+  protectedVideo?: boolean;
 }
 
 export type CaptureMessage =
@@ -28,7 +31,9 @@ export type CaptureMessage =
   | { type: 'capture:saveAudio'; cardId: string; sceneId: string; clip: AudioClip }
   | { type: 'capture:markPoster'; sceneId: string }
   | { type: 'capture:image'; url: string }
-  | { type: 'capture:tabStatus' }
+  | { type: 'capture:tabStatus'; tabId?: number }
+  | { type: 'capture:protectedSeen' }
+  | { type: 'capture:audioMissing'; cardId: string; sceneId: string; reason: AudioMissing }
   | { type: 'capture:tabStart'; tabId?: number }
   | { type: 'capture:tabStop'; tabId?: number }
   | ({ type: 'capture:tabClip' } & TabClipRequest);
@@ -39,6 +44,8 @@ export interface CaptureReplies {
   'capture:markPoster': null;
   'capture:image': string | null;
   'capture:tabStatus': TabAudioStatus;
+  'capture:protectedSeen': null;
+  'capture:audioMissing': boolean;
   'capture:tabStart': TabAudioStatus;
   'capture:tabStop': TabAudioStatus;
   'capture:tabClip': AudioClip | null;

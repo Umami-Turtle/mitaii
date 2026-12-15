@@ -10,6 +10,11 @@ import { AI_TEXT } from './strings.ts';
 import type { AiSettings, AiUsage, ProviderId, ProviderSettings } from './types.ts';
 
 export const SETTINGS_KEY = 'ai';
+
+/** OpenRouter's OpenAI-compatible API (Documented: openrouter.ai/docs, API reference). */
+export const OPENROUTER_URL = 'https://openrouter.ai/api/v1';
+/** OpenRouter's Free Models Router: picks a free model for each request (Documented: OpenRouter FAQ). */
+export const OPENROUTER_FREE_ROUTER = 'openrouter/free';
 export const USAGE_KEY = 'aiUsage';
 
 export const DEFAULT_PROVIDERS: Record<ProviderId, ProviderSettings> = {
@@ -17,6 +22,8 @@ export const DEFAULT_PROVIDERS: Record<ProviderId, ProviderSettings> = {
   // Covers OpenAI and the many services and local servers (llama.cpp, LM Studio) that copy its API.
   openai: { baseUrl: 'https://api.openai.com/v1', apiKey: '', wordModel: '', explainModel: '' },
   ollama: { baseUrl: 'http://localhost:11434', apiKey: '', wordModel: '', explainModel: '' },
+  // The owner's choice (2026-12-15): free models to start with; any OpenRouter model can be named.
+  openrouter: { baseUrl: OPENROUTER_URL, apiKey: '', wordModel: OPENROUTER_FREE_ROUTER, explainModel: OPENROUTER_FREE_ROUTER },
 };
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
@@ -38,6 +45,9 @@ export const PROVIDER_NAMES: Readonly<Record<ProviderId, string>> = {
   get ollama() {
     return t('ai.provider.ollama');
   },
+  get openrouter() {
+    return t('ai.provider.openrouter');
+  },
 };
 
 export async function loadAiSettings(): Promise<AiSettings> {
@@ -46,6 +56,8 @@ export async function loadAiSettings(): Promise<AiSettings> {
   for (const id of Object.keys(providers) as ProviderId[]) providers[id] = { ...DEFAULT_PROVIDERS[id], ...stored?.providers?.[id] };
   // Anthropic's address is fixed: a key pasted for Claude goes nowhere else.
   providers.anthropic.baseUrl = DEFAULT_PROVIDERS.anthropic.baseUrl;
+  // So is OpenRouter's.
+  providers.openrouter.baseUrl = DEFAULT_PROVIDERS.openrouter.baseUrl;
   return { ...DEFAULT_AI_SETTINGS, ...stored, providers };
 }
 
@@ -83,7 +95,7 @@ export function settingsProblem(settings: AiSettings): string | undefined {
   const p = activeProvider(settings);
   if (!p.baseUrl.trim()) return AI_TEXT.noAddress;
   if (!providerOrigin(p.baseUrl)) return AI_TEXT.badAddress;
-  if (p.id === 'anthropic' && !p.apiKey.trim()) return AI_TEXT.noKey;
+  if ((p.id === 'anthropic' || p.id === 'openrouter') && !p.apiKey.trim()) return AI_TEXT.noKey;
   if (!p.wordModel.trim() || !p.explainModel.trim()) return AI_TEXT.noModel;
   return undefined;
 }
@@ -120,8 +132,11 @@ export async function loadUsage(): Promise<AiUsage> {
 
 let counting: Promise<unknown> = Promise.resolve();
 
-/** Count one request and its tokens against today. */
-export function recordUsage(model: string, inputTokens: number, outputTokens: number): Promise<AiUsage> {
+/**
+ * Count one request and its tokens against today. `costUsd` is the cost the provider reported
+ * (OpenRouter does, 0 for free models); otherwise it is estimated from the known prices.
+ */
+export function recordUsage(model: string, inputTokens: number, outputTokens: number, costUsd?: number): Promise<AiUsage> {
   const run = counting.then(async () => {
     const usage = await loadUsage();
     const price = PRICES[model];
@@ -130,7 +145,7 @@ export function recordUsage(model: string, inputTokens: number, outputTokens: nu
       requests: usage.requests + 1,
       inputTokens: usage.inputTokens + inputTokens,
       outputTokens: usage.outputTokens + outputTokens,
-      costUsd: (usage.costUsd ?? 0) + (price ? (inputTokens * price[0] + outputTokens * price[1]) / 1e6 : 0),
+      costUsd: (usage.costUsd ?? 0) + (costUsd ?? (price ? (inputTokens * price[0] + outputTokens * price[1]) / 1e6 : 0)),
     };
     await browser.storage.local.set({ [USAGE_KEY]: next });
     return next;

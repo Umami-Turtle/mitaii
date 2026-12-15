@@ -214,6 +214,7 @@ Each item's knowledge record is derived from its events (exposure, glance, looku
 - A record carries `pKnown`, one estimated probability of knowing the item: a hand-weighted logistic model of the quiet-exposure streak, sessions, lookups, glances, confirmation, lapses and a learning card (**Assumed**: the weights are not fitted to data yet). States stay rule-based on top of it, so they keep matching KNOW-01's meanings.
 - The record also says what caused its current state (`change`: cause, time, previous state). `explainState` turns that and the counts into a sentence; automatic changes (exposure, glance, lookup, assumed known) can be undone with an `undo` event naming the change's time. A mistaken glance or lookup stops counting; an exposure did happen, so undoing "seen" or "assumed known" takes back the conclusion and restarts the streak instead.
 - `cardRemoved` drops the card's events when it never matured (taking back a mined card leaves the word as it was), and keeps what reviews showed when it did.
+- One look per visit (KNOW-14, owner's decision 2026-12-15, W32): a glance followed within `visitMs` (one minute) by a lookup of the same item, with no other look, mark, card or undo between them (exposures may come between), is one look: the replay leaves the glance out and the lookup takes its place, so hovering a word and then clicking it counts once and one Undo takes the visit back. The log keeps both events, and old logs replay under the same rule, so a rebuild reinterprets earlier visits too. The rule lives in the replay (`cancelled`), so a lookup that may follow a recent glance cannot be applied to the record alone: `needsHistory(record, event, rules)` (`eventNeedsHistory` in TypeScript) says so, cautiously (any glance on record and any event of the item within the visit time), and `recordEvents` replays the item's log for it. `visitMs: 0` counts both, as before.
 - `KnowledgeRules` holds the choices (KNOW-10's "assumed known", off by default; the session gap). The extension's rules are one constant (`lib/knowledge/rules.ts`); changing them and calling `rebuildKnowledge()` reinterprets the whole history.
 - Records stored before this model lack the new fields; `recordEvents` rebuilds such a record from its log the first time it changes, and `rebuildKnowledge()` does all at once.
 - Comprehension (KNOW-18) counts word occurrences in analysed lines and leaves out ignored words and, unless the learner marked them, words `classifyLine` takes for names, numbers, interjections or junk. The class is a guess from the line, never stored.
@@ -507,13 +508,18 @@ Wave 5 (W27): research and a prototype for SUB-43 and SUB-44, not wired into the
 - **Engine: PaddleOCR PP-OCRv6, tiny detector + small recogniser** (1.8 + 21.2 MB, Apache-2.0, official ONNX exports on Hugging Face, pinned in `lib/ocr/catalog.ts`), on the ONNX Runtime Web the voices already use. One model pair reads simplified and traditional Chinese, Japanese and Latin-script languages. Measured on 74 burned-in lines in six styles: 0–0.6% character errors at 720p, ≤2.3% at 360p, about 200–300 ms per band on one thread; Tesseract.js: 51–98% errors on Chinese (**Tested**).
 - **Pipeline** (`lib/ocr/`): band (bottom third, narrowed from what the recogniser reads in a dozen early frames: `band.ts`), a text mask of bright pixels next to much darker ones, compared with one-pixel tolerance around the last line read (`change.ts`), the recogniser only when the mask changed (`paddle.ts`), readings merged into cues with flicker dropped and short misreads bridged (`cues.ts`), all behind `BurnedInReader` (`reader.ts`): frames in, cues out. At 2 frames a second it found all 74 test cues, edges within about 0.2 s, at about 10 CPU-seconds per minute of video (**Tested**, Node).
 - **Placement for the next wave** (**Assumed**): change detection in the content script, the recogniser in the offscreen document / Firefox background frame next to the voices, so only changed bands (about one a second) cross the messaging.
+- **Wired in (wave 6, W31; details and numbers in `docs/burned-in-subtitles.md`, section 8).**
+  - **Where it runs.** The content script (or player page) samples the subtitle part of the picture every 0.5 s of playback and runs the text mask there. Only changed bands go, as JPEG, through `ocr:read` to `lib/ocr/host.ts`, which runs in the voices' page (Chromium offscreen document, Firefox hidden background frame) with the voices' ONNX Runtime loader. That page is shared through `lib/tts/bridge.ts` (`callPageHost`, `addPageUser`), and neither the voices nor the reader close it while the other has something loaded. The models unload after 90 s idle, and the page then closes (**Tested** in both browsers).
+  - **In the session.** "Read from the picture" is a live track (`VideoSession.addLiveSource`, origin `picture`). Its cues grow as lines are read; the line on screen shows at once and is held until a later sample closes it. It is never auto-picked over a real track. It starts in three ways: by itself through the session's "no subtitles" path when the learner allows it, from a site adapter through `offerPictureReading('no-track')` (W30, Bilibili), or by choice in the subtitle list. Cues, stretches read and the band found are kept per video in `mitaii-ocr`, so going back reads nothing again (**Tested**).
+  - **Download.** It reuses the voices' checked download (`fetchChecked`) and the Hugging Face permission. Settings → Reading from the picture holds the switch, Remove, "start by itself", the top/bottom band choice and "forget what was read".
+  - **Measured** in Chromium 159 on generated German and Chinese hard subs: 6/6 lines exact each, shown about 0.6 s after they appear, the browser at 53 % of one core while reading against 14 % without, no dropped frames. Firefox 162: 6/6 each, shown 0.25–1.03 s after they appear, 52 % against 32 % without, no dropped frames (**Tested**, `packages/e2e/ocr.mjs`). In Firefox the content script's canvas belongs to the page, and `putImageData` refuses the content script's own pixels, so `sampler.ts` copies them into the page with `cloneInto` first.
 
 ### 39. Checking wave 5 in real browsers: Undo, tiers, German, clips, AI stand-ins, the keyboard
 
 Wave 5 (W26): KNOW-14, LANG-02, ONB-01, UX-01, MINE-04, SUB-40, AI-05 and UX-03, each run in Chromium 159 and Firefox 162 (`packages/e2e/p1.mjs`, `packs.mjs`, `run.mjs --auto`; how to run them in `packages/e2e/README.md`).
 
 - **Real keys in Firefox.** Firefox's debugging port has no key input for pages, so `lib/keys.mjs` types in Firefox's parent process with `nsITextInputProcessor`, as Firefox's own browser tests do: the events are trusted, Tab moves the focus, and Enter on a focused button counts as the learner's input (a permission request accepts it). Chromium uses the DevTools protocol's key events. Just after the test selects another tab, Firefox delivers the key to the focused button but does not activate it; `press` waits 500 ms after a tab switch.
-- **Undo over a video** (KNOW-14). The pinned panel over the local video page gives the reason (“Looked up 4 times.”), and both the Undo button and Z take one look back (“Looked up 3 times.”). Opening a word to undo is itself a look: hovering long enough to glance and then pinning records a glance and a lookup, so a visit adds two looks while one Undo takes one back (finding, not changed: whether a hover-then-pin should count once is an evidence decision for the engine and overlay).
+- **Undo over a video** (KNOW-14). The pinned panel over the local video page gives the reason (“Looked up 4 times.”), and both the Undo button and Z take one look back (“Looked up 3 times.”). Opening a word to undo is itself a look: hovering long enough to glance and then pinning recorded a glance and a lookup, so a visit added two looks while one Undo took one back. Fixed in the engine (W32, section 17: one look per visit); `p1.mjs` `undo` now expects two visits to read “Looked up twice.”
 - **Tier sentences** (LANG-02, ONB-01). In the test build (packs bundled) the welcome page, the toolbar popup and Settings → About say Full for German, Japanese and Chinese. In the store build (`MITAII_STORE_BUILD=1`, no packs bundled) the welcome page says Basic with “Full support once its dictionary is downloaded”; the check asks for the dictionary, a real Enter on “Download the dictionary” downloads the published pack from the packs repository (5.2 MB for German, 5–10 s), the check starts by itself, and the page then says Full.
 - **German everywhere** (UX-01). With the interface language set to German in Settings, the quick popup, the pinned panel, the cheat sheet, the transcript, the AI explanation panel, the toasts, the end card and the sweep on the local video page draw in German, and none of their visible text matches an English catalogue text that differs from the German one.
 - **Adjusting a card's clip** (MINE-04). The review page's answer side has a group “Adjust the sound” (`entrypoints/review/ClipAdjust.tsx`): Start earlier, Start later, End earlier, End later, 200 ms per press within the extra second kept on both sides (`adjustRange`), saved with `adjustSceneAudio` and played again at once; a status line says the range (“Plays 0.2 s to 4.7 s of the 4.9 s recorded.”). In both browsers a clip moved from 550–4450 ms to 150–4650 ms is saved, plays from 0.15 s, and is still so after a reload.
@@ -560,6 +566,181 @@ and Firefox 162: `packages/e2e/real-site.mjs` (Wikimedia Commons and ARD Mediath
   window's `synthesizeMouseEvent`, called from the parent process, gives the page a trusted move and
   a real `:hover` (`packages/e2e/lib/mouse.mjs`).
 
+### 42. Netflix: the manifest and the player, seeking through the player's API
+
+Wave 6 (W33, SUB-41). Research and sources in `docs/drm-sites.md`, "Netflix"; each claim there is
+marked **Documented** or **Assumed**. Nothing here has run on real Netflix (no account yet).
+
+- **A site the learner turns on, not an install host.** Turning on netflix.com grants it like any site
+  (`lib/sites.ts`); the any-site scripts then run there and hand over in their first lines: the page
+  world installs `lib/adapters/netflix-page.ts`, the extension world runs `lib/adapters/netflix.ts`
+  through `runAdapter` once the background says the site is on (and stops it when it is turned off).
+- **Two sources of tracks.** The page-world half wraps `JSON.parse` to keep every manifest's
+  `timedtexttracks` (WebVTT preferred, then IMSC 1.1, DFXP, simple TTML) and, once mitaii is on, wraps
+  `JSON.stringify` to ask the manifest for those formats, for hidden languages and for the learner's
+  language. It also reads the player's own list and the addresses in its state, so a change on either
+  side leaves the other. A track without an address is selected in the player for a moment so it
+  fetches one, then the previous track is put back. Tracks missing from the player's list are marked
+  "hidden in Netflix's menu"; picture-only tracks are listed with an error, so they are never picked.
+  Every wrapper catches its own failures: mitaii must never break Netflix's page. The pure reading
+  (`lib/adapters/netflix-data.ts`) is unit-tested with synthetic shapes. If the page was opened before
+  the extension world could say mitaii is on, the manifest went out unchanged; when the learner's
+  language is then missing, the overlay asks for a reload.
+- **Seeking through the site's player** (`lib/site-player.ts`). A site adapter may give `seek` and
+  `poster`; `runAdapter` registers them for the video, and the overlay (line keys, replay, loops, slow
+  replay, the rewind after a pause) and the line capture (replaying a line to record it) call
+  `seekVideo` instead of setting `currentTime`, which on Netflix ends in error M7375. Netflix's `seek`
+  sends the time to the page world, which calls the player's `seek(ms)`; a loop asking for the same
+  place every frame is sent once until the video reports `seeked` (or 2 s pass). Other sites are
+  unchanged: without a registered player `seekVideo` sets `currentTime`.
+- **The rest.** The overlay sits in a stage over the video (it follows it into fullscreen), and
+  Netflix's `.player-timedtext` is hidden while a track is loaded. Cards carry site `netflix`, the
+  title with season and episode from `/metadata` (or the player API), `/watch/<id>` (the review page
+  adds `?t=`), and the title's artwork as the picture (`posterUrl` asks the site first). The address
+  is watched each second: the next episode starts a new run without a page load.
+- **Subtitle parsing for Netflix's files** (engine): ruby readings are dropped (TTML `tts:ruby` text and
+  WebVTT `<rt>`/`<rp>`), and TTML lines shown at the same time in different regions are joined.
+- **Checked**: unit tests (`test/netflix.test.ts`, `test/site-player.test.ts`, the engine's TTML and
+  WebVTT tests); `packages/e2e/netflix-fake.mjs` in the browsers against an imitation of Netflix's
+  page and player API (see its results in the e2e README). **Ready, not run**: `packages/e2e/netflix.mjs`
+  on the real site with the owner's logged-in profile.
+
+### 43. One look per visit, OpenRouter, contrast and the accessibility tree, protected sound per browser
+
+Wave 6 (W32: KNOW-14, AI-05, UX-03, MINE-06, and the Japanese accent list).
+
+- **One look per visit** (engine, `crates/mitaii-core/src/knowledge.rs`). A glance followed by a
+  lookup of the same word within `Rules.visit_ms` (60 s; `visitMs` in `lib/knowledge/rules.ts`), with
+  no other look, mark, card or undo of that word between them, counts once, as the lookup: replay drops
+  the glance (exposures do not break the visit). Both events stay in the log, so the rule is a reading
+  of the log, not a rewrite of it: old logs are read the same way on their next replay, and one Undo
+  takes back the visit's one look. A lookup that may absorb a glance needs the history, so
+  `eventNeedsHistory(record, event)` (engine, WASM `eventNeedsHistory`) tells `recordEvents` to replay
+  instead of stepping; the incremental and replayed records stay equal (Rust and TS tests).
+- **OpenRouter** (`lib/ai/providers.ts`, `settings.ts`). A named provider next to Claude, any
+  OpenAI-compatible service and Ollama: fixed address `https://openrouter.ai/api/v1`, the attribution
+  headers (`HTTP-Referer`, `X-OpenRouter-Title`), Test connection checks the key with `GET /key` and
+  reads `/models` (kept an hour) without spending tokens, lists the free models (price "0", those
+  supporting `structured_outputs` first) and offers "Use a free model". Requests use a strict JSON
+  schema with `provider.require_parameters` where the model lists `structured_outputs`, else
+  `json_object`, else the prompt alone; a 400 or a 404 steps down one mode. A 429 is retried once after `Retry-After` (at most 20 s) and then reported
+  as the free models' rate limit (20 a minute, 50 a day without credits). Usage records the cost
+  OpenRouter reports (`usage.cost`), 0 for free models. `packages/e2e/ai.mjs --provider openrouter`
+  reads the key only from the file named by `MITAII_OPENROUTER_KEY_FILE` and masks it in every printed
+  line.
+  - **Run against the real service (lead, 2026-12-15, Tested).** `ai.mjs --provider openrouter`
+    passes in Chromium 159 and Firefox 162 (line meaning, explain, gloss translation, cost 0). What the
+    first runs found, and what changed:
+    - Single free models are often rate-limited upstream: 4 of 13 answered 429 at the same moment.
+      "Use a free model" therefore takes the `openrouter/free` router (also the default), which picks
+      a free model that is answering; the single free models are still listed.
+    - The router gets the strict schema with `require_parameters` like any model that lists
+      `structured_outputs` (it does): with `json_object` alone, 2 of 3 answers came back empty or not
+      JSON (one after 142 s); with the schema, 3 of 3 were right.
+    - The model list counted as free a music model whose tokens are free but whose requests cost
+      $0.08, and a model that only returns tool calls. Free now also needs no price per request or
+      image, text as the only output, and `max_tokens` among the parameters.
+    - Free models take 5–15 s an answer, longer than a line is shown: the first line of a video gets
+      its AI meaning only if it is paused on, while later lines are asked for ahead of time.
+- **Contrast and the accessibility tree** (`packages/e2e/a11y.mjs`, axe-core 4.14, MPL-2.0, dev only).
+  axe-core is injected through the debugging protocol (the pages' content security policy does not
+  apply) into the toolbar popup, every settings section, the review, subtitles, welcome and player
+  pages, and the overlay's line, word popup, word panel, cheat sheet and transcript, in light and dark
+  (Chromium emulates `prefers-color-scheme`; Firefox runs once per theme with
+  `layout.css.prefers-color-scheme.content-override`; the overlay's own panel theme is set too). It
+  fails on any WCAG 2.2 A/AA violation and lists contrast axe-core could not decide (text over a
+  picture or video). The tree comes from Chromium's `Accessibility.getFullAXTree` and Firefox's
+  accessibility actor: controls without a name, headings, landmarks, live regions and the `lang` of
+  learned-language text.
+  **Tested** in Chromium 159 and Firefox 162, both themes: no contrast failure and no unnamed control.
+  Fixed on the way: the word panel's sound menu button (16 px wide) and the voice licence link were
+  under the 24 px target size, and the word panel's Undo had an `aria-label` that did not contain its
+  visible text (now named by its text, with the longer wording as `title` and the key as
+  `aria-keyshortcuts`). Text over the video (the line, popups and panels drawn over a picture) is left
+  undecided by axe-core and listed for a look at the screenshots.
+- **Copy-protected sound per browser** (`lib/capture/tab-audio.ts`, `line-capture.ts`, `store.ts`).
+  A card saved without sound on a protected video keeps the reason (`Scene.audioMissing`:
+  `protectedNeedsTab` in Chromium, `protectedFirefox` in Firefox) and gets the inbox's audio flag
+  with the one action that helps. The overlay's note says the same. In Chromium recording must start
+  from the toolbar button, a context-menu item or a keyboard shortcut (activeTab, **Documented**): a
+  click in the page cannot start it. So the first time a protected video plays in a tab, the toolbar
+  button shows ♪ with a tooltip, the popup says why and makes "Record this tab’s sound" the solid
+  button; while recording the badge is ●. Firefox routes: `tabCapture` is missing (**Tested**,
+  bug 1391223), `getDisplayMedia` gives no tab audio (**Documented**), `tabs.captureTab` takes
+  pictures only (**Documented**); a recording of the speakers through a loopback device is
+  **Assumed** to work but needs the learner to set one up, so it is not offered.
+- **Japanese accent list** ships as its own file, `tts/ja-accent.txt` (a WXT module adds it to the
+  public files when non-commercial voices are offered), fetched on first use by the background and
+  kept; it is no longer inlined into `background.js`.
+
+### 44. Bilibili: the site's own tracks, the overlay inside its player, picture reading as the fallback
+
+SUB-43, W30. Files: `lib/adapters/bilibili.ts` (the site adapter), `bilibili-page.ts` (its page-world
+half), `bilibili-bridge.ts` (the messages between them), `bilibili-tracks.ts` (track lists and BCC to
+cues), `bilibili-urls.ts` (pages, ids, addresses). Tests: `test/bilibili.test.ts` and
+`packages/e2e/bilibili.mjs`.
+
+- **How it starts.** Bilibili is not an install host. Once the learner turns mitaii on for
+  bilibili.com, the any-site scripts are registered there (section 22, `lib/sites.ts`). In the top
+  frame of `www.bilibili.com` they hand over to the adapter: `generic-main.content.ts` installs the
+  page-world half and `generic.content.ts` calls `startBilibili()`, which runs `runAdapter` once
+  the background says the site is on. Frames from other hosts and Bilibili's own iframes keep the
+  any-site adapter. Pages handled: `/video/BV…|av…`, also under a locale prefix such as `/en/`
+  (**Tested**: an English browser is redirected there), `/bangumi/play/ep…|ss…`, `/festival/…`,
+  `/list/…` and `/medialist/play/…`. Festival and list pages use the same player but were not opened.
+- **What is playing.** Bilibili's player is `window.player`. Its `getManifest()` gives
+  `{p, aid, cid, bvid, episodeId, seasonId}`, and this updates when the page moves to another part
+  without loading a new page. The `<video>` element stays the same, and `__INITIAL_STATE__` keeps the
+  first part's values (**Tested**, Chromium 159). The page-world half reads the manifest every second
+  and fires `mitaii:bili:video` when aid, cid or episode change, and the adapter then starts again.
+  Titles come from `/x/web-interface/view?aid=` (title and the parts' names) and from
+  `/pgc/view/web/season?ep_id=` (the series' title and `show_title`, such as `第1话 喵`). If those
+  answers fail, the page title is used with Bilibili's suffixes removed. Cards keep `site: 'bilibili'`,
+  an id of `BV…`, `BV…:pN` or `epN`, and the plain address. "Replay the moment" adds `t=` in seconds
+  (`?p=2&t=9` opened part 2 at its time, **Tested** in both browsers).
+- **Tracks.** Logged out, the player's own `/x/player/wbi/v2` answer lists no tracks
+  (`need_login_subtitle: true`). The page-world half therefore asks `/x/v2/dm/view?type=1&oid=<cid>&pid=<aid>`
+  with the page's cookies, which lists them without login and without a signature (**Tested**). It
+  also keeps the player's own `/x/player/wbi/v2` answers by wrapping `fetch` and `XMLHttpRequest`, so a
+  logged-in learner's list (uploader tracks included) is used as the player received it, with nothing
+  signed again. The two lists are merged. Nothing about the account is kept. Since wave 5 the player
+  also asks `/x/v2/subtitle/web/view`, which answers in protobuf (40 bytes on a video with tracks, 2 on
+  one without; **Tested**). It is not used. Track addresses are rewritten from `http://` or `//` to
+  `https://`. Files are fetched from the page without cookies (the file server answers
+  `Access-Control-Allow-Origin: *`). If a file fails, which can happen once its time-limited
+  `auth_key` has run out (**Assumed**), the list is asked for again and the fresh address is tried
+  once. BCC (`body: [{from, to, content}]`, seconds) becomes cues in a few lines of code, so the
+  engine's parser is not involved.
+- **Order and labels.** `ai-*` tracks are machine-made: `ai_type` 0 is speech recognition ("machine-made
+  from the speech") and 1 is machine translation. Tracks without the prefix are the uploader's. The
+  session picks the first track of the learner's language, so the adapter adds the learner's language
+  first, with the uploader before speech recognition before machine translation. Every other track is
+  listed too, so the translation line takes the learner's own language when Bilibili has one (often
+  `ai-en`). Bilibili's own subtitle layer (`.bpx-player-subtitle-wrap`) is hidden once a track loads.
+- **No track in the learner's language** (most bangumi; also videos with only `ai-en`). The adapter
+  calls `VideoSession.offerPictureReading('no-track')` (W31, section on picture reading). The adapter
+  checks that the method exists, and it resolves true once reading started or its offer was shown.
+  Otherwise the adapter says plainly that the video has no subtitle track on Bilibili, that its
+  subtitles are probably part of the picture, and that a file can be dropped on the video or searched
+  for online with the manager key. **Tested** in both browsers on 灵笼 第一季 `ep277090` (Chromium) and
+  新世界加载中 `ep1840773` (Firefox): W31's offer appeared.
+- **The overlay in the player.** The overlay goes in a layer of its own inside `.bpx-player-video-area`:
+  `position:absolute` with `z-index:80`. That is above the danmaku (`.bpx-player-render-dm-wrap`,
+  `z-index:11`), Bilibili's subtitles (16), the top bar (70), the controls (75) and its toasts (76)
+  (**Tested**: computed styles). The layer is `pointer-events:none`, and its bottom edge sits at the
+  control bar's height, at most a quarter of the player, kept up to date by a `ResizeObserver`. The line
+  therefore never sits under the control bar, whether it is showing or not. The video area is inside
+  the element Bilibili makes fullscreen (`.bpx-player-container`) and grows with web-fullscreen, so the
+  overlay goes along in both modes. In both modes the element at the middle of the line is the overlay,
+  and the line ends above the control bar (**Tested**: Chromium with web-fullscreen and fullscreen;
+  Firefox with web-fullscreen only; Firefox's fullscreen could not be entered from the test's remote
+  protocol, so it is **Assumed** from the same layout).
+- **Danmaku.** No mitaii setting hides them. Bilibili's own danmaku switch sits under the player and in
+  its fullscreen control bar, and Bilibili remembers it. A second switch in mitaii would only disagree
+  with it. Since the line sits above the danmaku layer, danmaku can no longer cover it. They can still
+  pass behind the line or cover burned-in subtitles in the picture, which picture reading has to cope
+  with (W31).
+
 ## Known limits of the current slice
 
 - Copy-protected video (section 35): frames always read as black, so card pictures come from the page's poster or `og:image`, or are missing; the black-frame note still suggests turning off hardware acceleration, which does not help for Widevine. Tab sound on a real DRM site, Netflix, and Joyn in Firefox were not tried. Rakuten TV refuses to play on Linux.
@@ -567,7 +748,7 @@ and Firefox 162: `packages/e2e/real-site.mjs` (Wikimedia Commons and ARD Mediath
 - A cross-site video without CORS (section 41) gives cards the poster and no sound in both browsers; nothing short of the site sending CORS headers changes that.
 - While two ASS speakers' lines overlap, the overlay shows only the later one (**Tested**, W29, `wave5.mjs`): the earlier speaker's line disappears when the second starts.
 - Firefox once showed its own rendering of the page's German track under mitaii's line, after a reload in light theme (W29, one screenshot out of many): hiding the native track can lose a race on reload. Not reproduced.
-- Bilibili (section 38, `docs/burned-in-subtitles.md`): with mitaii on, the overlay attaches but shows nothing until an adapter lists the tracks from `dm/view` itself; the page asks for none while logged out.
+- Bilibili (section 44): checked only logged out, from Germany, at 360p/480p, on normal videos, a multi-part video and free bangumi episodes; logged-in use (the player's own track list, uploader tracks, 720p/1080p) is unit-tested only. Festival and list pages, paid or region-locked episodes (`-10403` from Germany), Widevine titles, and Bilibili's HEVC `<bwp-video>` player (a custom element that may replace `<video>`; not seen in Chromium or Firefox here) were not tried. `dm/view` is undocumented and could move behind login; the player's own answer is the second way. iQIYI, Youku and WeTV have no adapter.
 - Inside video pages (UX-01): messages already shown on the subtitle line and toasts stay in the old language until replaced when the interface language changes; track labels made by the site adapters (`Intl.DisplayNames(['en'])` in `entrypoints/generic.content.ts`) stay English; parser notes and the AI model's answers are not translated. Ordinals in the word panel follow English and German rules only; other languages show the bare rank. The end card is not shown when the learner leaves the video mid-credits (the overlay is gone), and "60% of lines seen" counts lines across track changes.
 - Site adapter for YouTube only; other sites go through the generic adapter, tested on a generated local site in both browsers and live on two streaming sites (aniworld.to, miruro) in Chromium only, with every host granted, and end to end by script on Wikimedia Commons and ARD Mediathek in both browsers with only that site turned on (section 41). Only tried on Linux (Chromium 159 and Firefox 162).
 - With "players from any site" granted, the page-world script starts in every frame of every page and watches requests until told the site is off, a fraction of a second later.
@@ -575,9 +756,14 @@ and Firefox 162: `packages/e2e/real-site.mjs` (Wikimedia Commons and ARD Mediath
 - Card sound comes from a rolling recording of the video (section 19); the frame is picked mid-line away from scene cuts (section 25), falling back to the frame showing when the line was never watched. Protected videos get sound only in Chromium, after "Record this tab’s sound" in the toolbar popup; not yet tried on a DRM site.
 - Captions are parsed and analysed in the background, so every batch of lines is a message round trip. It is not perceptible, but it has not been measured against the 16 ms-per-line budget on a slow machine.
 - Netflix and other DRM sites: nothing tested yet.
+- Reading subtitles from the picture (section 38, W31) reads in real time only: a line shows about half a second to one second after it appears, and nothing is read ahead of playback. It reads one band, bottom or top, not both at once; a sign inside the band is read as part of the line. Tested on generated hard subs (one style) and on one line of a real Bilibili episode, not on a whole episode's accuracy; protected (Widevine) titles cannot be read at all.
+- Netflix (section 42) has not run on the real site: the manifest and player shapes, the hidden-language request, `.player-timedtext`, the artwork fields and `?t=` come from other projects' code or are assumed. Seeks go through the player without asbplayer's "precise seeking" switch, so they may land at Netflix's nearest seek point. The card picture is the artwork only if the background may fetch its host (Netflix's image CDN is not granted when only netflix.com is turned on; untested). Picture-only tracks cannot be read (Netflix's frames are black to extensions). Netflix with ads has not been looked at.
 - Local video files (section 36) are unit-tested only (jsdom); `packages/e2e/local-video.mjs` is written but has not run. Embedded subtitle streams in MKV/MP4 files are not read unless the browser lists them as text tracks. The subtitle manager window does not reach the player page (the page has its own track panel and online search); its timing is changed with the keys.
 - Fullscreen in the Firefox test runs happens inside the browser window (`full-screen-api.ignore-widgets`): a window kept out of sight never gets the window manager's answer, so real OS-level fullscreen in Firefox has not been looked at. Chromium enters fullscreen only in the focused window, which a hidden test window gets only while the user is not working in another one: `media.mjs` then reports the step as not checked rather than passed.
 - AI help has run against the real Anthropic API in both browsers (**Tested**, `packages/e2e/ai.mjs`: the line's meaning in the popup, explain, gloss translation; Haiku, 4 requests per run). OpenAI-compatible services and Ollama have run only against a local stand-in in the documented shapes (section 39, both browsers), never a real service: a real Ollama's answer to extension origins (403 unless OLLAMA_ORIGINS allows them) is taken from its documentation.
+- OpenRouter (section 43) passed against the real service with a free model; which free models exist and which accept a JSON schema changes from day to day; the free models' 50 requests a day run out quickly with precompute on.
+- Accessibility (section 43): `a11y.mjs` checks contrast and the tree a screen reader reads, not what a screen reader says or how it moves (no screen reader was run: NVDA, JAWS, VoiceOver and Orca were not tried). Contrast of the subtitle line over a real video picture changes with every frame and is not measured.
+- Copy-protected sound (section 43): in Chromium recording starts from the toolbar popup or the `record-tab-sound` shortcut (Alt+Shift+A, `entrypoints/background.ts`, which asks for `tabCapture` first as the popup does). That the shortcut counts as invoking the extension is **Assumed**: a hidden browser cannot press it, so a person has to try it once. Firefox cannot record a protected video's sound at all.
 - An urgent request for a line already queued for precompute waits for that queued job rather than jumping ahead of it.
 - Review planning has only run in unit tests (with a stand-in for FSRS and an in-memory IndexedDB), not yet in a browser. The forecast calls the engine once per simulated review each time the queue or the popup's counts are read; with tens of thousands of cards this may need caching.
 - Inbox flags for misaligned subtitle timing beyond the line's length are not detected; the audio flag waits for audio capture to set `hasAudio`. Overlapping speakers (section 37) are found only where the subtitles show them (overlapping lines, ASS speaker names, dialogue dashes), never from the sound; cards saved before wave 5 get the flag only once they are changed.
@@ -619,7 +805,7 @@ and Firefox 162: `packages/e2e/real-site.mjs` (Wikimedia Commons and ARD Mediath
 - Storing a voice needs disk room in the profile: with a full disk Chromium's IndexedDB fails (“Failed to write blobs (IOError)”), which the settings now show as “your disk may be full”.
 - The two Japanese voices with use terms in a browser (**Tested**, `voices.mjs` `terms`, `captain`, `supertonic`, W23, Chromium 159 and Firefox 162; figures in `docs/offline-speech.md`, “In a browser (W23)”). Limits found: Supertonic 3 chosen for German and for Japanese is downloaded and stored twice (797 MB; the files are keyed by voice id) and, when both are used within the 10-minute idle time, loaded twice (Firefox's extension process reached 2.5 GB). A loaded Supertonic takes about 590 MB (Chromium), Hi-Fi-CAPTAIN about 200 MB; the voice page is closed once no voice is loaded, but not while one is (10 minutes after its last use), nor within 5 s of a use (asked again then), nor in Chromium while a tab's sound is recorded. The accent list is inlined in `background.js` as a `data:` URL (0.4 MB of the 0.7 MB file), parsed at every background start. The word panel names the voice; its credit line (CC BY-NC-SA attribution) is shown only in Settings. A `tts:install` refused for unaccepted terms leaves its error in the language's download state, so the settings row shows it until the next download (only reachable by message: the button is disabled). Not checked: a real permission prompt, Firefox's memory beyond process sizes (about:memory is out of reach), and listening tests beyond loudness.
 - Burned-in subtitles (section 38): the prototype is not wired in; canvas reads on bilibili.com, Widevine use on paid Bilibili titles, and timings in a real offscreen document are unchecked; reading ahead of playback needs a second decode of the stream (not built); subtitles at the top of the frame and several captions at once are not handled.
-- Opening a word to undo a change is itself a look: a hover long enough to glance followed by a pin records a glance and a lookup (section 39), so the reason can read one look more after an Undo than before the visit.
+- Opening a word to undo a change is itself a look: the visit counts once (a glance then a pin within a minute is one lookup, section 17, W32), and an Undo of an earlier change leaves this visit's look standing.
 - Automatic YouTube captions (section 39) come as short chunks without capitals or punctuation; the line explanation and a card's sentence get those fragments, not sentences.
 - In Firefox, the hidden test browser was seen to drop the background helper tab during a pack download (`packages/e2e/lib/harness.mjs` now reopens it and says so); not seen in Chromium, and not looked into further.
 - Computer voices (section 40): two downloads of voices that share files, started at the same time for two languages, each fetch the shared files (stored once); a version 1 voices database is upgraded by unit test only, not yet with a real installed voice in a browser; files of a download abandoned midway stay until the next removal of any voice.

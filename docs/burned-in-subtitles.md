@@ -1,8 +1,8 @@
 # Burned-in subtitles (hard subs): research and prototype
 
 Wave 5, W27. FEATURES.md SUB-43 (Bilibili and other Chinese sites) and SUB-44 (reading burned-in
-subtitles from the picture). Prototype code: `packages/extension/lib/ocr/`. Not wired into the overlay
-yet; the last section lists what the next wave needs.
+subtitles from the picture). Code: `packages/extension/lib/ocr/`. Wave 6 (W31) wired it into the
+extension: section 8 says what was built and what it costs in the browsers.
 
 Claims are marked **Tested** (run here, 2026-12-15, from Germany, logged out of Bilibili),
 **Documented** (with source) or **Assumed**.
@@ -238,7 +238,7 @@ first version should read in real time, and pre-reading should come later.
   did with the player API. Keep watching the player's own request, which a logged-in learner always
   has, as the second way to get tracks.
 
-## 7. What the next wave needs to wire it in
+## 7. What the next wave needs to wire it in (done in wave 6, section 8)
 
 1. **Where it runs.** Run the recogniser in the offscreen document (Chromium) or the background page's
    hidden frame (Firefox), next to the voices: same ONNX Runtime loading (`lib/tts/host.ts`
@@ -279,6 +279,91 @@ first version should read in real time, and pre-reading should come later.
 
    Still open: a 1080p logged-in video; CPU use in the offscreen document; a Widevine title if one
    can be found (expect black).
+
+## 8. Built in wave 6 (W31)
+
+All of section 7 except the Bilibili adapter itself (W30) is built. Claims below are **Tested** in
+Chromium 159 and Firefox 162 with `packages/e2e/ocr.mjs` (2026-12-15) unless marked otherwise.
+
+**Where each part runs.**
+
+| Part | Runs in | Code |
+|---|---|---|
+| Sampler: draws the bottom 40 % of the picture (or the top 38 %) at ≤960 px wide every 0.5 s of playback | content script / player page | `sampler.ts`, `live.ts` |
+| Text mask, change detection, cue merging, band finding | the same page | `reader.ts`, `change.ts`, `cues.ts`, `band.ts`, `track.ts` |
+| A changed band (JPEG, about 40–80 KB) relayed by `ocr:read` | background | `handler.ts` |
+| PaddleOCR on ONNX Runtime Web (the voices' `loadOrt`) | Chromium's offscreen document, Firefox's hidden background frame | `host.ts` |
+| Models and what was read per video | IndexedDB `mitaii-ocr` (`blobs`, `models`, `videos`) | `store.ts` |
+
+The recogniser's page is the voices' page (`lib/tts/bridge.ts` `callPageHost`). The models unload
+after 90 s without a read. The page is then closed, unless a voice is loaded, and a loaded reader
+likewise keeps the voices from closing it (`addPageUser`).
+
+**Download.** Settings → Reading from the picture: one switch downloads the 23.1 MB with the voices'
+fetch-and-checksum code (`fetchChecked`, generalised from `lib/tts/download.ts`), the same Hugging
+Face permission, resuming from the files already stored. Further settings: Remove, "start by itself
+when a video has no subtitles" (default on), where the subtitles are (find by itself / bottom / top),
+"forget what was read". The page says that lines appear a moment after they show and that reading
+costs some computer power.
+
+**In the session.** When reading is on, the text reader is downloaded and the language has a reader
+(Chinese, Japanese, German and the Latin-script languages of the catalog; others say "not available
+yet"), every video's track list holds "Read from the picture" (origin `picture`). It is never picked
+over a real track. It starts:
+- by itself, when a site finds no track (the session's "no subtitles" path, generic pages and the
+  player page). In that case it stops again after 60 s of playback with nothing found.
+- from W30's Bilibili adapter through `VideoSession.offerPictureReading('no-track')`, which also tells
+  a learner who has not set it up how to.
+- when chosen in the subtitle list.
+
+Its cues are ordinary cues: lookups, word states, the transcript and mining work as on any track,
+and a card's sentence is the read line (**Tested**).
+
+**Kept per video.** Cues, the stretches already read and the band found are saved under the
+session's title key and language (the newest 300 videos are kept). Seeking back into a stretch read
+before, or reloading, shows the lines without reading a band again (**Tested**: 0 bands read).
+
+**Pictures that cannot be read.**
+- A video from another site without CORS (tainted canvas): "This video’s picture can’t be read: it
+  comes from another site that doesn’t allow it." (**Tested**)
+- A video with media keys that keeps giving black frames: "This site protects its video…" (unit
+  tests; no Widevine title was read in this wave).
+- A black frame without media keys is a dark scene and holds no subtitle.
+
+**Measured** (the 26 s test videos: 960×540, six German or six Chinese lines in Noto Sans CJK 36 px,
+white with a black outline, over a moving gradient with grain; one hidden browser on the shared
+8-thread laptop; CPU from `/proc` over the browser's whole process tree):
+
+| | Chromium 159 | Firefox 162 |
+|---|---|---|
+| German lines read exactly | 6/6 | 6/6 (one read as “Erwohnt” for “Er wohnt”: the check ignores spaces) |
+| Chinese lines read exactly (player page) | 6/6 | 6/6 |
+| Line shown after it appears on screen | 0.43–1.2 s, median 0.58 s | German 0.68–1.03 s, median 0.81 s; Chinese 0.25–0.72 s |
+| Bands read in 25 s / recogniser time per band | 13 / 286 ms | 13 / 278 ms |
+| CPU while reading (without reading) | 53 % (14 %) of one core: extension process 24 %, the video page 16 % (6 %) | 52 % (32 %) of one core: content processes (video page and extension together) 37 % (16 %), main process 10 % (13 %) |
+| Dropped video frames | 0 of 630 | 0 of 626 |
+| Biggest process with the reader loaded | extension renderer 330–470 MB | largest content process 390 MB while reading German, 560 MB after Chinese; main process 590 MB |
+| After 90 s without reading | offscreen document closed | hidden background frame closed (the content process's resident memory had not fallen yet when checked) |
+
+Firefox needed one fix: a content script's canvas belongs to the page, and `putImageData` refused
+pixels the content script owns ("Failed to extract Uint8ClampedArray from ImageData (security check
+failed?)"). `sampler.ts` now copies them into the page with `cloneInto` before making the JPEG.
+Firefox's processes are counted differently (its extension runs in a content process like the
+pages), so only the totals compare across the two browsers.
+
+The recogniser's own share is close to W27's estimate (about one band a second at 0.29 s, 15 % of
+a core). The page's extra cost is mostly the overlay drawing words, which the baseline without a
+line did not have. Playback did not stutter.
+
+**A real Bilibili episode.** 罗小黑战记 ep32374, logged out from Germany, with W30's adapter: the
+"Read from the picture" track chosen in the session read “就叫…小黑吧” at 84 s, the same line in
+Chromium 159 and Firefox 162 (**Tested**, `ocr.mjs --only bilibili`). One line was checked, not a
+whole episode's accuracy. On a bangumi episode without a track (灵笼 ep277090, 新世界加载中 ep1840773)
+W30 saw the offer to read the picture appear.
+
+**Still open.** Reading ahead of playback (section 5); a top band *and* a bottom band at once;
+accuracy over a whole real episode; a Widevine title (expected: the "protects its video" message);
+whether the Firefox content process gives its memory back soon after the reader unloads.
 
 ## Sources
 

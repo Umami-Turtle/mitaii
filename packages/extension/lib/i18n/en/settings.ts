@@ -10,6 +10,7 @@ export const settings = {
   'settings.section.ai': 'AI help',
   'settings.section.data': 'Your data',
   'settings.section.about': 'About and licences',
+  'settings.section.picture': 'Reading from the picture', // W31
   'settings.vocabCheck': 'Vocabulary check',
 
   // Reviews (entrypoints/options/sections/Review.tsx).

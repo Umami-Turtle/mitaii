@@ -99,8 +99,6 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const fileName = (file: VoiceFile) => decodeURIComponent(file.url.slice(file.url.lastIndexOf('/') + 1));
-
 /** Reads a response's body, counting bytes as they arrive. */
 async function readBody(res: Response, size: number, onBytes: (n: number) => void): Promise<Uint8Array> {
   const reader = res.body?.getReader();
@@ -126,25 +124,41 @@ async function readBody(res: Response, size: number, onBytes: (n: number) => voi
   return buffer.subarray(0, length);
 }
 
+/** Failure texts of `fetchChecked`: the voices' by default; the subtitle reader passes its own (lib/ocr/download.ts). */
+export interface FetchTexts {
+  http: (status: number) => string;
+  readonly offline: string;
+  checksum: (file: string) => string;
+}
+
+/**
+ * Fetches one pinned file, counting bytes as they arrive, and checks its size and SHA-256. Shared by
+ * the voices and the subtitle reader's models (W31). Rejects with a message for the learner.
+ */
+export async function fetchChecked(file: { url: string; sha256: string; size: number }, fetchImpl: typeof fetch, onBytes: (n: number) => void, text: FetchTexts = DOWNLOAD_TEXT): Promise<Uint8Array> {
+  let res: Response;
+  try {
+    res = await fetchImpl(file.url, { credentials: 'omit' });
+  } catch {
+    throw new Error(text.offline);
+  }
+  if (!res.ok) throw new Error(text.http(res.status));
+  let bytes: Uint8Array;
+  try {
+    bytes = await readBody(res, file.size, onBytes);
+  } catch {
+    throw new Error(text.offline);
+  }
+  if (bytes.length !== file.size || (await sha256Hex(bytes)) !== file.sha256) throw new Error(text.checksum(decodeURIComponent(file.url.slice(file.url.lastIndexOf('/') + 1))));
+  return bytes;
+}
+
 async function downloadFile(file: VoiceFile, fetchImpl: typeof fetch, onBytes: (n: number) => void): Promise<void> {
   if (await hasVoiceBlob(file.sha256)) {
     onBytes(file.size);
     return;
   }
-  let res: Response;
-  try {
-    res = await fetchImpl(file.url, { credentials: 'omit' });
-  } catch {
-    throw new Error(DOWNLOAD_TEXT.offline);
-  }
-  if (!res.ok) throw new Error(DOWNLOAD_TEXT.http(res.status));
-  let bytes: Uint8Array;
-  try {
-    bytes = await readBody(res, file.size, onBytes);
-  } catch {
-    throw new Error(DOWNLOAD_TEXT.offline);
-  }
-  if (bytes.length !== file.size || (await sha256Hex(bytes)) !== file.sha256) throw new Error(DOWNLOAD_TEXT.checksum(fileName(file)));
+  const bytes = await fetchChecked(file, fetchImpl, onBytes);
   try {
     await writeVoiceBlob(file.sha256, bytes);
   } catch (error) {

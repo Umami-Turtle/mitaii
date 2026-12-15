@@ -913,6 +913,8 @@ try {
     // The accent list: in the build, next to the background code that loads it, and fetched there.
     const built = accentInBuild();
     assert.ok(built.ok, `the accent list is not in the build: ${built.where}`);
+    // A file of its own, fetched on first use, not a data: URL parsed with the background code (W32).
+    assert.ok(!/^inlined/.test(built.where), `the accent list is inlined in the background code: ${built.where}`);
     assert.match(built.text, /^橋\tはし\t2$/m, 'the accent list in the build lacks 橋');
     const lines = built.text.split('\n').filter((l) => l && !l.startsWith('#')).length;
     // In use: 橋 (accent 2) and 箸 (accent 1) read はし differ only by pitch. Without the list both are

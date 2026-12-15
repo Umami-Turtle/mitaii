@@ -160,8 +160,10 @@ export interface AiTestResult {
   ok: boolean;
   /** For the learner; never contains the key. */
   message: string;
-  /** Models the provider has, when it lists them (Ollama, OpenAI-compatible). */
+  /** Models the provider has, when it lists them (Ollama, OpenAI-compatible, OpenRouter). */
   models?: string[];
+  /** OpenRouter: the models that cost nothing, best suited first (structured output, then context). */
+  freeModels?: string[];
 }
 
 export interface AiClearCacheRequest {
@@ -181,7 +183,7 @@ export interface AiResponses {
 
 // ----- settings -----
 
-export type ProviderId = 'anthropic' | 'openai' | 'ollama';
+export type ProviderId = 'anthropic' | 'openai' | 'ollama' | 'openrouter';
 
 export interface ProviderSettings {
   /** Base address of the API. Fixed for Anthropic. */

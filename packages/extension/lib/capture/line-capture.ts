@@ -25,6 +25,7 @@ import { buildClip, CLIP_DEFAULTS, type AudioClip, type ClipOptions, type ClipTo
 import { encodeClip } from './encode.ts';
 import { canvasSource, FramePicker, type FrameSource, type LineRange } from './frames.ts';
 import type { CaptureMessage, CaptureReplies, TabAudioStatus } from './messages.ts';
+import type { AudioMissing } from '../cards.ts';
 import { posterUrl } from './poster.ts';
 import { cutRecording } from './recording.ts';
 import { CAPTURE_DEFAULTS, loadCaptureSettings, saveCaptureSettings, type CaptureSettings, type SettingsStore } from './settings.ts';
@@ -32,6 +33,7 @@ import { packSpeech } from './speech.ts';
 import { CAPTURE_TEXT } from './strings.ts';
 import { errorText } from '../errors.ts';
 import { Timeline, wallNow, type PlayedPiece } from './timeline.ts';
+import { seekVideo } from '../site-player.ts'; // W33 (SUB-41)
 
 export type { LineRange } from './frames.ts';
 
@@ -39,6 +41,8 @@ export interface AudioOutcome {
   clip?: AudioClip;
   /** Why there is no clip, or something worth knowing about it; for a toast. */
   note?: string;
+  /** Why there is no clip, kept on the card for the review inbox (MINE-06). */
+  missing?: AudioMissing;
 }
 
 export interface CaptureResult {
@@ -99,6 +103,8 @@ export class LineCapture {
   private poster: Promise<string | undefined> | undefined;
   private alive = true;
   private replaying = false;
+  /** The background was told this tab plays a copy-protected video (for the toolbar button). */
+  private reportedProtected = false;
   private readonly onEvent = () => this.observe();
   private readonly onGesture = () => void this.startAudio();
   private static readonly EVENTS = ['play', 'playing', 'pause', 'seeking', 'seeked', 'ratechange', 'waiting', 'emptied'] as const;
@@ -174,7 +180,11 @@ export class LineCapture {
   /** Store a line's sound with its scene once ready. Resolves to a note for the learner, if any. */
   async saveAudio(audio: Promise<AudioOutcome>, cardId: string, sceneId: string): Promise<string | undefined> {
     const outcome = await audio;
-    if (!outcome.clip) return outcome.note;
+    if (!outcome.clip) {
+      // The card says why it has no sound (the review inbox's "No audio").
+      if (outcome.missing) await this.send({ type: 'capture:audioMissing', cardId, sceneId, reason: outcome.missing }).catch(() => false);
+      return outcome.note;
+    }
     try {
       await this.send({ type: 'capture:saveAudio', cardId, sceneId, clip: outcome.clip });
       return outcome.note;
@@ -222,6 +232,11 @@ export class LineCapture {
     if (!this.alive) return;
     const video = this.video;
     const playing = !video.paused && !video.seeking && video.readyState > 2;
+    if (playing && !this.reportedProtected && isProtected(video)) {
+      // The toolbar button then offers to record the tab's sound (MINE-06, Chromium).
+      this.reportedProtected = true;
+      void this.send({ type: 'capture:protectedSeen' }).catch(() => {});
+    }
     this.timeline.observe(this.now(), video.currentTime * 1000, video.playbackRate, playing);
     if (playing) this.picker.tick(video.currentTime * 1000);
   }
@@ -272,8 +287,8 @@ export class LineCapture {
 
   private async recordFromTab(range: LineRange, options: CaptureOptions): Promise<AudioOutcome> {
     const status: TabAudioStatus = await this.send({ type: 'capture:tabStatus' }).catch(() => ({ supported: false, running: false }));
-    if (!status.supported) return { note: CAPTURE_TEXT.protectedFirefox };
-    if (!status.running) return { note: CAPTURE_TEXT.protectedNeedsTab };
+    if (!status.supported) return { note: CAPTURE_TEXT.protectedFirefox, missing: 'protectedFirefox' };
+    if (!status.running) return { note: CAPTURE_TEXT.protectedNeedsTab, missing: 'protectedNeedsTab' };
     const pieces = await this.waitForLine(range, options);
     if (!pieces) return { note: CAPTURE_TEXT.noAudioYet };
     await sleep(300); // the offscreen document buffers in blocks too
@@ -310,7 +325,7 @@ export class LineCapture {
     if (options.replay && !this.replaying && (elsewhere ? lineCovered() < 0.5 : jumpedIn)) {
       restore = { atMs: position(), paused: this.video.paused };
       this.replaying = true;
-      this.video.currentTime = Math.max(0, from) / 1000;
+      seekVideo(this.video, Math.max(0, from) / 1000);
       void this.video.play().catch(() => {});
     }
     try {
@@ -326,7 +341,7 @@ export class LineCapture {
       }
     } finally {
       if (restore) {
-        this.video.currentTime = restore.atMs / 1000;
+        seekVideo(this.video, restore.atMs / 1000);
         if (restore.paused) this.video.pause();
         this.replaying = false;
       }

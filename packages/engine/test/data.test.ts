@@ -75,7 +75,8 @@ describe('knowledge model', () => {
   });
 
   it('records a lapse, not a demotion, when a confirmed word is looked up', () => {
-    const r = run({ type: 'mark', at: 1, state: 'known' }, { type: 'glance', at: 2 }, { type: 'lookup', at: 3 });
+    // The glance and the lookup in separate visits: one right after a glance would take its place.
+    const r = run({ type: 'mark', at: 1, state: 'known' }, { type: 'glance', at: 2 }, { type: 'lookup', at: 3_600_000 });
     expect(r).toMatchObject({ state: 'known', confirmed: true, lapses: 1, glances: 1, lookups: 1 });
   });
 

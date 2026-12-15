@@ -131,6 +131,37 @@ try {
   const soundNote = b.name === 'firefox' ? /cannot record the sound of protected/i : /Record this tab/i;
   assert.match(mined.notes, soundNote, `the sound note for a protected video in ${b.name}: ${mined.notes}`);
   h.say('mine', `“${mined.line}”; ${mined.toast}; the card's picture: ${picture.source} (${picture.size?.join('×') ?? 'none'}, average colour ${picture.colour}); notes: ${mined.notes}`);
+
+  // ---------------------------------------------------------------- the sound: what the card and the toolbar say (W32)
+  h.step = 'sound';
+  const reason = b.name === 'firefox' ? 'protectedFirefox' : 'protectedNeedsTab';
+  const noted = await h.until(async () => {
+    const c = (await h.records('cards')).find((x) => x.id === card.id);
+    return c?.scenes[0]?.audioMissing ? c : { error: `the card has no reason for its missing sound: ${JSON.stringify(c?.scenes[0])}` };
+  }, 'the card did not keep why it has no sound', 20);
+  assert.equal(noted.scenes[0].audioMissing, reason);
+  assert.ok(noted.flags?.includes('audio'), `the inbox flag is not raised: ${JSON.stringify(noted.flags)}`);
+  const toolbar = await h.inExtension(async (page) => {
+    const api = globalThis.browser ?? chrome;
+    const tab = (await api.tabs.query({})).find((t) => t.url?.includes(page));
+    const reply = await api.runtime.sendMessage({ type: 'capture:tabStatus', tabId: tab.id });
+    const status = reply?.value ?? reply; // module replies come wrapped as { ok, value }
+    const action = api.action;
+    return { status, badge: action?.getBadgeText ? await action.getBadgeText({ tabId: tab.id }) : null, title: action?.getTitle ? await action.getTitle({ tabId: tab.id }) : null };
+  }, PAGE);
+  assert.equal(toolbar.status?.protectedVideo, true, `the background does not know the tab plays a protected video: ${JSON.stringify(toolbar)}`);
+  // What this Firefox offers for recording a tab (MINE-06 asks again with every version).
+  const routes = await h.inExtension(async () => {
+    const api = globalThis.browser ?? chrome;
+    return { tabCapture: typeof api.tabCapture, captureTab: typeof api.tabs?.captureTab, getDisplayMedia: typeof navigator.mediaDevices?.getDisplayMedia };
+  });
+  h.say('routes', `in ${b.version}: tabCapture ${routes.tabCapture}, tabs.captureTab ${routes.captureTab} (pictures only), getDisplayMedia ${routes.getDisplayMedia} (needs the screen-sharing prompt)`);
+  if (b.name === 'firefox') assert.ok(!toolbar.badge, `Firefox cannot record a tab, yet the button shows “${toolbar.badge}”`);
+  else {
+    assert.equal(toolbar.badge, '♪', `the toolbar button does not offer recording: ${JSON.stringify(toolbar)}`);
+    assert.match(toolbar.title, /record this tab’s sound/i);
+  }
+  h.say('sound', `card: “${reason}”, inbox flag raised; toolbar ${toolbar.badge ? `“${toolbar.badge}” “${toolbar.title}”` : 'unmarked'}; status ${JSON.stringify(toolbar.status)}`);
   await h.open(`${origin}/review.html`).catch(() => {});
   console.log(`\nall ${h.results.length} checks passed in ${b.version}`);
 } catch (error) {

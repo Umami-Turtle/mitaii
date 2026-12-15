@@ -9,6 +9,7 @@ import { ALL_HOSTS, migrateSites, originPattern, siteActive, startInGrantedTabs,
 import { downloadSubtitle, identifyToSources, searchSubtitles } from '../lib/sources/search.ts';
 import { parseSegments, parseText, readFile } from '../lib/subtitle-files.ts';
 import { MODULE_HANDLERS } from '../lib/modules/index.ts';
+import { startTabAudio, stopTabAudio, tabAudioStatus } from '../lib/capture/tab-audio.ts';
 import type { ModuleMessage } from '../lib/modules/types.ts';
 import { startBackupSchedule } from '../lib/portability/backup-schedule.ts';
 
@@ -150,7 +151,20 @@ export default defineBackground(() => {
   browser.tabs.onRemoved.addListener((tabId) => void forgetTab(tabId));
   watchManagerWindows();
   void identifyToSources().catch((error) => console.warn('[mitaii] could not set the User-Agent rule', error));
-  browser.commands?.onCommand.addListener((command) => {
+  browser.commands?.onCommand.addListener((command, tab) => {
     if (command === 'open-reviews') void openReviews();
+    if (command === 'record-tab-sound' && tab?.id != null) void toggleTabSound(tab.id);
   });
 });
+
+/**
+ * The record-tab-sound shortcut (Chromium, MINE-06): starts or stops recording the tab's sound.
+ * The permission request comes first, as in the toolbar popup. A shortcut counts as invoking the
+ * extension, as a toolbar click does (**Assumed**: not checked, a hidden browser cannot press it).
+ */
+async function toggleTabSound(tabId: number): Promise<void> {
+  const granted = await browser.permissions.request({ permissions: ['tabCapture'] }).catch(() => false);
+  if (!granted) return;
+  const status = await tabAudioStatus(tabId);
+  await (status.running ? stopTabAudio(tabId) : startTabAudio(tabId)).catch((error) => console.warn('[mitaii] could not record the tab', error));
+}

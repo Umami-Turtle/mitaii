@@ -30,7 +30,8 @@ export type TrackChoice = Partial<Record<SubtitleRole, string>>;
  * Returns only the roles to change.
  */
 export function fallbackChoice(sources: SourceInfo[], selected: TrackChoice, settings: Pick<Settings, 'targetLang' | 'nativeLang' | 'showTranslation'>): TrackChoice {
-  const usable = sources.filter((s) => !s.error && s.lines !== 0);
+  // Reading the picture (W31) is started by the session's "no subtitles" path, as its settings say.
+  const usable = sources.filter((s) => !s.error && s.lines !== 0 && s.origin !== 'picture');
   const out: TrackChoice = {};
   if (!selected.subtitles) {
     const inTarget = usable.find((s) => sameLanguage(s.lang, settings.targetLang));

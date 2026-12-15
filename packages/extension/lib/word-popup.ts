@@ -574,10 +574,15 @@ export class WordPopup {
     let undo: HTMLElement | null = null;
     if (undoable || panel.undoing) {
       const key = this.view?.undoKey;
-      const b = h('button', 'text-button wp-undo', panel.undoing ? POPUP_TEXT.undoing : POPUP_TEXT.undo, key ? h('kbd', 'wp-kbd', key) : null);
+      const kbd = key ? h('kbd', 'wp-kbd', key) : null;
+      // The name is the visible word ("Undo"), so speech control finds it by what it shows (WCAG 2.5.3);
+      // the longer wording is the description and the key is announced as a shortcut, not as text.
+      kbd?.setAttribute('aria-hidden', 'true');
+      const b = h('button', 'text-button wp-undo', panel.undoing ? POPUP_TEXT.undoing : POPUP_TEXT.undo, kbd);
       b.type = 'button';
       b.disabled = Boolean(panel.undoing);
-      b.setAttribute('aria-label', POPUP_TEXT.undoLabel);
+      b.title = POPUP_TEXT.undoLabel;
+      if (key) b.setAttribute('aria-keyshortcuts', key);
       b.addEventListener('click', () => void this.undo());
       undo = b;
     }

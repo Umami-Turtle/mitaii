@@ -86,6 +86,7 @@ describe('answers are checked, never trusted', () => {
     expect(parseJson('```json\n{"gloss":"x"}\n```')).toEqual({ gloss: 'x' });
     expect(parseJson(' {"a":1} ')).toEqual({ a: 1 });
     expect(() => parseJson('Sure! The answer is bank.')).toThrow(BadAnswer);
+    expect(parseJson('Here it is: {"gloss":"x"} Hope that helps.')).toEqual({ gloss: 'x' });
   });
 
   it('keeps only well-formed notes', () => {

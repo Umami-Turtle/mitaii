@@ -21,6 +21,7 @@ import { Inbox } from './Inbox.tsx';
 import { KeyboardHelp, type ShortcutHelp } from './KeyboardHelp.tsx';
 import { SensePicker } from './SensePicker.tsx';
 import { answerLabel, catchUpText, promptText, stageName } from './text.ts';
+import { bilibiliMomentUrl } from '../../lib/adapters/bilibili-urls.ts';
 
 const ARTICLE: Record<string, string> = { m: 'der', f: 'die', n: 'das' };
 const RATING_INDEX: Record<Rating, number> = { again: 0, hard: 1, good: 2, easy: 3 };
@@ -69,6 +70,10 @@ function momentUrl(scene: Scene): string {
   const seconds = Math.max(0, Math.floor(scene.source.startMs / 1000) - 1);
   // A local file (MINE-07): the player page asks for the file again, then jumps to the moment.
   if (scene.source.site === 'local') return localMomentUrl(scene.source, browser.runtime.getURL as (path: string) => string);
+  // W33 (SUB-41): Netflix starts a title at a second given as `?t=`.
+  if (scene.source.site === 'netflix') return `${scene.source.url.split('?')[0]}?t=${seconds}`;
+  // W30 (SUB-43): Bilibili reads `t` in seconds, next to the part (`?p=`).
+  if (scene.source.site === 'bilibili') return bilibiliMomentUrl(scene.source.url, seconds);
   // Other sites have no common way to start at a time; the page opens at its start.
   if (scene.source.site !== 'youtube') return scene.source.url;
   return `${scene.source.url}&t=${seconds}s`;

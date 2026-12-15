@@ -236,11 +236,19 @@ pub fn parse_vtt_or_srt(body: &str) -> Vec<Cue> {
 }
 
 /// Strips markup (VTT/SRT tags, ASS override blocks) and tidies white space.
+/// Ruby readings (`<rt>`, and the `<rp>` brackets around them) are dropped
+/// with their text: the base text is the line.
 pub fn clean_text(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     // Tags: "<...>" with at least one character inside; "{\...}" override blocks.
     while let Some(c) = rest.chars().next() {
+        if c == '<'
+            && let Some(skip) = ruby_annotation_len(rest)
+        {
+            rest = &rest[skip..];
+            continue;
+        }
         if c == '<' {
             if let Some(end) = rest[1..].find('>').filter(|end| *end > 0) {
                 rest = &rest[end + 2..];
@@ -261,6 +269,18 @@ pub fn clean_text(text: &str) -> String {
         .replace("&gt;", ">")
         .replace("&nbsp;", " ");
     tidy_space(&out)
+}
+
+/// The length of a ruby reading at the start of `text` (`<rt>…</rt>` or
+/// `<rp>…</rp>`, any case), up to and including its closing tag.
+fn ruby_annotation_len(text: &str) -> Option<usize> {
+    let lower = text.get(..4)?.to_ascii_lowercase();
+    let name = ["rt", "rp"].into_iter().find(|n| {
+        lower.starts_with(&format!("<{n}")) && matches!(lower.as_bytes()[3], b'>' | b' ' | b'.')
+    })?;
+    let close = format!("</{name}>");
+    let end = text.to_ascii_lowercase().find(&close)?;
+    Some(end + close.len())
 }
 
 /// Collapses runs of spaces and tabs, drops spaces around line breaks and
@@ -384,6 +404,16 @@ mod tests {
                 cue(1000, 2500, "Guten Morgen"),
                 cue(60000, 61000, "Zwei & drei")
             ]
+        );
+    }
+
+    #[test]
+    fn drops_ruby_readings_in_webvtt() {
+        // Netflix's Japanese WebVTT carries readings as ruby (SUB-41).
+        let vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<ruby>漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby>を<RUBY>読<RT>よ</RT></RUBY>む\n\n00:00:03.000 --> 00:00:04.000\na <rt class=x>b</rt>c <rtc>d";
+        assert_eq!(
+            parse_vtt_or_srt(vtt),
+            vec![cue(1000, 2000, "漢字を読む"), cue(3000, 4000, "a c d")]
         );
     }
 

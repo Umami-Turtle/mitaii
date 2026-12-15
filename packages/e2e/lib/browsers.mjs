@@ -53,12 +53,15 @@ async function portFree(port) {
 /**
  * Options of both launchers: `drm` puts Widevine into the fresh profile (lib/widevine.mjs) so
  * copy-protected video can play; `extensions` are further unpacked extensions to load next to
- * mitaii (e.g. the DRM spy in `drm-spy/`); `args` are further Chromium switches (voices.mjs).
+ * mitaii (e.g. the DRM spy in `drm-spy/`); `args` are further Chromium switches (voices.mjs);
+ * `profile` is an existing profile folder to use and keep (netflix.mjs: one the owner logged in
+ * to by hand) instead of a throwaway one.
  */
-export async function launchChromium({ hidden = true, port = 9333, drm = false, extensions = [], args = [] } = {}) {
+export async function launchChromium({ hidden = true, port = 9333, drm = false, extensions = [], args = [], profile: kept } = {}) {
   await portFree(port);
   const { default: puppeteer } = await import('puppeteer-core');
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'mitaii-e2e-chromium-'));
+  const profile = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'mitaii-e2e-chromium-'));
+  if (kept) fs.mkdirSync(kept, { recursive: true });
   const widevine = drm ? seedChromium(profile) : undefined;
   const bin = process.env.CHROMIUM ?? 'chromium';
   const load = [`${EXTENSION}chrome-mv3`, ...extensions].join(',');
@@ -91,7 +94,7 @@ export async function launchChromium({ hidden = true, port = 9333, drm = false, 
       // Capturing a window that is not on screen sometimes never returns.
       await Promise.race([page.screenshot({ path: file }), sleep(8000).then(() => { throw new Error('screenshot timed out'); })]);
     },
-    async close() { await browser.disconnect(); stop(profile); await sleep(500); fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); },
+    async close() { await browser.disconnect(); stop(profile); await sleep(500); if (!kept) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); },
   };
 }
 
@@ -124,12 +127,13 @@ const FIREFOX_PREFS = {
  * web-ext does it. The automation protocol (WebDriver BiDi) is no use here:
  * it marks the browser as automated, and YouTube then refuses to play.
  */
-export async function launchFirefox({ hidden = true, port = 6080, drm = false, extensions = [] } = {}) {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'mitaii-e2e-firefox-'));
+export async function launchFirefox({ hidden = true, port = 6080, drm = false, extensions = [], profile: kept, prefs = {} } = {}) {
+  const profile = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'mitaii-e2e-firefox-'));
+  if (kept) fs.mkdirSync(kept, { recursive: true });
   const seeded = drm ? seedFirefox(profile) : { prefs: {}, version: undefined };
   // E2E_NO_GPU=1: "Use hardware acceleration when available" off, and no hardware video decoding.
   const noGpu = process.env.E2E_NO_GPU ? { 'layers.acceleration.disabled': true, 'gfx.webrender.software': true, 'media.hardware-video-decoding.enabled': false, 'media.ffmpeg.vaapi.enabled': false } : {};
-  fs.writeFileSync(path.join(profile, 'user.js'), Object.entries({ ...FIREFOX_PREFS, ...seeded.prefs, ...noGpu }).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n'));
+  fs.writeFileSync(path.join(profile, 'user.js'), Object.entries({ ...FIREFOX_PREFS, ...seeded.prefs, ...noGpu, ...prefs }).map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n'));
   const bin = process.env.FIREFOX ?? 'firefox';
   // On a hidden Wayland workspace Firefox reports the page as not visible and never starts playback; under XWayland it does.
   const env = hidden && has('hyprctl') ? { MOZ_ENABLE_WAYLAND: '0', GDK_BACKEND: 'x11' } : {};
@@ -159,6 +163,6 @@ export async function launchFirefox({ hidden = true, port = 6080, drm = false, e
       if (!data) throw new Error('Firefox returned no screenshot');
       fs.writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
     },
-    async close() { rdp.close(); stop(profile); fs.rmSync(profile, { recursive: true, force: true }); },
+    async close() { rdp.close(); stop(profile); if (!kept) fs.rmSync(profile, { recursive: true, force: true }); },
   };
 }

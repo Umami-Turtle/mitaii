@@ -7,6 +7,7 @@ import { browser } from 'wxt/browser';
 import { loadSettings, type Settings } from '../protocol.ts';
 import { VideoSession } from '../session.ts';
 import { Stage } from '../stage.ts';
+import { useSitePlayer } from '../site-player.ts';
 import type { AdapterContext, SiteAdapter } from './types.ts';
 
 /** Settings whose change means starting over; the rest apply to the live session. */
@@ -16,12 +17,16 @@ export function runAdapter(adapter: SiteAdapter): { stop: () => void; restart: (
   let session: VideoSession | undefined;
   let stage: Stage | undefined;
   let unwatch: (() => void) | undefined;
+  /** W33 (SUB-41): stops seeking through the site's player. */
+  let unplayer: (() => void) | undefined;
   let run = 0;
 
   function stop(): void {
     run++;
     unwatch?.();
     unwatch = undefined;
+    unplayer?.();
+    unplayer = undefined;
     session?.destroy();
     session = undefined;
     stage?.destroy();
@@ -36,6 +41,11 @@ export function runAdapter(adapter: SiteAdapter): { stop: () => void; restart: (
     if (ctx.stale() || !ctx.settings.enabled || !adapter.handles(location)) return;
     const found = await adapter.findVideo(ctx);
     if (!found || ctx.stale()) return;
+    // W33 (SUB-41): seeks and card pictures go through the site's player where it has its own.
+    if (adapter.seek || adapter.poster) {
+      const video = found.video;
+      unplayer = useSitePlayer(video, { seek: adapter.seek && ((s) => adapter.seek!(s, video)), poster: adapter.poster && (() => adapter.poster!()) });
+    }
     let mount = found.mount;
     if (!mount) {
       stage = new Stage(found.video);

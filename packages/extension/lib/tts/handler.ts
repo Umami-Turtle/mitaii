@@ -17,7 +17,9 @@
  * pack's analysis, for readings); the voice itself runs elsewhere (lib/tts/bridge.ts).
  */
 import type { Token } from '@mitaii/engine/view';
+import { browser } from 'wxt/browser';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
+import { ACCENT_LIST_PATH } from './accent-file.ts';
 import { OFFER_NON_COMMERCIAL_VOICES, VOICES, voiceById, voiceFor, voiceSize, type VoiceEngine, type VoiceInfo, type VoiceTerms } from './catalog.ts';
 import { clearVoiceError, DOWNLOAD_TEXT, downloadingFiles, installVoice, voiceProgress, type VoiceProgress } from './download.ts';
 import type { HostMessage, HostReply } from './host.ts';
@@ -81,19 +83,28 @@ export interface TtsDeps {
 }
 
 /**
- * The accent list (lib/tts/vendor/ja-accent.txt), fetched once from the extension's own files. Only
- * the Japanese voice under a non-commercial licence (Hi-Fi-CAPTAIN) uses it: with those voices not
- * offered, it is never loaded (and the bundler drops it from the build).
+ * The accent list (lib/tts/vendor/ja-accent.txt), fetched once from the extension's own files, the
+ * first time the Japanese voice speaks. The build ships it as a file of its own
+ * (`ACCENT_LIST_PATH`, modules/ja-accent.ts) rather than inside the background code, which would
+ * parse it on every start. Only the Japanese voice under a non-commercial licence (Hi-Fi-CAPTAIN)
+ * uses it: with those voices not offered, it is never loaded nor built.
  */
 let accentList: Promise<AccentLookup> | undefined;
-export function loadAccents(offered: boolean = OFFER_NON_COMMERCIAL_VOICES): Promise<AccentLookup> {
+export function loadAccents(offered: boolean = OFFER_NON_COMMERCIAL_VOICES, url?: string): Promise<AccentLookup> {
   if (!offered) return Promise.reject(new Error('the accent list is only for voices that are not offered'));
   accentList ??= (async () => {
-    const [{ default: url }, { parseAccentList }] = await Promise.all([import('./vendor/ja-accent.txt?url'), import('./openjtalk-phonemes.ts')]);
-    return parseAccentList(await (await fetch(url)).text());
+    const { parseAccentList } = await import('./openjtalk-phonemes.ts');
+    const response = await fetch(url ?? accentListUrl());
+    if (!response.ok) throw new Error(`the accent list could not be read (${response.status})`);
+    return parseAccentList(await response.text());
   })();
   accentList.catch(() => (accentList = undefined));
   return accentList;
+}
+
+function accentListUrl(): string {
+  // Added by the build (modules/ja-accent.ts), so not among the typed public paths.
+  return (browser.runtime.getURL as (path: string) => string)(ACCENT_LIST_PATH);
 }
 
 const defaultDeps = (): TtsDeps => ({

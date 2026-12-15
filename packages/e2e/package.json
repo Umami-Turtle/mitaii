@@ -27,6 +27,7 @@
     "puppeteer-core": "^26.1.0"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "hls.js": "^1.7.5"
   }
 }

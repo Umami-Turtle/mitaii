@@ -21,10 +21,11 @@ import { loadWatching, MODE_DEFAULTS, normalizeWatching, siteMemory, updateSite,
 import type { Cue } from '@mitaii/engine/view';
 import { failure } from './errors.ts';
 import { CaptionHider, pickElement } from './hide-picker.ts';
+import { PictureSource } from './ocr/picture-source.ts'; // W31
 import { send, type ParsedSubtitles, type SessionCommand, type SessionState, type Settings, type SourceInfo, type SourceOrigin, type SubtitleRole } from './protocol.ts';
 
 /** Which kind of track wins when several match: the site's own beats one we sniffed. */
-const ORIGIN_RANK: Record<SourceOrigin, number> = { site: 0, page: 1, network: 2, online: 3, file: 4 };
+const ORIGIN_RANK: Record<SourceOrigin, number> = { site: 0, page: 1, network: 2, online: 3, file: 4, picture: 5 };
 const SUBTITLE_FILE = /\.(srt|vtt|ass|ssa|ttml|dfxp|xml|sbv|sub|txt|zip|gz)$/i;
 
 interface Source {
@@ -32,6 +33,18 @@ interface Source {
   load: () => Promise<ParsedSubtitles>;
   parsed?: ParsedSubtitles;
   loading?: Promise<ParsedSubtitles>;
+  /** W31: a track that fills while the video plays (read from the picture), and how to stop it. */
+  live?: LiveTrack;
+  stopLive?: () => void;
+}
+
+/**
+ * W31 (SUB-44): a track that fills while the video plays, such as subtitles read from the picture
+ * (lib/ocr/picture-source.ts). `start` begins filling it: `show` gets every cue so far whenever they
+ * change, `say` a note for the message line ('' clears it). It returns a function that stops it.
+ */
+export interface LiveTrack {
+  start(show: (cues: Cue[]) => void, say: (text: string) => void): () => void;
 }
 
 export interface SessionOptions extends Pick<OverlayOptions, 'video' | 'mount' | 'source'> {
@@ -189,6 +202,7 @@ export class VideoSession {
     void this.loadTiming();
     void loadWatching().then((w) => this.applyWatching(w));
     void loadOverlayWords().then((s) => this.alive && this.overlay.setWordSettings(s));
+    this.picture = new PictureSource(this, { video: options.video, lang: options.settings.targetLang, key: options.titleKey }); // W31
     this.announce();
   }
 
@@ -226,6 +240,7 @@ export class VideoSession {
     window.removeEventListener('drop', this.onDrop, true);
     browser.storage.onChanged.removeListener(this.onStorage);
     this.hider.destroy();
+    for (const source of this.sources.values()) source.stopLive?.(); // W31
     this.overlay.destroy();
     void send({ type: 'sessionUpdate', state: null }).catch(() => {});
   }
@@ -267,6 +282,8 @@ export class VideoSession {
    */
   async noSubtitlesFound(englishName: string): Promise<void> {
     await ensureOverlayI18n();
+    // W31 (SUB-44): read the picture instead, when the learner set that up to start by itself.
+    if ((await this.picture.offer('no-track', { quiet: true })) || !this.alive || this.state().subtitles) return;
     // The adapters name the language in English; say it in the interface language.
     const languageName = languageNameOf(this.settings.targetLang) || englishName;
     const managerKey = displayKey(this.watching.shortcuts.keys.openManager ?? SHORTCUT_INFO.openManager.key);
@@ -330,6 +347,7 @@ export class VideoSession {
   }
 
   async select(role: SubtitleRole, id: string | null): Promise<void> {
+    this.stopLive(role, id); // W31
     if (!id) {
       delete this.selected[role];
       if (role === 'subtitles') this.hider.setOn(false);
@@ -340,6 +358,7 @@ export class VideoSession {
     }
     const source = this.sources.get(id);
     if (!source) throw new Error('unknown track');
+    if (source.live) return this.startLive(role, source); // W31
     this.selected[role] = id;
     this.announce();
     if (role === 'subtitles') {
@@ -447,6 +466,59 @@ export class VideoSession {
     };
   }
 
+  // ---------------------------------------------------------------- W31 (SUB-44): read from the picture
+
+  /** Subtitles read from the video's picture (lib/ocr/picture-source.ts), listed when the learner set that up. */
+  private readonly picture: PictureSource;
+
+  /**
+   * A site found no subtitles of its own for this video (W30: Bilibili). Starts reading the picture
+   * when the learner set that up, or says how to. False when the picture cannot be read here.
+   */
+  offerPictureReading(reason: 'no-track'): Promise<boolean> {
+    return this.picture.offer(reason);
+  }
+
+  /** Adds a track that fills while the video plays; never picked automatically except as remembered. */
+  addLiveSource(info: Omit<SourceInfo, 'id'> & { id?: string }, live: LiveTrack): string {
+    const id = info.id ?? `s${this.nextId++}`;
+    if (this.sources.has(id)) return id;
+    this.sources.set(id, { info: { ...info, id, lang: normalizeLanguage(info.lang) }, load: async () => ({ cues: [], format: info.origin }), live });
+    this.announce();
+    this.autoPick();
+    return id;
+  }
+
+  private stopLive(role: SubtitleRole, next: string | null): void {
+    const id = this.selected[role];
+    const source = id && id !== next ? this.sources.get(id) : undefined;
+    if (!source?.stopLive) return;
+    source.stopLive();
+    source.stopLive = undefined;
+  }
+
+  private startLive(role: SubtitleRole, source: Source): void {
+    const id = source.info.id;
+    this.selected[role] = id;
+    source.stopLive?.();
+    const show = (cues: Cue[]) => {
+      if (!this.alive || this.selected[role] !== id) return;
+      source.parsed = { cues, format: source.info.origin };
+      source.info = { ...source.info, lines: cues.length };
+      if (role === 'subtitles') this.overlay.setCues(cues);
+      else this.overlay.setTranslation(cues);
+      this.announce();
+    };
+    const say = (text: string) => {
+      if (!this.alive || this.selected[role] !== id) return;
+      if (role === 'subtitles') this.setMessage(text);
+      else if (text) this.overlay.flash(text, 4000);
+    };
+    if (role === 'subtitles') this.setMessage('');
+    source.stopLive = source.live!.start(show, say);
+    this.announce();
+  }
+
   // ---------------------------------------------------------------- internals
 
   private fetch(source: Source): Promise<ParsedSubtitles> {
@@ -473,7 +545,7 @@ export class VideoSession {
     const all = [...this.sources.values()].filter((s) => !s.info.error);
     // The track the learner chose for this title last time comes first, whatever its language.
     const remembered = (role: SubtitleRole) => all.find((s) => sameTrack(s.info, this.memory?.[role]));
-    const best = (lang: string) => all.filter((s) => sameLanguage(s.info.lang, lang)).sort((a, b) => ORIGIN_RANK[a.info.origin] - ORIGIN_RANK[b.info.origin])[0];
+    const best = (lang: string) => all.filter((s) => !s.live && sameLanguage(s.info.lang, lang)).sort((a, b) => ORIGIN_RANK[a.info.origin] - ORIGIN_RANK[b.info.origin])[0];
     const { targetLang, nativeLang, showTranslation } = this.settings;
     if (!this.chosen.has('subtitles') && !this.selected.subtitles) {
       const pick = remembered('subtitles') ?? best(targetLang);

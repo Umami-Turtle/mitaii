@@ -82,7 +82,8 @@ describe('why the word is in its state (KNOW-14)', () => {
     expect(text(el.querySelector('.wp-reason-text'))).toBe('Seen 9 times in 3 sessions, never looked up.');
     const undo = el.querySelector<HTMLButtonElement>('.wp-undo')!;
     expect(text(undo)).toBe('UndoZ');
-    expect(undo.getAttribute('aria-label')).toBe(POPUP_TEXT.undoLabel);
+    expect(undo.getAttribute('aria-label')).toBeNull();
+    expect(undo.title).toBe(POPUP_TEXT.undoLabel);
     expect(popup.canUndo).toBe(true);
     undo.click();
     await vi.waitFor(() => expect(onStateChange).toHaveBeenCalledWith('Bank|noun', 'seen'));

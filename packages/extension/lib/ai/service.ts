@@ -64,7 +64,7 @@ async function ask(r: Ready, model: string, prompt: Prompt, urgent: boolean): Pr
   if (!(await underLimit(r.settings))) throw new AiError('rate', AI_TEXT.limitReached);
   return queue.run(async () => {
     const completion = await complete(r.provider, model, prompt);
-    await recordUsage(model, completion.inputTokens, completion.outputTokens);
+    await recordUsage(model, completion.inputTokens, completion.outputTokens, completion.costUsd);
     try {
       return parseJson(completion.text);
     } catch (error) {

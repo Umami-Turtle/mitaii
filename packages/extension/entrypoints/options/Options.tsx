@@ -13,11 +13,13 @@ import { DataSection } from './sections/Data.tsx';
 import { DictionariesSection } from './sections/Dictionaries.tsx';
 import { GeneralSection } from './sections/General.tsx';
 import { ReviewSection } from './sections/Review.tsx';
+import { PictureSection } from './sections/Picture.tsx'; // W31
 
-const SECTIONS: { id: string; title: `settings.section.${'general' | 'review' | 'dictionaries' | 'ai' | 'data' | 'about'}`; Component: ComponentType }[] = [
+const SECTIONS: { id: string; title: `settings.section.${'general' | 'review' | 'dictionaries' | 'picture' | 'ai' | 'data' | 'about'}`; Component: ComponentType }[] = [
   { id: 'general', title: 'settings.section.general', Component: GeneralSection },
   { id: 'review', title: 'settings.section.review', Component: ReviewSection },
   { id: 'dictionaries', title: 'settings.section.dictionaries', Component: DictionariesSection },
+  { id: 'picture', title: 'settings.section.picture', Component: PictureSection }, // W31 (SUB-44)
   { id: 'ai', title: 'settings.section.ai', Component: AiSection },
   { id: 'data', title: 'settings.section.data', Component: DataSection },
   { id: 'about', title: 'settings.section.about', Component: AboutSection },

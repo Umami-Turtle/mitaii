@@ -3,7 +3,7 @@
  * sites. Started and asked for clips by the background (lib/capture/tab-audio.ts).
  *
  * It also runs mitaii's built-in computer voices (lib/tts/host.ts), here in Chromium and in a hidden
- * frame of Firefox's background page.
+ * frame of Firefox's background page, and the subtitle reader's recogniser (lib/ocr/host.ts, W31).
  */
 import { browser } from 'wxt/browser';
 import { encodeClip } from '../../lib/capture/encode.ts';
@@ -12,6 +12,7 @@ import { packSpeech } from '../../lib/capture/speech.ts';
 import { TabRecorder } from '../../lib/capture/tab-recorder.ts';
 import { callModule } from '../../lib/modules/types.ts';
 import { installTtsHost } from '../../lib/tts/host.ts';
+import { installOcrHost } from '../../lib/ocr/host.ts'; // W31
 import type { SpeechSpan } from '@mitaii/engine';
 
 const recorder = new TabRecorder({
@@ -35,4 +36,7 @@ browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) 
   return true;
 });
 
+// W31: the subtitle reader's recogniser (lib/ocr/host.ts). Installed before the voices' host, which
+// Firefox's background waits for (lib/tts/bridge.ts `callPageHost`).
+installOcrHost();
 installTtsHost();

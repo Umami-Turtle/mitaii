@@ -26,6 +26,7 @@ import { EntryLookahead } from './overlay/lookahead.ts';
 import { comprehensionOfVideo } from './onboarding/messages.ts';
 import { ensureOverlayI18n, formatDecimal } from './overlay/i18n.ts';
 import { OVERLAY_WORDS_DEFAULTS, type OverlayWordSettings } from './overlay/settings.ts';
+import { seekVideo } from './site-player.ts'; // W33 (SUB-41): Netflix seeks through its player
 import { alignParts, canResplit, countUnknown, fades, insideExpression, mineTarget, readingText, ResplitGesture, sameExpression, type Span } from './overlay/words.ts';
 
 /** Lines analysed per request; small enough that the first reply is quick. */
@@ -562,7 +563,7 @@ export class SubtitleOverlay {
     const now = this.nowMs;
     const loop = this.cues[this.loopIndex];
     if (loop && now >= loop.endMs) {
-      this.video.currentTime = this.toVideo(loop.startMs) / 1000 + 0.001;
+      seekVideo(this.video, this.toVideo(loop.startMs) / 1000 + 0.001);
       return;
     }
     const slow = this.slow && this.cues[this.slow.index];
@@ -975,7 +976,7 @@ export class SubtitleOverlay {
     if (this.endCard.open) this.hideEndCard();
     // A long pause: go back a little so the line is heard in context again.
     if (pausedFor > this.watching.rewindAfterMs && this.hasCues) {
-      this.video.currentTime = Math.max(0, this.video.currentTime - this.watching.rewindMs / 1000);
+      seekVideo(this.video, Math.max(0, this.video.currentTime - this.watching.rewindMs / 1000));
     }
   };
 
@@ -1254,7 +1255,7 @@ export class SubtitleOverlay {
     this.pausedByHover = false;
     this.pausedAt = 0;
     this.autoPaused.delete(index);
-    this.video.currentTime = this.toVideo(cue.startMs) / 1000 + 0.001;
+    seekVideo(this.video, this.toVideo(cue.startMs) / 1000 + 0.001);
     void this.video.play();
   }
 

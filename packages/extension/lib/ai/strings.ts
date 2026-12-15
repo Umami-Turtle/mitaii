@@ -68,6 +68,9 @@ export const AI_TEXT = {
   get testOk() {
     return t('ai.testOk');
   },
+  get openrouterRateLimited() {
+    return t('ai.openrouter.rateLimited');
+  },
   testOkModels: (n: number) => t('ai.testOkModels', { count: n }),
   testModelMissing: (model: string) => t('ai.testModelMissing', { model }),
 };

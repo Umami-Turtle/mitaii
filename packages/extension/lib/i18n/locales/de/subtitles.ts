@@ -24,6 +24,7 @@ export const subtitles: Translation<typeof en> = {
   'subtitles.origin.network': 'auf der Seite gefunden',
   'subtitles.origin.file': 'Datei',
   'subtitles.origin.online': 'online',
+  'subtitles.origin.picture': 'aus dem Bild gelesen', // W31
   'subtitles.drop': 'Zieh eine Untertiteldatei hierher, oder',
   'subtitles.choose': 'Datei auswählen …',
 

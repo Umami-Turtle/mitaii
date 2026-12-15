@@ -64,5 +64,5 @@
   font-size: 12px;
 }
 .voice-terms > p { margin: 0 0 4px; }
-.voice-terms a { color: inherit; }
+.voice-terms a { color: inherit; display: inline-block; min-height: 24px; line-height: 24px; } /* WCAG 2.5.8 */
 .voice-accept { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; }

@@ -172,6 +172,22 @@ describe('explaining and undoing (KNOW-14)', () => {
     expect(await rebuildKnowledge({ dryRun: true })).toMatchObject({ changed: 0 });
   });
 
+  it('counts hovering a word and then clicking it as one look, which one Undo takes back', async () => {
+    await recordEvents('de', ['weg'], { type: 'exposure', at: T0 });
+    await recordEvents('de', ['weg'], { type: 'lookup', at: T0 + DAY });
+    // A later visit: the quick popup is read (a glance), then the word is clicked open.
+    await recordEvents('de', ['weg'], { type: 'glance', at: T0 + 2 * DAY });
+    const [record] = await recordEvents('de', ['weg'], { type: 'lookup', at: T0 + 2 * DAY + 3_000 });
+    expect(record).toMatchObject({ state: 'lookedUp', glances: 0, lookups: 2 });
+    expect((await explain('de', 'weg')).text).toBe('Seen once, looked up twice.');
+    // The log keeps both events; the rebuild agrees with what was recorded.
+    expect(((await all('events')) as { type: string }[]).map((e) => e.type)).toEqual(['exposure', 'lookup', 'glance', 'lookup']);
+    expect(await rebuildKnowledge({ dryRun: true })).toMatchObject({ changed: 0 });
+    // Undoing the visit's lookup leaves the word as it was before the visit.
+    const { record: after } = await undo('de', 'weg', T0 + 2 * DAY + 3_000);
+    expect(after).toMatchObject({ glances: 0, lookups: 1 });
+  });
+
   it('answers through the module handler and rejects bad messages', async () => {
     expect(knowledgeHandler({ type: 'dict:lookup' }, {})).toBeUndefined();
     await expect(knowledgeHandler({ type: 'knowledge:explain', lang: 'de', key: 'nie' }, {})).resolves.toMatchObject({
