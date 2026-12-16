@@ -1,6 +1,6 @@
 {
   "name": "@mitaii/extension",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Learn languages from the videos you already watch: interactive subtitles, instant lookups, word tracking.",
   "license": "AGPL-3.0-or-later",
