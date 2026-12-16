@@ -106,7 +106,7 @@ necessary for the single purpose, which it is.
 
 - **Data collection** is declared in the manifest (`data_collection_permissions`: required "none",
   optional "websiteContent" and "searchTerms", asked for at the first subtitle search).
-- **Reviewer notes**: `target/release-0.2.0/AMO-reviewer-notes.txt` (build steps, the one difference
+- **Reviewer notes**: `target/release-<version>/AMO-reviewer-notes.txt` (build steps, the one difference
   from the source).
 - **Licence**: GNU Affero General Public License v3.0 or later.
 - **Privacy policy**: paste the text of [privacy.md](privacy.md).
