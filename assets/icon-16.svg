@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- assets/icon.svg drawn on the 16-pixel grid, so the lines stay sharp in the toolbar. -->
+  <rect width="16" height="16" rx="3.5" fill="#15171c"/>
+  <rect x="3" y="8" width="10" height="2" rx="1" fill="#f2f3f5"/>
+  <rect x="4" y="11" width="4" height="2" rx="1" fill="#f2f3f5"/>
+  <rect x="9" y="11" width="3" height="2" rx="1" fill="#6cb6ff"/>
+</svg>

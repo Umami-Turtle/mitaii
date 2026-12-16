@@ -9,7 +9,8 @@ body { width: 300px; }
   padding: 14px 16px 16px;
 }
 
-.popup h1 { font-size: 16px; }
+.popup h1 { font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.popup h1 img { border-radius: 4px; }
 
 .reviews {
   display: flex;

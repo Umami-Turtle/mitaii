@@ -12,6 +12,14 @@ mitaii
 
 Learn languages from the videos you already watch: interactive subtitles, instant lookups, word tracking and flashcards.
 
+## Icon
+
+The mark is two subtitle lines with one word in the overlay's "not yet known" blue
+([assets/icon.svg](../assets/icon.svg); [assets/icon-16.svg](../assets/icon-16.svg) is the same mark
+drawn on the 16-pixel grid). `assets/render-icons.sh` writes the extension's icons
+(`packages/extension/public/icon/`) and `assets/store-icon-128.png`, the Chrome Web Store and Edge
+icon: the mark at 96 px inside 16 px of clear space. AMO takes the icon from the package.
+
 ## Category
 
 Chrome and Edge: Education. AMO: Language Support (or "Other" if that category is not offered for the add-on type).

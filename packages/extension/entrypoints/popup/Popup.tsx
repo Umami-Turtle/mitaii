@@ -305,7 +305,10 @@ export function Popup() {
 
   return (
     <main className="popup">
-      <h1>mitaii</h1>
+      <h1>
+        <img src="/icon/32.png" width="18" height="18" alt="" />
+        mitaii
+      </h1>
 
       {site && <SiteSection site={site} />}
       {site && <VideoEstimate tabId={site.tabId} lang={lang} hasVideo={site.hasVideo} />}
