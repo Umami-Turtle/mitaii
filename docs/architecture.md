@@ -38,7 +38,7 @@ Embedding Netflix-class sites in our own window needs a DRM-enabled Electron for
 
 - **Tested**: WXT 0.21 builds our MV3 extension; a content script declared with `world: 'MAIN'` at `document_start` runs in the page before YouTube's player requests captions; the extension loads in Chromium 159.
 - **Tested**: the same source builds for Firefox and runs in Firefox 162 on real YouTube for German, Japanese and Chinese: captions, the dictionary install, the WebAssembly tokeniser in the background event page, the overlay, hover-pause, the popup, pinning and marking a word known.
-- **Tested**: Firefox must be built as Manifest V3. WXT builds Firefox as V2 unless told otherwise, and V2 has no page-world content scripts, which the caption hook needs; V3 has them from Firefox 128, so that is the minimum version. `manifestVersion: 3` is set for every browser.
+- **Tested**: Firefox must be built as Manifest V3. WXT builds Firefox as V2 unless told otherwise, and V2 has no page-world content scripts, which the caption hook needs; V3 has them from Firefox 128. The minimum is Firefox 142, for `data_collection_permissions` (140 on desktop, 142 on Android; addons-linter warns below that). `manifestVersion: 3` is set for every browser.
 - **Tested**: Firefox needs an explicit extension id (`browser_specific_settings.gecko.id`). Firefox keys an extension's storage to it, so it must not change after a public release.
 - **Documented, not tested**: since Firefox 127 the host permission in the manifest is granted at install; on older versions the user had to grant it by hand.
 

@@ -91,7 +91,8 @@ export default defineConfig({
           // a public release would orphan every user's data.
           // (mitaii@mitaii.app belonged to a deleted AMO entry: AMO never takes a deleted id again.)
           id: 'mitaii@umami-turtle.github.io',
-          strict_min_version: '128.0',
+          // data_collection_permissions needs Firefox 140 (142 on Android): addons-linter warns below that.
+          strict_min_version: '142.0',
           // Nothing leaves the browser unless the learner searches subtitle
           // sites: that sends a title (read from the page, or typed) to them,
           // asked for at the first search (lib/sources/consent.ts).
