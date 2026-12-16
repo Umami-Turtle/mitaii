@@ -1,0 +1,57 @@
+[
+  {
+    "id": "yt-zh-talk",
+    "lang": "zh",
+    "kind": "youtube",
+    "video": "p8_ZVtJtilQ",
+    "quality": "hd720",
+    "note": "The owner's test video: a Chinese talk-show clip, fast speech, burned-in simplified Chinese."
+  },
+  {
+    "id": "bili-ep32374",
+    "lang": "zh",
+    "kind": "bilibili",
+    "url": "https://www.bilibili.com/bangumi/play/ep32374",
+    "note": "罗小黑战记 episode 1 on Bilibili, logged out (360p/480p), burned-in simplified Chinese."
+  },
+  {
+    "id": "yt-de-street",
+    "lang": "de",
+    "kind": "youtube",
+    "video": "6gr5wvJpxCU",
+    "quality": "hd720",
+    "note": "Easy German street interviews: burned-in German with an English line under it."
+  },
+  {
+    "id": "yt-ja-street",
+    "lang": "ja",
+    "kind": "youtube",
+    "video": "qK--SAlGD0Q",
+    "quality": "hd720",
+    "note": "Easy Japanese 19 (Easy Languages) street interviews: burned-in Japanese with a romanised and an English line."
+  },
+  {
+    "id": "synth-zh-Hans",
+    "lang": "zh-Hans",
+    "kind": "synthetic",
+    "note": "Known lines burned with libass into Tears of Steel (Blender Foundation, CC BY 3.0) in six styles (synthetic.mjs; W27's set)."
+  },
+  {
+    "id": "synth-zh-Hant",
+    "lang": "zh-Hant",
+    "kind": "synthetic",
+    "note": "Known lines burned with libass into Tears of Steel (Blender Foundation, CC BY 3.0) in six styles (synthetic.mjs; W27's set)."
+  },
+  {
+    "id": "synth-de",
+    "lang": "de",
+    "kind": "synthetic",
+    "note": "Known lines burned with libass into Tears of Steel (Blender Foundation, CC BY 3.0) in six styles (synthetic.mjs; W27's set)."
+  },
+  {
+    "id": "synth-ja",
+    "lang": "ja",
+    "kind": "synthetic",
+    "note": "Known lines burned with libass into Tears of Steel (Blender Foundation, CC BY 3.0) in six styles (synthetic.mjs; W27's set)."
+  }
+]

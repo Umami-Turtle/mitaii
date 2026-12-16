@@ -1,11 +1,16 @@
 /**
  * The recogniser models the burned-in subtitle reader downloads (not bundled: 23 MB). PaddleOCR's
  * official ONNX exports on Hugging Face, Apache-2.0, pinned to a commit and checked by SHA-256 like the
- * voices (lib/tts/catalog.ts). Measured choice: docs/burned-in-subtitles.md.
+ * voices (lib/tts/catalog.ts). Measured choice: docs/burned-in-subtitles.md (sections 4 and 10).
  *
- * One pair serves Chinese (simplified and traditional), Japanese, English and the Latin-script
- * languages (German included); Korean, Cyrillic, Arabic and others have their own PaddleOCR
- * recognisers and can be added as further entries.
+ * The set is chosen by the subtitles' language (`ocrModelFor`). Measured per language on 469 checked
+ * lines (W40, section 10), the v6 small recogniser is the best that can ship for each of Chinese,
+ * Japanese and German: v6 medium (76.5 MB) is not more accurate overall and 3.5 times slower, the
+ * Latin and English v5 recognisers read German worse (0.6 % against 0.06 % character errors), v5
+ * mobile and v6 tiny read Chinese and Japanese worse. So one pair serves Chinese (simplified and
+ * traditional), Japanese, English and the Latin-script languages; Korean, Cyrillic, Arabic and
+ * others have their own PaddleOCR recognisers and can be added as further entries, listed before
+ * this one for their languages.
  */
 
 export type OcrFileRole = 'det' | 'rec' | 'recConfig';
@@ -20,8 +25,8 @@ export interface OcrFile {
 export interface OcrModelSet {
   id: string;
   /**
-   * Languages (BCP 47 primary tags, plus zh-Hant) it reads. Measured: zh, zh-Hant, ja, de; the rest
-   * only because the alphabet holds their letters (é, ñ, ç, å…).
+   * Languages (BCP 47 primary tags, plus zh-Hant) it reads. Measured: zh, zh-Hant, ja, de (real
+   * videos and synthetic, section 10); the rest only because the alphabet holds their letters (é, ñ, ç, å…).
    */
   langs: readonly string[];
   licence: string;

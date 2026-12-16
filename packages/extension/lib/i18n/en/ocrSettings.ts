@@ -13,7 +13,7 @@ export const ocrSettings = {
   'ocrSettings.band.auto': 'Find them by themselves',
   'ocrSettings.band.bottom': 'Bottom of the picture',
   'ocrSettings.band.top': 'Top of the picture',
-  'ocrSettings.delay': 'Each line appears a moment after it is shown in the video, and reading uses some computer power while the video plays. What was read is kept, so going back or watching again reads nothing new.',
+  'ocrSettings.delay': 'Lines read ahead of playback appear the moment they are shown in the video; read live, a line appears about a quarter of a second after it. Reading uses some computer power while the video plays. What was read is kept, so going back or watching again reads nothing new.',
   'ocrSettings.language': 'Your language, {language}, can be read.',
   'ocrSettings.languageMissing': 'Reading {language} from the picture isn’t available yet.',
   'ocrSettings.forget': 'Forget what was read',

@@ -6,7 +6,7 @@
 export const ocr = {
   /** The track in the subtitle list. */
   'ocr.source': 'Read from the picture',
-  'ocr.starting': 'Reading the subtitles from the picture. Each line appears a moment after it is shown in the video.',
+  'ocr.starting': 'Reading the subtitles from the picture. Each line appears just after it is shown in the video.',
   'ocr.finding': 'Reading the picture…',
   'ocr.nothing': 'No subtitles were found in the picture, so mitaii stopped reading it.',
   'ocr.unreadable': 'This video’s picture can’t be read: it comes from another site that doesn’t allow it.',

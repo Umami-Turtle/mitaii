@@ -38,6 +38,7 @@ import { progress } from './progress.ts'; // W35
 import { cards } from './cards.ts'; // W36
 import { mined } from './mined.ts'; // W36
 import { langDetails } from './langDetails.ts'; // W37
+import { ocrAhead } from './ocrAhead.ts'; // W39
 
 // One line per area.
 const de: LocaleTexts = {
@@ -77,5 +78,6 @@ const de: LocaleTexts = {
   ...cards, // W36
   ...mined, // W36
   ...langDetails, // W37
+  ...ocrAhead, // W39
 };
 export default de;

@@ -18,6 +18,7 @@ import { loadSettings } from '../protocol.ts';
 import { requestVoiceAccess } from '../tts/download.ts';
 import type { OcrStatus } from './handler.ts';
 import { updateOcrSettings, type OcrBandChoice, type OcrSettings as Choices } from './settings.ts';
+import { AheadSetting } from './ahead/AheadSetting.tsx'; // W39
 
 export interface OcrSettingsDeps {
   call: (message: ModuleMessage) => Promise<unknown>;
@@ -169,6 +170,7 @@ export function OcrSettings({ deps: given }: { deps?: Partial<OcrSettingsDeps> }
         </Select>
       </Field>
       <p className="section-note">{t('ocrSettings.delay')}</p>
+      <AheadSetting />
       <div className="setting-row">
         {status.installed && (
           <Button data-variant="outline" disabled={working} onClick={() => void remove()}>

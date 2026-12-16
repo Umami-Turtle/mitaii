@@ -14,6 +14,10 @@
 // - mine: E saves a card whose sentence is the read line.
 // - kept: seeking back plays read stretches without reading again; after a reload the lines are there
 //   from the store, with no new reading.
+// - speed (W38): nothing kept, the German lines are read again at 1.5× and then at 2×.
+// - pause (W38): seeking while paused into a line not read yet shows it.
+// - fullscreen (W38): the box holding the video goes fullscreen; lines go on showing (skipped, and
+//   said so, when the hidden window cannot get focus, as in media.mjs).
 // - cross: a video from another site that does not allow reading its picture: a clear message.
 // - chinese: Chinese as the target, the video file opened in the player page (no subtitle file): its
 //   lines are read too.
@@ -64,7 +68,9 @@ function burn(name, lines) {
 burn('de-burned', DE);
 burn('zh-burned', ZH);
 const html = (title, body) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body style="margin:0;background:#111">${body}</body></html>`;
-fs.writeFileSync(path.join(site.dir, 'ocr-de.html'), html('Burned-in German', '<video src="/cdn/de-burned.mp4" muted playsinline controls width="960" height="540"></video>'));
+// No `controls` (W38): in the hidden test window Chromium's own controls hold the page to one frame a
+// second, and the reader looks at every frame. In a box, for the fullscreen step.
+fs.writeFileSync(path.join(site.dir, 'ocr-de.html'), html('Burned-in German', '<div id="box" style="width:960px;height:540px;background:#000"><video src="/cdn/de-burned.mp4" muted playsinline width="960" height="540" style="width:100%;height:100%"></video></div>'));
 // Another site's video without CORS: drawn on a canvas, it taints it.
 fs.writeFileSync(path.join(site.dir, 'ocr-cross.html'), html('Another site’s video', `<video src="http://localhost:8765/cdn-less/de-burned.mp4" muted playsinline controls width="960" height="540"></video>`));
 fs.mkdirSync(path.join(site.dir, 'cdn-less'), { recursive: true });
@@ -96,6 +102,17 @@ const PAUSE_AT = async (s) => {
   return v.currentTime;
 };
 const status = (lang = 'de') => h.message({ type: 'ocr:status', lang });
+/**
+ * Makes the page's tab the one shown (W38): closing the welcome tab can leave the helper tab in
+ * front, and a tab in the background is told of about one frame a second.
+ */
+const front = (page) => h.inExtension(async (p) => {
+  const api = globalThis.browser ?? chrome;
+  const tab = (await api.tabs.query({})).find((t) => t.url?.includes(p));
+  if (tab) await api.tabs.update(tab.id, { active: true });
+  return Boolean(tab);
+}, page);
+const RATE = (r) => { document.querySelector('video').playbackRate = r; return r; };
 
 /** CPU ticks (1/100 s) and resident memory of the test browser's processes, from /proc. */
 function browserProcs() {
@@ -199,7 +216,7 @@ try {
     }), 'Settings has no “Reading from the picture” section');
     assert.match(text, /\(23 MB\)/, `size: ${text}`);
     assert.match(text, /Apache-2\.0/, `licence: ${text}`);
-    assert.match(text, /a moment after it is shown/, 'the delay is not explained');
+    assert.match(text, /appear the moment they are shown in the video; read live, a line appears about a quarter of a second after it/, 'the delay is not explained');
     const started = Date.now();
     // The section's first switch: "Read subtitles from the picture" (named by its label).
     const name = await h.evaluate(PAGE, () => {
@@ -242,8 +259,9 @@ try {
     h.step = 'german';
     const before = await status();
     await h.open(deUrl);
+    await front(DE_PAGE);
     // The generic adapter waits 6 s for a track; reading then starts by itself and says how it works.
-    const started = await h.until(() => overlay(DE_PAGE).then((o) => (/a moment after/.test(o.toast) || /Reading the picture/.test(o.message) ? o : null)), 'reading did not start by itself', 20);
+    const started = await h.until(() => overlay(DE_PAGE).then((o) => (/just after it is shown/.test(o.toast) || /Reading the picture/.test(o.message) ? o : null)), 'reading did not start by itself', 20);
     h.note(`started: “${started.toast || started.message}”`);
     const meter = cpuMeter();
     const watched = await watchLines(DE_PAGE, DE, 0, 25);
@@ -315,6 +333,91 @@ try {
     h.say('kept', `seeking back: ${watched.seen.size} lines shown, 0 bands read; after a reload “${o.line}” shown from the store, 0 bands read`);
   }
 
+  // ------------------------------------------------------------------ W38: faster playback
+  if (h.wants('german') && h.wants('speed')) {
+    h.step = 'speed';
+    // Nothing kept: the lines are read again, at 1.5× and then at 2×.
+    await h.message({ type: 'ocr:clearReadings' });
+    await h.open(deUrl);
+    await front(DE_PAGE);
+    await h.until(() => overlay(DE_PAGE).then((o) => (o.has ? o : null)), 'no overlay after reopening the page', 20);
+    // Reading starts by itself 6 s after the page loads (no track): wait for it past the lines
+    // watched (paused at 25.5 s), so the first line at 1.5× is not over before reading begins.
+    await h.evaluate(DE_PAGE, PAUSE_AT, 25.5);
+    await h.until(() => overlay(DE_PAGE).then((o) => (/just after it is shown/.test(o.toast) || /Reading the picture/.test(o.message) ? o : null)), 'reading did not start', 25);
+    const found = [];
+    for (const [rate, from, to] of [[1.5, 0, 12.5], [2, 12.5, 25]]) {
+      await h.evaluate(DE_PAGE, RATE, rate);
+      const watched = await watchLines(DE_PAGE, DE, from, to);
+      const lines = DE.map((_, i) => i).filter((i) => cueStart(i) / 1000 >= from - 0.5 && (cueStart(i) + LINE_MS) / 1000 <= to + 0.5);
+      const got = lines.filter((i) => watched.seen.has(i));
+      found.push(`${rate}×: ${got.length}/${lines.length} lines exact`);
+      assert.ok(got.length >= lines.length - 1, `at ${rate}× only ${got.length} of ${lines.length} lines showed: ${watched.shown.join(' | ')}`);
+    }
+    await h.evaluate(DE_PAGE, RATE, 1);
+    h.say('speed', found.join('; '));
+  }
+
+  // ------------------------------------------------------------------ W38: pausing and seeking while paused
+  if (h.wants('german') && h.wants('pause')) {
+    h.step = 'pause';
+    await h.message({ type: 'ocr:clearReadings' });
+    await h.open(deUrl);
+    await front(DE_PAGE);
+    await h.until(() => overlay(DE_PAGE).then((o) => (o.has ? o : null)), 'no overlay after reopening the page', 20);
+    // Reading starts by itself 6 s after the page loads (no track): wait for it before seeking.
+    await h.evaluate(DE_PAGE, PLAY_FROM, 0.2);
+    await h.until(() => overlay(DE_PAGE).then((o) => (/just after it is shown/.test(o.toast) || /Reading the picture/.test(o.message) || o.line ? o : null)), 'reading did not start', 25);
+    const seen = [];
+    // Who plays the video while it should stay paused (for the message if it does).
+    await h.evaluate(DE_PAGE, () => {
+      const v = document.querySelector('video');
+      window.__plays = [];
+      v.addEventListener('play', () => window.__plays.push({ t: +v.currentTime.toFixed(2), hover: [...document.querySelectorAll(':hover')].map((e) => e.id || e.tagName.toLowerCase()).join('>'), stack: (new Error().stack ?? '').split('\n').slice(1, 4).join(' / ') }));
+      return 1;
+    });
+    for (const i of [4, 2]) {
+      await h.evaluate(DE_PAGE, PAUSE_AT, (cueStart(i) + 1500) / 1000);
+      const o = await h.until(() => overlay(DE_PAGE).then((x) => (squash(x.line) === squash(DE[i]) ? x : { error: x.line })), `seeking while paused into line ${i + 1} did not show it`, 15);
+      assert.ok(o.paused, `the video played by itself: ${JSON.stringify(await h.evaluate(DE_PAGE, () => window.__plays))}`);
+      seen.push(`“${o.line}”`);
+    }
+    h.say('pause', `seeking while paused showed ${seen.join(', ')}`);
+  }
+
+  // ------------------------------------------------------------------ W38: fullscreen
+  if (h.wants('german') && h.wants('fullscreen')) {
+    h.step = 'fullscreen';
+    // A hidden window has no focus, and both browsers refuse fullscreen to an unfocused window: focus it (as media.mjs).
+    const win = await h.inExtension(async () => {
+      const api = globalThis.browser ?? chrome;
+      const [tab] = await api.tabs.query({ url: '*://127.0.0.1/ocr-de.html*' });
+      const within = (p) => Promise.race([p, new Promise((res) => setTimeout(res, 3000))]);
+      if (tab) { await within(api.tabs.update(tab.id, { active: true })); await within(api.windows.update(tab.windowId, { focused: true })); }
+      return tab ? { focused: (await api.windows.get(tab.windowId)).focused } : { focused: false };
+    });
+    await sleep(500);
+    const entered = await h.evaluate(DE_PAGE, async () => {
+      window.focus();
+      await new Promise((res) => setTimeout(res, 200));
+      const asked = document.getElementById('box').requestFullscreen().then(() => 'granted', (e) => `denied: ${e.message}`);
+      const answer = await Promise.race([asked, new Promise((res) => setTimeout(() => res('no answer within 5 s'), 5000))]);
+      return answer === 'granted' ? { ok: true } : { error: answer };
+    });
+    if (entered.error && h.browserName === 'chromium' && !win.focused) {
+      h.skip('fullscreen', `the hidden window could not get focus from the window manager (${entered.error}); run with --visible`);
+    } else {
+      assert.ok(!entered.error, `could not go fullscreen: ${entered.error}`);
+      // Lines not read yet in this session (the pause step read two): played in fullscreen, each shows.
+      const watched = await watchLines(DE_PAGE, DE, cueStart(3) / 1000 - 0.3, (cueStart(5) + LINE_MS) / 1000);
+      const inFull = await h.evaluate(DE_PAGE, () => Boolean(document.fullscreenElement));
+      await h.evaluate(DE_PAGE, async () => { await document.exitFullscreen().catch(() => {}); return 1; });
+      assert.ok(inFull, 'fullscreen ended while playing');
+      assert.ok([3, 5].every((i) => watched.seen.has(i)), `in fullscreen the lines showed as ${watched.shown.join(' | ')}`);
+      h.say('fullscreen', `${watched.seen.size} lines shown in fullscreen: ${watched.shown.map((l) => `“${l}”`).join(', ')}`);
+    }
+  }
+
   // ------------------------------------------------------------------ a picture that cannot be read
   if (h.wants('cross')) {
     h.step = 'cross';
@@ -337,7 +440,7 @@ try {
       return 1;
     }, [site.origin, 'zh-burned.mp4']);
     await h.until(() => overlay(page).then((o) => (o.has ? o : null)), 'no overlay over the dropped video');
-    await h.until(() => overlay(page).then((o) => (/a moment after/.test(o.toast) || /Reading the picture/.test(o.message) ? o : null)), 'reading did not start in the player page', 25);
+    await h.until(() => overlay(page).then((o) => (/just after it is shown/.test(o.toast) || /Reading the picture/.test(o.message) ? o : null)), 'reading did not start in the player page', 25);
     const meter = cpuMeter();
     const watched = await watchLines(page, ZH, 0, 25);
     const cpu = meter();

@@ -3,7 +3,7 @@ import type { Translation } from '../../types.ts';
 
 export const ocr: Translation<typeof en> = {
   'ocr.source': 'Aus dem Bild gelesen',
-  'ocr.starting': 'Die Untertitel werden aus dem Bild gelesen. Jede Zeile erscheint einen Moment, nachdem sie im Video zu sehen ist.',
+  'ocr.starting': 'Die Untertitel werden aus dem Bild gelesen. Jede Zeile erscheint kurz, nachdem sie im Video zu sehen ist.',
   'ocr.finding': 'Das Bild wird gelesen …',
   'ocr.nothing': 'Im Bild wurden keine Untertitel gefunden, darum liest mitaii es nicht mehr.',
   'ocr.unreadable': 'Das Bild dieses Videos kann nicht gelesen werden: Es kommt von einer anderen Seite, die das nicht erlaubt.',

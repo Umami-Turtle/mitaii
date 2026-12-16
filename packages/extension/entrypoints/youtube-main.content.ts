@@ -7,6 +7,7 @@
  * included) for other languages of the same video.
  */
 import { FROM_PAGE, TO_PAGE, type BridgeReply, type BridgeRequest, type CaptionTrack } from '../lib/youtube-bridge.ts';
+import { installAheadPage } from '../lib/ocr/ahead/page.ts'; // W39
 
 interface Player extends HTMLElement {
   getVideoData?: () => { video_id?: string };
@@ -23,6 +24,7 @@ export default defineContentScript({
   world: 'MAIN',
   runAt: 'document_start',
   main() {
+    installAheadPage(); // W39: reading burned-in subtitles ahead of playback (lib/ocr/ahead)
     /** A caption URL the player itself requested, per video. Ads have their own video ids. */
     const templates = new Map<string, string>();
     const waiters = new Map<string, (() => void)[]>();

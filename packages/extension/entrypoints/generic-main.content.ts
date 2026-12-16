@@ -39,6 +39,7 @@ import { installBilibiliPage } from '../lib/adapters/bilibili-page.ts';
 import { isBilibiliHost } from '../lib/adapters/bilibili-urls.ts';
 import { isNetflixHost } from '../lib/adapters/netflix-bridge.ts';
 import { installNetflixPage } from '../lib/adapters/netflix-page.ts';
+import { installAheadPage } from '../lib/ocr/ahead/page.ts'; // W39
 
 /** Larger bodies are not subtitles. */
 const MAX_BODY = 8 * 1024 * 1024;
@@ -55,6 +56,8 @@ export default defineContentScript({
     const win = window as unknown as { __mitaiiPage?: boolean };
     if (win.__mitaiiPage) return;
     win.__mitaiiPage = true;
+    // W39: reading burned-in subtitles ahead of playback (lib/ocr/ahead); never on Netflix (protected).
+    if (!isNetflixHost(location.hostname)) installAheadPage();
     // W30 (SUB-43): Bilibili's own pages have an adapter of their own (its page-world half).
     if (window.top === window && isBilibiliHost(location.hostname)) return void installBilibiliPage();
     // W33 (SUB-41): Netflix has an adapter of its own (lib/adapters/netflix*.ts); its player is in the top frame.

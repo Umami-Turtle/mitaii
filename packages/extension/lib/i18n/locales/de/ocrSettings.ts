@@ -15,7 +15,7 @@ export const ocrSettings: Translation<typeof en> = {
   'ocrSettings.band.auto': 'Von selbst finden',
   'ocrSettings.band.bottom': 'Unten im Bild',
   'ocrSettings.band.top': 'Oben im Bild',
-  'ocrSettings.delay': 'Jede Zeile erscheint einen Moment, nachdem sie im Video zu sehen ist, und das Lesen braucht etwas Rechenleistung, während das Video läuft. Was gelesen wurde, bleibt gespeichert: Zurückspulen oder nochmal Schauen liest nichts neu.',
+  'ocrSettings.delay': 'Vorausgelesene Zeilen erscheinen genau dann, wenn sie im Video zu sehen sind; live gelesen erscheint eine Zeile etwa eine Viertelsekunde danach. Das Lesen braucht etwas Rechenleistung, während das Video läuft. Was gelesen wurde, bleibt gespeichert: Zurückspulen oder nochmal Schauen liest nichts neu.',
   'ocrSettings.language': 'Deine Sprache, {language}, kann gelesen werden.',
   'ocrSettings.languageMissing': '{language} aus dem Bild zu lesen gibt es noch nicht.',
   'ocrSettings.forget': 'Gelesenes vergessen',

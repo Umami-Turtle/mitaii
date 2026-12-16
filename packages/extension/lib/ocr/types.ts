@@ -51,3 +51,15 @@ export interface OcrCue {
   /** Mean confidence of the readings the text came from. */
   score: number;
 }
+
+/**
+ * W39 ↔ W38: how cues read ahead of playback (lib/ocr/ahead) reach the live track (live.ts
+ * `PictureReading`). Cues handed in are final; the stretch they account for is not read again live,
+ * so the line is on screen the moment it appears there. Times in seconds.
+ */
+export interface AheadTarget {
+  /** Final cues read ahead, and the stretch of the video they account for (lines or none). */
+  addAhead(cues: readonly OcrCue[], covered: { start: number; end: number }): void;
+  /** Stretches already read (live or ahead), sorted, and the band found, as shares of the part drawn. */
+  aheadState(): { covered: readonly { start: number; end: number }[]; band?: Rect; stopped: boolean };
+}

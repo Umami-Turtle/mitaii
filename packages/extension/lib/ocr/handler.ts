@@ -8,7 +8,10 @@
  * - `ocr:install` → `true` once the models are downloaded (the page asked for the host first).
  * - `ocr:remove` → `true`: forgets the models and unloads them.
  * - `ocr:read` `{lang, image}` → `{lines, ms}`: one subtitle band (JPEG data URL) read in the page the
- *   recogniser runs in (lib/ocr/host.ts), opened when needed.
+ *   recogniser runs in (lib/ocr/host.ts), opened when needed. W38: or `{lang, pixels, lines}`, raw
+ *   pixels and the lines' boxes found from the text mask (read without the detector).
+ * - `ocr:warm` `{lang}` (W38) → `true` once the recogniser is loaded (a video started reading).
+ * - `ocr:trace` (W38) → the last reads with their timings (measurements: packages/e2e/ocr-bench.mjs).
  * - `ocr:openSettings` → opens Settings at "Reading from the picture" (from the overlay's offer).
  * - `ocr:hostIdle` (from that page) → whether the page was closed to give its memory back.
  * - `ocr:loadReading` `{key}` / `ocr:saveReading` `{reading}` / `ocr:clearReadings`: what was read per
@@ -18,10 +21,10 @@ import { t } from '../i18n/core.ts';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
 import { OCR_MODELS, ocrModelFor, ocrModelSize, type OcrModelSet } from './catalog.ts';
 import { installOcrModel, ocrDownloadingFiles, ocrProgress, type OcrProgress } from './download.ts';
-import type { OcrHostMessage, OcrHostReply } from './host.ts';
+import type { OcrHostMessage, OcrHostReply, OcrInput, OcrPath } from './host.ts';
 import { loadOcrSettings, type OcrSettings } from './settings.ts';
 import { clearReadings, loadReading, removeOcrModel, saveReading, storedOcrModels, type VideoReading } from './store.ts';
-import type { OcrLine } from './types.ts';
+import type { OcrLine, Rect } from './types.ts';
 
 export interface OcrStatus {
   settings: OcrSettings;
@@ -32,8 +35,12 @@ export interface OcrStatus {
   licence: string;
   /** Whether the language asked about has a recogniser. */
   langSupported?: boolean;
-  /** Bands read since the background started, and the recogniser's milliseconds on them (measurements, e2e). */
-  reads: { count: number; ms: number; failed: number; lastError?: string };
+  /**
+   * Bands read since the background started, and the recogniser's milliseconds on them (measurements,
+   * e2e). W38: `boxes` were read without the detector; `trip` is the milliseconds from the background
+   * asking to the answer (the recogniser plus the hop to its page and back).
+   */
+  reads: { count: number; ms: number; failed: number; lastError?: string; boxes?: number; trip?: number };
   /** Whether the page the recogniser runs in (offscreen document or hidden frame) is open now. */
   hostOpen: boolean;
 }
@@ -76,7 +83,9 @@ async function registerPageUser(): Promise<void> {
 }
 
 const DEFAULT_SET = OCR_MODELS[0]!;
-const reads: OcrStatus['reads'] = { count: 0, ms: 0, failed: 0 };
+const reads: OcrStatus['reads'] = { count: 0, ms: 0, failed: 0, boxes: 0, trip: 0 };
+/** W38: the last reads with their timings, for measuring (`ocr:trace`). */
+const trace: Record<string, unknown>[] = [];
 
 export async function ocrStatus(lang?: string): Promise<OcrStatus> {
   const set = (lang && ocrModelFor(lang)) || DEFAULT_SET;
@@ -105,16 +114,23 @@ export async function ocrAvailability(lang: string): Promise<OcrAvailability> {
   return { ...base, available: true };
 }
 
-/** Reads one band in the recogniser's page. */
-export async function readBand(lang: string, image: string, deps: OcrDeps): Promise<{ lines: OcrLine[]; ms: number }> {
+/** Reads one band in the recogniser's page: an image, or (W38) raw pixels with the lines' boxes. */
+export async function readBand(lang: string, input: string | OcrInput, deps: OcrDeps, from?: unknown): Promise<{ lines: OcrLine[]; ms: number; path?: OcrPath }> {
   const set: OcrModelSet | undefined = ocrModelFor(lang);
   if (!set) throw new Error(t('ocr.error.language'));
   void registerPageUser().catch(() => {});
+  const started = Date.now();
   try {
-    const reply = await deps.callHost({ type: 'ocrHost:read', modelId: set.id, image });
+    const reply = await deps.callHost({ type: 'ocrHost:read', modelId: set.id, ...(typeof input === 'string' ? { image: input } : 'pixels' in input ? { ...input, lang } : input) });
     if ('lines' in reply) {
       reads.count++;
       reads.ms += reply.ms;
+      reads.trip! += Date.now() - started;
+      if (reply.path === 'boxes') reads.boxes!++;
+      if (from && typeof from === 'object') {
+        trace.push({ ...(from as Record<string, unknown>), path: reply.path ?? 'detector', ms: reply.ms, trip: Date.now() - started, boxes: typeof input === 'string' || !('lines' in input) ? 0 : input.lines.length, text: reply.lines.map((l) => l.text).join('\n') });
+        if (trace.length > 400) trace.splice(0, trace.length - 400);
+      }
       return reply;
     }
     if ('error' in reply) throw new Error(reply.notInstalled ? t('ocr.error.notInstalled') : reply.error);
@@ -127,6 +143,25 @@ export async function readBand(lang: string, image: string, deps: OcrDeps): Prom
 }
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+
+/** The band of an `ocr:read` message: raw pixels with line boxes (W38), else the image. */
+function readInput(message: ModuleMessage): string | OcrInput {
+  const pixels = message.pixels as { width?: unknown; height?: unknown; rgb?: unknown } | undefined;
+  if (pixels && typeof pixels.width === 'number' && typeof pixels.height === 'number' && typeof pixels.rgb === 'string') {
+    const lines = Array.isArray(message.lines) ? (message.lines as Partial<Rect>[]) : [];
+    return { pixels: { width: pixels.width, height: pixels.height, rgb: pixels.rgb }, lines: lines.filter((l): l is Rect => [l?.x, l?.y, l?.width, l?.height].every((v) => typeof v === 'number')) };
+  }
+  return str(message.image) ?? '';
+}
+
+/** W38: loads the recogniser for `lang` (a video started reading the picture). */
+export async function warmReader(lang: string, deps: OcrDeps): Promise<boolean> {
+  const set = ocrModelFor(lang);
+  if (!set) return false;
+  void registerPageUser().catch(() => {});
+  const reply = await deps.callHost({ type: 'ocrHost:warm', modelId: set.id });
+  return 'ok' in reply;
+}
 
 export function createOcrHandler(deps: () => OcrDeps = defaultDeps): ModuleHandler {
   return (message: ModuleMessage) => {
@@ -144,7 +179,11 @@ export function createOcrHandler(deps: () => OcrDeps = defaultDeps): ModuleHandl
           return true;
         })();
       case 'ocr:read':
-        return readBand(str(message.lang) ?? '', str(message.image) ?? '', deps());
+        return readBand(str(message.lang) ?? '', readInput(message), deps(), message.trace);
+      case 'ocr:warm':
+        return warmReader(str(message.lang) ?? '', deps());
+      case 'ocr:trace':
+        return Promise.resolve([...trace]);
       case 'ocr:openSettings':
         return (async () => {
           const { browser } = await import('wxt/browser');

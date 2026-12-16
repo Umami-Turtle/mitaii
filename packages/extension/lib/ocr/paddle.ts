@@ -10,6 +10,9 @@
 import { clampRect, crop, resize } from './image.ts';
 import type { OcrEngine, OcrLine, Rect, RgbaImage } from './types.ts';
 
+/** W38: an unsure box read this confidently (just under `minLineScore`), as two characters or more, may be text in a box drawn badly. */
+const NEAR_SCORE = 0.45;
+
 export interface OrtTensor {
   data: unknown;
   dims: readonly number[];
@@ -169,6 +172,14 @@ export function groupLines<T extends Rect>(boxes: readonly T[]): Rect[] {
   return lines.sort((a, b) => a.y + a.height / 2 - (b.y + b.height / 2));
 }
 
+/** W40: a line's box widened by `padX` and heightened by `padY` (shares of its height), kept inside the band. */
+export function padBox(box: Rect, padX: number, padY: number, band: { width: number; height: number }): Rect {
+  if (!padX && !padY) return box;
+  const dx = box.height * padX;
+  const dy = box.height * padY;
+  return clampRect({ x: box.x - dx, y: box.y - dy, width: box.width + 2 * dx, height: box.height + 2 * dy }, band.width, band.height);
+}
+
 export const REC_HEIGHT = 48;
 const REC_MIN_WIDTH = 320;
 const REC_MAX_WIDTH = 3200;
@@ -234,6 +245,15 @@ export interface PaddleOptions extends DetOptions {
   minLineScore?: number;
   /** Lines shorter than this share of the band's height are ignored (specks). */
   minLineHeight?: number;
+  /**
+   * W40: each line's box is widened by this share of its height on both sides before it is read. The
+   * detector's box often stops short of a thin first or last stroke (一, ～, ？), most on small or
+   * pale-backed text; 0.5 measured best (Bilibili 360p: 7.6 → 4.6 % character errors, no loss
+   * elsewhere; docs/burned-in-subtitles.md section 9).
+   */
+  padX?: number;
+  /** W40: and made taller by this share of its height, above and below. */
+  padY?: number;
 }
 
 export class PaddleOcr implements OcrEngine {
@@ -250,7 +270,7 @@ export class PaddleOcr implements OcrEngine {
     this.det = det;
     this.rec = rec;
     this.dict = dict;
-    this.options = { ...DET_DEFAULTS, minLineScore: 0.5, minLineHeight: 0.08, ...options };
+    this.options = { ...DET_DEFAULTS, minLineScore: 0.5, minLineHeight: 0.08, padX: 0.5, padY: 0, ...options };
   }
 
   static async load(ort: OrtLike, models: PaddleModels, options: PaddleOptions = {}): Promise<PaddleOcr> {
@@ -292,11 +312,37 @@ export class PaddleOcr implements OcrEngine {
     this.timing.runs++;
     const lines: OcrLine[] = [];
     for (const box of await this.detect(band)) {
-      const { text, score } = await this.read(crop(band, box));
+      const { text, score } = await this.read(crop(band, padBox(box, this.options.padX, this.options.padY, band)));
       this.timing.lines++;
       if (text && score >= this.options.minLineScore) lines.push({ text, score, box });
     }
     return lines;
+  }
+
+  /**
+   * W38: reads lines whose boxes are already known (from the text mask, layout.ts) without running
+   * the detector. A line read with less confidence than `minLineScore`, or as nothing, counts as
+   * `unsure`: the caller may then run `recognize` (detector first) instead. `near` counts the unsure
+   * ones that still read as two characters or more with some confidence (text in a box drawn badly),
+   * as opposed to scenery read as a stray letter or nothing.
+   */
+  async recognizeBoxes(band: RgbaImage, boxes: readonly Rect[]): Promise<{ lines: OcrLine[]; unsure: number; near: number }> {
+    this.timing.runs++;
+    const lines: OcrLine[] = [];
+    let unsure = 0;
+    let near = 0;
+    for (const raw of boxes) {
+      const box = clampRect(raw, band.width, band.height);
+      if (box.width < 4 || box.height < 4) continue;
+      const { text, score } = await this.read(crop(band, box));
+      this.timing.lines++;
+      if (text && score >= this.options.minLineScore) lines.push({ text, score, box });
+      else {
+        unsure++;
+        if ([...text.trim()].length >= 2 && score >= NEAR_SCORE) near++;
+      }
+    }
+    return { lines, unsure, near };
   }
 
   async release(): Promise<void> {

@@ -50,7 +50,7 @@ describe('read from the picture, as a track', () => {
     expect(s.sources.map((x) => x.info)).toEqual([{ label: 'Read from the picture', lang: 'zh', origin: 'picture' }]);
     expect(await picture.offer('no-track')).toBe(true);
     expect(s.selected).toBe('s1');
-    expect(s.notes[0]).toMatchObject({ title: 'Read from the picture', detail: expect.stringContaining('a moment after') });
+    expect(s.notes[0]).toMatchObject({ title: 'Read from the picture', detail: expect.stringContaining('just after it is shown') });
   });
 
   it('is not listed when it is not set up, and the offer says how to set it up', async () => {

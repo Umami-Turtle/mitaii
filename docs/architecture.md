@@ -1005,8 +1005,153 @@ own file again.
   - "Download everything" held 602 pictures in `de.apkg`, 600 of them byte for byte a seeded frame.
   - The browse, badge, siblings, leech and forecast steps also passed in both browsers.
 
+### 49. Reading the picture in real time: every frame, raw pixels, the recogniser only (W38)
+
+Wave 6 (section 38) looked at the subtitle band twice a second and sent a JPEG of each changed band
+to the detector and the recogniser: lines showed 0.4–1.2 s late and short lines were missed. W38
+rebuilt the live path in `lib/ocr/` so that a line shows about 0.2 s after it appears, with its true
+start and end. Numbers and how they were measured: `docs/burned-in-subtitles.md` section 9.
+
+- **Every frame.** `watchFrames` (`sampler.ts`) calls back with the media time of every frame the
+  video presents (`requestVideoFrameCallback`, in Chromium and Firefox; animation frames where it
+  is missing), at most 31 a second. A timer covers what neither delivers (a background tab) and a
+  seek while paused. The callback is asked for again before the frame is handled, so one failing
+  frame cannot stop the watching, and again when none came for half a second while the video plays
+  (a player that swaps the stream on the same element, as YouTube after a mid-roll advert, can drop
+  the callback asked for).
+- **The mask on every frame.** The band is drawn 640 px wide and turned into a text mask (bright
+  pixels with a much darker one within 2 px; `change.ts`). `ChangeTracker` (`segments.ts`) compares
+  each mask with the text last settled on, **pixel by pixel**, around that text and always across
+  the middle 40 % of the band (`focusOf`), where the next line comes: burned-in text does not move, and
+  with a one-pixel tolerance dense Chinese strokes of two different lines matched by chance (on the
+  benchmark fixture, two lines of similar length differed by 0.28 with tolerance, 0.70 without; one
+  line's frames by at most 0.02 and 0.06). The first frame that departs dates the change: that media
+  time is the new line's start and the old one's end. The new text is read once two frames in a row
+  agree (fades and cross-fades are never read half-drawn), or 0.3 s after the change began on a
+  busy picture. A departure that comes back is a flash, not a change. Paused, the one frame a seek
+  shows counts as settled.
+- **Only what holds still.** Each frame's mask is ANDed with the previous frame's (`maskAnd`):
+  burned-in text stays, the edges of moving scenery mostly go. Text appearing on an empty band is
+  dated to the earlier of the two frames, so its start stays exact to the frame.
+- **Less work while nothing changes.** After 0.25 s without a change only every second frame is
+  looked at (`idleStride`): a change is seen at most one frame later, for about half the work.
+  Drawing a frame's band costs a fixed ~4–5 ms (the readback from the video decoder: the same for a
+  640 px and a full-size band, and for WebCodecs `VideoFrame.copyTo`, **Tested** in both browsers),
+  the mask and comparison 2–4 ms.
+- **Lines from the mask, no detector.** `linesFromMask` (`layout.ts`) finds the text rows (split at
+  empty rows, slivers merged, centred column clusters), then finds each line's top and bottom again
+  from its own columns only (rows holding at least 12 % of its densest row) and its columns again
+  within those rows. Without that second look, a talk show's scenery beside white subtitles without
+  an outline made the boxes three times as tall as the text: on 142 frames of the owner's YouTube
+  video 37 of 80 read exactly against 76 of 80 with it (offline, the same recogniser). Boxes of
+  scenery are left out (`dropFaint`: under 15 % of the fullest box's mask pixels and under 5 % lit;
+  a one-character line under a long one is small but dense and stays), a quarter of the recogniser's
+  work on that video. When a box is taller than 0.12 of the band's width or fills more than 70 % of
+  its height (`tooTall`: a drawn picture, white areas edged in black, fills the mask, as in an
+  animated Bilibili episode; a band narrowed to the subtitles is at least 2.2 line heights), no box
+  is sent and the detector finds the lines (on that episode's frames 89/100 read exactly this way
+  against 35/100 from the boxes; on the YouTube video no subtitle frame has such a box). Only those
+  lines are sent, as raw RGB
+  (`packPixels`, base64) with their boxes, through `ocr:read` to the recogniser's page. There
+  `OcrRuntime.read` crops and recognises each box (`recognizeBoxes` in `paddle.ts`). It falls back
+  to the detector only when no box read confidently but one nearly did (two characters or more,
+  score 0.45–0.5: a box that cuts the text); boxes that read as nothing or a stray letter are
+  scenery. On the owner's video the detector found a line in none of the frames where the boxes read
+  nothing, and each such try cost 280 ms while the next line waited (**Tested**, offline and in the
+  benchmark). The round trip adds 2–3 ms to the recogniser's 120–180 ms (**Tested**): the message
+  path is not worth a frame inside the page; the recogniser is the cost.
+- **Scheduling.** `ReadQueue` (`schedule.ts`) reads one band at a time, newest first; a change that
+  lasted under 0.25 s is dropped if it is still waiting, at most four wait, and the periodic recheck
+  of a long line (every 2.5 s, which splits the line if the mask missed a change) goes last. A band
+  read as nothing whose mask is not empty is read again every second (`recheckEmpty`): over a busy
+  drawn picture a new line can be too small a part of the mask to count as a change; found this way,
+  it starts when the check found it (to within a second). A mask
+  read a moment ago (the same text coming back after a flash) is not read again.
+- **Timing on screen.** `Timeline` (`timeline.ts`) keeps one segment per settled text. A segment
+  still being read keeps the previous line up, so nothing flickers. A read line is shown at once with
+  its true start; it ends at the next change, and an empty band ends it. Lines that are the same
+  text across a gap under 0.35 s are joined.
+- **Seeking, kept readings, reading ahead.** A jump back, or more than 3 s forward, ends the run: its
+  cues are merged into what is kept and its stretch is marked read, so the reader rests there next
+  time. W39's reading ahead hands in cues and the stretch they cover through `AheadTarget.addAhead`
+  (`types.ts`); the live reader rests in covered stretches.
+- **Measuring.** `ocr:trace` (`handler.ts`) keeps the last 400 reads with the page's timings (change,
+  settle, sent, frames looked at and by what, drawing time) and the background's (path, recogniser,
+  round trip). `packages/e2e/ocr-bench.mjs` plays a fixture, the owner's YouTube video or a Bilibili
+  episode and scores every line against a reference found independently.
+- **Not built, and why.** Threads in ONNX Runtime need the recogniser's page to be cross-origin
+  isolated. Chromium has manifest keys for it (`cross_origin_embedder_policy`,
+  `cross_origin_opener_policy`, since Chrome 93, **Documented**: developer.chrome.com/docs/extensions/reference/manifest/cross-origin-embedder-policy);
+  Firefox's manifest has no such key (**Documented**: MDN's list of manifest.json keys), so Firefox
+  would stay on one thread. Not tried in this wave. WebGPU was not tried (a larger ONNX Runtime build, and WebGPU
+  is not on by default in Firefox on Linux, **Assumed**). Batching lines is not needed: a band is
+  one or two lines, read as they change.
+
+### 50. Reading the picture right: the text clean-up and the accuracy benchmark (W40)
+
+What the recogniser reads from a band goes through `lib/ocr/text/` before it becomes a cue. Results
+and the models compared are in `docs/burned-in-subtitles.md` section 10.
+
+- **Where it runs.** `PictureReading.read` (`live.ts`) calls `cleanLines(lines, lang, { width })`
+  when the picture source passes the subtitles' language (`PictureOptions.lang`; `picture-source.ts`
+  does). It runs in the page, because only there are the band's width and the lines' places in it
+  known: the recogniser's page sees only the part of the band it was sent. Without `lang` nothing
+  changes.
+- **What it does** (pure functions, no state):
+  - `splitLines` groups the pieces into rows and reads them top to bottom, left to right.
+  - It sets aside what is not the subtitle: off-centre banners and logos, scenery read without
+    confidence, shapes, lone letters, and the other language's translation line (`looksEnglish` for
+    Latin-script languages).
+  - `normaliseLine` fixes character widths, drops characters outside the language's scripts and
+    strokes at the edges, fixes lookalikes by the script around them, and normalises punctuation.
+  - Simplified and traditional characters are left as read.
+  - `voteText` combines several readings of one line, a confidence-weighted majority per character.
+    It is not yet called by the live timeline (`timeline.ts`).
+- **Recogniser input** (`paddle.ts`): a detected line is read with half its height of picture kept on
+  each side (`PaddleOptions.padX`, default 0.5): the detector's boxes cut into the first and last
+  characters.
+- **The benchmark** (`packages/e2e/ocr-accuracy/`): checked line texts with source and time for 479
+  frames (4 real videos, the synthetic set). It also has a capture script, a scorer that runs the
+  reader's own code in Node, a voting measurement and the int8 quantisation script. Frames stay
+  under `target/`.
+
+### 51. Reading the picture ahead of playback: a hidden copy, the site's own pieces (W39)
+
+Live reading (section 49) shows a line about 0.2 s after it appears. W39 reads ahead on a hidden
+second copy of the video, so a line already read is shown the moment it appears. Measurements,
+findings and what was not built: `docs/burned-in-subtitles.md` section 11.
+
+- **Two halves.** The reading side (`lib/ocr/ahead/ahead.ts`) runs next to the live reader, in the
+  content script or the player page: `PictureSource.startReading` starts it with the live reading as
+  its `AheadTarget` (`types.ts`). The copy side (`engine.ts`) runs where the copy is: in the same
+  world for a plain file, or in the page's world for an MSE site (`page.ts`, installed by the two
+  MAIN-world content scripts at `document_start`; not on Netflix). They talk through `ToEngine`/
+  `FromEngine` messages, across worlds as JSON in `CustomEvent`s (`bridge.ts`).
+- **The copy.** A plain file: a second detached, muted `<video>` on the same address. An MSE site:
+  `tee.ts` records the video `SourceBuffer`'s operations (appends, aborts, `timestampOffset`, append
+  windows, `changeType`) and `replica.ts` replays them into a second `MediaSource`. Nothing is kept
+  for encrypted streams, for audio, or (after 30 s) for tabs that do not read the picture; 96 MB at
+  most while reading ahead, trimmed at segment boundaries.
+- **Frames.** The copy plays at up to 8× (down to 1.5× as the page's timers allow) and frames are
+  taken on a timer 0.2 s of video apart, each stamped with the copy's clock when drawn (measured
+  frame by frame: exact in Firefox, at most 2 frames early in Chromium at 8×; a frame callback's
+  time is 1–3 frames late in Firefox). Late timers (a background tab) set the
+  rate down and the copy rewinds over the hole; after a start or a seek frames wait until a frame
+  callback shows frames from there. At most 6 pictures wait for the recogniser.
+- **Changes and cues.** `segmenter.ts` cuts the frames into one segment per line with W38's text mask
+  (stricter thresholds for CJK, static pixels such as a channel logo removed); one picture per line
+  goes through `ocr:read`; `collector.ts` turns the readings into final cues with W38's `CueTracker`
+  and hands them, with the stretch they account for, to `LiveReading.addAhead`, which keeps them and
+  rests there. `plan.ts` decides where the copy reads next: the first stretch not covered from the
+  playhead, up to 300 s ahead, within what the copy can decode.
+- **Settings and fallback.** Settings → Reading from the picture → "Read ahead of playback" (storage
+  `ocrAhead`, `settings.ts`), and "Also on battery" where the Battery Status API exists. Anything that
+  stops the copy only ends reading ahead: live reading reads what is not covered.
+
 ## Known limits of the current slice
 
+- Reading the picture right (section 50): Japanese ふぁ is read as ふあ at street-interview resolution (the small kana's size is lost); a print on clothes behind the line can merge with it into one box; a centred banner with no subtitle under it is read as a line. Voting across frames is measured but not wired into the live timeline.
+- Reading the picture (section 49): a page with the browser's own video controls (`<video controls>`) in a window that is out of sight is told of about one frame a second in Chromium, so lines show late there (**Tested** in the hidden test window; a visible window was not checked). A change is dated to the frame it was first seen; while nothing changes only every second frame is looked at, so the start can be one frame late. The recogniser runs on one thread. Over a busy drawn picture (animation) a line that is too small a part of the text mask is found by the once-a-second check of an empty band, so its start can be up to a second late, and those bands go through the detector (about 280 ms instead of 120–160 ms). The median delay on real videos is about 0.28 s rather than 0.2 s: the recogniser takes 150–165 ms a band there, and reads of scenery between lines keep it busy when the next line comes.
 - Copy-protected video (section 35): frames always read as black, so card pictures come from the page's poster or `og:image`, or are missing; the black-frame note still suggests turning off hardware acceleration, which does not help for Widevine. Tab sound on a real DRM site, Netflix, and Joyn in Firefox were not tried. Rakuten TV refuses to play on Linux.
 - Players that fetch subtitles only when the viewer turns them on (ARD Mediathek) give mitaii nothing until the learner does so once. Once on, ARD keeps drawing its own subtitles under mitaii's line, so the learner sees the line twice until they hide ARD's with the “hide this” picker (**Tested**, W29); there is no built-in list of such selectors.
 - A cross-site video without CORS (section 41) gives cards the poster and no sound in both browsers; nothing short of the site sending CORS headers changes that.
@@ -1094,3 +1239,4 @@ own file again.
   - Deleted cards stay in `mitaii-trash` for 7 days and are not in backups.
   - The forecast assumes every card is reviewed on its due day, ignoring the daily time budget, and
     it does not count reviews already done today.
+- Reading ahead of playback (section 51, W39): only the video's tab in front was measured for timing; in a background tab or picture-in-picture the copy slows to what the page's timers allow (lines were still exact in a background tab in the hidden test window, picture-in-picture not checked). Lines can show up to about 0.17 s before they appear (a change is put halfway between two frames 0.2 s apart, and Chromium's drawn frame runs up to 2 frames ahead of its clock at 8×). On MSE sites it can only read as far as the site has buffered (YouTube kept 27–75 s). MSE in a worker and protected video are left to live reading. A page can see and fake the page-world bridge events (as with the Bilibili adapter's bridge): at worst it stops reading ahead or hands in wrong times for pictures the extension reads itself. The tee keeps up to 24 MB per video buffer for 30 s on every MSE page before the content script answers, 96 MB while reading ahead. Not checked: a whole real episode, seeking far on YouTube, an advert being read, several videos in one page.

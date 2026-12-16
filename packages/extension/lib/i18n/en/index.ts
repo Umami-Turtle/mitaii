@@ -40,6 +40,7 @@ import { progress } from './progress.ts'; // W35
 import { cards } from './cards.ts'; // W36
 import { mined } from './mined.ts'; // W36
 import { langDetails } from './langDetails.ts'; // W37
+import { ocrAhead } from './ocrAhead.ts'; // W39
 
 /** Each area on its own (the translation files mirror these). One line per area. */
 export const EN_AREAS = {
@@ -79,6 +80,7 @@ export const EN_AREAS = {
   cards, // W36
   mined, // W36
   langDetails, // W37
+  ocrAhead, // W39
 } as const;
 
 export const en = {
@@ -118,5 +120,6 @@ export const en = {
   ...cards, // W36
   ...mined, // W36
   ...langDetails, // W37
+  ...ocrAhead, // W39
 } as const;
 

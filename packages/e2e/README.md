@@ -506,6 +506,74 @@ upfront (`WXT_E2E_VOICES=1`). Two 26 s videos are made with German and Chinese l
   ep32374 (logged out), chooses its "Read from the picture" track through the session's messages
   (the episode also has an `ai-zh` track, which is otherwise preferred), and waits for a Chinese line
   read from the picture. 2026-12-15: “就叫…小黑吧” at 84 s in both browsers.
+- **speed**, **pause**, **fullscreen** (W38): with nothing kept, the German lines are read again at 1.5×
+  and then 2×; seeking while paused into a line not read yet shows it; the box holding the video goes
+  fullscreen and lines go on showing (said as not checked when the hidden window cannot get focus,
+  as in `media.mjs`).
+
+The test pages have no `controls`: in the hidden test window, Chromium's own video controls hold the
+page to about one frame a second, and the reader looks at every frame the video shows (W38).
+
+## `ocr-bench.mjs`: how fast and how complete reading the picture is (W38)
+
+```sh
+TMPDIR=… node ocr-bench.mjs chromium                                   # the 38 s fixture
+node ocr-bench.mjs firefox --video youtube --seconds 180               # the owner's test video
+node ocr-bench.mjs chromium --video bilibili --episode ep32374 --seconds 180
+node ocr-bench.mjs chromium --label before --no-build                  # name the result (e.g. from an older checkout)
+```
+
+The regression benchmark for SUB-44. Per line of a video: when it appeared, when mitaii showed it,
+what it showed; then lines missed, lines shown exactly at once and in the end, character errors,
+the delay (min, median, 90 %, max), flicker (a line shown, gone, and shown again), garbled lines, CPU
+of the browser's process tree (`--baseline` first plays 30 s without reading), dropped video frames,
+and from `ocr:trace` where the time goes (change → sent, settling, recogniser, round trip, frames
+looked at and what handed them on). Results go to `target/ocr-bench/<browser>-<video>-<label>.json`.
+
+- **fixture**: 27 Chinese lines made with ffmpeg and libass (38 s, 960×540, 30 fps, Noto Sans CJK 34
+  px over a moving gradient with grain): fast back-to-back lines of 0.4–0.6 s, fades, a line growing
+  word by word, two-line subtitles. The truth is the script.
+- **youtube** (`p8_ZVtJtilQ`, the owner's test video) and **bilibili** (`--episode`, default ep32374):
+  the truth comes from a separate reference pass with reading off: the page looks at every frame,
+  dates each change of the text mask to the frame, snapshots the settled text and reads it (detector
+  and recogniser) once. It is kept in `target/ocr-bench/ref-*.json` (`--fresh` makes it again).
+  Lines are scored only as far as the reference got, and the line already on screen when the stretch
+  starts is left out (it cannot be dated). For Chinese, reference rows without a Chinese character
+  (the detector reading bits of a drawing as "TH" or "•1") are left out when it is used.
+- `--ahead on` lets W39's reading ahead run too (off by default, so the live reader is measured);
+  `--rate 1.5` plays faster; `BENCH_CHROMIUM_ARGS` adds Chromium switches.
+- The video's tab is brought to the front first: closing the welcome tab can leave the helper tab
+  in front, and a tab in the background is told of about one frame a second.
+- Adverts: on `youtube` and `bilibili` the advert hosts are blocked (Chromium: `Network.setBlockedURLs`
+  over CDP; Firefox: a proxy autoconfig that sends them nowhere), skip buttons are clicked and the
+  reference pass leaves out frames while an advert shows. A mid-roll that still gets through ends the
+  measured stretch early; the report then says how far it got.
+- The reference pass also keeps a JPEG of every settled line under
+  `target/ocr-bench/shots-<video>-<from>-<to>/` with an `index.json` (start, text, file), so layout and
+  recogniser changes can be tried offline on the same pictures.
+
+## `ocr-ahead.mjs`: reading the picture ahead of playback (W39)
+
+```sh
+TMPDIR=… node ocr-ahead.mjs chromium                       # setup, local, compare, player: about 4 minutes
+node ocr-ahead.mjs firefox --only youtube,bilibili         # real sites, network, about 4 minutes
+node ocr-ahead.mjs chromium --only lag --no-build          # which frame a hidden copy draws, at 1–8×
+```
+
+A 26 s fixture with 16 fast Chinese lines (ffmpeg, libass, Noto Sans CJK). **local**: on a plain page
+the hidden copy must read the whole video while it is paused at the start; played from 0, every
+line must show exactly within 0.3 s of appearing, with (almost) nothing read live. **compare**: the
+same with reading ahead off (live reading alone, reported). **player**: the file dropped into the
+player page, same checks. **youtube** and **bilibili** (only when asked): the owner's video and
+罗小黑战记 ep32374; the copy must be made from the site's own stream pieces (path `page`) and read
+lines; how far ahead, CPU, memory and dropped frames are reported. Advert hosts are blocked as in
+`ocr-bench.mjs`; an advert YouTube serves itself (Firefox) is skipped by seeking it to its end.
+`E2E_DEBUG=1` prints the copy's decisions and what it read (times and lengths only); `E2E_PROBE=1`
+measures timer ticks and frame callbacks of a detached copy. The video's tab is brought to the front.
+
+`ocr-ahead-probe.mjs --site youtube|bilibili` runs only the page-world half (tee, replica, engine) on
+a real site through a throwaway helper extension, without the recogniser, and saves each line's
+picture: for looking at the copy alone.
 
 ## `probe.mjs`: why does mitaii not work on this site?
 

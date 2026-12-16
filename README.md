@@ -28,7 +28,7 @@ Status: early. On YouTube and on any site that plays an HTML5 video, in Chromium
 - **Your own video files**: "Open a video file" in the toolbar popup plays a file from your computer with the same overlay; subtitle files dropped with it are matched by name, and cards keep the file name so "Replay the moment" asks for it again.
 - **Copy-protected sites** (Widevine) get the overlay and cards too; the card picture is the title's poster, because the browser shows extensions only black frames there. In Chrome and Edge the card's sound can be recorded from the tab (toolbar popup, or `Alt+Shift+A`); Firefox cannot record it, and the card says so.
 - **Bilibili**: its own subtitle tracks (the uploader's, speech recognition and machine translations, each labelled), the overlay inside its player in every fullscreen mode, parts and episodes, and cards that open at the moment.
-- **Subtitles that are part of the picture** (most Chinese video): mitaii can read them from the video with an on-device text reader (PaddleOCR, 23 MB, downloaded once when you turn it on) and turn them into a normal interactive line.
+- **Subtitles that are part of the picture** (most Chinese video): mitaii can read them from the video with an on-device text reader (PaddleOCR, 23 MB, downloaded once when you turn it on) and turn them into a normal interactive line: every frame is checked, so a line shows about a quarter of a second after it appears, even in fast speech.
 - **Netflix** (not yet tried on the real site): its subtitle tracks, including languages its menu hides, and seeking through its own player.
 - The interface can be translated; German is the first translation.
 

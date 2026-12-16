@@ -4,7 +4,9 @@
  * `loadOrt`). It answers `ocrHost:*` messages from the background (lib/ocr/handler.ts):
  *
  * - `ocrHost:read {modelId, image}` → `{lines, ms}`: the lines PaddleOCR reads in one subtitle band
- *   (a JPEG data URL; box coordinates in the band's pixels).
+ *   (a JPEG data URL; box coordinates in the band's pixels). W38: or `{modelId, pixels, lines}`, raw
+ *   pixels with the lines' boxes found from the text mask: read without the detector (`path: 'boxes'`).
+ * - `ocrHost:warm {modelId}` → `{ok}` (W38): load the models before the first band comes.
  * - `ocrHost:forget` → `{ok}`: unload the models (removed).
  * - `ocrHost:busy` → `{busy}`: whether the models are loaded (the page is not closed while they are).
  *
@@ -16,11 +18,45 @@ import { browser } from 'wxt/browser';
 import { callModule } from '../modules/types.ts';
 import { DET_SETTINGS, type OcrFileRole } from './catalog.ts';
 import { PaddleOcr, parseCharacterDict, type OrtLike } from './paddle.ts';
-import type { OcrEngine, OcrLine, RgbaImage } from './types.ts';
+import { unpackPixels, type PackedPixels } from './sampler.ts';
+import { cleanLines } from './text/index.ts';
+import type { OcrEngine, OcrLine, Rect, RgbaImage } from './types.ts';
 
-export type OcrHostMessage = { type: 'ocrHost:read'; modelId: string; image: string } | { type: 'ocrHost:forget' } | { type: 'ocrHost:busy' };
+/** What the host needs of the recogniser (PaddleOcr; a stand-in in the tests). */
+export type OcrHostEngine = OcrEngine & {
+  release?(): Promise<void>;
+  /** W38: reads lines whose boxes are known; `unsure` counts lines it could not read confidently. */
+  recognizeBoxes?(band: RgbaImage, boxes: readonly Rect[]): Promise<{ lines: OcrLine[]; unsure: number; near?: number }>;
+};
 
-export type OcrHostReply = { lines: OcrLine[]; ms: number } | { ok: true } | { busy: boolean } | { error: string; notInstalled?: boolean };
+/**
+ * A band to read: an image (data URL; the detector finds the lines), or (W38) raw pixels with the line
+ * boxes already found from the text mask (lib/ocr/layout.ts), read without the detector.
+ */
+export type OcrInput = { image: string } | { pixels: PackedPixels; lines: Rect[]; lang?: string };
+
+/**
+ * W40: boxes from the mask that read as text, but none of it in the subtitle's language (the
+ * recogniser read the English or romaji row of a bilingual subtitle, or a box cut the line badly).
+ * On the accuracy set this path had 4% wrong characters against 1% with the detector, so the
+ * detector looks again.
+ */
+export function noneInLanguage(lines: readonly OcrLine[], lang: string | undefined): boolean {
+  if (!lang || !lines.length) return false;
+  const letters = (text: string) => [...text].filter((c) => /\p{L}/u.test(c)).length;
+  return lines.some((l) => letters(l.text) >= 2) && cleanLines(lines, lang).length === 0;
+}
+
+export type OcrHostMessage =
+  | ({ type: 'ocrHost:read'; modelId: string } & OcrInput)
+  | { type: 'ocrHost:warm'; modelId: string }
+  | { type: 'ocrHost:forget' }
+  | { type: 'ocrHost:busy' };
+
+/** W38: how a band was read: from the boxes given (`boxes`), or with the detector (`detector`). */
+export type OcrPath = 'boxes' | 'detector';
+
+export type OcrHostReply = { lines: OcrLine[]; ms: number; path?: OcrPath } | { ok: true } | { busy: boolean } | { error: string; notInstalled?: boolean };
 
 export interface OcrHostApi {
   handle(message: OcrHostMessage): Promise<OcrHostReply>;
@@ -39,7 +75,7 @@ export interface OcrRuntimeDeps {
   /** The band image (a data URL) to pixels. */
   decode: (image: string) => Promise<RgbaImage>;
   /** Builds the engine (tests stand one in). */
-  load?: (ort: OrtLike, models: { det: Uint8Array; rec: Uint8Array; dict: string[] }) => Promise<OcrEngine & { release?(): Promise<void> }>;
+  load?: (ort: OrtLike, models: { det: Uint8Array; rec: Uint8Array; dict: string[] }) => Promise<OcrHostEngine>;
   /** Unload after this long without a read (ms). */
   idleMs?: number;
   setTimer?: (run: () => void, ms: number) => unknown;
@@ -50,7 +86,7 @@ export interface OcrRuntimeDeps {
 
 interface Loaded {
   modelId: string;
-  engine: OcrEngine & { release?(): Promise<void> };
+  engine: OcrHostEngine;
 }
 
 /** Loads the recogniser once, reads bands, and unloads it when idle. */
@@ -90,18 +126,42 @@ export class OcrRuntime {
     return pending;
   }
 
-  /** Reads one band. */
-  read(modelId: string, image: string): Promise<{ lines: OcrLine[]; ms: number }> {
+  /**
+   * Reads one band. With line boxes (W38) only the recogniser runs. When it reads none of them
+   * confidently but one nearly (two characters or more, some confidence: the box may cut the text),
+   * or no boxes came, the detector looks for the lines itself. Boxes that read as nothing or a stray
+   * letter are scenery: on the owner's test video the detector found no line in any of them and cost
+   * 280 ms each, while the next line waited (W38, ocr-bench). Boxes that read as text with none of
+   * it in the subtitle's language go to the detector too (`noneInLanguage`).
+   */
+  read(modelId: string, input: string | OcrInput): Promise<{ lines: OcrLine[]; ms: number; path: OcrPath }> {
     const work = this.queue.then(async () => {
       const { engine } = await this.load(modelId);
-      const band = await this.deps.decode(image);
+      const given = typeof input === 'string' ? { image: input } : input;
+      const band = 'pixels' in given ? unpackPixels(given.pixels) : await this.deps.decode(given.image);
       const started = performance.now();
-      const lines = await engine.recognize(band);
+      let lines: OcrLine[] | undefined;
+      let path: OcrPath = 'detector';
+      if ('lines' in given && given.lines.length && engine.recognizeBoxes) {
+        const read = await engine.recognizeBoxes(band, given.lines);
+        const wrongLanguage = noneInLanguage(read.lines, given.lang);
+        if ((read.lines.length || !(read.near ?? read.unsure)) && !wrongLanguage) {
+          lines = read.lines;
+          path = 'boxes';
+        }
+      }
+      lines ??= await engine.recognize(band);
       this.arm();
-      return { lines, ms: Math.round(performance.now() - started) };
+      return { lines, ms: Math.round(performance.now() - started), path };
     });
     this.queue = work.catch(() => undefined);
     return work;
+  }
+
+  /** W38: loads the models now (a video started reading), so its first line does not wait for them. */
+  async warm(modelId: string): Promise<void> {
+    await this.load(modelId);
+    this.arm();
   }
 
   private arm(): void {
@@ -148,7 +208,12 @@ export function createOcrHost(runtime: OcrRuntime): OcrHostApi {
           runtime.forget();
           return { ok: true };
         }
-        return await runtime.read(message.modelId, message.image);
+        if (message.type === 'ocrHost:warm') {
+          await runtime.warm(message.modelId);
+          return { ok: true };
+        }
+        const { type: _, modelId, ...input } = message;
+        return await runtime.read(modelId, input as OcrInput);
       } catch (error) {
         if (error instanceof OcrNotInstalledError) return { error: 'not installed', notInstalled: true };
         console.error('[mitaii] subtitle reader', error);

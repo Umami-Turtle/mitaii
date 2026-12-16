@@ -365,9 +365,502 @@ W30 saw the offer to read the picture appear.
 accuracy over a whole real episode; a Widevine title (expected: the "protects its video" message);
 whether the Firefox content process gives its memory back soon after the reader unloads.
 
+## 9. Real time (wave 8, W38)
+
+Goal: each line shows about 0.2 s after it appears, with its true start and end, none missed (0.4 s
+lines included), never half-faded or garbled, no flicker, no dropped frames. The design is in
+`docs/architecture.md` section 49: the band's text mask on every frame the video presents, the change
+dated to its frame, the line read once two frames agree, only the text rows found in the mask sent
+as raw pixels to the recogniser (no detector), newest change first.
+
+**The benchmark.** `packages/e2e/ocr-bench.mjs` (README section of `packages/e2e`). Per line: when it
+appeared, when mitaii showed it, what it showed; lines missed, flicker, garbled lines, CPU of the
+browser's whole process tree from `/proc`, dropped frames, and where the time goes (`ocr:trace`).
+"Before" is commit 3870992 (wave 7) run with the same benchmark from a separate checkout; "after" is
+this wave's W38 code with W39's reading ahead off (`--ahead off`, the default), so the live reader
+is what is measured. One hidden browser at a time on the shared 8-thread laptop, which other agents
+were also using: CPU figures vary by ±10 points from run to run.
+
+**Fixture** (38 s, 960×540, 30 fps: 27 Chinese lines, many back to back, nine of 0.4–0.6 s, three
+fading in and out, a line growing word by word, two two-line subtitles; the truth is the script):
+
+| | Chromium 159 before | Chromium 159 after | Firefox 162 before | Firefox 162 after |
+|---|---|---|---|---|
+| Lines shown | 20/27 | **27/27** | 19/27 | **27/27** |
+| Exact at once | 20 | 27 | 19 | 27 |
+| Shown after it appears: min–max | 288–823 ms | 201–450 ms | 255–659 ms | 191–413 ms |
+| Median / 90 % within | 587 / 743 ms | **237 / 406 ms** | 383 / 622 ms | **255 / 381 ms** |
+| Flicker, garbled | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+| Recogniser per band | 256 ms (detector + recogniser) | 121 ms (recogniser only) | 256 ms | 119 ms |
+| CPU of one core | 46 % | 60 % | 69 % | 71 % |
+| Dropped frames | 0/1116 | 0/1122 | 0/1118 | 0/1121 |
+
+(The final runs, with every change below in. A run before the masks were ANDed with the previous
+frame's had medians of 192 and 215 ms: keeping only what holds still settles one frame later, the
+price of reading real pictures correctly.)
+
+Missed before: the short lines (真的吗？ 0.4 s, 好啊！, 什么？ 0.45 s, 对。 0.4 s, 再见！ 0.4 s) and lines
+following them, which a look every 0.5 s skips. Where the time goes after (Chromium, per new line):
+change → settled 33–40 ms (one frame), sent to the recogniser at once, recogniser 120–150 ms, round
+trip 2–3 ms more; the rest is the overlay drawing the line. Every one of the 30 bands was read
+without the detector.
+
+**The owner's test video** (YouTube `p8_ZVtJtilQ`, a Chinese talk show with fast speech, 720p,
+white subtitles without an outline over a busy set; 0–121 s, 77 lines). The truth is the
+benchmark's reference pass: every frame's text mask with reading off, each settled line photographed
+and read once with the detector. Its first pass let a mid-roll advert through and recorded the
+advert's lines on the advert's own clock; those were cut (the pass now stops where time goes back,
+and leaves out frames while YouTube shows an advert). The line already on screen at 0 s cannot be
+dated and is left out; rows without a Chinese character (a misread "000") are left out of a line.
+
+| | Chromium 159 before | Chromium 159 after | Firefox 162 after |
+|---|---|---|---|
+| Lines shown | 45/76 | **76/76** | **76/76** |
+| Exact at once | 28 | 74 | 75 |
+| Character errors | 6.7 % | 0.7 % | 0.2 % |
+| Median / 90 % within | 605 / 1,486 ms | **283 / 452 ms** | **285 / 457 ms** |
+| Garbled, flicker | 21, 0 | 1, 0 | 1, 1 |
+| Recogniser per band | 269 ms | 174 ms | 170 ms |
+| CPU of one core | 64 % | 87 % | 73 % |
+| Dropped frames | 0/3636 | 0/3650 | 0/3636 |
+
+("Before" was run with the same benchmark from commit 3870992 and scored afterwards against the same
+cleaned reference.) The one "garbled" line in both browsers is 怎么会 at 86.1 s, text that matches
+no reference line: the reference pass did not photograph it. Where the time goes (Chromium, per new line): change → settled 64 ms (about two
+frames), → sent 102 ms, recogniser 171 ms. On this video the recogniser, not the frame path, keeps
+the median near 0.28 s rather than 0.2 s: the lines are long (10–13 characters), and about a third of
+the bands read are scenery between lines that keep it busy when the next line comes. Firefox before
+was not measured on this video.
+
+**Bilibili** (`ep32374`, an animated episode, 852×480, 60–240 s, 59 lines; white subtitles with a
+thin outline over drawings of white areas edged in black). The reference pass's own mask also missed
+most changes here (48 lines found only by its once-a-second check), so start times are only exact to
+a second for those, and "delay" means little.
+
+| | Chromium 159 before | Chromium 159 after | Firefox 162 after |
+|---|---|---|---|
+| Lines shown | 36/59 | **37/59** | **42/59** |
+| Exact at once | 26 | 31 | 33 |
+| Character errors | 6.0 % | 3.2 % | 4.1 % |
+| Median / 90 % within | 436 / 885 ms | 323 / 684 ms | 297 / 630 ms |
+| Garbled, flicker | 5, 1 | 3, 3 | 3, 1 |
+| CPU of one core | 42 % | 58 % | 63 % |
+| Dropped frames | 0/4324 | 0/4327 | 0/4325 |
+
+Not met here: 17–22 lines over busy drawn scenes are still missed. Two things were found and fixed
+(below: boxes that fill the band go to the detector; a band read as empty is checked again every
+second), from 16/59 before them; a line too small a part of a busy mask to count as a change still
+waits for the next check, and lines of a second or less can fall between two checks.
+
+**What it took** (each **Tested** with the benchmark):
+- *Frames at frame rate.* `requestVideoFrameCallback` exists in both browsers and in content
+  scripts (Chromium: 150 callbacks in 5 s at 30 fps, also from an isolated world; Firefox: 116 in 5
+  s). Two traps of the test harness, not of the reader, first made it look as if frames arrived 1–4
+  times a second: after the welcome tab closed, the helper tab was in front and the video's tab ran
+  in the background; and a page with the browser's own controls (`<video controls>`) in the hidden
+  window is told of one frame a second in Chromium. The benchmark and `ocr.mjs` now bring the video's
+  tab to the front and their pages have no `controls`.
+- *Pixel-by-pixel masks.* With a one-pixel tolerance, two Chinese lines of about the same length
+  differed by only 0.28 (你再说一遍。 → 我说我饿了。), under the threshold: the change was never seen and
+  the line was missed or the old one stayed up. Compared pixel by pixel, one line's frames differ by
+  at most 0.06 and two lines by at least 0.70 (all 27 fixture lines, offline).
+- *The detector skipped.* Recognising only the boxes found in the mask halves the recogniser's time
+  (256 → 120–150 ms). When no box reads confidently, the host runs the detector after all.
+- *Every second frame while still.* After 0.25 s without a change only every other frame is looked
+  at: 691 of 1,119 frames looked at in the fixture, the same lines and timings.
+- *Tight boxes on a real picture.* White subtitles without an outline over a lit set: the rows
+  of the mask included scenery beside the text, the boxes were three times the text's height and
+  were misread or dropped. Finding each line's rows again from its own columns took the box path from
+  37/80 to 76/80 frames exact (offline, the same recogniser, the reference's photos). Boxes that are
+  both small and sparse (scenery) are left out: a quarter of the recogniser's work, accuracy the
+  same (132/142 frames exact either way).
+- *Only what holds still.* Each frame's mask is ANDed with the previous one, so the edges of moving
+  scenery do not count as text; text appearing on an empty band keeps the earlier frame as its start.
+- *No detector for scenery.* When the boxes read as nothing or a stray letter, the detector used to
+  look again: 41 of 149 bands, 280 ms each, and in none of the frames where this happened did the
+  detector find a line (offline, all frames of the reference). It now looks only when a box nearly
+  read (two characters or more just under the confidence needed). Recogniser per band 195 → 165 ms,
+  median 321 → 299 ms, 90 % within 585 → 468 ms (Chromium).
+- *The focus keeps the middle.* After a line, the mask is compared only around where the text was,
+  so scenery elsewhere is no change. When all that settled between two lines was a stray digit at
+  the side, the next line, in the middle, was outside the focus and never seen (差三年, 0.6 s). The
+  middle 40 % of the band is now always compared.
+- *The detector for drawings.* In an animated episode the drawing's white areas edged in black fill
+  the text mask, and the "line" found in the mask is the whole band; read as a box it gives nothing.
+  A box taller than 0.12 of the band's width, or filling 70 % of a band narrowed to the subtitles,
+  now goes to the detector: 89/100 of the episode's photos read exactly against 35/100 (offline),
+  and no subtitle frame of the YouTube video has such a box. A band read as nothing whose mask is not
+  empty is read again every second. Bilibili 16/59 → 37/59 (Chromium) and 42/59 (Firefox).
+- *Not worth it.* Drawing a frame's band costs a fixed 4–6 ms whatever its size (a 640 px band, the
+  full-size band, or WebCodecs `VideoFrame.copyTo` of the band's rows, in both browsers): it is the
+  readback from the video decoder. The message path costs 2–3 ms a band with raw pixels, so moving the
+  recogniser into a frame inside the page would gain little.
+
+## 10. Reading accuracy (wave 8, W40)
+
+Goal: what mitaii reads is right. That means the line's exact characters, sensible punctuation, no
+stray characters from the background, and the same reading across the frames of one line. Claims
+are **Tested** with the benchmark below, in Node 26 on one WebAssembly thread on the shared laptop,
+2026-12-16. Times are upper bounds: other agents' browsers were running.
+
+**The benchmark** (`packages/e2e/ocr-accuracy/`, README there). There are 469 subtitle lines whose
+text was checked by eye against the frame, plus 10 frames with no subtitle, where anything read is
+wrong. The frames themselves are not in git. `capture.mjs` captures them again from the sources and
+times in a hidden Chromium, as the sampler cuts them: the bottom 40 % of the frame, at most 960 px
+wide.
+
+| Source | Language | Lines (no subtitle) | What makes it hard |
+|---|---|---|---|
+| The owner's talk-show clip (YouTube p8_ZVtJtilQ, 720p) | zh | 147 (5) | fast speech, a red hashtag banner above the line, a vertical logo at the side |
+| 罗小黑战记 ep32374 (Bilibili, 360p logged out) | zh | 60 (4) | thin outline on pale scenes, small text, signs in the picture |
+| Easy Japanese street interviews (YouTube qK--SAlGD0Q) | ja | 98 (1) | Japanese, romaji and English lines at once, a shirt print behind the text |
+| Easy German street interviews (YouTube 6gr5wvJpxCU) | de | 90 | German over English, a katakana print and letters on shirts |
+| W27's synthetic set (section 4, six styles over *Tears of Steel*) | zh-Hans, zh-Hant, ja, de | 74 | the styles; bilingual and two-line cues |
+
+Four lines are marked unsure (诶 or 唉; a dash that may be ー). The drafts came from the reader
+itself and were corrected by eye. A misreading that is the same in every frame could only be caught
+that way, and 64 of the 395 real lines were corrected (15 talk show, 19 Bilibili, 22 Japanese,
+8 German).
+
+**Results** (v6 tiny detector + v6 small recogniser, as shipped, with the clean-up below; CER is
+character errors over the true line's length after NFKC, without spaces):
+
+| Language | Lines | CER | CER without punctuation | Exact lines | Text read where there is none | Time per line read |
+|---|---|---|---|---|---|---|
+| Chinese (simplified) | 245 | 0.89 % | 0.26 % | 237 (97 %) | 1 of 9 | 220 ms |
+| Chinese (traditional) | 12 | 0 % | 0 % | 12 (100 %) | – | 263 ms |
+| Japanese | 110 | 3.14 % | 3.18 % | 96 (87 %) | 0 of 1 | 234 ms |
+| German | 102 | 0.06 % | 0 % | 100 (98 %) | – | 272 ms |
+| **All** | 469 | **0.98 %** | 0.74 % | **445 (95 %)** | 1 of 10 | 238 ms |
+
+By source: talk show 147/147 exact (0 %), Bilibili 52/60 (3.78 %; 1.27 % without punctuation),
+Japanese street 84/98 (3.53 %), German street 89/90 (0.04 %), synthetic 73/74. Without the clean-up
+the same reads score **53.8 %** CER and 46 % exact lines. Most of that is the English, romaji and
+banner lines the reader joined in: talk show 9.9 %, Bilibili 8.8 %, German 76 %, Japanese 100 %.
+
+What is still wrong:
+- **Bilibili 360p:** a first or last character lost on pale backgrounds (刚才一定… read as 一定…,
+  明天… as 天…), and `……` against `…`.
+- **Japanese:** ふぁ read as ふあ, in seven lines of one word. The small kana's size is lost at
+  this resolution, and ふあ is a real spelling too (ふあん), so no rule fixes it. There are also six
+  frames where a big shirt print merges with the line.
+- **German:** one line where ` - ` between two `...` was read as nothing.
+- **Talk show:** the banner frame with no subtitle (上微博，参与#…话题讨论): a whole centred line, kept.
+
+**Models compared** (same benchmark and clean-up; licences: all PaddlePaddle exports, Apache-2.0;
+download includes the 1.8 MB detector unless the row changes it):
+
+| Detector + recogniser | Download | All: CER | Exact lines | zh | ja | de | Time per line |
+|---|---|---|---|---|---|---|---|
+| **v6 tiny + v6 small (shipped)** | 23.1 MB | **0.98 %** | **445 (95 %)** | 0.89 % | 3.14 % | 0.06 % | 238 ms |
+| v6 tiny + v6 small, int8 MatMul weights | 15.6 MB | 0.98 % | 444 (95 %) | 0.94 % | 3.07 % | 0.06 % | 231 ms |
+| v6 tiny + v6 small, int8 everywhere | 7.4 MB | 2.01 % | 396 (84 %) | 2.18 % | 4.88 % | 0.65 % | 191 ms |
+| v6 tiny + v6 medium | 78.5 MB | 1.23 % | 441 (94 %) | 0.99 % | 3.27 % | 0.47 % | 825 ms |
+| v6 tiny + v5 mobile | 18.5 MB | 1.94 % | 402 (86 %) | 2.73 % | 3.27 % | 0.87 % | 192 ms |
+| v6 tiny + v6 tiny | 6.3 MB | 18.4 % | 317 (68 %) | 2.18 % | 79 % (no kana) | 0.53 % | 102 ms |
+| v6 tiny + Latin v5 mobile (German only) | 9.8 MB | | | | | 0.59 % (92 of 102) | 168 ms |
+| v6 tiny + English v5 mobile (German only) | 9.6 MB | | | | | 1.00 % (86 of 102) | 163 ms |
+| v5 mobile + v6 small | 26.1 MB | 3.92 % | 426 (91 %) | 4.22 % | 5.88 % | 2.67 % | 294 ms |
+| v6 small + v6 small | 31.2 MB | 1.93 % | 442 (94 %) | 2.98 % | 2.20 % | 1.21 % | 338 ms |
+
+The zh column is simplified Chinese (245 lines). Traditional (12 lines) is 0 % with v6 small and
+medium, 0.8 % with v5 mobile, and 9.4 % with v6 tiny. The comparison runs used the clean-up as it
+stood during the day. Its last changes moved the shipped set's result by one or two frames. The
+padding (`padX` 0.5) was tuned for the v6 tiny detector's boxes, which is part of why the v5 detector
+and the v6 small detector do worse here than in section 4. The small detector reads Japanese
+better (2.20 %), and Chinese and German worse.
+Medium reads Japanese small kana better: 101 of 110 lines exact against 96, and ふぁ right in 6 of
+7 lines. But at about 0.9 s a line it is too slow for reading live. It could suit reading ahead
+of playback (W39), where a second per line is affordable.
+
+**Chosen.**
+- **Chinese, Japanese and German: v6 small, as before.** It is the most accurate recogniser that can
+  ship. Medium is 76.5 MB for no gain overall (1.23 %, and
+  German worse), at 3.5 times the time. The v5 mobile recogniser is three times as wrong on
+  Chinese.
+  v6 tiny has no kana and reads traditional Chinese badly.
+  For German the Latin (8 MB) and English (7.9 MB) v5 recognisers are 40 % faster but make ten
+  and seventeen times the errors (0.59 % and 1.00 % against 0.06 %), so German keeps v6 small too.
+  The catalog chooses by language (`ocrModelFor`), and one set is the best for all three measured
+  languages.
+- **int8 weights: a smaller download, prepared but not switched on.** Quantising only the MatMul
+  layers keeps the accuracy (0.98 %, 444 of 469 exact) and cuts the recogniser from 21.2 to 13.7 MB
+  (the whole download from 23.1 to 15.6 MB). It is not faster. Quantising the convolutions as well
+  (5.5 MB) is about 20 % faster but doubles the errors (2.0 %), so it was not chosen. Hugging Face has
+  no int8 export, so the file must come from the packs repository. It is ready in
+  `target/w40/packs/ocr/ppocr-v6-small-rec-int8/` with a SHA-256 list, the Apache licence and a README
+  naming the change. `packages/e2e/ocr-accuracy/quantise.py` makes it again byte for byte.
+- **Input size: 48 px high, at least 320 px wide, as before.** The exported recogniser accepts only
+  height 48 (other heights fail in ONNX Runtime). Letting short lines be narrower than 320 px saves
+  10–17 % time per line but loses two Chinese lines (one a wave dash read as 一). 0.5 of the line's
+  height of picture is kept on each side of a detected line before reading (`padX`, new in
+  `paddle.ts`). That one setting took Bilibili from 7.6 % to 4.6 % CER: the detector's boxes cut
+  into the first and last characters. A wider margin of 0.8 helped Bilibili more but hurt Japanese.
+  A margin above and below, or upscaling small bands before detecting, did not help (11–14 % on
+  Bilibili).
+
+**The clean-up** (`lib/ocr/text/`, 26 unit tests). It runs on each band's lines in the page that
+reads them (`live.ts`, when the language is known), where the band's width is known:
+- *Reading order:* pieces are grouped into rows (by vertical overlap and centre) and read top to
+  bottom, left to right. A piece separated by a gap of 2.5 line heights is set apart. Chinese and
+  Japanese pieces join without a space.
+- *What is not the subtitle:*
+  - Subtitles are centred. Beside a centred line, a piece far off centre, or a smaller one that is
+    not quite centred, is a banner or a logo; so is a short piece of up to 4 CJK characters far to the
+    side.
+  - Among confident pieces, an unsure one or one far taller than the rest is scenery, unless it holds
+    the only line in the subtitle's language: the detector can merge the line with a print behind it.
+  - A character or two stretched over a wide box, read without full confidence, is a shape.
+  - A lone Latin letter beside a line is a sign.
+- *The other language:* a translation line is set aside. For Chinese and Japanese that is a line
+  without Han or kana; for German, a line whose small words are English (with words both languages
+  share counted for neither).
+- *Characters:*
+  - Full-width letters and digits are made ordinary.
+  - Characters outside the language's scripts are dropped.
+  - Lone strokes at a line's edges are dropped (`|`, `丨`, `l`, `_`), and so are a dash stuck to the
+    start of a Chinese or Japanese line and letters stuck after its final `。！？`.
+  - Lookalikes are fixed by the script around them:
+    - Chinese: katakana ロカエニタトハー → 口力工二夕卜八一.
+    - Japanese: 一 → ー after katakana; エ/工 and カ/力 by their neighbours; フア → ファ.
+    - German: `lch` → `Ich`, and `B` → `ß` between lowercase letters.
+- *Punctuation:* full width after Chinese and Japanese (`,` → `，` or `、`, `...` → `…`, `~` and a
+  final `-` → `～`), ordinary width in Latin-script lines, with no space before it.
+- Simplified and traditional characters are left as read.
+
+**Voting across frames** (`voteText`, `packages/e2e/ocr-accuracy/vote.ts`): every line that stayed
+on screen for 3 or more frames 0.5 s apart was read in each frame and the readings were combined
+(clean-up as of the morning's first rules). A
+character majority around the reading closest to all others is weighted by confidence.
+
+| Source | Lines on screen for 3+ frames | First frame | Average frame | Vote of the first 3 | Vote of all | Exact: first frame → vote |
+|---|---|---|---|---|---|---|
+| Talk show | 80 | 0.66 % | 0.38 % | 0 % | 0 % | 79 → 80 |
+| Bilibili | 29 | 3.17 % | 2.96 % | 2.86 % | 2.86 % | 25 → 26 |
+| German street | 80 | 0.15 % | 0.11 % | 0.04 % | 0 % | 78 → 80 |
+| Japanese street | 74 | 0.78 % | 0.82 % | 0.78 % | 0.78 % | 66 → 66 |
+
+Voting fixes most of what a single frame gets wrong, and three frames are nearly enough. It does not
+help where every frame is read the same wrong way (Japanese ふあ). It is built and tested in
+`lib/ocr/text/vote.ts`. Wiring it into the live timeline (re-reading a line on screen and voting) is
+left to the real-time reader's owner, because it decides how often a line is read again.
+
+**The live reader's boxes** (`bench.ts --path boxes`: line boxes from the text mask, as W38's real-time
+reader does, the detector only when no box reads confidently). With the same clean-up:
+
+| | Detector boxes | Mask boxes |
+|---|---|---|
+| All | 0.98 % (445 exact) | 4.01 % (414 exact) |
+| Talk show | 0 % | 0.18 % |
+| Bilibili | 3.78 % | 8.19 % |
+| Japanese street | 3.53 % | 12.53 % |
+| German street | 0.04 % | 1.24 % |
+| Synthetic Chinese | 0 % | 6.27 % |
+
+The mask's boxes are looser: 120–150 px high around 38 px characters, with pale scenery inside. On
+the bilingual sources they sometimes merge the subtitle with what is behind it. The host (`host.ts`) falls back
+to the detector only when no box reads confidently. Here one always does: the English or romaji line.
+
+**Still open:**
+- Voting in the live timeline.
+- A detector fallback when the mask's boxes read nothing in the subtitle's language.
+- The int8 recogniser, once published.
+- Korean and other scripts: their own PaddleOCR recognisers, not measured.
+- A few more sources per language, and transition frames (the first frame a line is on screen)
+  measured on their own.
+
+## 11. Reading ahead of playback (W39)
+
+Live reading (sections 8 and 9; accuracy in section 10) can only show a line after it has
+appeared: the picture must be drawn, compared and recognised first. W39 reads the picture ahead of playback instead, on a hidden
+second copy of the video, so a line read once is shown the moment it appears. Claims are marked
+**Tested** (in Chromium 159 and Firefox 162 unless one is named, hidden test window, a shared busy
+machine), **Documented** or **Assumed**. Code: `packages/extension/lib/ocr/ahead/`; checks:
+`packages/e2e/ocr-ahead.mjs` (the extension) and `packages/e2e/ocr-ahead-probe.mjs` (the page-world
+half alone on a real site).
+
+### 11.1 What is feasible
+
+| Source | How the copy is made | Verdict |
+|---|---|---|
+| A plain video file (`<video src="….mp4">`, a local file in the player page) | A second, hidden, muted `<video>` on the same address in the content script's or player page's own world | Built. **Tested** in both browsers: every line of a fast Chinese test video read before it appeared and shown on time (11.3) |
+| An MSE site (YouTube, Bilibili): the video comes in pieces through `SourceBuffer.appendBuffer` | A page-world hook records the pieces of the video buffer (the "tee") and replays them into a second `MediaSource` on a hidden video (the "replica") | Built. **Tested** on YouTube and Bilibili in Chromium and Firefox: the copy stays up to about 72 s ahead of playback (11.3) |
+| Demuxing the pieces and decoding with WebCodecs (option b of the brief) | — | Not built: see 11.5 |
+| Protected video (EME: `video.mediaKeys` set, or an encrypted init segment: `encv`/`pssh`/`tenc` in MP4, `ContentEncKeyID` in WebM) | Never touched | Refused by design; live reading's "protects its video" message is unchanged |
+| MSE inside a worker (`MediaSource` from a dedicated worker, Chromium 108+, **Documented**: developer.chrome.com/blog/mse-in-workers) | The page-world hook cannot see a worker's buffers | Not feasible from a content script; falls back to live reading. Neither YouTube nor Bilibili used it when tested |
+
+### 11.2 How it works
+
+- **The page-world half** (`page.ts`, `tee.ts`, `replica.ts`) is installed at `document_start` by the
+  two MAIN-world content scripts (`youtube-main.content.ts`; `generic-main.content.ts` everywhere
+  except Netflix). `installTee` wraps `MediaSource.prototype.addSourceBuffer`,
+  `SourceBuffer.prototype.appendBuffer`/`abort`/`changeType`, the `timestampOffset` and
+  `appendWindowStart/End` setters and `MediaSource.duration`, and keeps, per **video** buffer only,
+  the operations in order. It keeps nothing until the content script answers: an unanswered buffer
+  keeps up to 24 MB for 30 s (enough to start from the beginning), then nothing; a tab where picture
+  reading is wanted asks for 96 MB (`keep`), and the log is trimmed at segment boundaries (WebM
+  `Cluster`, MP4 `moof`/`styp`/`sidx`/`emsg`/`prft`), always keeping the settings and the last init
+  segment. An encrypted init segment marks the buffer and drops its log for good.
+- **The replica** replays that log into its own `MediaSource` on a detached, muted `<video>` (the tee
+  ignores it), one operation per `updateend`; after an `abort` it skips to the next segment start;
+  on `QuotaExceededError` it frees what lies behind the playhead and tries again.
+- **The copy for a plain file** is a second detached `<video>` on `currentSrc`, with the same
+  `crossOrigin`. A `blob:` address on a web page goes to the page-world half; in an extension page
+  (the player) a `blob:` is the extension's own and is copied directly.
+- **The engine** (`engine.ts`) plays the copy faster than real time and takes frames: the rate
+  starts at 8× and adapts (down to 1.5×) so frames stay 0.2 s of video apart; a timer paced to that
+  takes the frames, each stamped with the copy's clock when drawn (11.4 shows why not the frame
+  callback's time). After a start or a seek no frame is taken until a frame callback
+  (`requestVideoFrameCallback`) shows frames from there (or 200 ms). A gap over
+  three steps (timers came late) sets the rate down at once and rewinds over the hole. At most 6
+  pictures wait for the recogniser (credit); the copy pauses until they are read.
+- **Changes ahead** (`segmenter.ts`): the text mask of each frame (W38's `change.ts`), with pixels
+  that never change over 50 frames removed (a channel logo in the band would make every frame "text"),
+  is compared with the open segment's. One segment per line; the picture read is its second frame
+  (the first may be mid-fade). The ahead thresholds are stricter than live reading's: measured on fast
+  Chinese lines at a 480 px mask, two different consecutive lines were 0.25–0.63 apart and one line's
+  frames 0.00–0.01, and a four-character line covered 0.0016 of the band, so a change is 0.15 and
+  "empty" is under 0.0006 (`AHEAD_CHANGE`).
+- **The reading side** (`ahead.ts`, content script or player page) sends each picture through
+  `ocr:read` (the same recogniser page as live reading), turns the readings into cues with W38's
+  `CueTracker` (one reading per frame time, so a line's edges are its frames') and hands final cues
+  and the stretch they account for to the live reader through `AheadTarget.addAhead` (`types.ts`).
+  The live reader shows them like its own and rests where they cover. A stretch is final up to the
+  start of a line still open, or the run's end minus a margin.
+- **What to read next** (`plan.ts`): the first stretch not yet covered from the playhead (plus 1.5 s,
+  0.1 s while paused) to 300 s ahead, within what the copy can decode (the replica's buffered ranges;
+  the whole file for a plain copy). The copy keeps going while it is ahead of the playhead and less
+  than 20 s past that stretch; otherwise it seeks there. It rests when the window is full, when
+  nothing decodable is unread, and at the end.
+- **Settings** → Reading from the picture → "Read ahead of playback" (on by default) and, where the
+  Battery Status API exists (Chromium; Firefox removed it, **Documented**: MDN), "Also on battery"
+  (on by default). Off, or on battery with that unticked, live reading works alone as before.
+- **Falling back.** Anything that stops the copy (an unreadable or protected frame, a replica error,
+  no answer from the page-world half within 1.5 s, a recogniser failure) only ends reading ahead or
+  that run: live reading reads whatever is not covered. No setting or source change is needed.
+
+### 11.3 Measurements
+
+Fixture: 26 s of 960×540 video with 16 Chinese lines burned in, each on screen 1.0–1.6 s, some
+back to back (`ocr-ahead.mjs`, made with ffmpeg and libass). "Shown" is when the overlay first showed
+the exact line, minus when it appeared in the picture, sampled every 50 ms while playing.
+
+| | Chromium 159 | Firefox 162 |
+|---|---|---|
+| Plain page: whole video read ahead | in 6.1 s, copy at 6.3×, 107 frames, 16 pictures, recogniser 242 ms each, 9 ms work a frame | in 6.1 s, copy at 8×, 103 frames, 16 pictures, 233 ms each, 8 ms a frame |
+| Plain page: lines exact / shown after appearing | **16/16, −0.17 to 0.13 s, median −0.02 s** | **16/16, −0.10 to 0.15 s, median 0.08 s** |
+| Plain page: bands read live while playing | 0 | 0 |
+| Live reading alone (W38's reader, reading ahead off) | 14/16, 0.02 to 0.36 s, median 0.26 s, 17 bands read | 14/16, 0.07 to 0.35 s, median 0.29 s, 17 bands read |
+| Player page (the file dropped in) | 16/16, −0.17 to 0.25 s, median −0.01 s, read in 16.0 s | 16/16, −0.11 to 0.24 s, median 0.03 s, read in 17.0 s |
+| CPU while reading ahead (whole browser) | 127 % of one core for 6 s (extension process 90 %: the recogniser) | 106 % (tab 93 %) |
+| CPU of live reading alone, while playing | 59 % | 58 % |
+| Dropped frames of the video playing | 0 of 638 | 0 of 638 |
+
+The live reader missed the same two lines in both browsers. Negative times mean the line showed
+before it appeared, by at most 0.17 s: a line's start lies between two frames 0.2 s apart and is put
+halfway.
+
+Real sites, logged out from Germany, 90 s of playback with "Read from the picture" chosen (live
+reading and reading ahead together):
+
+| | Chromium 159 | Firefox 162 |
+|---|---|---|
+| YouTube, the owner's video (`p8_ZVtJtilQ`) | `av01.0.05M.08`; 153 s of video read ahead in 90 s, up to 74 s ahead of playback; 157 pictures → 99 lines; dropped 0 of 2714 frames; whole browser 109 % of one core (extension 62 %, page 30 %); page renderer 593 MB | `av01.0.04M.08`; 153 s read ahead in 90 s, up to 75 s ahead; 162 pictures → 99 lines; dropped 0 of 2712; 101 % of one core (tab 80 %); largest content process 528 MB |
+| Bilibili 罗小黑战记 ep32374 | `av01.0.00M.10…`; 159 s read ahead in 90 s, up to 73 s ahead; 123 pictures → 24 lines (few lines in the opening); dropped 0 of 2165; 62 % of one core | `av01.0.00M.10…`; 152 s read ahead in 90 s, up to 73 s ahead; 124 pictures → 32 lines (few lines in the opening); dropped 0 of 2170; 66 % of one core |
+
+On YouTube the probe (`ocr-ahead-probe.mjs`, the page-world half alone, Chromium) saw the replica
+append every piece without an error or a skipped piece, the page's own video drop 0–1 of about 1,300
+frames, and the page's renderer grow 30–60 MB. No line could be scored on the real sites: they have
+no reference here (W38's `ocr-bench.mjs` scores live reading on them).
+
+### 11.4 Findings on the way
+
+- **A background tab starves the copy.** With the video's tab in front, a detached copy at 5× got 33
+  frame callbacks a second and `setTimeout(…, 20)` fired 46–49 times a second (**Tested**, Chromium,
+  plain page and player page). With the tab in the background (the test harness's welcome tab, closed,
+  left the helper tab in front, as W38 also found), frame callbacks came about once a second (8–16 a
+  second at 6–8× on a web page) and the timer 19 times a second idle, 7 while drawing; a fixed 8× copy
+  left holes of 1.5–2.3 s of video and lost 13 of 16 lines. Since then the engine takes frames on a
+  timer as well as on frame callbacks, sets its rate from the gaps it measures and rewinds over a
+  hole: in the background tab it still read 16/16 lines (shown −0.28 to 0.30 s), which also covers a
+  video in picture-in-picture with its tab hidden (**Assumed**: not checked in picture-in-picture).
+- **Which frame is drawn, and when.** A 20 s video with each frame's number in its picture as two
+  grey levels (`ocr-ahead.mjs --only lag`, 25 frames a second), played detached at 1–8×, drawn on a
+  20 ms timer and inside every frame callback (**Tested**, tab in front):
+
+  | Drawn frame minus … | 1× | 2× | 4× | 8× |
+  |---|---|---|---|---|
+  | the clock's frame, Chromium | 0 | 0 | +1.6 | +2.0 |
+  | the clock's frame, Firefox | 0 | 0 | 0 | 0 |
+  | the callback's frame, Chromium | 0 | 0 | 0 | 0 |
+  | the callback's frame, Firefox | 0 | −1 | −1 | −3 |
+
+  So no one source is exact in both browsers. The first build stamped timer frames with the clock
+  minus a "trail" measured from frame callbacks, and also took frames in callbacks: in Firefox lines
+  came about 0.15 s late (−3 frames at 8×), in Chromium the trail correction pushed them earlier.
+  Every frame is now stamped with the clock when drawn: exact in Firefox, at most 2 frames (0.08 s)
+  early in Chromium at 8×.
+- **The clock runs before the frames after a start.** Right after `play()` from a seek, the first
+  frames drawn showed a line 0.6 s before its time (**Tested**, Chromium); hence the settle gate.
+- **A logo in the band** (the owner's YouTube video: 多数 第一人称 in the corner) makes every frame
+  "text" and every line merge into one; removing static pixels and leaving out what is read inside
+  the logo's box fixed it (**Tested**, Chromium probe).
+- **YouTube keeps 27–73 s ahead** in its buffer while playing (**Tested**, Chromium, the owner's
+  video), so on MSE sites reading ahead can never be further ahead than that: the copy follows the
+  buffer (it reached 133 s at 60 s of playback).
+- **Live reading's change threshold misses CJK line changes ahead of time**: with 0.35 (W38's live
+  value), consecutive different Chinese lines at 0.25–0.32 apart looked the same (**Tested** offline
+  on frames of the fast fixture). W38's pixel-exact comparison (section 9) is the live answer; ahead
+  uses its own 0.15.
+
+### 11.5 Option (b): demuxing and WebCodecs, not built
+
+The brief's second option was to demux the teed pieces (mp4box.js for MP4, a WebM demuxer) and
+decode with WebCodecs. Not built, because (a) does the same work with less:
+
+- **Dependencies.** mp4box.js 2.6.0 is BSD-3-Clause (compatible), 2.5 MB unpacked (**Tested**,
+  `npm view`). For WebM, jswebm (MIT) is unmaintained since 2022, and web-demuxer is FFmpeg in WASM
+  with no licence field in its package (FFmpeg builds are LGPL or GPL), several MB (**Tested**, npm).
+  YouTube served AV1 in MP4 to both browsers here, but serves VP9 in WebM to others (**Assumed**), so
+  a WebCodecs path would need both demuxers. The tee's WebM handling (segment boundaries, encrypted
+  init) is covered by unit tests only.
+- **The same decode.** The replica uses the browser's own demuxer and decoder for every codec the page
+  itself plays (AV1 on YouTube and Bilibili in both browsers, **Tested**), with the hardware decoder where the page's
+  video has one. WebCodecs would decode the same frames at the same cost and still need drawing to a
+  canvas for the mask; it would add a demuxer per container, codec-string handling and a frame
+  scheduler.
+- **What it would buy:** frames without a `<video>` element (no playback clock, no timer pacing, an
+  exact timestamp on every frame). The rate adaptation, rewinding and settle gate above are the cost
+  of not having that. If those prove fragile on more sites, (b) for MP4 only, with mp4box.js, is the
+  next step (**Assumed**).
+
+### 11.6 Cost and limits
+
+- **CPU and battery.** Reading ahead does the same recognition as live reading, only earlier and in
+  bursts: the recogniser runs back to back until the window (300 s, or the site's buffer) is read,
+  then rests. Decoding and drawing the copy adds about 8–10 ms a frame at 5 frames a second of video.
+  On a laptop on battery the burst costs about one core for a few seconds per minute of video
+  (**Assumed** from the figures above; not measured on battery). "Also on battery" turns it off
+  there, in Chromium only.
+- **Timing** comes from the copy's clock, which Chromium's drawn frame runs ahead of by up to 2 frames
+  at 8× (11.4): lines may show that much early there.
+- The page can see and fake the bridge events (`mitaii-ahead-to-page`/`-from-page`) like any page
+  script: it can send fake pictures' times (not text: pictures are read by the extension) or stop
+  reading ahead. The same trust as the Bilibili adapter's bridge. The status mirrored into the page
+  carries times and counts only, never text.
+- Memory: up to 24 MB per video buffer for 30 s on every page with MSE before the content script
+  answers, 96 MB while reading ahead (**Assumed** enough for 2–5 minutes of 1080p; measured: the
+  renderer grew 30–60 MB on YouTube).
+- Adverts: YouTube may play an advert in the same video element first; reading ahead starts again
+  when the source changes. The real-site checks start reading after the advert (Firefox needed the
+  advert skipped by seeking); reading ahead during an advert is not checked.
+- Not checked: a long real episode end to end; seeking far on YouTube (the copy follows the new
+  buffer, **Assumed** from the planner tests); several videos in one page; Safari.
+
 ## Sources
 
 - Bilibili endpoints: tested directly. Field meaning of `need_login_subtitle`: [bpi-rs player.rs](https://docs.rs/crate/bpi-rs/0.1.3/source/src/video/player.rs); endpoint collection: [SocialSisterYi/bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect).
 - PaddleOCR ONNX models and licences: [PP-OCRv6_small_rec_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx), [PP-OCRv6_tiny_det_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_det_onnx), [PP-OCRv5_mobile_rec_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_rec_onnx), [PP-OCRv5_mobile_det_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx); PP-OCRv6 technical report linked from the model cards.
 - Tesseract.js: [naptha/tesseract.js](https://github.com/naptha/tesseract.js) (API via Context7), package licence Apache-2.0.
 - Test footage: *Tears of Steel* (Blender Foundation, CC BY 3.0), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Tears_of_Steel_1080p.webm).
+- Reading-accuracy benchmark (section 10): the owner's test clip (YouTube p8_ZVtJtilQ), 罗小黑战记 ep32374 (Bilibili), Easy Japanese (YouTube qK--SAlGD0Q) and Easy German (YouTube 6gr5wvJpxCU) street interviews; only times and checked texts are in git (`packages/e2e/ocr-accuracy/lines/`). PaddleOCR exports compared: [PP-OCRv6_medium_rec_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec_onnx), [PP-OCRv6_tiny_rec_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_rec_onnx), [PP-OCRv6_small_det_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx), [latin_PP-OCRv5_mobile_rec_onnx](https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx), [en_PP-OCRv5_mobile_rec_onnx](https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx) (commits pinned in `models.json`); ONNX Runtime dynamic quantisation (API via Context7).

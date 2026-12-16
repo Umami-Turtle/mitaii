@@ -18,7 +18,8 @@ import { languageNameOf } from '../overlay/i18n.ts';
 import { callModule } from '../modules/types.ts';
 import type { OcrAvailability } from './handler.ts';
 import { PictureReading, type PictureNote } from './live.ts';
-import { canvasGrabber } from './sampler.ts';
+import { canvasGrabber, pageTimers, watchFrames } from './sampler.ts';
+import { armAhead, startAhead } from './ahead/ahead.ts'; // W39
 import type { OcrLine } from './types.ts';
 import type { VideoReading } from './store.ts';
 import type { Cue } from '@mitaii/engine';
@@ -85,6 +86,8 @@ export class PictureSource {
   ) {
     this.availability = this.ask();
     void this.availability.then((a) => a?.available && this.ensureSource(a));
+    // W39: the page-world half keeps the stream's pieces only where reading ahead may be used.
+    void this.availability.then((a) => armAhead(options.video.ownerDocument, Boolean(a?.available))).catch(() => {});
   }
 
   private ask(): Promise<OcrAvailability | undefined> {
@@ -106,17 +109,31 @@ export class PictureSource {
       {
         grabber: canvasGrabber(video),
         recognize: async (image) => (await this.call<{ lines: OcrLine[] }>({ type: 'ocr:read', lang, image })).lines,
+        // W38: every frame the video shows; lines read from raw pixels, boxes found in the page.
+        frames: (onFrame) => watchFrames(video, onFrame, pageTimers(video.ownerDocument.defaultView ?? window)),
+        readPixels: async ({ pixels, lines, trace }) => (await this.call<{ lines: OcrLine[] }>({ type: 'ocr:read', lang, pixels, lines, trace })).lines,
+        warm: () => this.call({ type: 'ocr:warm', lang }),
         load: () => this.call<VideoReading | null>({ type: 'ocr:loadReading', key: storeKey }),
         save: (r) => this.call({ type: 'ocr:saveReading', reading: { ...r, key: storeKey } }),
       },
-      { band: this.band, ...(this.giveUp ? { giveUpAfter: GIVE_UP_AFTER } : {}) },
+      // W40: `lang` cleans up what is read (lib/ocr/text).
+      { band: this.band, lang, ...(this.giveUp ? { giveUpAfter: GIVE_UP_AFTER } : {}) },
       show,
       (note, detail) => say(noteText(note, detail)),
     );
-    void reading.start();
+    // W39: reading ahead of playback fills the track in before playback gets there (lib/ocr/ahead).
+    let ahead: { stop: () => void } | undefined;
+    let ended = false;
+    void reading.start().then(() => {
+      if (!ended) ahead = startAhead({ video, target: reading, band: this.band, recognize: async (image) => (await this.call<{ lines: OcrLine[] }>({ type: 'ocr:read', lang, image })).lines });
+    });
     // For the end-to-end tests and anyone measuring: the reading under way.
     (globalThis as { __mitaiiPictureReading?: PictureReading }).__mitaiiPictureReading = reading;
-    return () => reading.stop();
+    return () => {
+      ended = true;
+      ahead?.stop();
+      reading.stop();
+    };
   }
 
   /**

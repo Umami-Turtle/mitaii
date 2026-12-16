@@ -111,6 +111,17 @@ describe('whether a video page may read the picture', () => {
     await expect(call({ type: 'ocr:read', lang: 'ko', image: '' })).rejects.toThrow(/no text reader for this language/);
   });
 
+  it('W38: passes raw pixels and line boxes on, and loads the reader on request', async () => {
+    const pixels = { width: 2, height: 1, rgb: 'AAAAAAAA' };
+    const lines = [{ x: 0, y: 0, width: 2, height: 1 }, { x: 'bad' }];
+    await call({ type: 'ocr:read', lang: 'zh', pixels, lines });
+    expect(host).toHaveBeenLastCalledWith({ type: 'ocrHost:read', modelId: SET.id, pixels, lines: [lines[0]], lang: 'zh' });
+    host.mockResolvedValueOnce({ ok: true } as never);
+    expect(await call({ type: 'ocr:warm', lang: 'zh' })).toBe(true);
+    expect(host).toHaveBeenLastCalledWith({ type: 'ocrHost:warm', modelId: SET.id });
+    expect(await call({ type: 'ocr:warm', lang: 'ko' })).toBe(false);
+  });
+
   it('passes on that the reader is not downloaded', async () => {
     host.mockResolvedValueOnce({ error: 'not installed', notInstalled: true } as never);
     await expect(call({ type: 'ocr:read', lang: 'zh', image: '' })).rejects.toThrow(/not downloaded/);
