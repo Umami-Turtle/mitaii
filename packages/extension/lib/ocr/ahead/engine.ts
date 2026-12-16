@@ -12,9 +12,11 @@
  *   side catches up (`ack`), so it never runs away from the recogniser.
  * - **Speed.** When the copy cannot keep up (frames further apart than planned), the rate comes down.
  */
-import { regionFor, type BandGrabber } from '../sampler.ts';
+import { resize } from '../image.ts';
+import { dropFaint, linesFromMask, scaleRect, tooTall, unionRect } from '../layout.ts';
+import { packPixels, regionFor, type BandGrabber, type PackedPixels } from '../sampler.ts';
 import type { OcrBandChoice } from '../settings.ts';
-import type { Rect } from '../types.ts';
+import type { Rect, RgbaImage } from '../types.ts';
 import { plan, type Span } from './plan.ts';
 import { Segmenter, type Segment } from './segmenter.ts';
 
@@ -36,12 +38,24 @@ export interface WireSegment {
   frameHeight?: number;
   /** Text that never changes (a logo) in the picture's pixels: lines read there are left out. */
   logo?: Rect;
+  /** W41: pictured again because the line lasted (segmenter.ts `Segment.cont`), not at a change. */
+  cont?: boolean;
+  /**
+   * W41: instead of `jpeg`, the lines' rows as raw pixels with their boxes from the text mask (in
+   * `pixels`' own coordinates), read without the detector as live reading does; `offset` is where
+   * `pixels` sits in the picture (`rect`).
+   */
+  pixels?: PackedPixels;
+  lines?: Rect[];
+  offset?: { x: number; y: number };
 }
 
 export interface EngineStats {
   frames: number;
   segments: number;
   pictures: number;
+  /** W41: pictures sent as raw rows with boxes (the rest as JPEGs for the detector). */
+  rows?: number;
   rate: number;
   position: number;
   state: string;
@@ -56,6 +70,11 @@ export interface EngineStats {
   decisions?: string[];
   /** The copy's own state (what it holds, errors), for diagnostics. */
   copy?: Record<string, unknown>;
+  /**
+   * W41: how far the copy's clock was ahead of the last frame it presented (frame callbacks) when a
+   * frame was taken, in seconds: frames taken, the mean and the largest, and frames taken too far behind.
+   */
+  lag?: { n: number; mean: number; max: number; behind: number };
 }
 
 /** From the engine to the reading side. */
@@ -74,6 +93,8 @@ export interface EngineOptions {
   /** Pictures that may wait for the recogniser before the copy pauses. */
   credit?: number;
   lead?: number;
+  /** W41: the reading side can read raw pixels with boxes (`WireSegment.pixels`). */
+  pixels?: boolean;
 }
 
 export interface EngineVideo {
@@ -99,20 +120,82 @@ export interface EngineDeps {
   trimBefore?: (time: number) => void;
   /** The copy's state, for the statistics. */
   describe?: () => Record<string, unknown>;
+  /** W41: encodes a picture scaled to `width` × `height` (picture.ts); without it, scaled here. */
+  encodeScaled?: (img: RgbaImage, width: number, height: number) => string;
   setTimeout?: (run: () => void, ms: number) => unknown;
   clearTimeout?: (timer: unknown) => void;
   now?: () => number;
 }
 
-export const ENGINE_DEFAULTS = { rate: 8, step: 0.2, credit: 6, lead: 1.5 };
+/**
+ * `lead`: how far past the playhead the copy starts when playback overtook it (or at the start).
+ * W41: 4 s (was 1.5): live reading has the lines in between, and the copy needs a head start to get
+ * ahead: in Firefox on a busy machine a picture took 450–500 ms to read and the copy, starting 1.5 s
+ * ahead, read nothing in time for the first 15 s of the 38 s benchmark clip (`ocr-bench.mjs`) while
+ * its reads slowed live reading down.
+ */
+export const ENGINE_DEFAULTS = { rate: 8, step: 0.2, credit: 6, lead: 4 };
+/**
+ * W41: a line on screen longer than this (seconds) is pictured again. Over a busy drawn picture
+ * (Bilibili's cartoons) the band's mask hardly changes from one line to the next, so a segment can
+ * hold several lines: on ep32374 one picture stood for 3 s and three lines. Live reading and the
+ * benchmark's reference look again every second for the same reason. Pieces that read the same are
+ * one cue again (cues.ts).
+ */
+export const AHEAD_RECHECK = 1;
+/**
+ * W41: pictures narrower than this are scaled up to it before they are read. The detector misses or
+ * cuts lines of a small video drawn at its own size: Bilibili's ep32374 is 640 px wide, and its lines
+ * (about 24 px high) were read as nothing or in part ("我是一" for 我是一个被诅咒的王子) in a band
+ * 640 px wide, and whole at 960 px (Tested offline on the frames of docs/burned-in-subtitles.md
+ * section 10, PP-OCRv6 tiny detector). At most doubled.
+ */
+export const PICTURE_WIDTH = 960;
 const MIN_RATE = 1.5;
 
-/** The band (frame pixels) from its shares of the frame drawn. */
-const bandPixels = (share: Rect, w: number, h: number): Rect => ({ x: Math.round(share.x * w), y: Math.round(share.y * h), width: Math.round(share.width * w), height: Math.round(share.height * h) });
+const scaled = (r: Rect, k: number): Rect => (k === 1 ? r : { x: Math.round(r.x * k), y: Math.round(r.y * k), width: Math.round(r.width * k), height: Math.round(r.height * k) });
+
+/**
+ * W41: a line's picture as live reading sends it (live.ts `job`): the rows the text mask shows, as raw
+ * pixels with their boxes, read without the detector (about 200 ms a picture in Firefox on the
+ * benchmark machine against 450–500 ms with it, so reading ahead keeps ahead and live reading does
+ * not wait behind it). Undefined, and the picture goes to the detector as a JPEG, when the mask has no
+ * box that can be a line (a drawn picture fills it) or a box touches the band's edge (a line partly
+ * outside the band: the detector, on the wider picture, finds all of it). The host also falls back
+ * to the detector when the boxes read as nothing or in another language (host.ts).
+ */
+export function rowsOf(segment: Segment): Pick<WireSegment, 'pixels' | 'lines' | 'offset'> | undefined {
+  const { image, mask, rect } = segment;
+  if (!image || !mask || !rect) return undefined;
+  const boxes = dropFaint(linesFromMask(mask), mask);
+  if (!boxes.length || tooTall(boxes, mask) || boxes.some((b) => b.y <= 0 || b.y + b.height >= mask.height)) return undefined;
+  const band = segment.band ?? rect;
+  const lines = boxes.map((b) => scaleRect(b, band.width / mask.width, band.height / mask.height, band.x - rect.x, band.y - rect.y));
+  const whole = { x: 0, y: 0, width: image.width, height: image.height };
+  const part = unionRect(lines, Math.max(8, ...lines.map((l) => l.height)), whole) ?? whole;
+  return { pixels: packPixels(image, part), lines: lines.map((l) => ({ x: l.x - part.x, y: l.y - part.y, width: l.width, height: l.height })), offset: { x: part.x, y: part.y } };
+}
+
+/**
+ * W41: the part of the frame pictured for the recogniser: the band with room above and below, as
+ * shares of the band's height. The band is found from a dozen lines (band.ts `bandFromLines`) and
+ * fits them closely; a line placed a little lower (on Bilibili's ep32374 a scene put its lines 10 px
+ * lower in a 144 px region, a band 55 px high) was cut in half and misread, or left out. The band
+ * already leaves room for a second line above (`bandFromLines`). Kept small: the detector's time grows
+ * with the picture (at 0.35/0.6 a read took half as long again on YouTube). The masks still look at
+ * the band alone.
+ */
+export const BAND_ROOM = { above: 0.1, below: 0.3 };
+/** The band (frame pixels) from its shares of the frame drawn, with `room` around it. */
+export const bandPixels = (share: Rect, w: number, h: number, room = { above: 0, below: 0 }): Rect => {
+  const top = Math.max(0, Math.round((share.y - share.height * room.above) * h));
+  const bottom = Math.min(h, Math.round((share.y + share.height * (1 + room.below)) * h));
+  return { x: Math.round(share.x * w), y: top, width: Math.round(share.width * w), height: Math.max(1, bottom - top) };
+};
 
 export class AheadEngine {
   private readonly o: Required<EngineOptions>;
-  private readonly segmenter = new Segmenter();
+  private readonly segmenter = new Segmenter({ recheck: AHEAD_RECHECK });
   private waiting = 0;
   private stopped = false;
   private state: { now: number; covered: Span[]; window: number; paused?: boolean; band?: Rect } | undefined;
@@ -260,6 +343,7 @@ export class AheadEngine {
         if (!this.wantPlay || this.stopped) return;
         v.requestVideoFrameCallback!(onFrame);
         if (!v.seeking && !v.paused && meta.mediaTime >= this.settleFrom - 0.01) this.settled = true;
+        this.presented = meta.mediaTime;
       };
       v.requestVideoFrameCallback(onFrame);
     }
@@ -277,6 +361,8 @@ export class AheadEngine {
     this.timer = later(tick, 10);
   }
 
+  /** W41: the media time of the last frame the copy presented (frame callbacks), for `stats.lag`. */
+  private presented = NaN;
   /** Whether frames flow since the copy last started or landed (see `unsettle`). */
   private settled = false;
   private settleAt = 0;
@@ -314,7 +400,17 @@ export class AheadEngine {
       return;
     }
     const frame = grabbed.frame;
-    this.segmenter.setBand(this.bandShare ? bandPixels(this.bandShare, frame.width, frame.height) : undefined);
+    if (Number.isFinite(this.presented) && this.presented <= time + 0.05) {
+      const lag = (this.stats.lag ??= { n: 0, mean: 0, max: 0, behind: 0 });
+      const d = time - this.presented;
+      lag.mean = (lag.mean * lag.n + d) / (lag.n + 1);
+      lag.n++;
+      lag.max = Math.max(lag.max, d);
+      if (d > 0.15) lag.behind++;
+    }
+    // The masks look at the band; the pictures read show some room around it (W41).
+    const share = this.bandShare;
+    this.segmenter.setBand(share && bandPixels(share, frame.width, frame.height), share && bandPixels(share, frame.width, frame.height, BAND_ROOM));
     if (Number.isFinite(this.lastSample) && time > this.lastSample) this.adapt(time - this.lastSample);
     this.lastSample = time;
     this.stats.frames++;
@@ -363,13 +459,26 @@ export class AheadEngine {
 
   private emit(segment: Segment): void {
     this.stats.segments++;
-    const wire: WireSegment = { start: segment.start, end: segment.end, times: segment.times };
-    if (segment.image) {
-      wire.jpeg = this.deps.grabber.encode(segment.image);
-      wire.rect = segment.rect;
+    const wire: WireSegment = { start: segment.start, end: segment.end, times: segment.times, ...(segment.cont ? { cont: true } : {}) };
+    const raw = segment.image && this.o.pixels ? rowsOf(segment) : undefined;
+    if (segment.image && raw) {
+      Object.assign(wire, raw);
+      if (segment.rect) wire.rect = segment.rect;
       if (segment.logo) wire.logo = segment.logo;
       wire.frameWidth = this.frameSize.width;
       wire.frameHeight = this.frameSize.height;
+      this.stats.pictures++;
+      this.stats.rows = (this.stats.rows ?? 0) + 1;
+      this.waiting++;
+    } else if (segment.image) {
+      const k = Math.min(2, Math.max(1, PICTURE_WIDTH / segment.image.width));
+      const img = segment.image;
+      const [w, h] = [Math.round(img.width * k), Math.round(img.height * k)];
+      wire.jpeg = k === 1 ? this.deps.grabber.encode(img) : this.deps.encodeScaled ? this.deps.encodeScaled(img, w, h) : this.deps.grabber.encode(resize(img, w, h));
+      if (segment.rect) wire.rect = scaled(segment.rect, k);
+      if (segment.logo) wire.logo = scaled(segment.logo, k);
+      wire.frameWidth = Math.round(this.frameSize.width * k);
+      wire.frameHeight = Math.round(this.frameSize.height * k);
       this.stats.pictures++;
       this.waiting++;
     }

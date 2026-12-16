@@ -48,8 +48,7 @@ your browser. Free and open source (AGPL-3.0): https://github.com/Umami-Turtle/m
 
 ## Single purpose (Chrome Web Store)
 
-mitaii helps people learn a language from videos: it shows interactive subtitles on video pages,
-with dictionary lookups, tracking of known words and flashcards made from the videos.
+mitaii helps people learn a language from the videos they already watch. It turns a video's subtitles into interactive text: hover a word to see its meaning, see which words you already know, and save lines as flashcards to review later. Every feature serves that one purpose: subtitles, dictionary lookups, tracking known words, and flashcard reviews, all for language learning from video.
 
 ## Permission justifications (Chrome Web Store "Privacy practices" tab)
 
@@ -85,17 +84,23 @@ Optional: asked for only when the learner presses "Record this tab's sound" in t
 **Remote code**: No. All code is in the package; dictionaries and voice models are downloaded as
 data files.
 
-## Data usage (Chrome Web Store) — the lead's reading, check before submitting
+## Data usage (Chrome Web Store)
 
-The developer receives nothing. Chrome's form asks what the extension "collects", which it
-defines as data transmitted off the device. Data sent off the device only when the learner turns
-the feature on:
-- **Website content**: subtitle lines go to the learner's own AI service, only with AI help set up
-  by the learner; a video's title is sent to subtitle sites when the learner searches.
-- **Authentication information**: API keys the learner enters are sent only to the service they belong to.
+The developer receives nothing. Chrome's FAQ asks extensions to disclose how they handle user data
+"even when data is processed or stored locally"
+(https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), so tick:
+- **Website content**: subtitles, the video picture and sound of pages mitaii is on, kept in
+  flashcards on the device; subtitle lines go to the learner's own AI service only with AI help set
+  up by the learner, and a video's title to subtitle sites when the learner searches.
+- **Authentication information**: API keys the learner enters, stored in the browser and sent only to
+  the service they belong to.
+- **Web history**: each flashcard keeps the address and title of the video it came from, on the device.
 
-Tick those two, then confirm the three statements: not sold to third parties; not used for purposes
-unrelated to the single purpose; not used for creditworthiness or lending.
+Leave the rest unticked (no accounts or personal details, nothing about health, payments, location
+or messages; keyboard shortcuts are acted on, never logged). Confirm the three statements: not sold
+to third parties; not used for purposes unrelated to the single purpose; not used for
+creditworthiness or lending. Since the July 2026 policy update the data must also be strictly
+necessary for the single purpose, which it is.
 
 ## AMO
 

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('wxt/browser', () => ({ browser: { runtime: { onMessage: { addListener: vi.fn() }, sendMessage: vi.fn() } } }));
 
-const { OcrRuntime, createOcrHost } = await import('./host.ts');
+const { OcrRuntime, createOcrHost, noneInLanguage } = await import('./host.ts');
 
 const yml = 'PostProcess:\n  character_dict:\n  - 你\n  - 好\n';
 
@@ -125,6 +125,19 @@ describe('W38: reading raw pixels with the lines known', () => {
     expect(await chinese.host.handle({ type: 'ocrHost:read', modelId: 'm', pixels, lines: line, lang: 'zh' })).toMatchObject({ path: 'boxes' });
     expect(english.recognize).toHaveBeenCalledTimes(1);
     expect(chinese.recognize).not.toHaveBeenCalled();
+  });
+
+  it('W42: keeps German read from the boxes (not taken for English); an English row goes to the detector', async () => {
+    const line = [{ x: 0, y: 0, width: 2, height: 1 }];
+    // The fixture's lines, with their spaces and run together as Firefox once read them.
+    for (const text of ['Das Wetter ist schön, aber kalt.', 'Erwohnt seit zwei Jahren in Berlin.', 'Ich habe heute leider keine Zeit.', 'Kannst du mir bitte das Buch geben?', 'Wir gehen morgen zusammen ins Kino.']) {
+      const german = boxSetup([{ text, score: 0.97 }]);
+      expect(await german.host.handle({ type: 'ocrHost:read', modelId: 'm', pixels, lines: line, lang: 'de' })).toMatchObject({ lines: [{ text }], path: 'boxes' });
+      expect(german.recognize).not.toHaveBeenCalled();
+    }
+    const english = boxSetup([{ text: 'I think the weather is nice, but it is cold.', score: 0.97 }]);
+    expect(await english.host.handle({ type: 'ocrHost:read', modelId: 'm', pixels, lines: line, lang: 'de' })).toMatchObject({ path: 'detector' });
+    expect(noneInLanguage([{ text: 'Sie trinkt jeden Morgen einen Kaffee.', score: 0.98, box: line[0]! }], 'de')).toBe(false);
   });
 
   it('loads the models on request, before any band', async () => {

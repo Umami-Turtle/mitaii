@@ -13,6 +13,11 @@
 import { CueTracker, type CueOptions } from '../cues.ts';
 import type { OcrCue, OcrLine, RgbaImage } from '../types.ts';
 
+/** A line read in one frame only is kept when read at least this surely. */
+export const AHEAD_SURE_ONE = 0.95;
+/** Two readings at least this alike (0–1, cues.ts `textSimilarity`) are the same line. */
+export const AHEAD_SAME = 0.8;
+
 export interface Covered {
   start: number;
   end: number;
@@ -37,6 +42,8 @@ export interface SegmentOf<I> {
   end: number;
   times: readonly number[];
   image?: I;
+  /** W41: not read: the line read last goes on (a picture taken only because the line lasted). */
+  repeat?: boolean;
 }
 
 /** Reads one band; box coordinates in its pixels. */
@@ -48,6 +55,8 @@ export class AheadCollector<I = RgbaImage> {
   /** End of the last segment added: how far the run has been read. */
   private runEnd = NaN;
   private emitted = 0;
+  /** What the last picture read said (W41: `repeat`). */
+  private last = { text: '', score: 1 };
   readonly stats: CollectorStats = { segments: 0, read: 0, ocrMs: 0 };
 
   constructor(
@@ -60,9 +69,15 @@ export class AheadCollector<I = RgbaImage> {
   }
 
   private newTracker(): CueTracker {
-    // Frames come close together ahead, so a line seen in one frame only is flicker however sure
-    // the recogniser was.
-    return new CueTracker({ sureScore: 1.01, ...this.options.cues, interval: this.options.interval });
+    // W41: a line seen in one frame only is kept when the recogniser was sure of it. The segmenter
+    // gives such a frame a segment of its own only when the band changed before and after it, and
+    // fast speech has lines that short: on the owner's test video "对" (0.26 s) and "你不要忘记"
+    // (0.33 s) were read right from their one frame and dropped as flicker (wave 8, sure 1.01).
+    // W41: and two pictures are one line only when they read nearly alike. A line is pictured again
+    // every second (engine.ts `AHEAD_RECHECK`) and read from clean pictures, so the same line reads
+    // the same; at 0.7 two different lines in a row were one ("它的舌头是蓝色的呢", then
+    // "猫的舌头是蓝色的么？", on Bilibili's ep32374).
+    return new CueTracker({ sureScore: AHEAD_SURE_ONE, similarity: AHEAD_SAME, ...this.options.cues, interval: this.options.interval });
   }
 
   /** Reads a segment and adds it. Call in order, one at a time. */
@@ -77,7 +92,8 @@ export class AheadCollector<I = RgbaImage> {
       this.stats.read++;
       text = lines.map((l) => l.text).join(this.options.lineSeparator ?? '\n');
       score = lines.length ? Math.min(...lines.map((l) => l.score)) : 1;
-    }
+      this.last = { text, score };
+    } else if (segment.repeat) ({ text, score } = this.last);
     if (!Number.isFinite(this.runStart)) this.runStart = segment.start;
     for (const time of segment.times) this.tracker.add({ time, text, score });
     this.runEnd = segment.end;
@@ -91,6 +107,12 @@ export class AheadCollector<I = RgbaImage> {
     this.runStart = NaN;
     this.runEnd = NaN;
     this.emitted = 0;
+    this.last = { text: '', score: 1 };
+  }
+
+  /** What the last picture read in this run said (W41). */
+  get lastText(): string {
+    return this.last.text;
   }
 
   /** How far the current run has been read (NaN when none). */

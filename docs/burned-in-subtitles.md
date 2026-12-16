@@ -496,6 +496,80 @@ waits for the next check, and lines of a second or less can fall between two che
   readback from the video decoder. The message path costs 2–3 ms a band with raw pixels, so moving the
   recogniser into a frame inside the page would gain little.
 
+### 9.1 German lines: the lost spaces and the time per line (W42)
+
+**What was seen.** In Firefox 162, `ocr.mjs` read two of the six German fixture lines with words run
+together ("Das Wetterist schön, aberkalt.", "Erwohnt seit zwei Jahren in Berlin."), every time; in
+Chromium 159 all six were right. The check passed anyway, as it compared lines with all whitespace
+removed, and cards and lookups got the merged words.
+
+**The cause (Tested).** Not Firefox, the boxes or the text clean-up, but a near miss in the recogniser
+that the grain of each frame decides. `packages/e2e/ocr-frames.mjs` captured the fixture's frames as
+each browser draws them (paused mid-line, 0.2 s after a line appears, and while playing), and
+`ocr-accuracy/frames.ts` read them in Node exactly as the live reader does (mask, boxes, recogniser):
+
+- The boxes are the same in both browsers to a pixel (e.g. 374 × 28.8 at the same place), and the
+  same height as the Chinese lines' boxes (the mask's rows include the capitals and most descenders).
+- Frames from *both* browsers lose gaps: 12/18 Chromium frames and 15/18 Firefox frames were exact with
+  spaces. Firefox lost "Wetter ist" and "aber kalt" in 3 of 3 frames; Chromium lost "trinkt jeden" in
+  3 of 3 and "Er wohnt" in 2 of 3. The live run just met different frames in each browser. The
+  detector path loses them too (31/36). Frames of the same video decoded by ffmpeg read right either
+  way.
+- The recogniser's output at a lost gap: the space class scored 0.33–0.45 while the blank won (greedy
+  CTC drops the gap); inside words the space class stayed under 0.02. The fixture's font is Noto Sans
+  CJK, whose Latin word spaces are narrow, at 36 px in a 960 px picture: the gap is small, and grain
+  tips it either way.
+- Not English either: `looksEnglish` takes none of the 119 German rows of the accuracy set and the
+  test lines for English, run together or not, so German is never sent to the detector by
+  `noneInLanguage` (unit-tested in `host.test.ts`).
+
+**The fix.** `ctcDecode` keeps a space where the blanks won between two characters but the space class
+reached 0.2 (`SOFT_SPACE`) in one of those steps, never next to Chinese, Japanese, Thai, Lao, Khmer or
+Burmese characters or CJK punctuation (`paddle.ts`, option `softSpace`, 0 turns it off). Offline: all
+72 German frame reads exact with spaces (both browsers, boxes and detector). On the accuracy set's 102
+German lines, exact with spaces: 96 → 96 from the boxes, 98 → 99 with the detector; no line gained a
+wrong space (thresholds tried: 0.02 to 0.3 from the boxes, 0.1 to 0.3 with the detector). On all of
+its Chinese and Japanese lines one reading changed: a misread romaji row ("まsLIFAa" → "まs LIFAa"). Two of the captured line crops that lost their
+gaps are kept as test data (`lib/ocr/testdata/`) for the real-model test, which fails without the fix.
+`ocr.mjs` now compares German with its spaces, fails on a line shown with words run together, and has
+a Japanese step.
+
+**Time per line.** Every German band was read from the mask's boxes, without the detector (13 of 13
+in both browsers). What remains is the width of the lines: the fixture's German lines are 374–470 px
+wide against 232–406 px for the Chinese ones, so the recogniser, which scales each line to 48 px high,
+reads an input about 1.7 times wider: about 300 ms against 140 ms per band (Node, one thread). The
+413 ms per band the lead measured in Firefox came from the same reads on a busy machine: the same
+code read 229 ms per band in the next run (**Tested**, `ocr.mjs`; the load is **Assumed**, other
+agents' runs). One cost was ours: the mask's boxes hug the letters, so each line is enlarged a lot to
+48 px. The boxes are now read with a tenth of their height added above and below (`boxPadY`, the
+line keeps its box): every read 16–19 % faster on the fixtures (German 289 → 235 ms, Chinese 279 →
+234, Japanese 387 → 314, all still exact), and on the accuracy set Chinese 2.89 → 2.52 % and Japanese
+11.16 → 10.29 % character errors, German 1.21 → 1.24 % (one line of 102 lost the space after a comma),
+offline, boxes path, interleaved on the same machine.
+
+**Live, both browsers** (`ocr.mjs`, final code; other agents' tests ran at the same time, so absolute
+times vary by a hundred milliseconds or more between runs):
+
+| | Chromium 159 | Firefox 162 |
+|---|---|---|
+| German before (lead's run, spaces ignored) | 6/6, median 153 ms (*), 352 ms per band | 6/6, two run together; median 728 ms, 413 ms per band |
+| German after (spaces compared) | **6/6**, median 519 ms (399–585), 230 ms per band | **6/6**, median 525 ms (408–557), 220 ms per band |
+| Chinese after | 6/6, median 423 ms, 119 ms per band | 6/6, median 451 ms, 127 ms per band |
+| Japanese after | 6/6, median 563 ms, 139 ms per band | 6/6, median 333 ms, 145 ms per band |
+| German bands read without the detector | 13/13 | 13/13 |
+
+(*) That run showed lines up to 169 ms *before* they appear, which only lines read earlier can do;
+W42's first run with the spaces fixed (no taller boxes yet) showed German 563–799 ms late in
+Chromium, on a busier machine.
+Per new German line (medians, final runs): settled 120 ms after the change (three frames at 25 fps),
+sent at once, read in 215–225 ms, shown 50–92 ms later. German now shows 70–100 ms after Chinese in
+both browsers (Japanese: 333 ms in Firefox, 563 ms in Chromium), the difference being the
+recogniser's time for its wider lines.
+
+**Japanese** (6 lines of kana and kanji, the same fixture): 6/6 exact in both browsers, read from the
+boxes, about as fast as Chinese; nothing of the German cause (no spaces to lose; no soft space is
+added next to kana or kanji).
+
 ## 10. Reading accuracy (wave 8, W40)
 
 Goal: what mitaii reads is right. That means the line's exact characters, sensible punctuation, no
@@ -717,22 +791,25 @@ half alone on a real site).
 - **Changes ahead** (`segmenter.ts`): the text mask of each frame (W38's `change.ts`), with pixels
   that never change over 50 frames removed (a channel logo in the band would make every frame "text"),
   is compared with the open segment's. One segment per line; the picture read is its second frame
-  (the first may be mid-fade). The ahead thresholds are stricter than live reading's: measured on fast
+  (the first may be mid-fade); W41: and again every second while the line stays (11.7). The ahead thresholds are stricter than live reading's: measured on fast
   Chinese lines at a 480 px mask, two different consecutive lines were 0.25–0.63 apart and one line's
   frames 0.00–0.01, and a four-character line covered 0.0016 of the band, so a change is 0.15 and
   "empty" is under 0.0006 (`AHEAD_CHANGE`).
 - **The reading side** (`ahead.ts`, content script or player page) sends each picture through
-  `ocr:read` (the same recogniser page as live reading), turns the readings into cues with W38's
+  `ocr:read` (the same recogniser page as live reading; W41: as raw rows with their boxes where the
+  mask allows, 11.7), turns the readings into cues with W38's
   `CueTracker` (one reading per frame time, so a line's edges are its frames') and hands final cues
   and the stretch they account for to the live reader through `AheadTarget.addAhead` (`types.ts`).
-  The live reader shows them like its own and rests where they cover. A stretch is final up to the
+  The live reader shows them like its own and rests where they cover (W41: it keeps watching there
+  and reads what reading ahead missed, 11.7). A stretch is final up to the
   start of a line still open, or the run's end minus a margin.
 - **What to read next** (`plan.ts`): the first stretch not yet covered from the playhead (plus 1.5 s,
-  0.1 s while paused) to 300 s ahead, within what the copy can decode (the replica's buffered ranges;
+  0.1 s while paused; W41: 4 s) to 300 s ahead (W41: 120 s), within what the copy can decode (the replica's buffered ranges;
   the whole file for a plain copy). The copy keeps going while it is ahead of the playhead and less
   than 20 s past that stretch; otherwise it seeks there. It rests when the window is full, when
   nothing decodable is unread, and at the end.
-- **Settings** → Reading from the picture → "Read ahead of playback" (on by default) and, where the
+- **Settings** → Reading from the picture → "Read ahead of playback" (on by default; off in wave 8,
+  on again after W41, 11.7) and, where the
   Battery Status API exists (Chromium; Firefox removed it, **Documented**: MDN), "Also on battery"
   (on by default). Off, or on battery with that unticked, live reading works alone as before.
 - **Falling back.** Anything that stops the copy (an unreadable or protected frame, a replica error,
@@ -838,7 +915,8 @@ decode with WebCodecs. Not built, because (a) does the same work with less:
 
 - **CPU and battery.** Reading ahead does the same recognition as live reading, only earlier and in
   bursts: the recogniser runs back to back until the window (300 s, or the site's buffer) is read,
-  then rests. Decoding and drawing the copy adds about 8–10 ms a frame at 5 frames a second of video.
+  then rests (W41: 120 s; it gives way to live reading's reads, and rests between its own 30 s or
+  more ahead; measured cost in 11.7). Decoding and drawing the copy adds about 8–10 ms a frame at 5 frames a second of video.
   On a laptop on battery the burst costs about one core for a few seconds per minute of video
   (**Assumed** from the figures above; not measured on battery). "Also on battery" turns it off
   there, in Chromium only.
@@ -856,6 +934,138 @@ decode with WebCodecs. Not built, because (a) does the same work with less:
   advert skipped by seeking); reading ahead during an advert is not checked.
 - Not checked: a long real episode end to end; seeking far on YouTube (the copy follows the new
   buffer, **Assumed** from the planner tests); several videos in one page; Safari.
+
+### 11.7 As accurate as live reading (W41)
+
+Wave 8 measured reading ahead with `ocr-bench.mjs --ahead on` against live reading alone and found
+it on time but less right (56/76 YouTube lines exact at once against 74, 7 garbled; in Firefox no
+YouTube line reached the overlay; on Bilibili 25/59 lines found against 37), so the lead turned it
+off. W41 found these causes and changed the following (**Tested** with `ocr-bench.mjs` and unit tests
+unless marked; code in `lib/ocr/ahead/`, the handover in `lib/ocr/live.ts`).
+
+**Live reading is no longer blind where reading ahead has been** (`handover.ts`, `live.ts`). It keeps
+looking at the band's text mask there (a millisecond or two a frame; reading costs hundreds). For each
+change it sees, it uses the line read ahead when one starts within 0.35 s of it (`AHEAD_MATCH`), is
+already on screen when the change settled (at most 0.15 s later, `AHEAD_LATE`) and was read surely
+(0.8, `AHEAD_SURE`); otherwise it reads the band itself, without reusing an earlier reading of a
+similar mask. A line read live in a stretch read ahead wins there (`withLive`): a different line read
+ahead is cut back around it, a live line with the same text ends where reading ahead saw it end, and a
+live line that is only the start of the line read ahead ("我是一" of 我是一个被诅咒的王子, read while
+the line was still being drawn) is left out. A live line also ends at the latest where the next line
+read ahead begins.
+
+**What was wrong, and the change** (each seen in the benchmark runs or their logs):
+
+- *Lines read live just before a stretch read ahead never showed.* A live line's end is held open
+  while it is on screen; it overlapped the next line read ahead, and when two cues clash
+  `mergeCues` keeps the surer one, which was the line read ahead. Fixed by `withLive` (above).
+- *Short lines were dropped.* A line seen in one frame only needed a score of 1.01, i.e. never: "对"
+  (0.26 s) and "你不要忘记" (0.33 s) on the owner's video were read right and dropped. Now 0.95
+  (`AHEAD_SURE_ONE`). And a short line that reading ahead missed was taken for the next line read ahead
+  ("才女", 18.83–19.2 s, matched to the line from 19.13 s): hence "already on screen" above.
+- *Rows of a logo or a banner were kept* ("短视频创作者\n称", "第夏\n陈丹青老师"): W40's `cleanLines` is
+  now applied to what is read ahead, with the picture's width (rows off to the side and rows in another
+  language set aside), and lines read less surely than 0.8 are dropped (on Bilibili the lines over a
+  near-white table were read as garbage at 0.59–0.79; lines read right scored 0.83 and up).
+- *One picture stood for several lines.* Over a busy drawn picture the band's mask hardly changes from
+  one line to the next: on Bilibili one picture covered 3 s and three lines. A line on screen is now
+  pictured again every second (`AHEAD_RECHECK`, as live reading and the reference look again). Such a
+  picture is read only where it pays: at least 10 s ahead of the playhead (`CONT_NEAR`), and while one
+  of the last 12 read differently from the one before, otherwise one in three (`CONT_SEEN`,
+  `CONT_EVERY`). Two pictures are one line only when they read at least 0.8 alike (`AHEAD_SAME`; at 0.7
+  "它的舌头是蓝色的呢" and "猫的舌头是蓝色的么？" became one).
+- *The detector missed or cut lines of small video.* Bilibili's ep32374 comes at 640 px: offline, the
+  whole 640×144 frame read right, a 640×93 crop of the band did not, and the same crop scaled to 960 px
+  read perfectly. Pictures for the detector are now scaled up to 960 px (`PICTURE_WIDTH`, with the
+  page's canvas, `picture.ts`), and they reach 0.1 band heights above and 0.3 below the band
+  (`BAND_ROOM`): some lines sat lower than the band learnt. The mask still looks at the band alone.
+- *Live reading waited behind reading ahead, and reading ahead fell behind playback.* Both use the one
+  recogniser, first come first served. On the busy machine of this wave (swap full, load 4–9) a picture
+  through the detector took 450–500 ms in Firefox (W39 measured 233 ms): reading ahead, starting 1.5 s
+  past the playhead, was less than a second ahead of playback for the first 15 s of the 38 s clip,
+  and its reads made live reading's late. Now:
+  - the copy sends a line as live reading does where it can: the rows the mask shows, as raw pixels
+    with their boxes, read without the detector (`engine.ts rowsOf`; the JPEG and the detector only
+    when the mask has no box that can be a line or a box touches the band's edge; the host also falls
+    back to the detector when the boxes read as nothing or in another language). In Firefox a picture
+    then took about 270 ms instead of 500 ms, and the 38 s clip was read to its end 15 s into
+    playback instead of 25 s;
+  - the copy starts 4 s past the playhead (was 1.5 s) when starting or overtaken: live reading has the
+    lines in between;
+  - a picture whose line would show before its read ended (the recent read time plus 0.2 s) is not
+    read at all (`LATE_MARGIN`): that stretch stays live reading's;
+  - reading ahead waits while live reading has a read under way (at most 3 s), and 30 s or more ahead
+    of the playhead it rests twice as long as each read took (`AHEAD_EASY`);
+  - it reads 120 s ahead (was 300 s): never caught up with, and less spent on video never watched.
+- *A line read twice from two overlapping boxes* showed as two rows ("我忘了\n我忘了。"): the longer
+  reading is kept (`withoutDoubles`).
+
+**Firefox, no line on YouTube (wave 8).** Not reproduced with this code: YouTube in Firefox showed
+76/76 lines with reading ahead on (below). The wave-8 log shows 138 bands read live and "covered 572"
+frames skipped, which fits the first cause above (lines read live lost to the lines read ahead), but
+that is **Assumed**. Seen instead this wave: in two Firefox runs, one with reading ahead off and one
+with it on, the extension's background restarted during the pass and nothing more was read (the
+benchmark notes "the background restarted"; the machine was out of memory, with kernel and earlyoom
+kills of other processes in the journal at the time). Those runs were repeated and are not in the
+table.
+
+**Measured** with `ocr-bench.mjs` (W38's benchmark, unchanged), Chromium 159 and Firefox 162, hidden
+test window, on a shared machine that was short of memory (swap full, load 4–9; the recogniser took
+130–280 ms a band, against 120–160 ms in wave 8). The owner's YouTube video (`p8_ZVtJtilQ`, 0–121 s,
+76 lines), Bilibili ep32374 (60–240 s, 59 lines, each case run twice), and the 38 s fixture (27 fast
+Chinese lines). "Exact" is exact at once; delay is when the overlay first showed the line minus when it
+appeared; CPU is the whole browser, in % of one core.
+
+| Case | Live reading alone | With reading ahead (W41) | Wave 8, with reading ahead |
+|---|---|---|---|
+| YouTube, Chromium | 75/76 found, 75 exact, median 315 ms, garbled 1, CPU 89 %, dropped 38/3649 | **76/76, 76 exact, median 14 ms**, garbled 1, CPU 150 %, dropped 2/3647 (an earlier run of the same code without the last two small changes: 76/76, 76, −28 ms, CPU 111 %, 0 dropped) | 74/76, 56 exact, −51 ms, garbled 7 |
+| YouTube, Firefox | 75/76, 74 exact, median 423 ms, garbled 1, CPU 100 %, 0 dropped | **76/76, 76 exact, median 8 ms**, garbled 1, CPU 102 %, 0 dropped (an earlier run without the last two small changes: 76/76, 76, 1 ms, CPU 123 %) | 0/76 shown |
+| Bilibili, Chromium | 36/59, 30 exact, 323 ms, garbled 3, CPU 58 %; 34/59, 29 exact, 402 ms, garbled 3, CPU 74 % | **49/59, 43 exact, −198 ms**, garbled 4 (2 real lines, below), CPU 110 %; **50/59, 44 exact, −126 ms**, garbled 3 (2 real), CPU 127 % | 25/59, 24 exact, garbled 12 |
+| Bilibili, Firefox | 39/59, 30 exact, 281 ms, garbled 1, CPU 62 %; 41/59, 30 exact, 300 ms, garbled 1, CPU 67 % | **48/59, 42 exact, −95 ms**, garbled 3, CPU 116 %; **47/59, 41 exact, −106 ms**, garbled 3 (1 real), CPU 119 % | 34/59, 30 exact, garbled 15 |
+| Fixture, Chromium | 27/27, 327 ms, CPU 80 % | **27/27, median −12 ms**, CPU 88 %, 0 dropped | — |
+| Fixture, Firefox | 27/27, 264 ms, CPU 86 % | **27/27, median 9 ms**, CPU 102 %, 0 dropped; one line shown, gone and shown again (alone: none) | — |
+
+Dropped frames were 0–9 of about 4,330 on Bilibili either way. The medians on Bilibili are below zero
+because most of its reference lines are dated only to the second ("coarse"); against the 17 lines
+dated exactly, all 17 were found and exact with reading ahead, at a median of −64 and −57 ms in
+Chromium and 18 and 14 ms in Firefox (alone: 16 found, 15 exact, 326 and 289 ms).
+
+**Garbled lines, looked at one by one.** The benchmark counts every line shown that is not in its
+reference. On Bilibili some are real lines the reference lacks: W40's lines checked by eye
+(`packages/e2e/ocr-accuracy/lines/bili-ep32374.json`) have 是的 at 220.5 s and 恩 at 192.5 s, which
+reading ahead showed right, and 诶？ at 102 s, which Firefox showed as 唉？ (a lookalike). The rest are
+misreads, by both readers: the white lines over a near-white table at 155–165 s (和猫砂盆哦, 生间么,
+是件么; also missed by live reading), a drawn picture read as a line (嗨 at 100.8 s, 印, 一0日, 一), and
+the line 怎么会 on YouTube, which the reference has as part of another. Counting only misreads:
+Chromium 2 and 1 with reading ahead against 3 and 3 alone; Firefox 3 and 2 (唉？ included) against 1
+and 1. Reading ahead made the 嗨 at 100.8 s possible: reading ahead read nothing there and live
+reading, which reads every change reading ahead has no line for, read the moving drawing; alone, it
+had read that mask as nothing a moment before and did not read it again. Since then a mask read as
+nothing is not read again in a stretch read ahead either (`live.ts`), but 嗨 still showed in one of
+the two Firefox runs after that change.
+
+**Verdict.** On YouTube, on Bilibili in Chromium and on the fixture, reading ahead meets the bar set
+for it (at least as many lines found and exact at once as live reading alone, no more garbled lines,
+median delay at most 0.1 s, the fixture 27/27). On Bilibili in Firefox it finds 6–9 more lines and gets
+11–12 more exact at once, on time, but shows one or two more wrong lines a run (3 and 2 misreads
+against 1 and 1). By the rule set for this wave the default would stay off; the lead turned it **on** (`settings.ts`)
+with these numbers: 9 more lines found and 12 more exact a run outweigh one or two more misreads.
+
+**End-to-end checks with the final code** (**Tested**, Chromium 159 and Firefox 162, 2026-12-16).
+`ocr-ahead.mjs` passed every default step in both browsers. On the local test video, all 16 lines
+were read ahead and shown on time. In the player page, all 16 were shown at −0.12 to 0.15 s in
+Chromium and at −1.27 to 0.24 s in Firefox, with a median of 0.05 s; in Firefox one line was shown
+1.27 s early. `--only youtube,bilibili` also passed in both browsers. YouTube was read 142–154 s
+ahead in about 91 s of playback, up to 62–74 s ahead of the playhead, with 0 of 2,724 frames dropped
+in Firefox. Bilibili was read 132–144 s ahead. In Chromium, opening a page sometimes failed with
+"detached Frame"; the test now opens a fresh tab and tries again, and that retry was seen working.
+`ocr.mjs` (live reading) passed in both browsers.
+
+**Cost.** CPU with reading ahead was 1.0–1.7× live reading alone on YouTube (102–150 % against 89–100 %
+of one core) and 1.5–1.9× on Bilibili (110–127 % against 58–74 %), measured over the benchmark's
+stretch while reading ahead also read up to 120 s past it; on the fixture 1.1–1.2× (88–102 % against
+80–86 %). A
+read of a line's rows took 150–270 ms, against 450–500 ms through the detector before the rows path.
 
 ## Sources
 

@@ -35,6 +35,7 @@ import type { Span, VideoReading } from './store.ts';
 import { cleanLines } from './text/index.ts';
 import { Timeline } from './timeline.ts';
 import { addSpan, cueSignature, mergeCues, spanAt } from './track.ts';
+import { aheadCueFor, withLive } from './ahead/handover.ts'; // W41
 import type { Cue } from '@mitaii/engine';
 import type { OcrCue, OcrLine, Rect, RgbaImage } from './types.ts';
 
@@ -148,6 +149,9 @@ interface Run {
   recent: { mask: TextMask; text: string; score: number }[];
   /** The last frame's own mask and its time (the next frame keeps only what both have). */
   lastMask?: { mask: TextMask; time: number };
+  /** W41: segments whose line reading ahead had (not read live), and their masks while that line is on. */
+  ahead?: Set<number>;
+  aheadMasks?: { mask: TextMask; end: number }[];
 }
 
 interface Job extends ReadJob {
@@ -168,6 +172,10 @@ const HOLD = 4;
 export class PictureReading {
   private kept: OcrCue[] = [];
   private covered: Span[] = [];
+  /** W41: the stretches read ahead in this session: still watched, and read live where reading ahead missed a line. */
+  private aheadSpans: Span[] = [];
+  /** The stretches live reading has played through in this session: nothing left to check there, read ahead or not. */
+  private liveSpans: Span[] = [];
   private bandShare: Rect | undefined;
   private run: Run | undefined;
   private stopped = false;
@@ -254,6 +262,7 @@ export class PictureReading {
     const before = this.covered.reduce((s, c) => s + c.end - c.start, 0);
     if (cues.length) this.kept = mergeCues(this.kept, cues);
     this.covered = addSpan(this.covered, covered, 0.3);
+    this.aheadSpans = addSpan(this.aheadSpans, covered, 0.3);
     this.dirty = true;
     this.emit();
     // Video read ahead without a line counts towards giving up, as reading it live would.
@@ -263,8 +272,8 @@ export class PictureReading {
   }
 
   /** W39 (`AheadTarget`): the stretches already read and the band found. */
-  aheadState(): { covered: readonly Span[]; band?: Rect; stopped: boolean } {
-    return { covered: this.covered, ...(this.bandShare ? { band: this.bandShare } : {}), stopped: this.stopped };
+  aheadState(): { covered: readonly Span[]; band?: Rect; stopped: boolean; busy?: boolean } {
+    return { covered: this.covered, ...(this.bandShare ? { band: this.bandShare } : {}), stopped: this.stopped, busy: this.reading /* W41 */ };
   }
 
   /** One frame of the video, at `time` (seconds of video). Cheap unless the text changed. */
@@ -275,7 +284,11 @@ export class PictureReading {
     const t0 = performance.now();
     const run = this.run;
     if (run && (time < run.last - 0.05 || time > run.last + 3)) this.endRun(); // seeked
-    if (spanAt(this.covered, time)) {
+    // W41: a stretch read ahead is still watched (`fromAhead`); one read live before is not.
+    // Once live reading has played through it too (seeking back), a stretch is covered like any other.
+    const checking = this.aheadSpans.length > 0 && spanAt(this.aheadSpans, time, 0) !== undefined && !spanAt(this.liveSpans, time, 0);
+    if (checking) counts.checked = (counts.checked ?? 0) + 1;
+    else if (spanAt(this.covered, time)) {
       // Read before: nothing to do until playback leaves this stretch.
       counts.covered = (counts.covered ?? 0) + 1;
       if (this.run) this.endRun();
@@ -381,8 +394,13 @@ export class PictureReading {
     const segment = run.timeline.open(event.start);
     const boxes = dropFaint(linesFromMask(event.mask), event.mask);
     run.tracker.focus = focusOf(boxes, event.mask);
+    const ahead = this.fromAhead(run, segment, event.start, event.time, event.mask); // W41
+    if (ahead === true) return;
     // The same text as a moment ago (it went and came back, or a flash in between): no read.
-    const again = run.recent.find((r) => maskChange(r.mask, event.mask, run.tracker.focus, 0) < SAME_TEXT);
+    // W41: in a stretch read ahead, only a mask read as nothing a moment ago is not read again (a
+    // drawing that moves; read afresh, ep32374's cat at 100.8 s read as "嗨"); a line reading ahead
+    // did not see is read (an earlier reading may be a piece of it: "我是一" of 我是一个被诅咒的王子).
+    const again = run.recent.find((r) => (ahead !== 'read' || !r.text) && maskChange(r.mask, event.mask, run.tracker.focus, 0) < SAME_TEXT);
     if (again) {
       this.stats.reused++;
       run.timeline.read(segment, again.text, again.score, event.time);
@@ -395,6 +413,7 @@ export class PictureReading {
   /** A line on screen with no change for a while is read again, in case the mask missed one. */
   private maybeRecheck(run: Run, time: number, region: { top: number; bottom: number }, small: RgbaImage): void {
     const last = run.timeline.last;
+    if (last && run.ahead?.has(last.id)) return; // W41: reading ahead read this line
     const settled = run.tracker.current;
     if (!last || !settled || settled.empty || run.tracker.changing || run.queue.size > 0) return;
     const period = last.state === 'read' ? this.recheck : last.state === 'empty' && last.end === undefined ? this.recheckEmpty : Infinity;
@@ -470,6 +489,29 @@ export class PictureReading {
     this.emit();
   }
 
+  /**
+   * W41: in a stretch read ahead, a change whose line reading ahead has (it starts there too, read
+   * surely) is not read: the segment is left without text here, and the line read ahead is what
+   * shows. The same mask coming back while that line is on (the picture behind it changed) is that
+   * line too. Anything else is read live (ahead/handover.ts): 'read', not taken from a line read live
+   * a moment ago whose mask looked alike (over a busy drawn picture the mask is mostly the picture).
+   */
+  private fromAhead(run: Run, segment: number, start: number, time: number, mask: TextMask): boolean | 'read' {
+    if (!this.aheadSpans.length || !spanAt(this.aheadSpans, time, 0)) return false;
+    const cue = aheadCueFor(this.kept, start, time);
+    const masks = (run.aheadMasks ??= []);
+    const same = !cue && masks.some((m) => time < m.end && maskChange(m.mask, mask, run.tracker.focus, 0) < SAME_TEXT);
+    if (!cue && !same) return 'read';
+    run.timeline.read(segment, '', 1, time);
+    (run.ahead ??= new Set()).add(segment);
+    if (cue) {
+      masks.unshift({ mask, end: cue.end });
+      masks.length = Math.min(masks.length, 4);
+    }
+    this.stats.via.fromAhead = (this.stats.via.fromAhead ?? 0) + 1;
+    return true;
+  }
+
   private remember(run: Run, mask: TextMask, text: string, score: number): void {
     run.recent.unshift({ mask, text, score });
     run.recent.length = Math.min(run.recent.length, 6);
@@ -500,8 +542,11 @@ export class PictureReading {
     run.queue.clear();
     run.timeline.close(run.last + 1 / 30);
     const cues = this.runCues(run, true);
-    this.kept = mergeCues(this.kept, cues);
-    if (run.last > run.start) this.covered = addSpan(this.covered, { start: run.start, end: run.last + 1 / 30 });
+    this.kept = withLive(this.kept, cues, this.aheadSpans);
+    if (run.last > run.start) {
+      this.covered = addSpan(this.covered, { start: run.start, end: run.last + 1 / 30 });
+      this.liveSpans = addSpan(this.liveSpans, { start: run.start, end: run.last + 1 / 30 });
+    }
     this.dirty = true;
     this.emit();
   }
@@ -514,7 +559,7 @@ export class PictureReading {
   private current(): OcrCue[] {
     const run = this.run;
     if (!run) return this.kept;
-    return mergeCues(this.kept, this.runCues(run));
+    return withLive(this.kept, this.runCues(run), this.aheadSpans);
   }
 
   private emit(force = false): void {

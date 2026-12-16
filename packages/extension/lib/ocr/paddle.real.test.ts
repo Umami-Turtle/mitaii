@@ -11,6 +11,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { DET_SETTINGS, OCR_MODELS, type OcrFileRole } from './catalog.ts';
 import { sha256Hex } from '../tts/download.ts';
@@ -65,6 +66,25 @@ describe.skipIf(!have || !font())('PaddleOCR with the real models', () => {
       const lines = await ocr.recognize(band(text, color));
       expect(lines.map((l) => l.text).join('')).toBe(text);
       expect(lines[0]!.score).toBeGreaterThan(0.8);
+    }
+    await ocr.release();
+  }, 60_000);
+
+  it('W42: keeps the narrow word gaps of the German fixture', async () => {
+    // Two lines of the German fixture of packages/e2e/ocr.mjs as the browsers drew them (Noto Sans
+    // CJK's Latin, 36 px in a 960 px picture with grain), cut to the box the text mask gave: what the
+    // live reader sends. Without the soft spaces (`softSpace: 0`) they read “Das Wetterist schön,
+    // aberkalt.” (Firefox 162) and “Sie trinktjeden Morgen einen Kaffee.” (Chromium 159). Frames
+    // decoded by ffmpeg instead read right either way, so these are kept as they were captured
+    // (packages/e2e/ocr-frames.mjs).
+    const ocr = await engine();
+    const crops: [string, string][] = [['firefox-de-2-paused-375x29', 'Das Wetter ist schön, aber kalt.'], ['chromium-de-5-paused-446x29', 'Sie trinkt jeden Morgen einen Kaffee.']];
+    for (const [name, text] of crops) {
+      const [width, height] = /(\d+)x(\d+)$/u.exec(name)!.slice(1).map(Number) as [number, number];
+      const rgb = gunzipSync(readFileSync(join(import.meta.dirname, 'testdata', `${name}.rgb.gz`)));
+      const data = new Uint8ClampedArray(width * height * 4);
+      for (let i = 0; i < width * height; i++) data.set([rgb[3 * i]!, rgb[3 * i + 1]!, rgb[3 * i + 2]!, 255], 4 * i);
+      expect((await ocr.read({ width, height, data })).text).toBe(text);
     }
     await ocr.release();
   }, 60_000);

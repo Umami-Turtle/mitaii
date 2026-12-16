@@ -16,17 +16,48 @@
  * the cues and the stretch read go to the live track (`AheadTarget.addAhead`).
  */
 import { bandFromLines } from '../band.ts';
-import { canvasGrabber } from '../sampler.ts';
+import { canvasGrabber, type PackedPixels } from '../sampler.ts';
 import type { OcrBandChoice } from '../settings.ts';
+import { cleanLines } from '../text/index.ts';
 import type { AheadTarget, OcrLine, Rect } from '../types.ts';
 import { AHEAD_FROM_PAGE, readDetail, sendToPage, type FromPage } from './bridge.ts';
-import { AheadCollector } from './collector.ts';
+import { textSimilarity } from '../cues.ts';
+import { AHEAD_SURE } from './handover.ts';
+import { AHEAD_SAME, AheadCollector } from './collector.ts';
+import { scaledEncoder } from './picture.ts';
 import { AheadEngine, ENGINE_DEFAULTS, type EngineStats, type FromEngine, type ToEngine, type WireSegment } from './engine.ts';
 import { battery, loadAheadSettings, type AheadSettings } from './settings.ts';
 import { AHEAD_KEEP, EARLY_KEEP } from './tee.ts';
 
-/** How far ahead of the playhead to read, in seconds. */
-export const AHEAD_WINDOW = 300;
+/**
+ * How far ahead of the playhead to read, in seconds. W41: 120 (was 300): far enough to never be
+ * caught up with, while video that may never be watched costs nothing yet.
+ */
+export const AHEAD_WINDOW = 120;
+/**
+ * W41: the recogniser is shared with live reading, which reads where reading ahead missed a line and
+ * must not wait behind it: reading ahead lets live reads go first, and reading this far ahead of
+ * the playhead or more, it rests between its own reads twice as long as each took (at most a third
+ * of the recogniser's time); nearer, it reads as fast as it can.
+ */
+export const AHEAD_EASY = 30;
+/**
+ * W41: a line that lasts is pictured again every second (engine.ts `AHEAD_RECHECK`); such a picture
+ * is read while they turn out useful in this video (one of the last `CONT_SEEN` read differently
+ * from the picture before: lines that change under a busy drawn picture), else one in `CONT_EVERY`.
+ */
+const CONT_SEEN = 12;
+const CONT_EVERY = 3;
+/** W41: nearer the playhead than this (seconds), such a picture is not read: getting ahead comes first. */
+const CONT_NEAR = 10;
+/**
+ * W41: a picture whose line appears sooner than its read would end (the recent time a read took,
+ * plus this margin in seconds) is not read: live reading reads that line (the stretch is not counted
+ * as read ahead), and the recogniser is not kept busy for nothing.
+ */
+const LATE_MARGIN = 0.2;
+/** How long reading ahead waits at most for live reading to finish its reads (ms). */
+const YIELD_MS = 3000;
 /** How long to wait for the page-world half to answer. */
 const PAGE_TIMEOUT_MS = 1500;
 const TICK_MS = 500;
@@ -43,6 +74,8 @@ export interface AheadStatus {
   cues: number;
   seconds: number;
   ocrMs: number;
+  /** W41: pictures left unread because their line would show before the read ended. */
+  late?: number;
   mime?: string;
   /**
    * For diagnosis (the e2e check prints them), the last 40 of each: stretches handed on with the cues
@@ -66,6 +99,16 @@ export interface AheadDeps {
   target: AheadTarget;
   band: OcrBandChoice;
   recognize: (jpeg: string) => Promise<OcrLine[]>;
+  /**
+   * W41: reads raw rows with their boxes, without the detector (live reading's `readPixels`). With
+   * it the copy sends the rows its mask shows instead of a JPEG where it can (engine.ts `rowsOf`).
+   */
+  readPixels?: (read: { pixels: PackedPixels; lines: Rect[] }) => Promise<OcrLine[]>;
+  /**
+   * W41: the subtitles' language. With it, what is read is cleaned up as live reading does (W40's
+   * lib/ocr/text: a logo or banner off to the side and rows in another language set aside).
+   */
+  lang?: string;
   /** For tests. */
   settings?: () => Promise<AheadSettings>;
   window?: number;
@@ -96,7 +139,7 @@ export class AheadReading {
   private timer: ReturnType<typeof setInterval> | undefined;
   private queue: (FromEngine & { type: 'segment' | 'jump' })[] = [];
   private working = false;
-  private collector: AheadCollector<string>;
+  private collector: AheadCollector<WireSegment>;
   private src = '';
   private bandSamples: OcrLine[][] = [];
   private bandShare: Rect | undefined;
@@ -105,15 +148,21 @@ export class AheadReading {
   private batteryOff: (() => void) | undefined;
   /** The run the last stretch belonged to, and the seconds read before it. */
   private runSeen = { start: NaN, done: 0 };
+  /**
+   * W41, for measuring (packages/e2e/ocr-bench.mjs reads it in Chromium; never shown to the page):
+   * the last pictures read, with what was read and what was kept, and the stretches handed on.
+   */
+  readonly readLog: { start: number; end: number; frames: number; read: OcrLine[]; text: string }[] = [];
+  readonly handedLog: { start: number; end: number; cues: { start: number; end: number; text: string; score: number }[] }[] = [];
 
   constructor(private readonly deps: AheadDeps) {
     this.doc = deps.video.ownerDocument;
     this.collector = this.newCollector();
   }
 
-  private newCollector(): AheadCollector<string> {
-    return new AheadCollector<string>(
-      (jpeg, segment) => this.read(jpeg, segment as WireSegment),
+  private newCollector(): AheadCollector<WireSegment> {
+    return new AheadCollector<WireSegment>(
+      (picture) => this.read(picture),
       { interval: ENGINE_DEFAULTS.step },
       (cues, covered) => {
         if (this.stopped) return;
@@ -121,6 +170,8 @@ export class AheadReading {
         this.status.spans = note(this.status.spans, `${covered.start.toFixed(1)}-${covered.end.toFixed(1)}:${cues.map((c) => `${c.start.toFixed(2)}-${c.end.toFixed(2)}/${[...c.text].length}`).join(',')}`);
         if (covered.start !== this.runSeen.start) this.runSeen = { start: covered.start, done: this.status.seconds };
         this.status.seconds = this.runSeen.done + Math.max(0, covered.end - covered.start);
+        this.handedLog.push({ ...covered, cues: cues.map((c) => ({ ...c })) });
+        if (this.handedLog.length > 400) this.handedLog.splice(0, this.handedLog.length - 400);
         this.deps.target.addAhead(cues, covered);
       },
     );
@@ -239,7 +290,7 @@ export class AheadReading {
         } else if (m.type === 'engine') this.fromEngine(m.message);
       };
       this.doc.addEventListener(AHEAD_FROM_PAGE, listener);
-      sendToPage(this.doc, { type: 'open', id, src, options: { band: this.deps.band } });
+      sendToPage(this.doc, { type: 'open', id, src, options: { band: this.deps.band, pixels: !!this.deps.readPixels } });
       setTimeout(() => {
         if (settled) return;
         settled = true;
@@ -268,8 +319,9 @@ export class AheadReading {
           return Number.isFinite(d) && d > 0 ? [{ start: 0, end: d }] : [];
         },
         send: (message) => this.fromEngine(message),
+        encodeScaled: scaledEncoder(this.doc), // W41
       },
-      { band: this.deps.band },
+      { band: this.deps.band, pixels: !!this.deps.readPixels },
     );
     const report = setInterval(() => engine.report(), 2000);
     return {
@@ -322,27 +374,94 @@ export class AheadReading {
         }
         const segment = item.segment;
         const collector = this.collector;
+        // A picture: a JPEG for the detector, or (W41) raw rows with their boxes.
+        const pictured = segment.jpeg !== undefined || segment.pixels !== undefined;
+        const lead = segment.start - this.deps.video.currentTime;
+        if (pictured && !this.deps.video.paused && lead < this.readSeconds() + LATE_MARGIN) {
+          this.status.late = (this.status.late ?? 0) + 1;
+          collector.endRun();
+          this.link?.send({ type: 'ack' });
+          continue;
+        }
+        if (pictured && segment.cont && (lead < CONT_NEAR || !this.contWorth())) {
+          await collector.add({ ...segment, repeat: true });
+          this.link?.send({ type: 'ack' });
+          continue;
+        }
+        const easy = pictured && lead >= AHEAD_EASY;
+        if (pictured) await this.yieldToLive();
+        const r0 = performance.now();
+        const before = collector.lastText;
         try {
-          await collector.add({ ...segment, ...(segment.jpeg ? { image: segment.jpeg } : {}) });
+          await collector.add({ ...segment, ...(pictured ? { image: segment } : {}) });
+          if (pictured && segment.cont) this.contSeen(textSimilarity(before, collector.lastText) < AHEAD_SAME);
+          // Far ahead, at most a third of the recogniser's time (live reading must not wait for it).
+          if (easy) await sleep(Math.min(1500, 2 * (performance.now() - r0)));
         } catch {
           // The recogniser failed for this picture: the live reading will read that stretch.
           collector.endRun();
         }
-        if (segment.jpeg) this.link?.send({ type: 'ack' });
+        if (pictured) this.link?.send({ type: 'ack' });
       }
     } finally {
       this.working = false;
     }
   }
 
-  private async read(jpeg: string, segment: WireSegment): Promise<OcrLine[]> {
+  /** W41: how long a read has been taking lately, in seconds (0.3 before the first). */
+  private readSeconds(): number {
+    const { read, ocrMs } = this.collector.stats;
+    return read ? ocrMs / read / 1000 : 0.3;
+  }
+
+  /** W41: whether a picture taken because the line lasted is worth reading (`CONT_SEEN`). */
+  private contLog: boolean[] = [];
+  private contSkipped = 0;
+  private contWorth(): boolean {
+    if (this.contLog.length < CONT_SEEN / 2 || this.contLog.includes(true)) return true;
+    return ++this.contSkipped % CONT_EVERY === 0;
+  }
+
+  private contSeen(differed: boolean): void {
+    this.contLog.push(differed);
+    if (this.contLog.length > CONT_SEEN) this.contLog.shift();
+  }
+
+  /** W41: waits while live reading has reads under way (at most `YIELD_MS`). */
+  private async yieldToLive(): Promise<void> {
+    const until = performance.now() + YIELD_MS;
+    while (!this.stopped && this.deps.target.aheadState().busy && performance.now() < until) await sleep(40);
+  }
+
+  private async read(segment: WireSegment): Promise<OcrLine[]> {
     const t0 = performance.now();
-    const lines = withoutLogo(await this.deps.recognize(jpeg), segment.logo);
+    const read = withoutDoubles(withoutLogo(await this.recognise(segment), segment.logo));
+    // W41: as live reading does (live.ts `read`), with the band's width in the picture's pixels, so a
+    // channel's mark or a banner at the side ("复数 第一人称" beside every line of the owner's test
+    // video) is not kept as a row of the line.
+    const lang = this.deps.lang;
+    // W41: and a line read unsurely is no line: on Bilibili's ep32374 the lines over a near-white
+    // table were read as garbage at 0.59–0.79 (lines read right are 0.83 and up), and live reading
+    // reads there instead (handover.ts).
+    const cleaned = lang ? cleanLines(read, lang, segment.rect?.width ? { width: segment.rect.width } : {}) : read;
+    const lines = cleaned.filter((l) => l.score >= AHEAD_SURE);
+    this.readLog.push({ start: segment.start, end: segment.end, frames: segment.times.length, read, text: lines.map((l) => l.text).join('\n') });
+    if (this.readLog.length > 400) this.readLog.splice(0, this.readLog.length - 400);
     this.status.reads = note(this.status.reads, `${segment.start.toFixed(2)}-${segment.end.toFixed(2)}[${segment.times.length}] ${lines.map((l) => [...l.text].length).join('+')} chars`);
     this.status.read++;
     this.status.ocrMs += performance.now() - t0;
     this.learnBand(lines, segment);
     return lines;
+  }
+
+  /** W41: the picture's lines, in its pixels: raw rows with their boxes, or the JPEG through the detector. */
+  private async recognise(segment: WireSegment): Promise<OcrLine[]> {
+    const { pixels, lines, offset } = segment;
+    if (!pixels || !lines || !this.deps.readPixels) return segment.jpeg ? this.deps.recognize(segment.jpeg) : [];
+    const read = await this.deps.readPixels({ pixels, lines });
+    const dx = offset?.x ?? 0;
+    const dy = offset?.y ?? 0;
+    return read.map((l) => ({ ...l, box: { ...l.box, x: l.box.x + dx, y: l.box.y + dy } }));
   }
 
   /** Until the band is known, narrows it from the confident lines read (as live reading does). */
@@ -361,6 +480,8 @@ export class AheadReading {
   }
 }
 
+const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
 /** The lines read outside a logo's place (a channel's mark in the band is not part of the line). */
 export function withoutLogo(lines: OcrLine[], logo: Rect | undefined): OcrLine[] {
   if (!logo) return lines;
@@ -369,6 +490,21 @@ export function withoutLogo(lines: OcrLine[], logo: Rect | undefined): OcrLine[]
     const cy = l.box.y + l.box.height / 2;
     return !(cx >= logo.x && cx <= logo.x + logo.width && cy >= logo.y && cy <= logo.y + logo.height);
   });
+}
+
+/**
+ * W41: one line read twice from two boxes of the mask that overlap (a line's letters and their
+ * outline, as two rows): the longer reading is kept (the surer when alike). On the benchmark clip
+ * (`ocr-bench.mjs --video fixture`, Firefox) "我忘了。" showed as "我忘了\n我忘了。".
+ */
+export function withoutDoubles(lines: OcrLine[]): OcrLine[] {
+  const overlap = (a: Rect, b: Rect) => {
+    const w = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+    const h = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+    return w > 0.5 * Math.min(a.width, b.width) && h > 0.5 * Math.min(a.height, b.height);
+  };
+  const better = (a: OcrLine, b: OcrLine) => [...a.text].length > [...b.text].length || ([...a.text].length === [...b.text].length && a.score > b.score);
+  return lines.filter((l, i) => !lines.some((o, j) => j !== i && overlap(l.box, o.box) && (better(o, l) || (!better(l, o) && j < i))));
 }
 
 /** Starts reading ahead next to a live reading; returns how to stop it. */

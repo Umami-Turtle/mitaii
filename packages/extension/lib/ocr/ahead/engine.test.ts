@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { background, drawText } from '../synthetic.ts';
 import type { RgbaImage } from '../types.ts';
-import { AheadEngine, type EngineVideo, type FromEngine } from './engine.ts';
+import { AheadEngine, ENGINE_DEFAULTS, type EngineVideo, type FromEngine } from './engine.ts';
 
 /** A hidden copy on a fake clock: plays at its rate while not paused, 25 frames a second of video. */
 class FakeVideo implements EngineVideo {
@@ -39,7 +39,7 @@ const SCRIPT: [number, number, string][] = [
 ];
 const textAt = (t: number) => SCRIPT.find(([s, e]) => t >= s && t < e)?.[2] ?? '';
 
-function setUp(options: { credit?: number; rate?: number } = {}) {
+function setUp(options: { credit?: number; rate?: number; lead?: number; pixels?: boolean } = {}) {
   const video = new FakeVideo();
   const sent: FromEngine[] = [];
   const timers: { at: number; run: () => void }[] = [];
@@ -87,22 +87,78 @@ function setUp(options: { credit?: number; rate?: number } = {}) {
 }
 
 describe('AheadEngine', () => {
-  it('jumps a little ahead of the playhead, plays the copy faster and sends one picture per line', () => {
-    const { video, sent, engine, run } = setUp();
+  it('jumps a little ahead of the playhead, plays the copy faster and sends a picture per line and per second of it', () => {
+    // The script's first line starts at 2 s: start the copy before it (W41's default lead is 4 s).
+    const { video, sent, engine, run } = setUp({ lead: 1.5 });
     engine.handle({ type: 'state', now: 0, covered: [], window: 30 });
     expect(sent[0]).toEqual({ type: 'jump' });
     expect(video.currentTime).toBe(1.5);
+    const pictured: { start: number; end: number }[] = [];
     // Acknowledge pictures as they come, as the reading side does.
     for (let i = 0; i < 40; i++) {
       run(100);
       engine.handle({ type: 'state', now: 0, covered: [], window: 12 });
-      for (const m of sent.splice(0)) if (m.type === 'segment' && m.segment.jpeg) engine.handle({ type: 'ack' });
+      for (const m of sent.splice(0)) {
+        if (m.type !== 'segment' || !m.segment.jpeg) continue;
+        pictured.push({ start: m.segment.start, end: m.segment.end });
+        engine.handle({ type: 'ack' });
+      }
     }
     expect(video.playbackRate).toBe(4);
     expect(engine.stats.frames).toBeGreaterThan(40);
-    expect(engine.stats.pictures).toBe(3);
+    // W41: every line pictured, and again at least every second it stays (AHEAD_RECHECK).
+    for (const [start, end] of SCRIPT) {
+      const mine = pictured.filter((p) => p.start < end - 0.1 && p.end > start + 0.1);
+      expect(mine.length).toBeGreaterThanOrEqual(Math.ceil((end - start) / 1.25));
+      expect(mine.length).toBeLessThanOrEqual(Math.ceil((end - start) / 0.75) + 1);
+    }
+    expect(engine.stats.pictures).toBe(pictured.length);
     expect(engine.stats.state).toBe('full');
     expect(video.paused).toBe(true);
+  });
+
+  it('W41: sends a line as raw rows with their boxes when the reading side reads them, else as a JPEG', () => {
+    for (const pixels of [true, false]) {
+      const { sent, engine, run } = setUp({ lead: 1.5, pixels });
+      engine.handle({ type: 'state', now: 0, covered: [], window: 12 });
+      const pictures = [];
+      for (let i = 0; i < 40; i++) {
+        run(100);
+        engine.handle({ type: 'state', now: 0, covered: [], window: 12 });
+        for (const m of sent.splice(0)) {
+          if (m.type !== 'segment' || !(m.segment.jpeg || m.segment.pixels)) continue;
+          pictures.push(m.segment);
+          engine.handle({ type: 'ack' });
+        }
+      }
+      expect(pictures.length).toBeGreaterThan(3);
+      for (const p of pictures) {
+        if (!pixels) {
+          expect(p.jpeg).toBeTruthy();
+          expect(p.pixels).toBeUndefined();
+          continue;
+        }
+        expect(p.jpeg).toBeUndefined();
+        expect(p.lines!.length).toBeGreaterThan(0);
+        // The boxes lie inside the rows sent, which lie inside the picture.
+        for (const line of p.lines!) {
+          expect(line.x).toBeGreaterThanOrEqual(0);
+          expect(line.y).toBeGreaterThanOrEqual(0);
+          expect(line.x + line.width).toBeLessThanOrEqual(p.pixels!.width + 1e-6);
+          expect(line.y + line.height).toBeLessThanOrEqual(p.pixels!.height + 1e-6);
+        }
+        expect(p.offset!.x + p.pixels!.width).toBeLessThanOrEqual(p.rect!.width);
+        expect(p.pixels!.rgb.length).toBeGreaterThan(0);
+      }
+      expect(engine.stats.rows ?? 0).toBe(pixels ? pictures.length : 0);
+    }
+  });
+
+  it('W41: starts 4 s past the playhead by default, leaving the lines just ahead to live reading', () => {
+    const { video, engine } = setUp();
+    engine.handle({ type: 'state', now: 10, covered: [], window: 30 });
+    expect(video.currentTime).toBe(10 + ENGINE_DEFAULTS.lead);
+    expect(ENGINE_DEFAULTS.lead).toBe(4);
   });
 
   it('pauses the copy while too many pictures wait for the recogniser', () => {

@@ -1,7 +1,8 @@
 // End-to-end check of reading burned-in subtitles from the picture (SUB-44, W31), in a real browser.
 //
-// Two videos are made with ffmpeg and libass: German and Chinese lines burned into a moving picture
-// (Noto Sans CJK, white with a black outline, as most hard subs are). Then:
+// Three videos are made with ffmpeg and libass (lib/ocr-fixtures.mjs): German, Chinese and Japanese
+// lines burned into a moving picture (Noto Sans CJK, white with a black outline, as most hard subs
+// are). German lines count as read only with their spaces (W42); Chinese and Japanese ignore them. Then:
 //
 // - baseline: the German page plays 20 s without reading, to measure the browser's CPU without it.
 // - settings: Settings → Reading from the picture shows the size and licence; its switch downloads
@@ -9,7 +10,9 @@
 // - german: on a plain web page with no subtitle track (the generic adapter), reading starts by itself
 //   ("start by itself" is on); each burned-in line shows in the overlay as words. Measured: lines read
 //   exactly, how long after a line appears on screen it shows in mitaii, bands read, the recogniser's
-//   time, CPU of the browser's processes against the baseline, dropped video frames.
+//   time, CPU of the browser's processes against the baseline, dropped video frames, and (W42) how the
+//   bands were read (with or without the detector) from the background's trace. A line shown with its
+//   words run together fails the step.
 // - lookup: paused in a read line, hovering a word opens its popup.
 // - mine: E saves a card whose sentence is the read line.
 // - kept: seeking back plays read stretches without reading again; after a reload the lines are there
@@ -21,6 +24,8 @@
 // - cross: a video from another site that does not allow reading its picture: a clear message.
 // - chinese: Chinese as the target, the video file opened in the player page (no subtitle file): its
 //   lines are read too.
+// - japanese (W42): the same with Japanese lines (kana and kanji). `--only …,german-player` plays the
+//   German video there too, to compare the plain page with the player page.
 // - memory: the browser's processes while the reader is loaded.
 // - idle: after 90 s without reading, the page the reader runs in is closed (memory given back).
 // - bilibili (only with `--only bilibili`, needs the network and W30's adapter): a real bangumi episode
@@ -28,11 +33,11 @@
 //
 //   TMPDIR=… node ocr.mjs <chromium|firefox> [--shots <dir>] [--visible] [--only baseline,settings,german,…] [--no-build]
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { setUp, sleep } from './lib/harness.mjs';
-import { CHINESE_LINES, cueStart, GERMAN_LINES } from './lib/site.mjs';
+import { burnFixtures, FIXTURE_LINES, LINE_MS, SPACED } from './lib/ocr-fixtures.mjs';
+import { cueStart } from './lib/site.mjs';
 
 // The Hugging Face hosts are granted in this build (as for the voices): a test cannot click a prompt.
 // The Bilibili step needs mitaii turned on for every site, as bilibili.mjs builds it (W30).
@@ -42,31 +47,17 @@ const { b, site } = h;
 const chromium = h.browserName === 'chromium';
 
 // ------------------------------------------------------------------ fixtures
-const DE = GERMAN_LINES.slice(0, 6);
-const ZH = [...CHINESE_LINES, '你今天怎么来得这么早？', '别担心，一切都会好起来的。', '我们明天一起去看电影吧。'];
-const LINE_MS = 3500;
-const SECONDS = 26;
-const cdn = path.join(site.dir, 'cdn');
-fs.mkdirSync(cdn, { recursive: true });
-const fontFile = (() => { try { return execFileSync('fc-match', ['-f', '%{file}', 'Noto Sans CJK SC'], { encoding: 'utf8' }).trim(); } catch { return ''; } })();
-if (!/NotoSansCJK/i.test(fontFile)) { console.error(`Noto Sans CJK is needed to draw the Chinese lines (fc-match gave "${fontFile}")`); process.exit(2); }
-const assTime = (ms) => { const s = ms / 1000; return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`; };
-const ass = (lines) => `[Script Info]\nScriptType: v4.00+\nPlayResX: 960\nPlayResY: 540\n\n[V4+ Styles]\n`
-  + 'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
-  + 'Style: Default,Noto Sans CJK SC,36,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,2.5,0,2,20,20,30,1\n\n[Events]\n'
-  + 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n'
-  + lines.map((text, i) => `Dialogue: 0,${assTime(cueStart(i))},${assTime(cueStart(i) + LINE_MS)},Default,,0,0,0,,${text}`).join('\n') + '\n';
-function burn(name, lines) {
-  const sub = path.join(cdn, `${name}.ass`);
-  fs.writeFileSync(sub, ass(lines));
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error',
-    '-f', 'lavfi', '-i', `gradients=s=960x540:r=25:speed=0.012:c0=0x2a4a6a:c1=0xb07a4a:c2=0x30502a:c3=0x806090:d=${SECONDS}`,
-    '-f', 'lavfi', '-i', `anullsrc=r=48000:cl=mono:d=${SECONDS}`,
-    '-vf', `noise=alls=10:allf=t,subtitles=${sub}:fontsdir=${path.dirname(fontFile)}`,
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '23', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', '-movflags', '+faststart', path.join(cdn, `${name}.mp4`)]);
+// German, Chinese and Japanese lines burned into a moving picture (lib/ocr-fixtures.mjs).
+const DE = FIXTURE_LINES.de;
+const ZH = FIXTURE_LINES.zh;
+const JA = FIXTURE_LINES.ja;
+try {
+  burnFixtures(site.dir, ['de', 'zh', 'ja']);
+} catch (error) {
+  console.error(error.message);
+  process.exit(2);
 }
-burn('de-burned', DE);
-burn('zh-burned', ZH);
+const cdn = path.join(site.dir, 'cdn');
 const html = (title, body) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body style="margin:0;background:#111">${body}</body></html>`;
 // No `controls` (W38): in the hidden test window Chromium's own controls hold the page to one frame a
 // second, and the reader looks at every frame. In a box, for the fullscreen step.
@@ -78,6 +69,12 @@ fs.copyFileSync(path.join(cdn, 'de-burned.mp4'), path.join(site.dir, 'cdn-less',
 
 // ------------------------------------------------------------------ helpers
 const squash = (s) => s.normalize('NFKC').replace(/\s+/g, '');
+/**
+ * W42: lines are compared with their spaces (single, trimmed) in languages that write them: German
+ * read as “Das Wetterist schön, aberkalt.” passed before, as whitespace was ignored. Chinese and
+ * Japanese have none between words, so whitespace is ignored there.
+ */
+const same = (got, want, lang) => (SPACED(lang) ? got.normalize('NFKC').replace(/\s+/g, ' ').trim() === want.normalize('NFKC').replace(/\s+/g, ' ').trim() : squash(got) === squash(want));
 /** Page-side: what the overlay shows (readings in <rt> left out). */
 const OVERLAY = () => {
   const r = document.querySelector('[data-mitaii="overlay"]')?.shadowRoot;
@@ -165,7 +162,7 @@ const memLine = () => browserProcs().sort((a, b) => b.rss - a.rss).slice(0, 5).m
  * Plays `page` from `from` to `to` seconds, watching the overlay every 250 ms: for each expected line,
  * when it first showed exactly (and the closest reading otherwise).
  */
-async function watchLines(page, lines, from, to) {
+async function watchLines(page, lines, from, to, lang = 'de') {
   await h.evaluate(page, PLAY_FROM, from);
   const seen = new Map();
   const shown = [];
@@ -177,13 +174,39 @@ async function watchLines(page, lines, from, to) {
     if (o) {
       last = o;
       if (o.line && shown[shown.length - 1] !== o.line) shown.push(o.line);
-      lines.forEach((text, i) => { if (!seen.has(i) && squash(o.line) === squash(text)) seen.set(i, o.t); });
+      lines.forEach((text, i) => { if (!seen.has(i) && same(o.line, text, lang)) seen.set(i, o.t); });
       if (o.t >= to || (o.paused && o.t > from + 1)) break;
     }
     await sleep(250);
   }
   const delays = [...seen].map(([i, t]) => t * 1000 - cueStart(i));
   return { seen, shown, delays, dropped: last.dropped != null && startQ.dropped != null ? last.dropped - startQ.dropped : null, frames: last.frames != null && startQ.frames != null ? last.frames - startQ.frames : null, last };
+}
+
+/**
+ * W42: lines shown with words run together (the same letters as an expected line, a space missing or
+ * extra): a fail even when the other lines are exact.
+ */
+const runTogether = (shown, lines, lang) => (SPACED(lang) ? shown.filter((l) => lines.some((t) => squash(t) === squash(l) && !same(l, t, lang))) : []);
+
+/** The reads since `since` (`ocr:trace`, W38) in a few words: how they were read and how long it took. */
+async function traceNote(since, seen) {
+  const trace = ((await h.message({ type: 'ocr:trace' }).catch(() => [])) ?? []).slice(since);
+  if (!trace.length) return { count: 0, text: 'no trace (an older build?)' };
+  const median = (xs) => (xs.length ? Math.round([...xs].sort((a, c) => a - c)[Math.floor(xs.length / 2)]) : 0);
+  const paths = {};
+  for (const r of trace) (paths[r.path] ??= []).push(r);
+  const first = trace.filter((r) => !r.recheck);
+  const settle = first.map((r) => (r.time - r.start) * 1000);
+  const parts = Object.entries(paths).map(([k, v]) => `${v.length} ${k === 'boxes' ? 'without the detector' : 'with the detector'} (${median(v.map((r) => r.ms))} ms)`);
+  // Per line shown: the read that brought it (its change within 0.3 s of the line's start), and how
+  // long after the reply came back the overlay showed it (the overlay is looked at every 250 ms).
+  const after = [];
+  for (const [i, t] of seen ?? []) {
+    const r = first.find((x) => Math.abs(x.start - cueStart(i) / 1000) < 0.3);
+    if (r) after.push(t * 1000 - (r.sent * 1000 + r.trip));
+  }
+  return { count: trace.length, trace, text: `${parts.join(', ')}; ${trace.length - first.length} rechecks; new lines: settled ${median(settle)} ms after the change, sent ${median(first.map((r) => (r.sent - r.time) * 1000))} ms after that, round trip ${median(first.map((r) => r.trip))} ms${after.length ? `, then shown ${median(after)} ms later` : ''} (medians)` };
 }
 
 try {
@@ -206,7 +229,7 @@ try {
   }
 
   // ------------------------------------------------------------------ settings: download from the switch
-  if (h.wants('settings') || h.wants('german') || h.wants('chinese')) {
+  if (h.wants('settings') || h.wants('german') || h.wants('chinese') || h.wants('japanese') || h.wants('german-player')) {
     h.step = 'settings';
     const PAGE = 'options.html';
     await h.open(`${origin}/options.html#picture`);
@@ -258,6 +281,7 @@ try {
   if (h.wants('german')) {
     h.step = 'german';
     const before = await status();
+    const traced = ((await h.message({ type: 'ocr:trace' }).catch(() => [])) ?? []).length;
     await h.open(deUrl);
     await front(DE_PAGE);
     // The generic adapter waits 6 s for a track; reading then starts by itself and says how it works.
@@ -272,7 +296,11 @@ try {
     const exact = watched.seen.size;
     h.note(`shown: ${watched.shown.map((l) => `“${l}”`).join(', ')}`);
     if (exact < 5) h.note(`diagnostics: ${reads} bands read, ${after.reads.failed - before.reads.failed} failed${after.reads.lastError ? ` (last: ${after.reads.lastError})` : ''}; overlay message “${watched.last.message}”, toast “${watched.last.toast}”`);
-    assert.ok(exact >= 5, `only ${exact} of ${DE.length} German lines were read exactly`);
+    const trace = await traceNote(traced, watched.seen);
+    h.note(`reads: ${trace.text}`);
+    assert.ok(exact >= 5, `only ${exact} of ${DE.length} German lines were read exactly (with their spaces)`);
+    const merged = runTogether(watched.shown, DE, 'de');
+    assert.equal(merged.length, 0, `German lines shown with words run together or split: ${merged.map((l) => `“${l}”`).join(', ')}`);
     const delays = watched.delays.sort((a, c) => a - c);
     h.say('german', `${exact}/${DE.length} lines exact; shown ${Math.round(delays[0])}–${Math.round(delays.at(-1))} ms after they appear (median ${Math.round(delays[Math.floor(delays.length / 2)])}); ${reads} bands read in 25 s, ${Math.round(ms / Math.max(1, reads))} ms each in the recogniser`);
     h.note(`CPU while reading: ${cpuLine(cpu)}${baseline ? `; without: ${pct(baseline.total)}` : ''}; dropped frames ${watched.dropped}/${watched.frames}`);
@@ -285,7 +313,7 @@ try {
     h.step = 'lookup';
     await h.evaluate(DE_PAGE, PAUSE_AT, (cueStart(1) + 1500) / 1000);
     const o = await h.until(() => overlay(DE_PAGE).then((x) => (x.words > 2 ? x : null)), 'no words in the read line while paused');
-    assert.equal(squash(o.line), squash(DE[1]));
+    assert.ok(same(o.line, DE[1], 'de'), `the paused line reads “${o.line}”, not “${DE[1]}”`);
     const popup = await h.evaluate(DE_PAGE, async () => {
       const pause = (ms) => new Promise((res) => setTimeout(res, ms));
       const r = document.querySelector('[data-mitaii="overlay"]').shadowRoot;
@@ -305,7 +333,7 @@ try {
   if (h.wants('german') && h.wants('mine')) {
     h.step = 'mine';
     await h.evaluate(DE_PAGE, PLAY_FROM, cueStart(2) / 1000 + 0.3);
-    await h.until(() => overlay(DE_PAGE).then((x) => (squash(x.line) === squash(DE[2]) ? x : null)), 'line 3 did not show');
+    await h.until(() => overlay(DE_PAGE).then((x) => (same(x.line, DE[2], 'de') ? x : null)), 'line 3 did not show');
     const mined = await h.evaluate(DE_PAGE, async () => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', code: 'KeyE', bubbles: true }));
       await new Promise((res) => setTimeout(res, 900));
@@ -313,7 +341,7 @@ try {
     });
     assert.match(mined, /saved/i, `mining the read line: ${mined}`);
     const card = await h.until(async () => (await h.records('cards')).find((c) => c.kind === 'sentence') ?? { error: 'no card' }, 'no sentence card was saved');
-    assert.equal(squash(card.scenes[0].sentence), squash(DE[2]), 'the card’s sentence is not the read line');
+    assert.ok(same(card.scenes[0].sentence, DE[2], 'de'), `the card’s sentence “${card.scenes[0].sentence}” is not the read line`);
     h.say('mine', `card “${card.scenes[0].sentence}”, picture ${card.scenes[0].hasFrame ? 'yes' : 'no'}`);
   }
 
@@ -327,7 +355,7 @@ try {
     assert.equal(again, 0, `seeking back into read video read ${again} bands again`);
     await h.open(deUrl);
     await h.evaluate(DE_PAGE, PAUSE_AT, (cueStart(3) + 1500) / 1000);
-    const o = await h.until(() => overlay(DE_PAGE).then((x) => (squash(x.line) === squash(DE[3]) ? x : null)), 'after a reload the read line did not come back', 20);
+    const o = await h.until(() => overlay(DE_PAGE).then((x) => (same(x.line, DE[3], 'de') ? x : null)), 'after a reload the read line did not come back', 20);
     const afterReload = (await status()).reads.count - before;
     assert.equal(afterReload, 0, `after a reload ${afterReload} bands were read again`);
     h.say('kept', `seeking back: ${watched.seen.size} lines shown, 0 bands read; after a reload “${o.line}” shown from the store, 0 bands read`);
@@ -378,7 +406,7 @@ try {
     });
     for (const i of [4, 2]) {
       await h.evaluate(DE_PAGE, PAUSE_AT, (cueStart(i) + 1500) / 1000);
-      const o = await h.until(() => overlay(DE_PAGE).then((x) => (squash(x.line) === squash(DE[i]) ? x : { error: x.line })), `seeking while paused into line ${i + 1} did not show it`, 15);
+      const o = await h.until(() => overlay(DE_PAGE).then((x) => (same(x.line, DE[i], 'de') ? x : { error: x.line })), `seeking while paused into line ${i + 1} did not show it`, 15);
       assert.ok(o.paused, `the video played by itself: ${JSON.stringify(await h.evaluate(DE_PAGE, () => window.__plays))}`);
       seen.push(`“${o.line}”`);
     }
@@ -427,28 +455,33 @@ try {
     h.say('cross', `“${o.message}”`);
   }
 
-  // ------------------------------------------------------------------ Chinese, in the player page
-  if (h.wants('chinese')) {
-    h.step = 'chinese';
-    await h.inExtension(async () => { const api = globalThis.browser ?? chrome; const { settings } = await api.storage.local.get('settings'); await api.storage.local.set({ settings: { ...settings, targetLang: 'zh' } }); return 1; });
+  // ------------------------------------------------------------------ Chinese and Japanese, in the player page
+  // The video file opened in the player page (no subtitle file), the language set as the target.
+  // `german-player` (only when asked for): the German video the same way, to compare with a page.
+  for (const [step, lang, lines, name] of [['chinese', 'zh', ZH, 'Chinese'], ['japanese', 'ja', JA, 'Japanese'], ['german-player', 'de', DE, 'German']]) {
+    if (!h.wants(step) || (step === 'german-player' && !h.only?.includes(step))) continue;
+    h.step = step;
+    await h.inExtension(async (l) => { const api = globalThis.browser ?? chrome; const { settings } = await api.storage.local.get('settings'); await api.storage.local.set({ settings: { ...settings, targetLang: l } }); return 1; }, lang);
+    const traced = ((await h.message({ type: 'ocr:trace' }).catch(() => [])) ?? []).length;
     const page = '/player.html';
     await h.open(`${origin}${page}`);
-    await h.evaluate(page, async ([base, name]) => {
+    await h.evaluate(page, async ([base, file]) => {
       const dt = new DataTransfer();
-      dt.items.add(new File([await (await fetch(`${base}/cdn/${name}`)).arrayBuffer()], name));
+      dt.items.add(new File([await (await fetch(`${base}/cdn/${file}`)).arrayBuffer()], file));
       document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
       return 1;
-    }, [site.origin, 'zh-burned.mp4']);
+    }, [site.origin, `${lang}-burned.mp4`]);
     await h.until(() => overlay(page).then((o) => (o.has ? o : null)), 'no overlay over the dropped video');
     await h.until(() => overlay(page).then((o) => (/just after it is shown/.test(o.toast) || /Reading the picture/.test(o.message) ? o : null)), 'reading did not start in the player page', 25);
     const meter = cpuMeter();
-    const watched = await watchLines(page, ZH, 0, 25);
+    const watched = await watchLines(page, lines, 0, 25, lang);
     const cpu = meter();
     h.note(`shown: ${watched.shown.map((l) => `“${l}”`).join(', ')}`);
-    assert.ok(watched.seen.size >= 5, `only ${watched.seen.size} of ${ZH.length} Chinese lines were read exactly`);
+    h.note(`reads: ${(await traceNote(traced, watched.seen)).text}`);
+    assert.ok(watched.seen.size >= 5, `only ${watched.seen.size} of ${lines.length} ${name} lines were read exactly`);
     const delays = watched.delays.sort((a, c) => a - c);
-    h.say('chinese', `${watched.seen.size}/${ZH.length} lines exact; shown ${Math.round(delays[0])}–${Math.round(delays.at(-1))} ms after they appear; CPU ${cpuLine(cpu)}`);
-    await h.shot(page, 'chinese');
+    h.say(step, `${watched.seen.size}/${lines.length} lines exact; shown ${Math.round(delays[0])}–${Math.round(delays.at(-1))} ms after they appear (median ${Math.round(delays[Math.floor(delays.length / 2)])}); CPU ${cpuLine(cpu)}`);
+    await h.shot(page, step);
   }
 
   if (h.wants('memory')) {
@@ -456,7 +489,7 @@ try {
   }
 
   // ------------------------------------------------------------------ idle: the reader's page closes
-  if (h.wants('idle') && (h.wants('german') || h.wants('chinese'))) {
+  if (h.wants('idle') && (h.wants('german') || h.wants('chinese') || h.wants('japanese'))) {
     h.step = 'idle';
     for (const tab of await b.tabs()) if (/player\.html|ocr-de\.html/.test(tab)) await h.evaluate(tab, () => { document.querySelector('video')?.pause(); return 1; }).catch(() => {});
     // Asked of the background itself: the offscreen document (Chromium) or its hidden frame (Firefox).

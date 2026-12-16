@@ -1,7 +1,10 @@
 /**
- * Reading ahead of playback (W39), under its own `storage.local` key (`ocrAhead`). Off by default
- * until it reads real videos as well as live reading does (wave 8: on YouTube and Bilibili it got
- * fewer lines exact and missed more); it can be turned on, or kept off while a laptop runs on its battery (where the browser tells: Chromium).
+ * Reading ahead of playback (W39), under its own `storage.local` key (`ocrAhead`). On by default
+ * since W41 (docs/burned-in-subtitles.md section 11.7): with it on, every benchmark case finds and
+ * gets exact more lines than live reading alone and shows them on time (YouTube 76 of 76 exact in
+ * both browsers; Bilibili 42 exact against 30 in Firefox), at the cost of one or two more wrong
+ * lines a run on Bilibili in Firefox. It can be turned off, or kept off while a laptop runs on its
+ * battery (where the browser tells: Chromium).
  */
 import { browser } from 'wxt/browser';
 
@@ -12,12 +15,12 @@ export interface AheadSettings {
   onBattery: boolean;
 }
 
-export const DEFAULT_AHEAD_SETTINGS: AheadSettings = { enabled: false, onBattery: true };
+export const DEFAULT_AHEAD_SETTINGS: AheadSettings = { enabled: true, onBattery: true };
 export const AHEAD_SETTINGS_KEY = 'ocrAhead';
 
 export function normalizeAheadSettings(stored: Partial<AheadSettings> | undefined): AheadSettings {
   const s = { ...DEFAULT_AHEAD_SETTINGS, ...stored };
-  return { enabled: s.enabled === true, onBattery: s.onBattery !== false };
+  return { enabled: s.enabled !== false, onBattery: s.onBattery !== false };
 }
 
 export async function loadAheadSettings(): Promise<AheadSettings> {

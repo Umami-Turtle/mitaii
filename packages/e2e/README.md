@@ -479,8 +479,8 @@ node ocr.mjs firefox --only bilibili-auto           # an episode with no track: 
 
 About four minutes per browser (the last 90 s wait for the reader to unload). It needs ffmpeg with libass
 and Noto Sans CJK (`fc-match "Noto Sans CJK SC"`). The test build is granted the Hugging Face hosts
-upfront (`WXT_E2E_VOICES=1`). Two 26 s videos are made with German and Chinese lines burned in
-(white, black outline, over a moving gradient with grain). Then:
+upfront (`WXT_E2E_VOICES=1`). Three 26 s videos are made with German, Chinese and Japanese lines
+burned in (white, black outline, over a moving gradient with grain; `lib/ocr-fixtures.mjs`). Then:
 
 - **baseline**: the German page plays 20 s before anything is downloaded, to measure the browser's CPU
   without reading.
@@ -489,15 +489,19 @@ upfront (`WXT_E2E_VOICES=1`). Two 26 s videos are made with German and Chinese l
   Where the click is refused as not coming from the learner, the download is started by message, as
   in `voices.mjs`.
 - **german**: on a plain page with no track, reading starts by itself and says that lines appear a
-  moment after they show. It checks each line read exactly (spaces ignored), how late it shows, the bands read, the
+  moment after they show. It checks each line read exactly, with its spaces (W42: a line shown with
+  words run together, “Das Wetterist schön”, fails the step), how late it shows, the bands read, the
   recogniser's time, CPU against the baseline (from `/proc`, the browser's whole process tree), and
-  dropped video frames.
+  dropped video frames. From the background's trace (`ocr:trace`): how many bands were read with and
+  without the detector, and per new line how long it took to settle, to be read and to be shown.
 - **lookup**, **mine**: a word of a read line opens its popup; E saves a card whose sentence is the
   read line.
 - **kept**: seeking back reads no band again, and after a reload the line comes back from the store,
   again with no band read.
 - **cross**: another site's video without CORS says “This video’s picture can’t be read…”.
-- **chinese**: Chinese as the target, the file opened in the player page with no subtitle file.
+- **chinese**, **japanese** (W42): Chinese, then Japanese as the target, the file opened in the player
+  page with no subtitle file (spaces ignored). `--only settings,german-player` plays the German video
+  there too, to compare the two pages.
 - **memory**, **idle**: the processes' memory with the reader loaded; 90 s after the last read, the
   page it runs in is closed (Chromium's offscreen document, Firefox's hidden frame), as `ocr:status`
   (`hostOpen`) reports from the background.
@@ -513,6 +517,19 @@ upfront (`WXT_E2E_VOICES=1`). Two 26 s videos are made with German and Chinese l
 
 The test pages have no `controls`: in the hidden test window, Chromium's own video controls hold the
 page to about one frame a second, and the reader looks at every frame the video shows (W38).
+
+### `ocr-frames.mjs`: the fixtures' frames as each browser draws them (W42)
+
+```sh
+TMPDIR=… node ocr-frames.mjs firefox --lang de,zh,ja     # PNGs in target/ocr-frames/firefox/
+node ocr-accuracy/frames.ts target/ocr-frames/firefox --lang de [--path detector] [--opt softSpace=0]
+```
+
+Captures the bottom 40 % of each fixture line's frame, 640 and 960 wide, the way the reader draws it
+(paused in the middle of the line, 0.2 s after it appears, and while playing), so the same frames can
+be read offline in Node exactly as the live reader reads them (`frames.ts`: the text mask, the boxes
+from it, the recogniser; the detector when unsure) and compared between browsers. This found the cause
+of German words run together in Firefox (docs/burned-in-subtitles.md section 9).
 
 ## `ocr-bench.mjs`: how fast and how complete reading the picture is (W38)
 

@@ -184,21 +184,40 @@ try {
 
   // ------------------------------------------------------------------ setup
   h.step = 'setup';
-  // The welcome tab closing can detach the frame the first open is using: try once more.
-  await h.open(`${origin}/options.html#picture`).catch(async (error) => {
-    if (!/detached Frame/.test(String(error))) throw error;
-    await sleep(1500);
-    await h.open(`${origin}/options.html#picture`);
-  });
+  // The welcome tab closing can detach the frame the driver's tab uses (Chromium), and once it is
+  // detached every later visit in that tab fails the same way: drive a fresh tab instead (W41).
+  if (h.b.browser) {
+    const plain = h.b.goto;
+    let tab;
+    h.b.goto = async (url) => {
+      for (let i = 0; ; i++) {
+        try {
+          return await (tab ? tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 }) : plain(url));
+        } catch (error) {
+          if (!/detached Frame/.test(String(error)) || i >= 3) throw error;
+          console.log(`  the driver's tab was detached (${i + 1}): using a new tab`);
+          const old = await h.b.browser.pages();
+          tab = await h.b.browser.newPage();
+          for (const p of old) if (!/e2e-helper|^chrome-extension:\/\/[^/]+\/_generated/.test(p.url())) await p.close().catch(() => {});
+          await sleep(1000);
+        }
+      }
+    };
+  }
+  await h.open(`${origin}/options.html#picture`);
   if (!(await ocrStatus()).installed) {
     await h.message({ type: 'ocr:install' });
     await h.until(async () => ((await ocrStatus()).installed ? true : { error: 'not yet' }), 'the text reader did not download', 180);
   }
   await setStore('ocr', { auto: true, band: 'auto', enabled: true });
   await setStore('settings', { targetLang: 'zh' });
-  // Off by default since wave 8 (it read worse than live reading on real videos): turned on here.
+  // Off by default since wave 8 (W41: still off, see lib/ocr/ahead/settings.ts): turned on here.
   await setStore('ocrAhead', { enabled: true, onBattery: true });
-  const section = await h.evaluate('options.html', () => document.querySelector('.ocr-settings')?.textContent ?? '');
+  // `#picture`: after a detached frame the settings are in a new tab, behind the helper's options.html (W41).
+  const section = await h.until(async () => {
+    const text = await h.evaluate('options.html#picture', () => document.querySelector('.ocr-settings')?.textContent ?? '');
+    return /Read ahead of playback/.test(text) ? text : { error: text.slice(0, 200) };
+  }, 'Settings has no “Read ahead of playback” switch', 15).catch(() => '');
   assert.match(section, /Read ahead of playback/, 'Settings has no “Read ahead of playback” switch');
   h.say('setup', 'text reader installed, Chinese target, “Read ahead of playback” listed in Settings');
 

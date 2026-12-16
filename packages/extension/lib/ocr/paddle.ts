@@ -204,14 +204,32 @@ export function recTensor(line: RgbaImage): { data: Float32Array; width: number 
 }
 
 /**
+ * W42: a word gap the recogniser saw but scored just under "nothing here": in the steps between two
+ * letters, the space class reached this probability while the blank won. On the German fixture
+ * (Noto Sans CJK's narrow Latin spaces, 36 px lines) the lost gaps scored 0.33–0.45 and the steps
+ * inside words under 0.02 (docs/burned-in-subtitles.md section 9).
+ */
+export const SOFT_SPACE = 0.2;
+
+/** Scripts written without spaces between words, and their punctuation (、。「」, full-width forms): no space is guessed next to them. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}\u3000-\u303f\u30fc\uff00-\uffef]/u;
+
+/**
  * Greedy CTC decoding: best class per step, repeats collapsed, blanks (class 0) dropped. Class k is
  * `dict[k − 1]`; the class after the dictionary is a space. Score: mean probability of the kept steps.
+ *
+ * W42: a space is also kept where blanks won between two characters but the space class reached
+ * `softSpace` in one of those steps (a narrow word gap), unless a character next to it is of a script
+ * written without spaces (Chinese, Japanese, Thai…). 0 turns this off.
  */
-export function ctcDecode(probs: Float32Array, steps: number, classes: number, dict: readonly string[]): { text: string; score: number } {
+export function ctcDecode(probs: Float32Array, steps: number, classes: number, dict: readonly string[], softSpace = SOFT_SPACE): { text: string; score: number } {
   let text = '';
   let sum = 0;
   let n = 0;
   let previous = -1;
+  const spaceClass = classes === dict.length + 2 ? dict.length + 1 : -1;
+  // The space class's best probability in the blank steps since the last character kept.
+  let gapSpace = 0;
   for (let t = 0; t < steps; t++) {
     let best = 0;
     let bestP = -Infinity;
@@ -223,11 +241,16 @@ export function ctcDecode(probs: Float32Array, steps: number, classes: number, d
         best = c;
       }
     }
-    if (best !== 0 && best !== previous) {
-      text += best - 1 < dict.length ? dict[best - 1]! : ' ';
+    if (best === 0) {
+      if (spaceClass > 0) gapSpace = Math.max(gapSpace, probs[base + spaceClass]!);
+    } else if (best !== previous) {
+      const char = best - 1 < dict.length ? dict[best - 1]! : ' ';
+      if (softSpace > 0 && gapSpace >= softSpace && char !== ' ' && text && !text.endsWith(' ') && !UNSPACED.test(char) && !UNSPACED.test(text.at(-1)!)) text += ' ';
+      text += char;
       sum += bestP;
       n++;
-    }
+      gapSpace = 0;
+    } else gapSpace = 0;
     previous = best;
   }
   return { text: text.trim(), score: n ? sum / n : 0 };
@@ -254,6 +277,16 @@ export interface PaddleOptions extends DetOptions {
   padX?: number;
   /** W40: and made taller by this share of its height, above and below. */
   padY?: number;
+  /** W42: a word gap the recogniser nearly read as a space counts as one from this probability (`ctcDecode`; 0: off). */
+  softSpace?: number;
+  /**
+   * W42: boxes given to `recognizeBoxes` (from the text mask) are made taller by this share of their
+   * height, above and below, before they are read. The mask's boxes hug the letters; a little more
+   * height means a narrower input for the recogniser (it scales each line to 48 pixels high), so
+   * every read is 16–19 % faster, and Chinese and Japanese are read slightly better (accuracy set:
+   * 2.89 → 2.52 % and 11.16 → 10.29 % character errors; German 1.21 → 1.24 %; docs/burned-in-subtitles.md section 9).
+   */
+  boxPadY?: number;
 }
 
 export class PaddleOcr implements OcrEngine {
@@ -270,7 +303,7 @@ export class PaddleOcr implements OcrEngine {
     this.det = det;
     this.rec = rec;
     this.dict = dict;
-    this.options = { ...DET_DEFAULTS, minLineScore: 0.5, minLineHeight: 0.08, padX: 0.5, padY: 0, ...options };
+    this.options = { ...DET_DEFAULTS, minLineScore: 0.5, minLineHeight: 0.08, padX: 0.5, padY: 0, softSpace: SOFT_SPACE, boxPadY: 0.1, ...options };
   }
 
   static async load(ort: OrtLike, models: PaddleModels, options: PaddleOptions = {}): Promise<PaddleOcr> {
@@ -305,7 +338,7 @@ export class PaddleOcr implements OcrEngine {
     this.timing.rec += performance.now() - t0;
     const probs = out[this.rec.outputNames[0]!]!;
     const [steps, classes] = probs.dims.slice(-2) as [number, number];
-    return ctcDecode(probs.data as Float32Array, steps, classes, this.dict);
+    return ctcDecode(probs.data as Float32Array, steps, classes, this.dict, this.options.softSpace);
   }
 
   async recognize(band: RgbaImage): Promise<OcrLine[]> {
@@ -334,7 +367,8 @@ export class PaddleOcr implements OcrEngine {
     for (const raw of boxes) {
       const box = clampRect(raw, band.width, band.height);
       if (box.width < 4 || box.height < 4) continue;
-      const { text, score } = await this.read(crop(band, box));
+      // Read a little taller than the box (`boxPadY`); the line keeps the box it was given.
+      const { text, score } = await this.read(crop(band, padBox(box, 0, this.options.boxPadY, band)));
       this.timing.lines++;
       if (text && score >= this.options.minLineScore) lines.push({ text, score, box });
       else {

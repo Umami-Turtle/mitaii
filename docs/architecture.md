@@ -1147,10 +1147,31 @@ findings and what was not built: `docs/burned-in-subtitles.md` section 11.
 - **Settings and fallback.** Settings → Reading from the picture → "Read ahead of playback" (storage
   `ocrAhead`, `settings.ts`), and "Also on battery" where the Battery Status API exists. Anything that
   stops the copy only ends reading ahead: live reading reads what is not covered.
+- **W41: as accurate as live reading** (docs/burned-in-subtitles.md section 11.7). Live reading keeps
+  watching the band's mask where reading ahead has been (`live.ts` `fromAhead`, `aheadSpans`): a change
+  is taken from reading ahead when a line read surely starts there and is on screen
+  (`handover.ts` `aheadCueFor`), otherwise read; a line read live wins in a stretch read ahead, and a
+  live line ends where the next line read ahead begins (`withLive`). Reading ahead cleans what it reads
+  with W40's `cleanLines` and drops lines read less surely than 0.8; pictures a line again every second
+  (read where that pays); keeps a one-frame line read at 0.95 or more; sends a line's rows as raw pixels
+  with boxes from its mask, read without the detector (`engine.ts` `rowsOf`), or else a JPEG scaled up
+  to 960 px with some room around the band (`picture.ts`); gives way to live reading's reads, leaves
+  unread a picture too late to help, starts 4 s ahead and reads 120 s ahead. `AheadTarget.aheadState()`
+  gained `busy` (`types.ts`). Measured with `ocr-bench.mjs --ahead on`: at least as good as live reading
+  on YouTube, the fixture and Bilibili in Chromium, lines on time (median 8–14 ms on YouTube, −12 and 9 ms on the fixture); on Bilibili in
+  Firefox 6–9 more lines found but one or two more wrong ones a run. On by default since then (the lead's call).
 
 ## Known limits of the current slice
 
-- Reading the picture right (section 50): Japanese ふぁ is read as ふあ at street-interview resolution (the small kana's size is lost); a print on clothes behind the line can merge with it into one box; a centred banner with no subtitle under it is read as a line. Voting across frames is measured but not wired into the live timeline.
+- Reading ahead of playback (section 51, W41) shares the one recogniser with live reading, first come
+  first served: on a slow or busy machine (a read through the detector took 450–500 ms in Firefox on
+  the test machine) it could fall behind playback and make live reads late, which the rows path, the
+  4 s head start and leaving late pictures unread now avoid on the benchmark; a priority for live reads
+  in the host (`host.ts`) would remove the cause. On Bilibili in Firefox it still shows one or two more
+  wrong lines a run than live reading alone (a drawn picture read as a line, a lookalike). The copy sometimes draws a stale frame (two pictures a second apart identical and
+  without the line the page showed, ep32374 at 138 s), and white lines over a near-white picture are not
+  read by either reader.
+- Reading the picture right (section 50): Japanese ふぁ is read as ふあ at street-interview resolution (the small kana's size is lost); a print on clothes behind the line can merge with it into one box; a centred banner with no subtitle under it is read as a line. Voting across frames is wired into the live timeline for lines read three times or more (`timeline.ts`).
 - Reading the picture (section 49): a page with the browser's own video controls (`<video controls>`) in a window that is out of sight is told of about one frame a second in Chromium, so lines show late there (**Tested** in the hidden test window; a visible window was not checked). A change is dated to the frame it was first seen; while nothing changes only every second frame is looked at, so the start can be one frame late. The recogniser runs on one thread. Over a busy drawn picture (animation) a line that is too small a part of the text mask is found by the once-a-second check of an empty band, so its start can be up to a second late, and those bands go through the detector (about 280 ms instead of 120–160 ms). The median delay on real videos is about 0.28 s rather than 0.2 s: the recogniser takes 150–165 ms a band there, and reads of scenery between lines keep it busy when the next line comes.
 - Copy-protected video (section 35): frames always read as black, so card pictures come from the page's poster or `og:image`, or are missing; the black-frame note still suggests turning off hardware acceleration, which does not help for Widevine. Tab sound on a real DRM site, Netflix, and Joyn in Firefox were not tried. Rakuten TV refuses to play on Linux.
 - Players that fetch subtitles only when the viewer turns them on (ARD Mediathek) give mitaii nothing until the learner does so once. Once on, ARD keeps drawing its own subtitles under mitaii's line, so the learner sees the line twice until they hide ARD's with the “hide this” picker (**Tested**, W29); there is no built-in list of such selectors.

@@ -125,7 +125,16 @@ export class PictureSource {
     let ahead: { stop: () => void } | undefined;
     let ended = false;
     void reading.start().then(() => {
-      if (!ended) ahead = startAhead({ video, target: reading, band: this.band, recognize: async (image) => (await this.call<{ lines: OcrLine[] }>({ type: 'ocr:read', lang, image })).lines });
+      if (!ended)
+        ahead = startAhead({
+          video,
+          target: reading,
+          band: this.band,
+          lang,
+          recognize: async (image) => (await this.call<{ lines: OcrLine[] }>({ type: 'ocr:read', lang, image })).lines,
+          // W41: rows with their boxes, without the detector, as live reading reads them.
+          readPixels: async ({ pixels, lines }) => (await this.call<{ lines: OcrLine[] }>({ type: 'ocr:read', lang, pixels, lines })).lines,
+        });
     });
     // For the end-to-end tests and anyone measuring: the reading under way.
     (globalThis as { __mitaiiPictureReading?: PictureReading }).__mitaiiPictureReading = reading;

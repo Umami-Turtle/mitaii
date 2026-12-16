@@ -61,5 +61,11 @@ export interface AheadTarget {
   /** Final cues read ahead, and the stretch of the video they account for (lines or none). */
   addAhead(cues: readonly OcrCue[], covered: { start: number; end: number }): void;
   /** Stretches already read (live or ahead), sorted, and the band found, as shares of the part drawn. */
-  aheadState(): { covered: readonly { start: number; end: number }[]; band?: Rect; stopped: boolean };
+  aheadState(): {
+    covered: readonly { start: number; end: number }[];
+    band?: Rect;
+    stopped: boolean;
+    /** W41: live reading has reads under way or waiting (the recogniser is shared: reading ahead waits then). */
+    busy?: boolean;
+  };
 }

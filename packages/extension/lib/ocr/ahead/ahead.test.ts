@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('wxt/browser', () => ({ browser: { storage: { local: { get: async () => ({}), set: async () => {} } } } }));
 
-const { AheadReading, armAhead, withoutLogo } = await import('./ahead.ts');
+const { AheadReading, armAhead, withoutDoubles, withoutLogo } = await import('./ahead.ts');
 const { AHEAD_FROM_PAGE, AHEAD_TO_PAGE, readDetail } = await import('./bridge.ts');
 import type { FromPage, ToPage } from './bridge.ts';
 import type { OcrCue } from '../types.ts';
@@ -113,6 +113,52 @@ describe('AheadReading (reading side)', () => {
     page.close();
   });
 
+  it('W41: leaves a picture unread when its line shows before the read could end, and that stretch to live reading', async () => {
+    const page = fakePage();
+    const t = target();
+    const v = video('blob:z');
+    Object.defineProperty(v, 'paused', { get: () => false });
+    const recognize = vi.fn(async () => [{ text: '第二句', score: 0.95, box: { x: 0, y: 0, width: 10, height: 10 } }]);
+    const reading = new AheadReading({ video: v, target: t, band: 'bottom', recognize, settings: async () => ({ enabled: true, onBattery: true }) });
+    await reading.start();
+    await tick();
+    // The playhead is at 10 s: a line from 10.3 s would show before a read (0.3 s at first) ended.
+    page.send({ type: 'segment', segment: { start: 10.3, end: 11.5, times: frames(10.3, 11.5), jpeg: 'data:a' } });
+    page.send({ type: 'segment', segment: { start: 11.5, end: 13, times: frames(11.5, 13), jpeg: 'data:b' } });
+    page.send({ type: 'segment', segment: { start: 13, end: 15, times: frames(13, 15) } });
+    page.send({ type: 'jump' });
+    for (let i = 0; i < 5; i++) await tick();
+    expect(recognize).toHaveBeenCalledTimes(1);
+    expect(reading.status.late).toBe(1);
+    expect(page.received.filter((m) => m.type === 'engine' && m.message.type === 'ack').length).toBe(2);
+    expect(t.added.flatMap((a) => a.cues).map((c) => c.text)).toEqual(['第二句']);
+    expect(Math.min(...t.added.map((a) => a.covered.start))).toBeGreaterThanOrEqual(11.5);
+    reading.stop();
+    page.close();
+  });
+
+  it('W41: reads raw rows with their boxes without the detector, and asks the copy for them', async () => {
+    const page = fakePage();
+    const t = target();
+    const recognize = vi.fn(async () => []);
+    const readPixels = vi.fn(async () => [{ text: '第一句', score: 0.95, box: { x: 2, y: 3, width: 40, height: 20 } }]);
+    const reading = new AheadReading({ video: video('blob:w'), target: t, band: 'bottom', recognize, readPixels, settings: async () => ({ enabled: true, onBattery: true }) });
+    await reading.start();
+    await tick();
+    const open = page.received.find((m) => m.type === 'open');
+    expect(open?.type === 'open' && open.options.pixels).toBe(true);
+    const pixels = { width: 60, height: 30, rgb: 'AAAA' };
+    page.send({ type: 'segment', segment: { start: 12, end: 13.4, times: frames(12, 13.4), pixels, lines: [{ x: 1, y: 2, width: 50, height: 22 }], offset: { x: 100, y: 10 }, rect: { x: 0, y: 300, width: 960, height: 120 } } });
+    page.send({ type: 'jump' });
+    for (let i = 0; i < 5; i++) await tick();
+    expect(recognize).not.toHaveBeenCalled();
+    expect(readPixels).toHaveBeenCalledWith({ pixels, lines: [{ x: 1, y: 2, width: 50, height: 22 }] });
+    expect(reading.readLog[0]!.read[0]!.box).toEqual({ x: 102, y: 13, width: 40, height: 20 });
+    expect(t.added.flatMap((a) => a.cues).map((c) => c.text)).toEqual(['第一句']);
+    reading.stop();
+    page.close();
+  });
+
   it('tells the page how much to keep', async () => {
     const page = fakePage();
     await armAhead(document, true, async () => ({ enabled: true, onBattery: true }));
@@ -120,6 +166,17 @@ describe('AheadReading (reading side)', () => {
     await armAhead(document, true, async () => ({ enabled: false, onBattery: true }));
     expect(page.received.map((m) => (m.type === 'keep' ? m.bytes > 0 : null))).toEqual([true, false, false]);
     page.close();
+  });
+});
+
+describe('withoutDoubles (W41)', () => {
+  const line = (text: string, x: number, y: number, width: number, height: number, score = 0.9) => ({ text, score, box: { x, y, width, height } });
+  it('keeps one reading of a line read from two overlapping boxes, the longer', () => {
+    expect(withoutDoubles([line('我忘了', 300, 20, 90, 30), line('我忘了。', 296, 18, 110, 34)]).map((l) => l.text)).toEqual(['我忘了。']);
+    expect(withoutDoubles([line('一样', 300, 20, 60, 30, 0.8), line('一样', 302, 21, 60, 30, 0.95)]).map((l) => l.score)).toEqual([0.95]);
+  });
+  it('keeps the two rows of a two-line subtitle and pieces side by side', () => {
+    expect(withoutDoubles([line('第一行', 300, 10, 90, 30), line('第二行', 300, 45, 90, 30), line('右边', 420, 10, 60, 30)]).length).toBe(3);
   });
 });
 

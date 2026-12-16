@@ -31,6 +31,12 @@ export interface Segment {
   rect?: Rect;
   /** Text that never changes (a logo), in the picture's pixels: what is read there is not the line. */
   logo?: Rect;
+  /** W41: the segment began because the one before had lasted `recheck` seconds, not at a change. */
+  cont?: boolean;
+  /** W41: the text mask of the frame pictured (logo removed), over the band (`band`), for the lines' boxes. */
+  mask?: TextMask;
+  /** W41: where the band the mask covers sits in the frame (frame pixels), when the picture is wider. */
+  band?: Rect;
 }
 
 export interface SegmenterOptions {
@@ -112,6 +118,8 @@ interface Open {
   imageTime?: number;
   rect?: Rect;
   logo?: Rect;
+  cont?: boolean;
+  band?: Rect;
 }
 
 /**
@@ -125,6 +133,8 @@ export const AHEAD_CHANGE: Required<ChangeOptions> = { threshold: 0.15, emptyCov
 
 export class Segmenter {
   private band: Rect | undefined;
+  /** W41: the part of the frame pictured for the recogniser, when wider than the band (engine.ts `BAND_ROOM`). */
+  private picture: Rect | undefined;
   private readonly recheck: number;
   private readonly maxGap: number;
   private open: Open | undefined;
@@ -142,8 +152,10 @@ export class Segmenter {
     this.maxGap = options.maxGap ?? 1.5;
   }
 
-  setBand(band: Rect | undefined): void {
+  /** The band the masks look at and, W41, the part of the frame pictured (the band when not given). */
+  setBand(band: Rect | undefined, picture?: Rect): void {
     this.band = band;
+    this.picture = band ? picture : undefined;
   }
 
   /** Adds a frame (in time order); returns the segments it closed. */
@@ -164,7 +176,7 @@ export class Segmenter {
     this.logo = side ? scaleRect(box, band.width / raw.width) : undefined;
     const open = this.open;
     if (!open) {
-      this.begin(time, (this.lastTime + time) / 2, mask, band, frame);
+      this.begin(time, (this.lastTime + time) / 2, mask, band, frame, false);
     } else {
       const state = compareMasks(open.mask, mask, this.change);
       const same = state === 'empty' ? open.empty : state === 'same' && !open.empty;
@@ -173,16 +185,14 @@ export class Segmenter {
         open.times.push(time);
         // The second frame of a line is the one read: the first may be mid-fade.
         if (!open.empty && open.times.length === 2) {
-          open.image = copy(band);
+          Object.assign(open, this.shot(band, frame));
           open.imageTime = time;
-          open.rect = this.rectFor(frame);
-          open.logo = this.logo;
           open.mask = mask;
         }
       } else {
         const edge = (this.lastTime + time) / 2;
         out.push(this.close(edge));
-        this.begin(time, edge, mask, band, frame);
+        this.begin(time, edge, mask, band, frame, same && tooLong);
       }
     }
     this.lastTime = time;
@@ -212,14 +222,24 @@ export class Segmenter {
     return this.band ? clampRect(this.band, frame.width, frame.height) : { x: 0, y: 0, width: frame.width, height: frame.height };
   }
 
-  private begin(time: number, edge: number, mask: TextMask, band: RgbaImage, frame: RgbaImage): void {
+  /** The picture to read (the band, or W41 the wider part pictured), where it is in the frame, and the logo in it. */
+  private shot(band: RgbaImage, frame: RgbaImage): { image: RgbaImage; rect: Rect; logo?: Rect; band?: Rect } {
+    if (!this.picture || !this.band) return { image: copy(band), rect: this.rectFor(frame), ...(this.logo ? { logo: this.logo } : {}) };
+    const rect = clampRect(this.picture, frame.width, frame.height);
+    const inBand = this.rectFor(frame);
+    const logo = this.logo && { ...this.logo, x: this.logo.x + inBand.x - rect.x, y: this.logo.y + inBand.y - rect.y };
+    return { image: crop(frame, rect), rect, band: inBand, ...(logo ? { logo } : {}) };
+  }
+
+  private begin(time: number, edge: number, mask: TextMask, band: RgbaImage, frame: RgbaImage, cont: boolean): void {
     const empty = compareMasks(undefined, mask, this.change) === 'empty';
     this.open = {
       start: Number.isFinite(edge) ? edge : time,
       times: [time],
       mask,
       empty,
-      ...(empty ? {} : { image: copy(band), imageTime: time, rect: this.rectFor(frame), ...(this.logo ? { logo: this.logo } : {}) }),
+      ...(cont ? { cont } : {}),
+      ...(empty ? {} : { ...this.shot(band, frame), imageTime: time }),
     };
   }
 
@@ -228,7 +248,13 @@ export class Segmenter {
     this.open = undefined;
     this.stats.segments++;
     if (o.image) this.stats.withText++;
-    return { start: o.start, end, times: o.times, ...(o.image ? { image: o.image, imageTime: o.imageTime!, ...(o.rect ? { rect: o.rect } : {}), ...(o.logo ? { logo: o.logo } : {}) } : {}) };
+    return {
+      start: o.start,
+      end,
+      times: o.times,
+      ...(o.cont ? { cont: true } : {}),
+      ...(o.image ? { image: o.image, imageTime: o.imageTime!, mask: o.mask, ...(o.rect ? { rect: o.rect } : {}), ...(o.band ? { band: o.band } : {}), ...(o.logo ? { logo: o.logo } : {}) } : {}),
+    };
   }
 }
 

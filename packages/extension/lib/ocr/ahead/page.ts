@@ -10,6 +10,7 @@
 import { canvasGrabber } from '../sampler.ts';
 import { AHEAD_TO_PAGE, readDetail, sendFromPage, type ToPage } from './bridge.ts';
 import { AheadEngine } from './engine.ts';
+import { scaledEncoder } from './picture.ts';
 import { Replica } from './replica.ts';
 import { AHEAD_KEEP, EARLY_KEEP, installTee, type Tee } from './tee.ts';
 
@@ -60,6 +61,7 @@ export function installAheadPage(win: Window & typeof globalThis = window): Tee 
         send: (message) => sendFromPage(doc, { type: 'engine', id, message }),
         trimBefore: (time) => replica.trimBefore(time),
         describe: () => ({ ...replica.stats, log: buffer.ops.length, logBytes: buffer.bytes, seen: buffer.seen, mime: buffer.mime }),
+        encodeScaled: scaledEncoder(doc), // W41
       },
       options,
     );

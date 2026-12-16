@@ -37,6 +37,57 @@ describe('CTC decoding', () => {
   it('gives nothing for all blanks', () => {
     expect(ctcDecode(steps([0, 0, 0]), 3, 5, dict)).toEqual({ text: '', score: 0 });
   });
+
+  describe('narrow word gaps (W42)', () => {
+    const latin = ['W', 'e', 'r', 'i', 's', 't', '你', '好', '、'];
+    const C = latin.length + 2; // blank, the letters, space
+    const SPACE = C - 1;
+    /** Steps of [class, its probability, the space class's probability when blank wins]. */
+    const soft = (rows: [number, number?][]) => {
+      const probs = new Float32Array(rows.length * C);
+      rows.forEach(([c, space = 0], t) => {
+        probs[t * C + c] = 0.6;
+        if (c === 0) probs[t * C + SPACE] = space;
+      });
+      return probs;
+    };
+    const id = (ch: string) => latin.indexOf(ch) + 1;
+
+    it('keeps a space the blank only just beat', () => {
+      // "er ist" read on the German fixture as "erist": the gap's space class at 0.36 under the blank.
+      const probs = soft([[id('e')], [id('r')], [0, 0.36], [0, 0.08], [id('i')], [id('s')], [id('t')]]);
+      expect(ctcDecode(probs, 7, C, latin).text).toBe('er ist');
+      expect(ctcDecode(probs, 7, C, latin, 0).text).toBe('erist');
+    });
+
+    it('adds none inside a word, where the space class stays low', () => {
+      const probs = soft([[id('W')], [0, 0.01], [id('e')], [0, 0.019], [id('r')]]);
+      expect(ctcDecode(probs, 5, C, latin).text).toBe('Wer');
+    });
+
+    it('does not double a space the recogniser read', () => {
+      const probs = soft([[id('e')], [0, 0.4], [SPACE], [0, 0.4], [id('i')]]);
+      expect(ctcDecode(probs, 5, C, latin).text).toBe('e i');
+    });
+
+    it('adds none next to Chinese or Japanese characters, nor at the line’s ends', () => {
+      const han = soft([[0, 0.5], [id('你')], [0, 0.5], [id('好')], [0, 0.5], [id('e')], [0, 0.5]]);
+      expect(ctcDecode(han, 7, C, latin).text).toBe('你好e');
+      const comma = soft([[id('你')], [id('、')], [0, 0.5], [id('e')]]);
+      expect(ctcDecode(comma, 4, C, latin).text).toBe('你、e');
+    });
+
+    it('is off without a space class (a dictionary of another shape)', () => {
+      // No class after the dictionary: the last class is a letter, never taken for a space.
+      const n = C - 1;
+      const probs = new Float32Array(3 * n);
+      probs[id('e')] = 0.6;
+      probs[n] = 0.6;
+      probs[n + n - 1] = 0.5;
+      probs[2 * n + id('i')] = 0.6;
+      expect(ctcDecode(probs, 3, n, latin).text).toBe('ei');
+    });
+  });
 });
 
 describe('detection post-processing', () => {
@@ -131,6 +182,40 @@ describe('engine with a stand-in runtime', () => {
     expect(lines.map((l) => l.text)).toEqual(['好的']);
     expect(lines[0]!.box.x).toBeGreaterThan(150);
     expect(created).toHaveLength(1);
+  });
+
+  it('W42: reads given boxes a little taller (a narrower input), and keeps the boxes as given', async () => {
+    const widths: number[] = [];
+    const rec: OrtSession = {
+      inputNames: ['x'],
+      outputNames: ['out'],
+      async run(feeds) {
+        widths.push((feeds.x as { dims: number[] }).dims[3]!);
+        const probs = new Float32Array(2 * 4);
+        [1, 2].forEach((c, t) => (probs[t * 4 + c] = 0.95));
+        return { out: { data: probs, dims: [1, 2, 4] } };
+      },
+    };
+    const ort: OrtLike = {
+      InferenceSession: { create: async () => rec },
+      Tensor: class {
+        constructor(
+          readonly type: string,
+          readonly data: Float32Array,
+          readonly dims: readonly number[],
+        ) {}
+      } as unknown as OrtLike['Tensor'],
+    };
+    const models = { det: new Uint8Array([1]), rec: new Uint8Array([2]), dict: ['好', '的'] };
+    const band = solid(1200, 100, [20, 20, 20]);
+    const box = { x: 100, y: 40, width: 1000, height: 20 };
+    const taller = await PaddleOcr.load(ort, models, DET_SETTINGS);
+    const tight = await PaddleOcr.load(ort, models, { ...DET_SETTINGS, boxPadY: 0 });
+    const read = await taller.recognizeBoxes(band, [box]);
+    await tight.recognizeBoxes(band, [box]);
+    // 1000 × 24 (20 + 2 × 2) scaled to 48 high is 2000 wide; 1000 × 20 is 2400.
+    expect(widths).toEqual([2000, 2400]);
+    expect(read.lines).toEqual([{ text: '好的', score: expect.closeTo(0.95), box }]);
   });
 });
 

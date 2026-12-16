@@ -68,6 +68,19 @@ describe('segmenter', () => {
     expect(withText[0]!.image!.height).toBe(50);
     expect(withText[0]!.rect).toEqual({ x: 0, y: 30, width: W, height: 50 });
   });
+
+  it('W41: pictures a wider part than the band it watches, and marks a picture taken only because the line lasted', () => {
+    const seg = new Segmenter({ recheck: 1 });
+    seg.setBand({ x: 0, y: 30, width: W, height: 50 }, { x: 0, y: 20, width: W, height: 80 });
+    const out: Segment[] = [];
+    for (const f of clip(['', ...repeat('abcdefgh', 8), ''])) out.push(...seg.push(f));
+    out.push(...seg.cut());
+    const withText = out.filter((s) => s.image);
+    expect(withText.length).toBe(2);
+    expect(withText[0]!.image!.height).toBe(80);
+    expect(withText[0]!.rect).toEqual({ x: 0, y: 20, width: W, height: 80 });
+    expect(withText.map((s) => !!s.cont)).toEqual([false, true]);
+  });
 });
 
 describe('collector', () => {
@@ -80,7 +93,9 @@ describe('collector', () => {
         calls++;
         // "Reads" what the clip had on screen at the segment's frames.
         const text = texts[Math.round((segment.times[1] ?? segment.times[0]!) / STEP)]!;
-        return text ? [{ text, score: 0.95, box: { x: 0, y: 0, width: 10, height: 10 } }] : [];
+        // A blip is read unsurely; a short line surely (W41).
+        const score = text === 'blip' ? 0.9 : text.startsWith('short') ? 0.99 : 0.95;
+        return text ? [{ text, score, box: { x: 0, y: 0, width: 10, height: 10 } }] : [];
       },
       { interval: STEP },
       (cues, covered) => finals.push({ cues, covered }),
@@ -120,6 +135,28 @@ describe('collector', () => {
     const texts = [...repeat('', 5), 'blip', ...repeat('', 5), ...repeat('real line', 5), ...repeat('', 10)];
     const { finals } = await collect(texts);
     expect(finals.flatMap((f) => f.cues).map((c) => c.text)).toEqual(['real line']);
+  });
+
+  it('keeps a line seen in one frame only when it was read surely (W41: fast speech)', async () => {
+    const texts = [...repeat('', 5), ...repeat('real line', 5), 'short one', ...repeat('next line here', 5), ...repeat('', 10)];
+    const { finals } = await collect(texts);
+    expect(finals.flatMap((f) => f.cues).map((c) => c.text)).toEqual(['real line', 'short one', 'next line here']);
+  });
+
+  it('W41: a picture left unread counts as the line read before it', async () => {
+    const finals: OcrCue[][] = [];
+    const collector = new AheadCollector(async () => [{ text: 'still the same', score: 0.95, box: { x: 0, y: 0, width: 10, height: 10 } }], { interval: STEP }, (cues) => finals.push(cues));
+    const at = (start: number, n: number) => ({ start, end: start + n * STEP, times: Array.from({ length: n }, (_, i) => start + i * STEP) });
+    await collector.add({ ...at(0, 5), image: background(8, 8, 0, 1) });
+    expect(collector.lastText).toBe('still the same');
+    await collector.add({ ...at(1, 5), repeat: true });
+    await collector.add(at(2, 5));
+    collector.endRun();
+    const cues = finals.flat();
+    expect(cues.map((c) => c.text)).toEqual(['still the same']);
+    // Its last frame (1.8 s, from the unread picture) plus half a frame step.
+    expect(cues[0]!.end).toBeCloseTo(1.9, 5);
+    expect(collector.lastText).toBe('');
   });
 });
 
