@@ -1,6 +1,6 @@
 # mitaii privacy policy
 
-Last updated: 15 December 2026. Applies to the mitaii browser extension, version 0.1 and later.
+Last updated: 16 December 2026. Applies to the mitaii browser extension, version 0.1 and later.
 
 mitaii is a free, open-source browser extension (AGPL-3.0-or-later,
 [source code](https://github.com/Umami-Turtle/mitaii)) that adds interactive subtitles to videos
@@ -18,7 +18,7 @@ for language learners. It has no accounts, no server of its own, no analytics an
 ## What is stored on your computer
 
 The words you have met and how well you know them, your flashcards (with a sentence, a picture and
-a short sound clip from the video), your review history, your notes, your settings, any
+a short sound clip from the video, and the address and title of the video it came from), your review history, your notes, your settings, any
 dictionaries or decks you import, and daily backups of all of this. It is kept in the extension's
 storage in your browser profile. "Your data" in mitaii's settings exports all of it to a file;
 uninstalling mitaii deletes all of it.
