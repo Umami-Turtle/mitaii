@@ -53,27 +53,37 @@ with dictionary lookups, tracking of known words and flashcards made from the vi
 
 ## Permission justifications (Chrome Web Store "Privacy practices" tab)
 
-- **storage**: keeps the learner's settings, word knowledge and flashcards in the browser.
-- **unlimitedStorage**: dictionaries (5–25 MB a language), flashcard pictures and sounds, and
-  downloaded voices exceed the default storage quota.
-- **scripting**: adds the subtitle overlay to video sites the learner turns mitaii on for, after the
-  browser has asked for permission for that site.
-- **activeTab**: lets the toolbar button turn mitaii on for the current tab's site and check which
-  video and subtitles the page has.
-- **declarativeNetRequestWithHostAccess**: identifies mitaii by name to subtitle sites (OpenSubtitles
-  requires a named application) when the learner searches them; it changes no other requests.
-- **alarms**: runs the daily local backup of the learner's data.
-- **offscreen**: runs the built-in computer voice, reads subtitles that are part of the video picture,
-  and records the sound of a flashcard's line on copy-protected sites, in a hidden extension page.
-- **tabCapture** (optional, asked for when the learner presses "Record this tab's sound"): records the
-  sound of the line saved as a flashcard on copy-protected video sites, where the extension cannot
-  read the video's sound directly.
-- **Host permission youtube.com**: interactive subtitles on YouTube, mitaii's main site.
-- **Optional host permissions (all sites)**: asked for one site at a time when the learner turns
-  mitaii on for a site from the toolbar button (any video site, subtitle sites, an AI service), never
-  at installation.
-- **Remote code**: No. All code is in the package; dictionaries and voice models are downloaded as
-  data files.
+One paragraph a field, ready to paste (each under the form's 1,000 characters).
+
+**storage**
+mitaii keeps everything the learner creates on their own device: their settings, which words they already know, their flashcards and review schedule, and what they chose for each video (subtitle track, timing offset). Extension storage lets the toolbar popup, the scripts on video pages and the extension's own pages (reviews, settings, progress) share this data. Nothing is sent to the developer.
+
+**unlimitedStorage**
+The extension keeps large files on the device: a dictionary and word lists for each language the learner studies (about 5 to 25 MB a language, downloaded on first use), flashcards that include a picture of the video frame and a sound clip of the line, and computer voices the learner chooses to download. Together these go past the default storage quota. Without this permission the browser could clear a learner's dictionaries and flashcards when space runs low.
+
+**scripting**
+When the learner turns mitaii on for a video site from the toolbar button, the extension uses scripting.registerContentScripts and scripting.executeScript to add its subtitle overlay and word lookup to that site's pages. It only runs on YouTube and on sites the learner has turned on one at a time (the browser asks for each), and turning a site off removes the scripts again. Every injected script is a file inside the extension package; no remote code is loaded.
+
+**activeTab**
+When the learner clicks the toolbar button, the popup looks at the current tab: whether mitaii is on for that site, whether the page has a video, which subtitles it offers, and how much of the video the learner is likely to understand. From there the learner can turn mitaii on for the tab straight away. activeTab gives this access only to the tab the learner clicked on, and only after the click.
+
+**declarativeNetRequestWithHostAccess**
+When the learner searches for subtitles for a video, mitaii asks subtitle sites (OpenSubtitles, SubDL, Jimaku, and Addic7ed through Gestdown). OpenSubtitles requires each request to name the application in its User-Agent header, which an extension cannot set with fetch. One session rule sets that header, and nothing else, on the extension's own requests (not tabs' requests) to those subtitle sites. It does not block, redirect or read any traffic.
+
+**alarms**
+Two timers that have to keep running while Chrome stops the background service worker: a daily backup of the learner's data (known words and flashcards, kept on their device), and a refresh every 30 minutes of the toolbar badge that shows how many flashcards are due for review.
+
+**offscreen**
+The background service worker cannot play or record sound or run the WebAssembly workers mitaii needs, so one hidden offscreen page does three things, all on the device: (1) runs the built-in computer voices that read words and lines aloud; (2) runs the text recogniser that reads subtitles that are part of the video picture, as on Bilibili; (3) when the learner asks, records the sound of a line they save as a flashcard on copy-protected video sites. It is created only when one of these is used and shows nothing to the user.
+
+**tabCapture**
+Optional: asked for only when the learner presses "Record this tab's sound" in the toolbar popup or uses its shortcut, never at install. On copy-protected video sites the extension cannot read the video's sound directly, so this records the tab's sound in order to keep a short clip of the line the learner saves as a flashcard. Only the last minute of sound is held, in memory; the saved clip is stored on the device only. Recording stops when the learner presses the button again.
+
+**Host permission**
+*://*.youtube.com/* is the only host permission granted at install, and the match for mitaii's content scripts. YouTube is mitaii's main site: the extension reads the video's subtitle tracks, shows them as words the learner can hover and look up, and lets them save lines as flashcards. Every other site is an optional host permission (*://*/*) that the browser asks the learner for one site at a time, never at install: when they turn mitaii on for another video site from the toolbar button, search a subtitle site, download a dictionary or voice, or connect their own AI service with their own key.
+
+**Remote code**: No. All code is in the package; dictionaries and voice models are downloaded as
+data files.
 
 ## Data usage (Chrome Web Store) — the lead's reading, check before submitting
 
