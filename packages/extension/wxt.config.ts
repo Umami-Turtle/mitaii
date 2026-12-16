@@ -89,7 +89,8 @@ export default defineConfig({
         gecko: {
           // Firefox keys an extension's storage to this id: changing it after
           // a public release would orphan every user's data.
-          id: 'mitaii@mitaii.app',
+          // (mitaii@mitaii.app belonged to a deleted AMO entry: AMO never takes a deleted id again.)
+          id: 'mitaii@umami-turtle.github.io',
           strict_min_version: '128.0',
           // Nothing leaves the browser unless the learner searches subtitle
           // sites: that sends a title (read from the page, or typed) to them,

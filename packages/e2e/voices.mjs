@@ -286,7 +286,7 @@ async function unloadVoices() {
     await h.inExtension(async () => { if ((await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length) await chrome.offscreen.closeDocument(); return 1; });
     return 'offscreen document closed';
   }
-  const status = async () => (await b.rdp.request({ to: 'root', type: 'listAddons' })).addons.find((a) => a.id === 'mitaii@mitaii.app');
+  const status = async () => (await b.rdp.request({ to: 'root', type: 'listAddons' })).addons.find((a) => a.id === 'mitaii@umami-turtle.github.io');
   const addon = await status();
   await b.rdp.request({ to: addon.actor, type: 'terminateBackgroundScript' });
   await sleep(1000);
@@ -478,7 +478,7 @@ let ffWatcher;
 let ffTarget;
 async function firefoxBackground() {
   if (!ffWatcher) {
-    const addon = (await b.rdp.request({ to: 'root', type: 'listAddons' })).addons.find((a) => a.id === 'mitaii@mitaii.app');
+    const addon = (await b.rdp.request({ to: 'root', type: 'listAddons' })).addons.find((a) => a.id === 'mitaii@umami-turtle.github.io');
     // Firefox's descriptors give their targets through a watcher (its add-on descriptor has no
     // getTarget); the watcher announces each target once, and the new background page after a restart.
     ffWatcher = (await b.rdp.request({ to: addon.actor, type: 'getWatcher', isServerTargetSwitchingEnabled: true })).actor;
@@ -1124,13 +1124,13 @@ try {
       h.say('voice after the offscreen document closed', `${s.roundTripMs} ms (reloaded), RMS ${s.rms}`);
     } else {
       const addons = (await b.rdp.request({ to: 'root', type: 'listAddons' })).addons;
-      const addon = addons.find((a) => a.id === 'mitaii@mitaii.app');
+      const addon = addons.find((a) => a.id === 'mitaii@umami-turtle.github.io');
       const before = addon.backgroundScriptStatus;
       await b.rdp.request({ to: addon.actor, type: 'terminateBackgroundScript' });
       await sleep(1000);
-      const after = (await b.rdp.request({ to: 'root', type: 'listAddons' })).addons.find((a) => a.id === 'mitaii@mitaii.app').backgroundScriptStatus;
+      const after = (await b.rdp.request({ to: 'root', type: 'listAddons' })).addons.find((a) => a.id === 'mitaii@umami-turtle.github.io').backgroundScriptStatus;
       const s = await speech('de', 'Guten Morgen');
-      const back = (await b.rdp.request({ to: 'root', type: 'listAddons' })).addons.find((a) => a.id === 'mitaii@mitaii.app').backgroundScriptStatus;
+      const back = (await b.rdp.request({ to: 'root', type: 'listAddons' })).addons.find((a) => a.id === 'mitaii@umami-turtle.github.io').backgroundScriptStatus;
       assert.ok(String(after ?? '').toUpperCase() !== 'RUNNING', `the background did not stop: ${after}`);
       h.say('voice after the background script stopped', `background ${before} → ${after} → ${back}; “Guten Morgen” ${s.roundTripMs} ms (woken, frame and voice reloaded), RMS ${s.rms}`);
       await pinOn('voices.html', 'Hund');
