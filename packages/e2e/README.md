@@ -344,6 +344,18 @@ port, so there the download is started by message after the button's refusal is 
 is reloaded to show the result. Firefox's debugging port also turns a rejected evaluation into
 `undefined` and drops an exception's message, so refusals are returned by the page as values.
 
+## `store-shots.mjs`: the store screenshots
+
+```sh
+TMPDIR=~/.cache/mitaii-tmp node store-shots.mjs chromium [--out dir]
+```
+
+Makes the five store pictures (1280 × 800, no alpha) into `target/store-shots/framed/`, from real
+captures in `target/store-shots/raw/`: videos made from CC0 photos (downloaded once into
+`target/store-shots/photos/`), German and Japanese with subtitle tracks, Chinese burned into the
+picture and read by the text reader (downloaded from Hugging Face), a card saved from each, then the
+review page and the toolbar popup. See `docs/store-listing.md`.
+
 ## `ui-shots.mjs`: the popup and the voice settings, by eye (W28)
 
 ```sh

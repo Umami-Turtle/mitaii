@@ -20,6 +20,26 @@ drawn on the 16-pixel grid). `assets/render-icons.sh` writes the extension's ico
 (`packages/extension/public/icon/`) and `assets/store-icon-128.png`, the Chrome Web Store and Edge
 icon: the mark at 96 px inside 16 px of clear space. AMO takes the icon from the package.
 
+## Screenshots
+
+Five 1280 × 800 PNGs without alpha (what the Chrome Web Store asks for; Edge and AMO take them too),
+made by `packages/e2e/store-shots.mjs` into `target/store-shots/framed/`:
+
+```sh
+TMPDIR=… node packages/e2e/store-shots.mjs chromium
+```
+
+Each is a real capture of mitaii in Chromium inside a frame with a headline: German subtitles with a
+word's popup, Japanese readings, Chinese burned into the picture and read from it, the review page,
+and the toolbar popup next to what mitaii keeps private. The videos are made from CC0 photographs
+on Wikimedia Commons (no one else's video, channel or name is shown):
+[Bombardier Flexity Berlin next to the U-Bahn viaduct](https://commons.wikimedia.org/wiki/File:Bombardier_Flexity_Berlin_next_to_the_U-Bahn_viaduct.jpg),
+[Exploring the city. (Unsplash)](https://commons.wikimedia.org/wiki/File:Exploring_the_city._(Unsplash).jpg)
+and [Night in Shanghai 01](https://commons.wikimedia.org/wiki/File:Night_in_Shanghai_01.jpg).
+
+The listing is in English only, so the same five go into both "Localised screenshots" and
+"Global screenshots" in the Chrome Web Store.
+
 ## Category
 
 Chrome and Edge: Education. AMO: Language Support (or "Other" if that category is not offered for the add-on type).
