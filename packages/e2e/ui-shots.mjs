@@ -27,7 +27,7 @@ import { setUp, sleep } from './lib/harness.mjs';
 // on (seen 2026-12-15: every capture hung); software drawing always does. It only changes how pixels are drawn.
 process.env.E2E_NO_GPU ??= '1';
 
-const h = await setUp('ui-shots.mjs', { env: { MITAII_STORE_BUILD: '1', WXT_E2E_PACKS: '1' } });
+const h = await setUp('ui-shots.mjs', { env: { MITAII_STORE_BUILD: '1' } });
 h.shots ??= path.join(process.env.TMPDIR ?? os.tmpdir(), 'mitaii-ui-shots');
 const problems = [];
 

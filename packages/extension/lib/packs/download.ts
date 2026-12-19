@@ -1,19 +1,15 @@
 /**
- * Downloads language packs from the release host, decompresses gzip-compressed files while they
+ * Downloads language packs from the packs repository's GitHub Pages site (config.ts), decompresses gzip-compressed files while they
  * arrive, checks every file against the checksum in the release index, and stores them
  * (store.ts). Progress (in downloaded bytes) is kept in memory for `packStatus`.
  */
-import { browser } from 'wxt/browser';
 import { getLocale, t } from '../i18n/index.ts';
-import { INDEX_FORMAT, PACK_INDEX_URL, PACK_ORIGINS } from './config.ts';
+import { INDEX_FORMAT, PACK_INDEX_URL } from './config.ts';
 import { commitPack, hasStoredFile, storedPack, updateStoredPack, writeStoredFile } from './store.ts';
 import type { InstallState, ReleaseEncoding, ReleaseFile, ReleaseIndex, ReleasePack } from './types.ts';
 
 /** Why a download failed, in the interface language (`errors.pack.*`). */
 export const PACK_TEXT = {
-  get noHost() {
-    return t('errors.pack.noHost');
-  },
   notPublished: (lang: string) => t('errors.pack.notPublished', { language: languageNameIn(lang) }),
   badChecksum: (path: string) => t('errors.pack.badChecksum', { path }),
   http: (status: number) => t('errors.pack.http', { status: String(status) }),
@@ -53,23 +49,6 @@ export function installProgress(lang: string): Progress {
 let indexCache: { at: number; index: Promise<ReleaseIndex> } | undefined;
 const INDEX_TTL_MS = 60 * 60 * 1000;
 
-/** Can the extension reach the release host? */
-export async function hasPackAccess(): Promise<boolean> {
-  try {
-    return await browser.permissions.contains({ origins: PACK_ORIGINS });
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Asks for access to the release host. Browsers only show the prompt from a click, so pages call
- * this in the click handler before asking the background to download.
- */
-export function requestPackAccess(): Promise<boolean> {
-  return browser.permissions.request({ origins: PACK_ORIGINS });
-}
-
 /** Compressions this build can undo: gzip is the one `DecompressionStream` reads in Chromium and Firefox alike. */
 const ENCODINGS: ReadonlySet<string> = new Set<ReleaseEncoding>(['gzip']);
 
@@ -107,7 +86,6 @@ export async function releasePack(lang: string): Promise<{ index: ReleaseIndex; 
 
 /** The release index without network errors: undefined when it cannot be read or reached. */
 export async function releasePackQuietly(lang: string): Promise<ReleasePack | undefined> {
-  if (!(await hasPackAccess())) return undefined;
   try {
     return (await releasePack(lang))?.pack;
   } catch {
@@ -233,16 +211,12 @@ function track(lang: string, work: () => Promise<void>): Promise<void> {
   if (current) return current;
   const run = (async () => {
     try {
-      if (!(await hasPackAccess())) {
-        progress.set(lang, { state: 'needs-permission', received: 0, total: 0, error: PACK_TEXT.noHost });
-        throw new Error(PACK_TEXT.noHost);
-      }
       await work();
       progress.delete(lang);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const p = progress.get(lang);
-      if (p?.state !== 'needs-permission') progress.set(lang, { state: 'failed', received: p?.received ?? 0, total: p?.total ?? 0, error: message });
+      progress.set(lang, { state: 'failed', received: p?.received ?? 0, total: p?.total ?? 0, error: message });
       throw error;
     } finally {
       running.delete(lang);

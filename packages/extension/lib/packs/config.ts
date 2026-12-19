@@ -2,10 +2,14 @@
  * Where language packs are downloaded from (PLAT-17).
  *
  * Packs are published as GitHub release files by `bun run packs:publish` (see
- * `crates/mitaii-pack/README.md`). Each publish makes a dated release, `packs-<date>`, with the
- * files, and replaces `packs.json` in one fixed release, `packs-index`. The extension reads the
- * index from that fixed release; the index names the dated release that holds the files, so an
- * index and its files always match. A fixed tag rather than `releases/latest`, so packs can live
+ * `crates/mitaii-pack/README.md`), and the packs repository's `Pages mirror` workflow copies each
+ * published release to its GitHub Pages site, which the extension downloads from: release files
+ * send no CORS headers (an extension could fetch them only with host access to github.com, which a
+ * store install does not have), while GitHub Pages answers with `Access-Control-Allow-Origin: *`.
+ * So packs download without any permission, by themselves too (lib/languages.ts). Each publish makes a dated release, `packs-<date>`, with the
+ * files, and replaces `packs.json` in one fixed release, `packs-index`; the mirror puts the dated
+ * release's files under `<site>/<tag>/` and its index at `<site>/packs.json`, naming that folder, so
+ * an index and its files always match. A fixed tag rather than `releases/latest`, so packs can live
  * in any repository, even next to the app's own releases, without the two taking each other's
  * "latest" place.
  *
@@ -27,9 +31,10 @@ export function packRepo(setting: string | undefined): string {
   return repo && REPO_NAME.test(repo) ? repo : DEFAULT_PACK_REPO;
 }
 
-/** Where a repository's pack index is. */
+/** Where a repository's pack index is: its GitHub Pages site (owner names are lower case there). */
 export function packIndexUrl(repo: string): string {
-  return `https://github.com/${repo}/releases/download/${PACK_INDEX_TAG}/packs.json`;
+  const [owner, name] = repo.split('/') as [string, string];
+  return `https://${owner.toLowerCase()}.github.io/${name}/packs.json`;
 }
 
 export const PACK_REPO = packRepo(import.meta.env.WXT_PACK_REPO);
@@ -37,11 +42,10 @@ export const PACK_REPO = packRepo(import.meta.env.WXT_PACK_REPO);
 export const PACK_INDEX_URL = packIndexUrl(PACK_REPO);
 
 /**
- * Sites the downloads touch: GitHub answers release downloads with a redirect to its asset host.
- * Neither sends CORS headers, so the extension needs host access to both. They are optional
- * permissions, asked for the first time a pack is downloaded (`requestPackAccess`).
+ * The release hosts versions before 0.2.2 asked access to for pack downloads. A learner may still
+ * have granted them: they are not video sites (lib/sites.ts leaves them out of the site list).
  */
-export const PACK_ORIGINS = ['https://github.com/*', 'https://release-assets.githubusercontent.com/*', 'https://objects.githubusercontent.com/*'];
+export const OLD_PACK_ORIGINS = ['https://github.com/*', 'https://release-assets.githubusercontent.com/*', 'https://objects.githubusercontent.com/*'];
 
 /**
  * The newest index layout this build reads (see `INDEX_FORMAT` in release.rs). Format 2 added

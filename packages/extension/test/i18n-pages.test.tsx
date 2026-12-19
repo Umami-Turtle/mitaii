@@ -158,6 +158,7 @@ const { ReviewSection } = await import('../entrypoints/options/sections/Review.t
 const { DataSection } = await import('../entrypoints/options/sections/Data.tsx');
 const { AiSection } = await import('../entrypoints/options/sections/Ai.tsx');
 const { AboutSection } = await import('../entrypoints/options/sections/About.tsx');
+const { LanguagePacks } = await import('../entrypoints/options/sections/LanguagePacks.tsx');
 const { LanguageSetting } = await import('../lib/i18n/LanguageSetting.tsx');
 const { Popup } = await import('../entrypoints/popup/Popup.tsx');
 const { VideoEstimateView } = await import('../entrypoints/popup/VideoEstimate.tsx');
@@ -236,6 +237,7 @@ describe('pages in German', () => {
         <ReviewSection />
         <DataSection />
         <AiSection />
+        <LanguagePacks />
         <AboutSection />
       </>,
     );
@@ -299,6 +301,8 @@ describe('pages in German', () => {
       expect(await screen.findByRole('combobox', { name: 'Deine Sprache' })).toBeTruthy();
       await waitFor(() => expect(document.title).toBe('Willkommen · mitaii'));
       await user.click(screen.getByRole('button', { name: 'Weiter' }));
+      expect(await screen.findByText('Wörterbuch und Stimme')).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: 'Weiter' }));
       expect(await screen.findByText('Wie viele Wörter kennst du?')).toBeTruthy();
       await user.click(screen.getByRole('button', { name: 'Test starten' }));
       expect(await screen.findByText('Wort 1 von 50')).toBeTruthy();
@@ -361,7 +365,7 @@ describe('pages in German', () => {
   });
 
   it('settings page frame', async () => {
-    history.replaceState(null, '', '/options.html#about');
+    history.replaceState(null, '', '/options.html#dictionaries');
     try {
       render(<Options />);
       expect(await screen.findByRole('tab', { name: 'Schauen' })).toBeTruthy();

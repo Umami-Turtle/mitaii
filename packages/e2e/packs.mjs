@@ -4,21 +4,24 @@
 //
 // Steps (all by default; `--only` picks):
 // - welcome (ONB-01, LANG-02): the first-run path of a store install. The welcome page says German
-//   and Japanese have Basic support until their dictionary is downloaded; Next, Start the check, and
-//   the check asks for the dictionary; “Download the dictionary” is pressed with a real Enter key
-//   (in Firefox too, so the permission request counts as the learner's input), the page follows the
-//   download and the check starts by itself; German then reads as Full support.
+//   and Japanese have Basic support until their dictionary is downloaded; Next opens the Downloads
+//   step, which downloads the dictionary by itself without asking for any permission (the build has
+//   no GitHub host: packs come from GitHub Pages); Next and Start the check start the check; German
+//   then reads as Full support.
 // - install: the same download asked for by message (when `welcome` is not run).
 // - lookup: words looked up with the downloaded pack.
-// - remove (UX-03): Settings → About, Remove German by keyboard: the pack goes, the row offers
+// - auto (W43): a language used without its dictionary downloads it in the background (no button,
+//   no permission).
+// - remove (UX-03): Settings → Dictionaries, Remove German by keyboard: the pack goes, the row offers
 //   Download again and has the focus, and the removal is said in a status line.
 //
-//   node packs.mjs <chromium|firefox> [--only welcome,lookup,remove]
+//   node packs.mjs <chromium|firefox> [--only welcome,lookup,remove,auto]
 import assert from 'node:assert/strict';
 import { CLICK, setUp, sleep } from './lib/harness.mjs';
 import { press } from './lib/keys.mjs';
 
-const h = await setUp('packs.mjs', { env: { MITAII_STORE_BUILD: '1', WXT_E2E_PACKS: '1' } });
+// No host is granted for the packs: they come from GitHub Pages, which allows cross-origin downloads.
+const h = await setUp('packs.mjs', { env: { MITAII_STORE_BUILD: '1' } });
 const { b, site } = h;
 try {
   h.step = 'before';
@@ -49,41 +52,37 @@ try {
     h.say('welcome tiers', `German: ${de.tier} “${de.text}”; Japanese: ${ja.tier}`);
     await h.shot('/onboarding.html', 'welcome-basic');
 
-    // ---- ONB-01: the welcome page's path to the check, which asks for the dictionary
+    // ---- ONB-01: the welcome page's Downloads step fetches the dictionary by itself, with no
+    // permission prompt (the packs come from GitHub Pages, which allows cross-origin downloads, and
+    // this build is granted no GitHub host), then Next and Start the check.
     h.step = 'welcome download';
-    await b.evaluate('/onboarding.html', CLICK, ['^Next$']);
-    await h.until(() => b.evaluate('/onboarding.html', () => ([...document.querySelectorAll('[data-slot="button"]')].some((x) => /Start the check/.test(x.textContent)) ? 1 : null)), 'no “Start the check”');
-    await b.evaluate('/onboarding.html', CLICK, ['Start the check']);
-    const asked = await h.until(() => b.evaluate('/onboarding.html', () => { const p = document.querySelector('.pack-needed'); return p ? p.innerText.replace(/\n+/g, ' | ') : null; }), 'the check did not ask for the dictionary', 20);
-    await h.shot('/onboarding.html', 'welcome-pack-needed');
-    // Focus the button and press Enter: a real key press, which the browser counts as the learner's input.
-    // The permission request is watched (not replaced), so a refusal is reported rather than silent.
     await b.evaluate('/onboarding.html', () => {
       const api = globalThis.browser ?? globalThis.chrome;
       const request = api.permissions.request.bind(api.permissions);
       window.__asked = [];
-      window.__keys = [];
-      for (const type of ['keydown', 'keypress', 'keyup']) window.addEventListener(type, (e) => window.__keys.push(`${type} ${e.key} on ${e.target.tagName}.${e.target.dataset?.slot ?? ''} trusted ${e.isTrusted}`), true);
-      for (const type of ['keydown', 'keypress', 'keyup']) window.addEventListener(type, (e) => window.__keys.push(`${type} after: prevented ${e.defaultPrevented}`));
-      document.addEventListener('click', (e) => window.__keys.push(`click on ${e.target.tagName} trusted ${e.isTrusted}`), true);
-      api.permissions.request = (p) => request(p).then((r) => (window.__asked.push({ granted: r }), r), (e) => { window.__asked.push({ error: e.message }); throw e; });
-      const x = [...document.querySelectorAll('.pack-needed [data-slot="button"]')].find((y) => /Download the dictionary/.test(y.textContent));
-      x.focus();
-      return document.activeElement === x ? 1 : 0;
+      api.permissions.request = (p) => (window.__asked.push(p), request(p));
+      return 1;
     });
+    const granted = await h.inExtension(async () => (await (globalThis.browser ?? chrome).permissions.getAll()).origins);
+    assert.ok(!granted.some((o) => /github/.test(o)), `this build should have no GitHub host: ${granted}`);
     const started = Date.now();
-    await press(b, '/onboarding.html', 'Enter');
-    const asking = await h.until(() => b.evaluate('/onboarding.html', () => (window.__asked.length ? window.__asked[0] : null)), 'Enter did not reach “Download the dictionary” (no permission request)', 10).catch(async (e) => { throw new Error(`${e.message}; keys: ${JSON.stringify(await b.evaluate('/onboarding.html', () => ({ keys: window.__keys, active: document.activeElement?.outerHTML.slice(0, 160), focus: document.hasFocus() })))}`); });
-    if (asking.error) throw new Error(`the permission request failed: ${asking.error}`);
+    await b.evaluate('/onboarding.html', CLICK, ['^Next$']);
     const progress = [];
-    const ready = await h.until(async () => {
-      const s = await b.evaluate('/onboarding.html', () => ({ status: document.querySelector('.pack-needed [role="status"]')?.textContent ?? '', word: document.querySelector('.test-word')?.textContent ?? '', focus: document.activeElement?.textContent ?? '' }));
+    await h.until(async () => {
+      const s = await b.evaluate('/onboarding.html', () => ({ ready: !!document.querySelector('.setup .pack-ready'), status: document.querySelector('.setup .pack-needed [role="status"]')?.textContent ?? '' }));
       if (s.status && progress[progress.length - 1] !== s.status) progress.push(s.status);
       if (/failed/.test(s.status)) throw new Error(s.status);
-      return s.word ? s : { error: s.status || "no test word yet" };
-    }, 'the welcome page did not download the dictionary and start the check', 300);
+      return s.ready ? s : { error: s.status || 'no status yet' };
+    }, 'the Downloads step did not download the dictionary by itself', 300);
+    const asked = await b.evaluate('/onboarding.html', () => window.__asked);
+    assert.deepEqual(asked, [], `a permission was asked for: ${JSON.stringify(asked)}`);
     const info = await installed();
-    h.say('welcome download', `asked “${asked.slice(0, 80)}”; after Enter: ${progress.slice(0, 2).join(' → ')} … ${progress.length} states; ${info.version} installed and the check started (“${ready.word}”) in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    await h.shot('/onboarding.html', 'welcome-downloads');
+    await b.evaluate('/onboarding.html', CLICK, ['^Next$']);
+    await h.until(() => b.evaluate('/onboarding.html', () => ([...document.querySelectorAll('[data-slot="button"]')].some((x) => /Start the check/.test(x.textContent)) ? 1 : null)), 'no “Start the check”');
+    await b.evaluate('/onboarding.html', CLICK, ['Start the check']);
+    const ready = await h.until(() => b.evaluate('/onboarding.html', () => document.querySelector('.test-word')?.textContent || null).then((word) => (word ? { word } : null)), 'the check did not start', 30);
+    h.say('welcome download', `no permission asked; ${progress.slice(0, 2).join(' → ')} … ${progress.length} states; ${info.version} installed in ${((Date.now() - started) / 1000).toFixed(1)} s; the check started (“${ready.word}”)`);
     await h.shot('/onboarding.html', 'welcome-check');
     await h.open(`${origin}/onboarding.html?lang=de`);
     const after = await h.until(async () => { const t = await tier('/onboarding.html'); return t.tier === 'full' ? t : { error: t.text }; }, 'German is not Full support after the download', 20);
@@ -119,8 +118,8 @@ try {
   if (h.wants('remove')) {
     // ---- UX-03: removing the pack by keyboard keeps the focus in the row
     h.step = 'remove';
-    await h.open(`${origin}/options.html#about`);
-    await h.until(() => b.evaluate('/options.html', () => { const x = [...document.querySelectorAll('[data-slot="button"]')].find((y) => y.getAttribute('aria-label') === 'Remove German'); if (!x) return null; x.focus(); return document.activeElement === x ? 1 : null; }), 'no “Remove German” in Settings → About', 20);
+    await h.open(`${origin}/options.html#dictionaries`);
+    await h.until(() => b.evaluate('/options.html', () => { const x = [...document.querySelectorAll('[data-slot="button"]')].find((y) => y.getAttribute('aria-label') === 'Remove German'); if (!x) return null; x.focus(); return document.activeElement === x ? 1 : null; }), 'no “Remove German” in Settings → Dictionaries', 20);
     await press(b, '/options.html', 'Enter');
     const landed = await h.until(async () => {
       const s = await b.evaluate('/options.html', () => ({ said: document.querySelector('.removed-note')?.textContent ?? '', focus: document.activeElement?.textContent ?? '', row: document.activeElement?.closest('.pack-row')?.querySelector('strong')?.textContent ?? '', ring: (() => { const st = getComputedStyle(document.activeElement); return `${st.outlineStyle} ${st.outlineWidth} | ${st.boxShadow.slice(0, 40)}`; })() }));
@@ -130,6 +129,21 @@ try {
     assert.equal(gone.source, 'none', 'the pack is still there');
     await h.shot('/options.html', 'about-removed');
     h.say('remove', `“${landed.said}”; focus on “${landed.focus}” in the ${landed.row} row (${landed.ring})`);
+  }
+
+  if (h.wants('auto')) {
+    // ---- PLAT-17: a language used without its dictionary downloads it in the background, with no
+    // Download button pressed and no permission (W43: the store build has no GitHub host).
+    h.step = 'auto';
+    const lang = (await h.message({ type: 'packs:info', lang: 'de' })).source === 'none' ? 'de' : 'zh';
+    const started = Date.now();
+    await h.message({ type: 'analyze', lang, lines: [lang === 'de' ? 'Wir gehen morgen ins Kino.' : '我今天不想去上班。'] }).catch(() => {});
+    const got = await h.until(async () => {
+      const i = await h.message({ type: 'packs:info', lang });
+      if (i?.install?.error) throw new Error(i.install.error);
+      return i?.source === 'installed' ? i : { error: `${i?.source} ${i?.install?.state}` };
+    }, `the ${lang} pack did not download by itself`, 300);
+    h.say('auto', `${lang} ${got.version} downloaded by itself after its first use, in ${((Date.now() - started) / 1000).toFixed(1)} s`);
   }
   console.log(`\nPack download checks passed in ${b.version}.`);
 } catch (e) {

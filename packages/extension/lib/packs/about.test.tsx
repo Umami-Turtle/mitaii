@@ -16,9 +16,9 @@ vi.mock('wxt/browser', () => ({
 }));
 
 const { AboutSection } = await import('../../entrypoints/options/sections/About.tsx');
+const { LanguagePacks } = await import('../../entrypoints/options/sections/LanguagePacks.tsx');
 const { GlossLanguageSetting, MonolingualSetting } = await import('../gloss-language-setting.tsx');
 const { GLOSS_SETTINGS_KEY } = await import('../gloss-language.ts');
-const { PACK_ORIGINS } = await import('./config.ts');
 
 const idle = { state: 'idle' as const, received: 0, total: 0 };
 let packs: PackInfo[] = [];
@@ -59,22 +59,26 @@ beforeEach(() => {
 });
 
 describe('About and licences', () => {
-  it('lists the dictionaries and credits every source once, with its licence', async () => {
-    render(<AboutSection />);
+  it('lists the dictionaries in Settings → Dictionaries', async () => {
+    render(<LanguagePacks />);
     expect(await screen.findByText('German')).toBeTruthy();
     expect(screen.getByText(/Included with mitaii/).textContent).toContain('Meanings in German, French');
     expect(screen.getByText(/Not downloaded/).textContent).toContain('63 MB');
+  });
+
+  it('credits every source once, with its licence', async () => {
+    render(<AboutSection />);
     const japanese = await screen.findByRole('region', { name: 'Japanese' });
     expect(within(japanese).getAllByRole('link', { name: 'JMdict' })).toHaveLength(1);
     expect(within(japanese).getByRole('link', { name: 'CC BY-SA 4.0 (EDRDG licence)' }).getAttribute('href')).toBe('https://www.edrdg.org/edrdg/licence.html');
     expect(within(japanese).getByText(/This publication has included material from the JMdict/)).toBeTruthy();
   });
 
-  it('asks for access, then downloads and shows progress', async () => {
-    render(<AboutSection />);
+  it('downloads without asking for any permission, and shows progress', async () => {
+    render(<LanguagePacks />);
     await userEvent.click(await screen.findByRole('button', { name: 'Download' }));
     await waitFor(() => expect(calls).toContainEqual({ type: 'packs:install', lang: 'zh' }));
-    expect(PACK_ORIGINS.every((o) => fake.current.granted.has(o))).toBe(true);
+    expect(fake.current.granted.size).toBe(0);
     const bar = await screen.findByRole('progressbar', { name: 'Downloading the Chinese dictionary' });
     expect(bar.getAttribute('aria-valuenow')).toBe('10');
   });

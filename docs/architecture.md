@@ -1161,6 +1161,14 @@ findings and what was not built: `docs/burned-in-subtitles.md` section 11.
   on YouTube, the fixture and Bilibili in Chromium, lines on time (median 8–14 ms on YouTube, −12 and 9 ms on the fixture); on Bilibili in
   Firefox 6–9 more lines found but one or two more wrong ones a run. On by default since then (the lead's call).
 
+### 52. Dictionaries without a permission: the packs on GitHub Pages (W43)
+
+**Why.** A store install downloaded no dictionary by itself. `fetchInBackground` (lib/languages.ts) returned early unless the learner had granted host access to `github.com` and its asset hosts, because GitHub release downloads send no CORS headers (**Tested**, `curl` with an `Origin` header: the 302 from `github.com` and the 200 from `release-assets.githubusercontent.com` carry no `Access-Control-Allow-Origin`). The access was only asked for from a Download button, so until the learner pressed one the dictionary never came, and the welcome page's starter deck failed with "no dictionary for this language yet".
+
+**What.** The packs repository has GitHub Pages on, filled by its `Pages mirror` workflow from each published `packs-<date>` release (files under `<tag>/`, `packs.json` at the top with `base` pointing there). GitHub Pages answers with `Access-Control-Allow-Origin: *` and serves the `.gz` files as they are (`application/gzip`, no `Content-Encoding`; sizes and SHA-256 match the index: **Tested**). The extension reads `https://<owner>.github.io/<name>/packs.json` (`packIndexUrl`) and asks for no permission at all: `hasPackAccess`, `requestPackAccess`, `PACK_ORIGINS` and the `needs-permission` state are gone. The release hosts older versions asked for stay out of the site list (`OLD_PACK_ORIGINS`). Releases stay the source; the publish script is unchanged.
+
+**The learner's side.** A missing dictionary downloads by itself the first time the language is used, as designed. The welcome page has a Downloads step after Languages ("Dictionary and voice"): the dictionary starts downloading at once and shows its progress; a voice is offered (the language's built-in voices, with their terms, from `VoicesSettings lang=…`), saying whether the device already has one. The vocabulary check and the starter deck offer the dictionary if it is still missing, instead of an error. The language dictionaries list (download, update, remove) moved from Settings → About to the top of Settings → Dictionaries (`LanguagePacks.tsx`); About keeps the sources and licences.
+
 ## Known limits of the current slice
 
 - Reading ahead of playback (section 51, W41) shares the one recogniser with live reading, first come

@@ -68,7 +68,11 @@ interface Note {
   download?: boolean;
 }
 
-export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsDeps> }) {
+/**
+ * Settings → Computer voices. With `lang` (the welcome page's Downloads step), only that language's
+ * voices, without the section's title, the "prefer" switch and the storage line.
+ */
+export function VoicesSettings({ deps: given, lang: only }: { deps?: Partial<VoicesSettingsDeps>; lang?: string }) {
   const t = useT();
   const [deps] = useState(() => ({ ...DEFAULT_DEPS, ...given }));
   const [status, setStatus] = useState<TtsStatus | undefined>();
@@ -193,7 +197,7 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
 
   /** The language's voices, in catalog order of languages; the recommended one first. */
   const languages = new Map<string, VoiceStatus[]>();
-  for (const v of status?.voices ?? []) languages.set(v.lang, [...(languages.get(v.lang) ?? []), v]);
+  for (const v of status?.voices ?? []) if (!only || v.lang === only) languages.set(v.lang, [...(languages.get(v.lang) ?? []), v]);
   for (const group of languages.values()) group.sort((a, b) => Number(Boolean(b.preferred)) - Number(Boolean(a.preferred)));
 
   /** What the play buttons use for this language now. */
@@ -285,6 +289,25 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
     );
   };
 
+  const groups = (
+    <div className="voice-languages" ref={list}>
+      {[...languages].map(([lang, group]) => {
+        const name = languageName(lang);
+        const inUse = group.find((v) => v.inUse);
+        return (
+          <section key={lang} className="voice-language" aria-labelledby={`voice-${lang}`}>
+            <h4 id={`voice-${lang}`}>{name}</h4>
+            <p className="section-note">{t('tts.settings.plays', { what: plays(lang, inUse) })}</p>
+            <ul className="voice-items" aria-label={t('voiceRow.list', { language: name })}>
+              {group.map(row)}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+
+  if (only) return <div className="voices-settings voices-one">{groups}</div>;
   return (
     <section className="voices-settings" aria-labelledby="voices-title">
       <h3 id="voices-title">{t('tts.settings.title')}</h3>
@@ -299,21 +322,7 @@ export function VoicesSettings({ deps: given }: { deps?: Partial<VoicesSettingsD
         <FieldDescription className="section-note">{t('tts.settings.preferNote')}</FieldDescription>
       </Field>
       {status && <p className="section-note voice-storage">{storage > 0 ? t('voiceRow.storage', { size: formatFileSize(storage, getLocale()) }) : t('voiceRow.storageNone')}</p>}
-      <div className="voice-languages" ref={list}>
-        {[...languages].map(([lang, group]) => {
-          const name = languageName(lang);
-          const inUse = group.find((v) => v.inUse);
-          return (
-            <section key={lang} className="voice-language" aria-labelledby={`voice-${lang}`}>
-              <h4 id={`voice-${lang}`}>{name}</h4>
-              <p className="section-note">{t('tts.settings.plays', { what: plays(lang, inUse) })}</p>
-              <ul className="voice-items" aria-label={t('voiceRow.list', { language: name })}>
-                {group.map(row)}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
+      {groups}
     </section>
   );
 }

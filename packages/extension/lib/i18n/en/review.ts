@@ -1,6 +1,7 @@
 /** The review page (entrypoints/review). */
 export const review = {
   'review.heading': 'Reviews',
+  'review.settings': 'Settings',
   'review.documentTitle': 'Reviews · mitaii',
   'review.documentTitleLeft': '({n}) Reviews · mitaii',
   'review.progressLabel': 'Session progress',

@@ -44,6 +44,8 @@ const backend = {
   starters: [] as { lang: string; count: number }[],
   comprehension: { now: { known: 95, total: 100, ratio: 0.95, excluded: 3 }, before: { known: 93, total: 100, ratio: 0.93, excluded: 3 } },
   reviewsOpened: 0,
+  /** Whether the language's dictionary is on this device (`packs:info`). */
+  packSource: 'installed' as 'installed' | 'none',
 };
 
 vi.mock('../../lib/protocol.ts', async (original) => ({
@@ -73,7 +75,10 @@ vi.mock('../../lib/onboarding/messages.ts', () => ({
   supportTiers: async (langs: string[]) => langs.map((lang) => (lang === 'de' ? { lang, tier: 'full' } : { lang, tier: 'basic', withPack: 'full' })),
 }));
 vi.mock('../../lib/modules/types.ts', () => ({
-  callModule: async (m: { type: string; lang: string }) => ({ lang: m.lang, source: 'none', glossLangs: [], install: { state: m.type === 'packs:install' ? 'downloading' : 'idle', received: 0, total: 0 } }),
+  callModule: async (m: { type: string; lang: string }) =>
+    m.type === 'tts:status'
+      ? { voices: [], settings: { preferBuiltIn: false }, storage: 0 }
+      : { lang: m.lang, source: m.type === 'packs:install' ? 'none' : backend.packSource, glossLangs: [], install: { state: m.type === 'packs:install' ? 'downloading' : 'idle', received: 0, total: 0 } },
 }));
 
 const { Onboarding, initialStep } = await import('../../entrypoints/onboarding/Onboarding.tsx');
@@ -105,6 +110,7 @@ beforeEach(() => {
   backend.settings = { ...backend.settings, targetLang: 'de' };
   backend.saved = [];
   backend.pool = makePool();
+  backend.packSource = 'installed';
   backend.seeds = [];
   backend.starters = [];
   backend.reviewsOpened = 0;
@@ -134,6 +140,9 @@ describe('the welcome page', () => {
     expect((await screen.findByText('Basic support')).closest('p')?.textContent).toContain('Full support once its dictionary is downloaded.');
 
     await user.click(screen.getByRole('button', { name: t('onboarding.next') }));
+    // The Downloads step: the dictionary is here already.
+    expect(await screen.findByText(t('onboarding.packReady'))).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: t('onboarding.next') }));
     await user.click(await screen.findByRole('button', { name: t('onboarding.checkStart') }));
     // A learner who knows the 2,000 most common words and rejects made-up ones.
     const ranks = new Map(backend.pool!.bands.flat().map((w) => [w.text, w.rank]));
@@ -161,6 +170,8 @@ describe('the welcome page', () => {
     render(<Onboarding seed={5} />);
     window.history.replaceState(null, '', '/onboarding.html');
     fireEvent.click(await screen.findByRole('button', { name: t('onboarding.next') }));
+    await screen.findByRole('heading', { name: t('onboarding.setupTitle') });
+    fireEvent.click(screen.getByRole('button', { name: t('onboarding.next') }));
     fireEvent.click(await screen.findByRole('button', { name: t('onboarding.checkStart') }));
     await screen.findByText(t('onboarding.progress', { n: 1, total: 50 }));
     for (let i = 0; i < 20; i++) act(() => void fireEvent.keyDown(window, { key: i % 2 ? 'ArrowLeft' : 'y' }));
@@ -171,11 +182,39 @@ describe('the welcome page', () => {
 
   it('offers the dictionary when the language has none yet', async () => {
     backend.pool = undefined;
+    backend.packSource = 'none';
     render(<Onboarding />);
     fireEvent.click(await screen.findByRole('button', { name: t('onboarding.next') }));
+    await screen.findByRole('heading', { name: t('onboarding.setupTitle') });
+    fireEvent.click(screen.getByRole('button', { name: t('onboarding.next') }));
     fireEvent.click(await screen.findByRole('button', { name: t('onboarding.checkStart') }));
     fireEvent.click(await screen.findByRole('button', { name: t('onboarding.downloadPack') }));
     expect(await screen.findByText(t('onboarding.downloading'))).toBeTruthy();
+  });
+
+  it('starts the dictionary download by itself in the Downloads step', async () => {
+    backend.packSource = 'none';
+    const calls: string[] = [];
+    const types = await import('../../lib/modules/types.ts');
+    const spy = vi.spyOn(types, 'callModule').mockImplementation(async (m) => {
+      const message = m as { type: string; lang: string };
+      calls.push(message.type);
+      if (message.type === 'tts:status') return { voices: [], settings: { preferBuiltIn: false }, storage: 0 };
+      return { lang: message.lang, source: 'none', latest: '1', glossLangs: [], install: { state: message.type === 'packs:install' ? 'downloading' : 'idle', received: 0, total: 0 } };
+    });
+    render(<Onboarding />);
+    fireEvent.click(await screen.findByRole('button', { name: t('onboarding.next') }));
+    expect(await screen.findByText(t('onboarding.downloading'))).toBeTruthy();
+    expect(calls).toContain('packs:install');
+    spy.mockRestore();
+  });
+
+  it('offers the dictionary before the starter deck when it is missing', async () => {
+    backend.packSource = 'none';
+    window.history.replaceState(null, '', '/onboarding.html?step=beginner');
+    render(<Onboarding />);
+    expect(await screen.findByText(t('onboarding.deckNeedsPack'))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: t('onboarding.deckAdd') })).toBeNull();
   });
 
   it('can be skipped from the first step', async () => {

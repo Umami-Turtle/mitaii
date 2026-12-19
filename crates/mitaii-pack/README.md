@@ -81,8 +81,11 @@ gzip-compressed, so the download is about a third of that:
 
 ## Publishing packs (PLAT-17)
 
-The store build ships without packs; the extension downloads them from GitHub releases. One
-command builds, checks and publishes them:
+The store build ships without packs; the extension downloads them from the packs repository's
+GitHub Pages site, which the repository's `Pages mirror` workflow fills from each published
+release (release files send no CORS headers, so an extension could only fetch them with host
+access to github.com; GitHub Pages allows cross-origin downloads, so no permission is needed).
+One command builds, checks and publishes them:
 
 ```sh
 bun run packs:publish -- --repo <owner>/<name>              # build, check, publish
@@ -101,10 +104,14 @@ in with write access to the repository, or `GH_TOKEN` set; cargo for the build; 
   `.gz` where that helps), `LICENSES.md` and a copy of `packs.json`. Its description is
   `RELEASE_NOTES.md`: the packs, their sizes and every dataset's licence and credit. Each
   publish makes a new one; a second on the same day is `packs-<date>.2`.
-- **`packs-index`**: a release that holds only `packs.json`, replaced on every publish. This is
-  where the extension looks (`https://github.com/<owner>/<name>/releases/download/packs-index/packs.json`);
-  the index names the dated release that holds the files, and lists every file's size and
-  SHA-256 before compression, plus the size of the download.
+- **`packs-index`**: a release that holds only `packs.json`, replaced on every publish. The index
+  names the dated release that holds the files, and lists every file's size and SHA-256 before
+  compression, plus the size of the download.
+- **GitHub Pages** (`https://<owner>.github.io/<name>/`): where the extension looks
+  (`packs.json` at the top). Publishing a dated release runs the packs repository's
+  `.github/workflows/pages.yml`, which copies that release to `<tag>/` and writes `packs.json`
+  with its `base` pointing there. Run that workflow by hand to mirror again what `packs-index`
+  names. Pages must be on with "GitHub Actions" as its source.
 
 Neither is ever marked "latest", so the packs can share a repository with the app's own releases
 without either taking the other's place. The script uploads the dated release as a draft, checks

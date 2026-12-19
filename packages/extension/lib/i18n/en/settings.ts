@@ -77,7 +77,6 @@ export const settings = {
   'settings.about.update': 'Update',
   'settings.about.remove': 'Remove',
   'settings.about.removeName': 'Remove {name}',
-  'settings.about.allowAccess': 'Allow downloads',
   'settings.about.downloading': 'Downloading the {name} dictionary',
   'settings.about.version': 'Version {version}',
   'settings.about.megabytes': '{n} MB',

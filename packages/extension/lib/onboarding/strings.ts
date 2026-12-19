@@ -6,7 +6,7 @@
 import { t } from '../i18n/index.ts';
 
 /** The step names, for the progress line and screen readers. */
-export const STEPS = ['onboarding.step.languages', 'onboarding.step.check', 'onboarding.step.result'] as const;
+export const STEPS = ['onboarding.step.languages', 'onboarding.step.setup', 'onboarding.step.check', 'onboarding.step.result'] as const;
 
 // ------------------------------------------------------------ next step
 

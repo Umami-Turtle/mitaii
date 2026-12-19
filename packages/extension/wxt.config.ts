@@ -55,8 +55,6 @@ export default defineConfig({
       ...(process.env.WXT_E2E_HOSTS
         ? ['http://127.0.0.1/*', 'http://localhost/*', 'https://api.gestdown.info/*', 'https://*.opensubtitles.com/*', 'https://*.opensubtitles.org/*', 'https://api.subdl.com/*', 'https://dl.subdl.com/*', 'https://jimaku.cc/*', 'https://api.anthropic.com/*']
         : []),
-      // The pack download check (packages/e2e/packs.mjs): the release hosts granted upfront.
-      ...(process.env.WXT_E2E_PACKS ? ['https://github.com/*', 'https://release-assets.githubusercontent.com/*', 'https://objects.githubusercontent.com/*'] : []),
       // The built-in voices check (packages/e2e/voices.mjs): the voice hosts granted upfront.
       ...(process.env.WXT_E2E_VOICES ? ['https://huggingface.co/*', 'https://*.hf.co/*'] : []),
       // Probing real sites: every host granted upfront, as "All sites" in the popup would.

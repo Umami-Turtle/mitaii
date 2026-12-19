@@ -3,6 +3,7 @@ import type { Translation } from '../../types.ts';
 
 export const review: Translation<typeof en> = {
   'review.heading': 'Wiederholen',
+  'review.settings': 'Einstellungen',
   'review.documentTitle': 'Wiederholen · mitaii',
   'review.documentTitleLeft': '({n}) Wiederholen · mitaii',
   'review.progressLabel': 'Fortschritt der Sitzung',

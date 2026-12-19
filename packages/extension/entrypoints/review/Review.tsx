@@ -506,6 +506,9 @@ export function Review() {
         <Button className="to-cards" data-variant="ghost" render={<a href="cards.html" />}>
           {t('cards.openBrowser')}
         </Button>
+        <Button className="to-settings" data-variant="ghost" render={<a href="options.html#review" />}>
+          {t('review.settings')}
+        </Button>
         {tab === 'review' && phase === 'card' && (
           <Progress className="progress" value={progress.done} max={Math.max(1, progress.total)} aria-label={t('review.progressLabel')} getValueLabel={() => t('review.progressValue', { done: progress.done, total: progress.total })}>
             <ProgressTrack>

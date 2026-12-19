@@ -6,7 +6,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { browser } from 'wxt/browser';
 import { callModule } from '../../lib/modules/types.ts';
 import type { TabAudioStatus } from '../../lib/capture/messages.ts';
-import { requestPackAccess } from '../../lib/packs/download.ts';
 import { formatList, formatPercent, formatUntil, languageName } from '../../lib/i18n/format.ts';
 import { t } from '../../lib/i18n/index.ts';
 import { KBD, Rich, useT } from '../../lib/i18n/react.tsx';
@@ -50,12 +49,10 @@ function PackDownload({ lang, pack, onChange }: { lang: string; pack: PackStatus
       disabled={busy}
       focusableWhenDisabled
       onClick={() =>
-        // The host permission must be asked for first thing in the click.
-        void requestPackAccess().then(async (granted) => {
-          if (!granted) return;
+        void (async () => {
           await callModule({ type: 'packs:install', lang }).catch(() => {});
           onChange(await send({ type: 'packStatus', lang }));
-        })
+        })()
       }
     >
       {size ? t('popup.pack.downloadSize', { size: megabytes(size) }) : t('popup.pack.download')}

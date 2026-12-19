@@ -43,7 +43,7 @@ vi.mock('../lib/dictionaries/store.ts', () => ({
   updateDictionary: vi.fn(async () => {}),
 }));
 
-const { AboutSection } = await import('../entrypoints/options/sections/About.tsx');
+const { LanguagePacks } = await import('../entrypoints/options/sections/LanguagePacks.tsx');
 const { DictionariesSection } = await import('../entrypoints/options/sections/Dictionaries.tsx');
 
 afterEach(() => {
@@ -53,11 +53,11 @@ afterEach(() => {
 });
 
 describe('focus after a removal in settings (UX-03)', () => {
-  it('About: a pack that falls back to the bundled one leaves no button, so the status line takes the focus', async () => {
+  it('Dictionaries: a pack that falls back to the bundled one leaves no button, so the status line takes the focus', async () => {
     packs.set('de', pack('de', 'installed'));
     packs.set('ja', pack('ja', 'none'));
     fallback = 'bundled';
-    render(<AboutSection />);
+    render(<LanguagePacks />);
     await userEvent.click(await screen.findByRole('button', { name: 'Remove German' }));
     const note = await screen.findByText('The German language pack was removed; the one that came with mitaii is used again.');
     await waitFor(() => expect(document.activeElement).toBe(note));
@@ -65,10 +65,10 @@ describe('focus after a removal in settings (UX-03)', () => {
     expect(screen.queryByRole('button', { name: 'Remove German' })).toBeNull();
   });
 
-  it('About: in a build without bundled packs the focus lands on the row’s Download button', async () => {
+  it('Dictionaries: in a build without bundled packs the focus lands on the row’s Download button', async () => {
     packs.set('de', pack('de', 'installed'));
     fallback = 'none';
-    render(<AboutSection />);
+    render(<LanguagePacks />);
     await userEvent.click(await screen.findByRole('button', { name: 'Remove German' }));
     expect(await screen.findByText('The German language pack was removed.')).toBeTruthy();
     await waitFor(() => expect(document.activeElement?.textContent).toBe('Download'));

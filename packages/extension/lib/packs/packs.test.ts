@@ -9,8 +9,8 @@ vi.mock('wxt/browser', () => ({
   },
 }));
 
-const { PACK_INDEX_URL, PACK_ORIGINS } = await import('./config.ts');
-const { forgetReleaseIndex, installGlosses, installPack, installProgress, requestPackAccess, sha256Hex, PACK_TEXT } = await import('./download.ts');
+const { PACK_INDEX_URL } = await import('./config.ts');
+const { forgetReleaseIndex, installGlosses, installPack, installProgress, sha256Hex, PACK_TEXT } = await import('./download.ts');
 const { closePackStore, readStoredFile, removePack, storedPack, storedPacks, PACKS_DB } = await import('./store.ts');
 import type { ReleaseIndex } from './types.ts';
 
@@ -71,7 +71,6 @@ function serve(r: Awaited<ReturnType<typeof release>>, tamper?: (url: string, bo
 
 beforeEach(() => {
   fake.current = makePackBrowser();
-  for (const o of PACK_ORIGINS) fake.current.granted.add(o);
   forgetReleaseIndex();
 });
 
@@ -146,13 +145,9 @@ describe('installing a pack', () => {
     expect(requests.filter((u) => u.endsWith('dictionary.pack'))).toHaveLength(1);
   });
 
-  it('asks for access to the release host instead of failing silently', async () => {
+  it('downloads without any host permission (the Pages site allows cross-origin downloads)', async () => {
     fake.current.granted.clear();
     serve(await release());
-    await expect(installPack('de')).rejects.toThrow(PACK_TEXT.noHost);
-    expect(installProgress('de').state).toBe('needs-permission');
-    expect(requests).toEqual([]);
-    expect(await requestPackAccess()).toBe(true);
     await installPack('de');
     expect(await storedPack('de')).toBeDefined();
   });

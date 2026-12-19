@@ -13,7 +13,7 @@
  */
 import { browser } from 'wxt/browser';
 import { COMMONS_ORIGINS } from './dictionaries/audio.ts';
-import { PACK_ORIGINS } from './packs/config.ts';
+import { OLD_PACK_ORIGINS } from './packs/config.ts';
 import { activeProvider, loadAiSettings, providerOrigin } from './ai/settings.ts';
 
 const MAIN_ID = 'mitaii-generic-main';
@@ -32,8 +32,8 @@ export async function grantedOrigins(): Promise<string[]> {
   // The AI provider's address is granted for AI help, not as a site to watch videos on.
   const ai = await loadAiSettings().catch(() => undefined);
   const provider = ai?.enabled ? providerOrigin(activeProvider(ai).baseUrl) : undefined;
-  // Likewise Wikimedia Commons (dictionary recordings) and GitHub (language pack downloads).
-  return origins.filter((o) => !OWN_ADAPTER.includes(o) && o !== provider && !COMMONS_ORIGINS.includes(o) && !PACK_ORIGINS.includes(o));
+  // Likewise Wikimedia Commons (dictionary recordings) and GitHub (language packs, before 0.2.2).
+  return origins.filter((o) => !OWN_ADAPTER.includes(o) && o !== provider && !COMMONS_ORIGINS.includes(o) && !OLD_PACK_ORIGINS.includes(o));
 }
 
 export const ALL_HOSTS = '*://*/*';

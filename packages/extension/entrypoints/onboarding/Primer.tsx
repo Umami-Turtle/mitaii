@@ -24,13 +24,16 @@ import { STARTER_DEFAULT, STARTER_SIZES } from '../../lib/onboarding/starter.ts'
 import { t } from '../../lib/i18n/index.ts';
 import { useT } from '../../lib/i18n/react.tsx';
 import { seededRandom } from '../../lib/onboarding/vocab-test.ts';
+import { callModule } from '../../lib/modules/types.ts';
+import type { PackInfo } from '../../lib/packs/types.ts';
 import { send } from '../../lib/protocol.ts';
+import { PackDownload } from './PackDownload.tsx';
 import { StepTitle } from './StepTitle.tsx';
 import { BuiltInVoiceNote } from '../../lib/tts/BuiltInVoiceNote.tsx';
 import { formatNumber } from '../../lib/i18n/format.ts';
 
-/** Voices load asynchronously in some browsers. */
-function useVoice(lang: string): boolean {
+/** Whether the device has a voice for the language (voices load asynchronously in some browsers). */
+export function useVoice(lang: string): boolean {
   const [ok, setOk] = useState(() => hasVoice(lang));
   useEffect(() => {
     const synth = globalThis.speechSynthesis;
@@ -249,18 +252,51 @@ function StarterDeck({ lang }: { lang: string }) {
   useT();
   const [size, setSize] = useState<number>(STARTER_DEFAULT);
   const [state, setState] = useState<StarterResult | 'busy' | Error>();
+  /** The starter cards come from the dictionary: without it, the download is offered first. */
+  const [hasPack, setHasPack] = useState<boolean>();
+  useEffect(() => {
+    let live = true;
+    void callModule<PackInfo>({ type: 'packs:info', lang }).then(
+      (info) => live && setHasPack(info?.source !== 'none'),
+      // Not known: the add says so if the dictionary is missing.
+      () => live && setHasPack(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [lang]);
   const add = async () => {
     setState('busy');
     try {
       setState(await addStarter(lang, size));
     } catch (e) {
-      setState(e instanceof Error ? e : new Error(String(e)));
+      const error = e instanceof Error ? e : new Error(String(e));
+      if (/no dictionary/.test(error.message)) {
+        setState(undefined);
+        setHasPack(false);
+      } else setState(error);
     }
   };
   return (
     <div className="starter">
       <h3>{t('onboarding.deckTitle')}</h3>
       <p>{t('onboarding.deckIntro')}</p>
+      {hasPack === false ? (
+        <PackDownload lang={lang} missing={t('onboarding.deckNeedsPack')} onReady={() => setHasPack(true)} />
+      ) : (
+        <StarterControls size={size} setSize={setSize} state={state} add={add} />
+      )}
+      <p role="status" className="muted">
+        {state instanceof Error ? t('onboarding.error', { message: state.message }) : state && state !== 'busy' ? deckAdded(state) : ''}
+      </p>
+    </div>
+  );
+}
+
+function StarterControls({ size, setSize, state, add }: { size: number; setSize: (n: number) => void; state: StarterResult | 'busy' | Error | undefined; add: () => void }) {
+  useT();
+  return (
+    <>
       <Field className="setting-row">
         <FieldLabel>{t('onboarding.deckSize')}</FieldLabel>
         <SegmentedControl value={String(size)} onValueChange={(v) => v && setSize(Number(v))} aria-label={t('onboarding.deckSize')}>
@@ -280,10 +316,7 @@ function StarterDeck({ lang }: { lang: string }) {
           <Button onClick={() => void send({ type: 'openReviews' }).catch(() => {})}>{t('onboarding.deckOpen')}</Button>
         )}
       </div>
-      <p role="status" className="muted">
-        {state instanceof Error ? t('onboarding.error', { message: state.message }) : state && state !== 'busy' ? deckAdded(state) : ''}
-      </p>
-    </div>
+    </>
   );
 }
 

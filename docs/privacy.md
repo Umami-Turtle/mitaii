@@ -39,8 +39,8 @@ YouTube's or Bilibili's own subtitle files), using the site's normal requests.
 These requests download files and send nothing about you or what you watch beyond what every
 download sends (your IP address and the browser's standard request headers, to that host):
 
-- **Dictionaries ("language packs")**, from mitaii's public release page on GitHub
-  (`github.com/Umami-Turtle/mitaii-packs`), when you first use a language and when a pack is updated.
+- **Dictionaries ("language packs")**, from the packs repository's site on GitHub Pages
+  (`umami-turtle.github.io/mitaii-packs`), when you first use a language and when a pack is updated.
 - **Computer voices** for saying words aloud, from Hugging Face (`huggingface.co`), only when you
   choose a built-in voice.
 - **The text reader** for subtitles that are part of the video picture (PaddleOCR), from Hugging Face,

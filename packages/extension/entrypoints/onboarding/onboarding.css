@@ -26,7 +26,9 @@
 
 .setting-list { display: flex; flex-direction: column; gap: 4px; }
 [data-slot="field"].setting-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--ui-border); }
-.setting-row [data-slot="select-trigger"] { min-width: 180px; width: auto; }
+[data-slot="field"].setting-row > :first-child { flex: 1; min-width: 0; }
+/* The select keeps its text on one line ("Same as the browser (English)"); the label column wraps instead. */
+.setting-row [data-slot="select-trigger"] { flex: none; min-width: 180px; width: auto; white-space: nowrap; }
 
 .check { align-items: center; text-align: center; gap: 16px; }
 .check .progress { align-self: stretch; }
@@ -37,6 +39,9 @@
 
 .result-figure { font-size: 18px; font-weight: 600; }
 .pack-needed { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.pack-ready { margin: 0; }
+.setup h3 { margin-top: 12px; }
+.setup .voice-language > h4 { display: none; }
 
 .primer, .starter { display: flex; flex-direction: column; gap: 10px; }
 .kana-table { border-collapse: collapse; font-size: 22px; }

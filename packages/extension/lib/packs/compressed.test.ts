@@ -14,7 +14,7 @@ vi.mock('wxt/browser', () => ({
 }));
 
 const config = await import('./config.ts');
-const { PACK_INDEX_URL, PACK_ORIGINS, DEFAULT_PACK_REPO, packIndexUrl, packRepo } = config;
+const { PACK_INDEX_URL, DEFAULT_PACK_REPO, packIndexUrl, packRepo } = config;
 const { forgetReleaseIndex, installPack, installProgress, releaseIndex, sha256Hex, transferSize, PACK_TEXT } = await import('./download.ts');
 const { closePackStore, readStoredFile, storedPack, PACKS_DB } = await import('./store.ts');
 import type { ReleaseFile, ReleaseIndex } from './types.ts';
@@ -95,7 +95,6 @@ function chunked(bytes: Uint8Array, size = 97): Response {
 
 beforeEach(() => {
   fake.current = makePackBrowser();
-  for (const o of PACK_ORIGINS) fake.current.granted.add(o);
   forgetReleaseIndex();
 });
 
@@ -110,7 +109,7 @@ afterEach(async () => {
 
 describe('where the index is', () => {
   it('reads the index from the fixed packs-index release of the configured repository', () => {
-    expect(packIndexUrl('someone/mitaii-packs')).toBe('https://github.com/someone/mitaii-packs/releases/download/packs-index/packs.json');
+    expect(packIndexUrl('Someone/mitaii-packs')).toBe('https://someone.github.io/mitaii-packs/packs.json');
     expect(packRepo('someone/mitaii-packs')).toBe('someone/mitaii-packs');
     expect(packRepo(' someone/packs.v2 ')).toBe('someone/packs.v2');
   });

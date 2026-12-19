@@ -13,7 +13,6 @@ export const errors = {
   'errors.timeout': 'That took too long. Try again in a moment.',
   'errors.permission': 'mitaii is not allowed to do that here. Check the site’s permission in the mitaii button in the toolbar.',
 
-  'errors.pack.noHost': 'mitaii needs permission to download dictionaries from github.com.',
   'errors.pack.notPublished': 'There is no dictionary for {language} to download yet.',
   'errors.pack.badChecksum': 'The downloaded file {path} was damaged. Please try again.',
   'errors.pack.http': 'The download failed (error {status}). Please try again later.',

@@ -10,7 +10,6 @@ export const errors: Translation<typeof en> = {
   'errors.timeout': 'Das hat zu lange gedauert. Versuch es gleich noch einmal.',
   'errors.permission': 'mitaii darf das hier nicht. Prüfe die Berechtigung der Seite über den mitaii-Knopf in der Symbolleiste.',
 
-  'errors.pack.noHost': 'mitaii braucht die Erlaubnis, Wörterbücher von github.com herunterzuladen.',
   'errors.pack.notPublished': 'Für {language} gibt es noch kein Wörterbuch zum Herunterladen.',
   'errors.pack.badChecksum': 'Die heruntergeladene Datei {path} war beschädigt. Bitte versuch es noch einmal.',
   'errors.pack.http': 'Der Download ist fehlgeschlagen (Fehler {status}). Bitte versuch es später noch einmal.',

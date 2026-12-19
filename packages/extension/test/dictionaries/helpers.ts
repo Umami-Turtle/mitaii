@@ -85,6 +85,8 @@ export const permissions = { granted: true, requested: [] as string[][] };
 /** What `runtime.sendMessage` answers; tests set it. Returns the value (wrapped like the background does). */
 export const messages: { route: (message: { type: string; [k: string]: unknown }) => Promise<unknown> } = {
   route: async (m) => {
+    // Settings → Dictionaries lists the language dictionaries first (LanguagePacks.tsx).
+    if (m.type === 'packs:list') return [];
     throw new Error(`unexpected message ${m.type}`);
   },
 };

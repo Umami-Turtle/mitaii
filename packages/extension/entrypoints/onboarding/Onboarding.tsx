@@ -1,6 +1,6 @@
 /**
- * The welcome page (ONB-01): the language being learned and the learner's own, the vocabulary
- * check (ONB-02) or the beginner path (ONB-03), and a result with a next step. Every step can be
+ * The welcome page (ONB-01): the language being learned and the learner's own, the dictionary and a
+ * voice (downloaded only when asked), the vocabulary check (ONB-02) or the beginner path (ONB-03), and a result with a next step. Every step can be
  * skipped. Opened on first install by the background, and again from the toolbar popup
  * (`onboarding.html?step=check` goes straight to the check).
  */
@@ -14,19 +14,18 @@ import { formatNumber, formatPercent, languageName } from '../../lib/i18n/format
 import { t } from '../../lib/i18n/index.ts';
 import { KBD, Rich, useT } from '../../lib/i18n/react.tsx';
 import { GlossLanguageSetting } from '../../lib/gloss-language-setting.tsx';
-import { callModule } from '../../lib/modules/types.ts';
 import { prepareCheck, seedFromCheck, type SeedOutcome } from '../../lib/onboarding/messages.ts';
 import { updateOnboarding } from '../../lib/onboarding/settings.ts';
 import { BEGINNER_BELOW, STEPS, suggestedSearch } from '../../lib/onboarding/strings.ts';
 import { TierNote } from '../../lib/onboarding/tier-note.tsx';
 import { AdaptiveTest, type Estimate, type TestItem, type TestPool } from '../../lib/onboarding/vocab-test.ts';
-import { requestPackAccess } from '../../lib/packs/download.ts';
-import type { PackInfo } from '../../lib/packs/types.ts';
 import { LANGUAGES, loadSettings, saveSettings, send } from '../../lib/protocol.ts';
+import { PackDownload } from './PackDownload.tsx';
 import { Primer } from './Primer.tsx';
+import { Setup } from './Setup.tsx';
 import { StepTitle, titleFocus } from './StepTitle.tsx';
 
-export type Step = 'languages' | 'choose' | 'check' | 'result' | 'beginner' | 'done';
+export type Step = 'languages' | 'setup' | 'choose' | 'check' | 'result' | 'beginner' | 'done';
 
 const errorText = (e: unknown) => t('onboarding.error', { message: e instanceof Error ? e.message : String(e) });
 
@@ -38,7 +37,7 @@ export function initialStep(search: string = globalThis.location?.search ?? ''):
 
 function StepHeader({ step }: { step: Step }) {
   useT();
-  const index = step === 'languages' ? 0 : step === 'choose' || step === 'check' || step === 'beginner' ? 1 : 2;
+  const index = step === 'languages' ? 0 : step === 'setup' ? 1 : step === 'choose' || step === 'check' || step === 'beginner' ? 2 : 3;
   return (
     <ol className="steps" aria-label={t('onboarding.steps')}>
       {STEPS.map((name, i) => (
@@ -108,56 +107,6 @@ function Choose({ onCheck, onBeginner, onSkip }: { onCheck: () => void; onBeginn
 
 // -------------------------------------------------------------------- check
 
-/** Offers the language's dictionary when it is missing, and follows the download. */
-function PackNeeded({ lang, onReady }: { lang: string; onReady: () => void }) {
-  useT();
-  const [info, setInfo] = useState<PackInfo>();
-  const [failed, setFailed] = useState(false);
-  const state = info?.install.state;
-  useEffect(() => {
-    if (state !== 'downloading' && state !== 'verifying') return;
-    const timer = setInterval(() => {
-      void callModule<PackInfo>({ type: 'packs:info', lang }).then((next) => {
-        setInfo(next);
-        if (next.source !== 'none') onReady();
-        if (next.install.state === 'failed') setFailed(true);
-      }, () => {});
-    }, 700);
-    return () => clearInterval(timer);
-  }, [state, lang, onReady]);
-  const busy = state === 'downloading' || state === 'verifying';
-  const percent = info?.install.total ? Math.round((100 * info.install.received) / info.install.total) : undefined;
-  return (
-    <div className="pack-needed">
-      <p role="status">
-        {busy
-          ? percent === undefined
-            ? t('onboarding.downloading')
-            : t('onboarding.downloadingPercent', { percent: formatPercent(percent / 100) })
-          : failed
-            ? t('onboarding.downloadFailed')
-            : t('onboarding.noPack')}
-      </p>
-      {/* Stays (disabled) while the download runs, so keyboard focus is not lost. */}
-      <Button
-        data-variant="solid"
-        disabled={busy}
-        focusableWhenDisabled
-        onClick={() =>
-          // The permission request must come first in the click.
-          void requestPackAccess().then(async (granted) => {
-            if (!granted) return;
-            setFailed(false);
-            setInfo(await callModule<PackInfo>({ type: 'packs:install', lang }));
-          })
-        }
-      >
-        {t('onboarding.downloadPack')}
-      </Button>
-    </div>
-  );
-}
-
 function Check({ lang, onDone, onSkip, seed }: { lang: string; onDone: (estimate: Estimate) => void; onSkip: () => void; seed?: number }) {
   useT();
   const [pool, setPool] = useState<TestPool | 'noPack' | Error>();
@@ -212,7 +161,7 @@ function Check({ lang, onDone, onSkip, seed }: { lang: string; onDone: (estimate
     return () => window.removeEventListener('keydown', onKey);
   }, [answer]);
 
-  if (pool === 'noPack') return <PackNeeded lang={lang} onReady={() => setAttempt((a) => a + 1)} />;
+  if (pool === 'noPack') return <PackDownload lang={lang} missing={t('onboarding.noPack')} onReady={() => setAttempt((a) => a + 1)} />;
   if (pool instanceof Error) return <p role="alert">{errorText(pool)}</p>;
   if (!pool || !item || !test.current)
     return (
@@ -368,7 +317,7 @@ export function Onboarding({ seed }: { seed?: number } = {}) {
   const languagesDone = () => {
     // The translation line follows the learner's own language too (one choice, two uses).
     void loadGlossSettings().then((g) => saveSettings({ nativeLang: ownLanguage(g) })).catch(() => {});
-    setStep('choose');
+    setStep('setup');
   };
 
   if (!lang) return <main className="onboarding" aria-busy="true" />;
@@ -384,6 +333,7 @@ export function Onboarding({ seed }: { seed?: number } = {}) {
       </header>
       <StepHeader step={step} />
       {step === 'languages' && <Languages lang={lang} onLang={chooseLang} onNext={languagesDone} />}
+      {step === 'setup' && <Setup lang={lang} onNext={() => setStep('choose')} />}
       {step === 'choose' && <Choose onCheck={() => setStep('check')} onBeginner={() => setStep('beginner')} onSkip={() => finish(true)} />}
       {step === 'check' && (
         <Check

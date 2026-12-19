@@ -21,7 +21,7 @@ import { browser } from 'wxt/browser';
 import { onEngineReset } from '@mitaii/engine';
 import { GLOSS_SETTINGS_KEY, glossFileFor, glossTranslator, loadGlossSettings, ownLanguage, type GlossSettings } from './gloss-language.ts';
 import { UPDATE_CHECK_MS } from './packs/config.ts';
-import { hasPackAccess, installGlosses, installPack, installProgress, releasePackQuietly } from './packs/download.ts';
+import { installGlosses, installPack, installProgress, releasePackQuietly } from './packs/download.ts';
 import { readStoredFile, storedPack, updateStoredPack } from './packs/store.ts';
 import type { PackInfo } from './packs/types.ts';
 import type { PackStatus } from './protocol.ts';
@@ -123,7 +123,6 @@ function fetchInBackground(lang: string, update: boolean): void {
   if (Date.now() - last < AUTO_RETRY_MS) return;
   autoTried.set(lang, Date.now());
   void (async () => {
-    if (!(await hasPackAccess())) return;
     const settings = await glossSettings();
     const release = await releasePackQuietly(lang);
     if (!release) return;

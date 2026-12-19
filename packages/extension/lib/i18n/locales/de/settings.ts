@@ -75,7 +75,6 @@ export const settings: Translation<typeof en> = {
   'settings.about.update': 'Aktualisieren',
   'settings.about.remove': 'Entfernen',
   'settings.about.removeName': '{name} entfernen',
-  'settings.about.allowAccess': 'Downloads erlauben',
   'settings.about.downloading': 'Wörterbuch für {name} wird heruntergeladen',
   'settings.about.version': 'Version {version}',
   'settings.about.megabytes': '{n} MB',

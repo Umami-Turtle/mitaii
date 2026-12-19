@@ -43,7 +43,7 @@ export interface ReleaseFile {
 /** Where a language's files come from right now. */
 export type PackSource = 'installed' | 'bundled' | 'none';
 
-export type InstallState = 'idle' | 'downloading' | 'verifying' | 'failed' | 'needs-permission';
+export type InstallState = 'idle' | 'downloading' | 'verifying' | 'failed';
 
 /** Everything a page needs to show a language pack's state. */
 export interface PackInfo {

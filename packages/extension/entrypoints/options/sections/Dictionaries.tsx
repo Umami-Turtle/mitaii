@@ -30,6 +30,7 @@ import { getLocale, t } from '../../../lib/i18n/index.ts';
 import { useT } from '../../../lib/i18n/react.tsx';
 import { LANGUAGES, loadSettings } from '../../../lib/protocol.ts';
 import { WordAudioSection } from './DictionariesAudio.tsx';
+import { LanguagePacks } from './LanguagePacks.tsx';
 import { VoicesSettings } from '../../../lib/tts/VoicesSettings.tsx';
 import './Dictionaries.css';
 
@@ -157,6 +158,7 @@ export function DictionariesSection() {
 
   return (
     <div className="setting-list dictionaries">
+      <LanguagePacks />
       <p className="section-note">{t('dictSettings.intro')}</p>
       <p className="section-note removed-note" role="status" tabIndex={-1} ref={removedNote}>
         {removed}

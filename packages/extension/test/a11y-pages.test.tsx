@@ -251,10 +251,15 @@ describe('UX-03: pages for keyboard and screen readers', () => {
     everyControlNamed();
     await tabThrough(user);
     headingsInOrder();
-    // Next, then the check, with Enter and the answer keys only.
+    // Next, the Downloads step, Next again, then the check, with Enter and the answer keys only.
     screen.getByRole('button', { name: 'Next' }).focus();
     await user.keyboard('{Enter}');
     // Focus follows to the new step's title, so a screen reader says where the learner is.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Dictionary and voice' })));
+    everyControlNamed();
+    headingsInOrder();
+    screen.getByRole('button', { name: 'Next' }).focus();
+    await user.keyboard('{Enter}');
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'How many words do you know?' })));
     everyControlNamed();
     await tabThrough(user);
