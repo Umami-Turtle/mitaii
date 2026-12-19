@@ -27,6 +27,7 @@ import type {
   LookupResult,
   PackManifest,
   ParsedSubtitles,
+  SearchResult, // W45 (DICT-18)
   SpeechSpan,
   SubtitleFile,
   SweepItem, // W35
@@ -273,9 +274,21 @@ export interface Language {
    * splits a word the analyser joined). Replaces the previous list. Set it again after reloading the language.
    */
   setUserWords(words: string[]): void;
+  /**
+   * DICT-18: searches the dictionary by written form, reading, romaji (Japanese) or pinyin (Chinese), `*` and `?`
+   * patterns, or meaning. Meanings are looked for in `meanings` when given (a gloss file loaded with `loadLanguage`,
+   * such as the learner's own language's), else in this pack's own meanings. The first search builds an index in
+   * memory (a few hundred milliseconds for the biggest pack); `prepareSearch` builds it ahead.
+   */
+  search(query: string, limit?: number, meanings?: Language): SearchResult;
+  /** Builds what `search` needs, so the first search is quick. */
+  prepareSearch(meanings?: Language): void;
   /** Releases the language's memory. The object must not be used afterwards. */
   free(): void;
 }
+
+/** The engine's own object behind each loaded language, for calls that take another language. */
+const innerOf = new WeakMap<Language, () => wasm.Language>();
 
 /**
  * Loads a language from its files. Nothing is installed or copied to a
@@ -297,7 +310,7 @@ export function loadLanguage(pack: Uint8Array, tokenizer?: Record<string, Uint8A
     return loaded;
   };
   const manifest = JSON.parse(inner().manifest()) as PackManifest;
-  return {
+  const language: Language = {
     lang: manifest.lang,
     manifest,
     analyzer: inner().analyzer() as Language['analyzer'],
@@ -318,10 +331,20 @@ export function loadLanguage(pack: Uint8Array, tokenizer?: Record<string, Uint8A
     lookupAt: (text, offset) => (JSON.parse(guarded(() => inner().lookupAt(text, offset))) as LookupResult | null) ?? undefined,
     resplit: (line, start, end) => JSON.parse(guarded(() => inner().resplit(line, start, end))) as Token[],
     setUserWords: (words) => guarded(() => inner().setUserWords(JSON.stringify(words))),
+    search: (query, limit = 50, meanings) => {
+      const other = meanings && innerOf.get(meanings);
+      return JSON.parse(guarded(() => (other ? inner().searchWith(query, limit, other()) : inner().search(query, limit)))) as SearchResult;
+    },
+    prepareSearch: (meanings) => {
+      const other = meanings && innerOf.get(meanings);
+      guarded(() => (other ? inner().prepareSearchWith(other()) : inner().prepareSearch()));
+    },
     free: () => {
       if (made === generation) loaded.free();
     },
   };
+  innerOf.set(language, inner);
+  return language;
 }
 
 /**

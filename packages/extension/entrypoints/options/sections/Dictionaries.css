@@ -29,3 +29,16 @@
 .dictionaries h4 { margin: 12px 0 4px; font-size: 14px; }
 .custom-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 720px; }
 .custom-audio > :nth-child(2) { flex: 1 1 260px; }
+
+/* W45 (DICT-20): links to other dictionaries (DictionaryLinks.tsx). */
+.dictionary-links { display: flex; flex-direction: column; gap: 8px; max-width: 720px; }
+.link-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.link-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 8px; border: 1px solid var(--ui-border); border-radius: 8px; }
+.link-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.link-name { font-weight: 600; }
+.link-url { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.link-buttons { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.link-form { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--ui-border); border-radius: 8px; }
+.link-form h4 { margin: 0; }
+.link-form-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.dictionary-links .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

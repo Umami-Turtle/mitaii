@@ -6,11 +6,20 @@
  *   the character's KANJIDIC entry (`pos: ['kanji']`, see kanjidic.ts) first.
  * - `dict:lookupAt` `{lang, text, offset}` → `PageLookup | null`: the word at a position in page text.
  * - `dict:audio` `{lang, term}` → `Recording | null`: a Commons recording, when the learner allowed them (see `audio:find`).
+ *
+ * W45 (the dictionary page, DICT-16/17/18):
+ * - `dict:search` `{lang, query, limit?}` → `DictionarySearch` (search.ts): the pack and imported dictionaries.
+ * - `dict:prepare` `{lang}` → boolean: builds the search index ahead (false: no pack).
+ * - `dict:historyAdd` `{lookup}` → `LookupRecord | null`: a word looked up, from a content script (history.ts).
+ * - `dict:open` `{lang?, query?}` → null: opens the dictionary page, searching for `query`.
  */
 import type { Entry, KnowledgeState, LookupResult, Token } from '@mitaii/engine/view';
+import { browser } from 'wxt/browser';
 import { knowledgeFor } from '../db.ts';
 import * as languages from '../languages.ts';
-import { analyzeLines, entriesById, entriesByKey } from '../languages.ts';
+import { analyzeLines, entriesById, entriesByKey, prepareDictionarySearch, searchDictionary } from '../languages.ts';
+import { addLookup, cleanLookup } from './history.ts';
+import { searchImported, type DictionarySearch, type DictionarySearchHit } from './search.ts';
 import { loadGlossSettings, ownLanguage } from '../gloss-language.ts';
 import { kanjidicEntries } from './kanjidic.ts';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
@@ -113,6 +122,36 @@ async function audio(lang: string, term: string): Promise<Recording | null> {
   return findRecording(lang, term);
 }
 
+/** W45 (DICT-18): the pack and imported dictionaries searched, each hit with the learner's state. */
+export async function searchDictionaries(lang: string, query: string, limit: number): Promise<DictionarySearch> {
+  const started = performance.now();
+  const found = await searchDictionary(lang, query, limit);
+  let hits: DictionarySearchHit[] = [];
+  if (found) {
+    const keys = [...new Set(found.result.hits.map((h) => h.itemKey).filter(Boolean))];
+    const records = await knowledgeFor(lang, keys);
+    const byId = new Map(found.entries.map((e) => [e.id, e]));
+    hits = found.result.hits.flatMap((h) => {
+      const entry = byId.get(h.id);
+      return entry ? [{ ...h, entry, state: records.get(h.itemKey)?.state ?? 'new' }] : [];
+    });
+  }
+  const ms = performance.now() - started;
+  // Kana the engine read the romaji as, so imported dictionaries find it too.
+  const kana = [...new Set((found?.result.hits ?? []).filter((h) => h.how === 'romaji').map((h) => h.matched))].slice(0, 3);
+  const imported = await searchImported(lang, query, await loadDictionarySettings(), kana).catch(() => []);
+  return {
+    query,
+    ...(found ? {} : { noPack: true }),
+    hits,
+    total: found?.result.total ?? 0,
+    wildcard: found?.result.wildcard ?? /[*?]/.test(query),
+    meaningsLang: found?.meaningsLang,
+    imported,
+    ms: Math.round(ms * 10) / 10,
+  };
+}
+
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
@@ -126,6 +165,23 @@ export const dictionariesHandler: ModuleHandler = (message: ModuleMessage) => {
       return lookupAt(str(message.lang), str(message.text), Number(message.offset));
     case 'dict:audio':
       return audio(str(message.lang), str(message.term));
+    case 'dict:search': {
+      const limit = typeof message.limit === 'number' ? Math.min(500, Math.max(1, Math.floor(message.limit))) : 50;
+      return searchDictionaries(str(message.lang), str(message.query).slice(0, 200), limit);
+    }
+    case 'dict:prepare':
+      return prepareDictionarySearch(str(message.lang));
+    case 'dict:historyAdd': {
+      const lookup = cleanLookup(message.lookup);
+      return lookup ? addLookup(lookup) : Promise.resolve(null);
+    }
+    case 'dict:open': {
+      const params = new URLSearchParams();
+      if (str(message.lang)) params.set('lang', str(message.lang));
+      if (str(message.query)) params.set('q', str(message.query).slice(0, 200));
+      const search = params.size ? `?${params}` : '';
+      return browser.tabs.create({ url: (browser.runtime.getURL as (path: string) => string)(`/dictionary.html${search}`) }).then(() => null);
+    }
     default:
       return undefined;
   }

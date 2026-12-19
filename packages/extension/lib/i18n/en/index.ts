@@ -41,6 +41,14 @@ import { cards } from './cards.ts'; // W36
 import { mined } from './mined.ts'; // W36
 import { langDetails } from './langDetails.ts'; // W37
 import { ocrAhead } from './ocrAhead.ts'; // W39
+import { setup } from './setup.ts'; // W47
+import { coach } from './coach.ts'; // W47
+import { seedReasons } from './seedReasons.ts'; // W47
+import { watchTools } from './watchTools.ts'; // W44
+import { watchToolsPages } from './watchToolsPages.ts'; // W44
+import { reader } from './reader.ts'; // W46
+import { dictPanel } from './dictPanel.ts'; // W45
+import { dictPage } from './dictPage.ts'; // W45
 
 /** Each area on its own (the translation files mirror these). One line per area. */
 export const EN_AREAS = {
@@ -81,6 +89,14 @@ export const EN_AREAS = {
   mined, // W36
   langDetails, // W37
   ocrAhead, // W39
+  setup, // W47
+  coach, // W47
+  seedReasons, // W47
+  watchTools, // W44
+  watchToolsPages, // W44
+  reader, // W46
+  dictPanel, // W45
+  dictPage, // W45
 } as const;
 
 export const en = {
@@ -121,5 +137,13 @@ export const en = {
   ...mined, // W36
   ...langDetails, // W37
   ...ocrAhead, // W39
+  ...setup, // W47
+  ...coach, // W47
+  ...seedReasons, // W47
+  ...watchTools, // W44
+  ...watchToolsPages, // W44
+  ...reader, // W46
+  ...dictPanel, // W45
+  ...dictPage, // W45
 } as const;
 

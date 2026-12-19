@@ -151,6 +151,15 @@ pub struct KnowledgeRecord {
     /// Automatic changes the learner took back.
     #[serde(default)]
     pub undone: u32,
+    /// Times a line with the item in it was not caught by ear ("Didn't catch
+    /// that", SUB-16). Counted only: it moves neither the state nor the
+    /// estimate, as the miss does not say which word of the line was missed.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub listen_misses: u32,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 /// A state the learner can set by hand.
@@ -217,6 +226,12 @@ pub enum KnowledgeEvent {
         #[serde(deserialize_with = "ms")]
         at: i64,
     },
+    /// The learner did not catch a line the item was in, by ear, and asked to
+    /// hear it again (SUB-16). Only counted in [`KnowledgeRecord::listen_misses`].
+    ListenMiss {
+        #[serde(deserialize_with = "ms")]
+        at: i64,
+    },
 }
 
 impl KnowledgeEvent {
@@ -229,7 +244,8 @@ impl KnowledgeEvent {
             | Self::Card { at, .. }
             | Self::Undo { at, .. }
             | Self::CardRemoved { at }
-            | Self::AssumeKnown { at } => at,
+            | Self::AssumeKnown { at }
+            | Self::ListenMiss { at } => at,
         }
     }
 
@@ -337,6 +353,7 @@ pub fn empty_record(lang: &str, key: &str, at: i64) -> KnowledgeRecord {
         p_known: 0.0,
         change: None,
         undone: 0,
+        listen_misses: 0,
     };
     record.p_known = estimate(&record);
     record
@@ -559,6 +576,7 @@ fn step(record: &KnowledgeRecord, event: KnowledgeEvent, rules: &Rules) -> Knowl
                 cause = Some(Cause::AssumedKnown);
             }
         }
+        KnowledgeEvent::ListenMiss { .. } => r.listen_misses += 1,
         KnowledgeEvent::CardRemoved { .. } => {
             // Only a card that matured gets here with its events intact: its
             // reviews still count, but a word no longer on a card is not
@@ -1345,6 +1363,28 @@ mod tests {
             serde_json::to_string(&record).unwrap(),
             r#"{"lang":"de","key":"x","state":"lookedUp","confirmed":false,"exposures":0,"glances":0,"lookups":1,"lapses":0,"firstSeen":0,"lastSeen":9,"updated":9,"sessions":0,"streak":0,"streakSessions":0,"card":"none","pKnown":0.05,"change":{"cause":"lookup","at":9,"from":"new"},"undone":0}"#
         );
+    }
+
+    #[test]
+    fn counts_a_listening_miss_without_moving_the_word() {
+        // SUB-16: a line not caught by ear says nothing about which of its
+        // words was missed, so the miss is counted and nothing else changes.
+        let before = run(&watching(1, 3));
+        let mut events = watching(1, 3);
+        events.push(KnowledgeEvent::ListenMiss { at: 5 * MIN });
+        let after = run(&events);
+        assert_eq!(after.listen_misses, 1);
+        assert_eq!(
+            (after.state, after.streak, after.p_known, after.change),
+            (before.state, before.streak, before.p_known, before.change)
+        );
+        assert_eq!(incremental(&events, &rules()), after);
+        let parsed: KnowledgeEvent =
+            serde_json::from_str(r#"{"type":"listenMiss","at":7}"#).unwrap();
+        assert_eq!(parsed, KnowledgeEvent::ListenMiss { at: 7 });
+        // Records without a miss are stored as before.
+        assert!(!serde_json::to_string(&before).unwrap().contains("listenMisses"));
+        assert!(serde_json::to_string(&after).unwrap().contains(r#""listenMisses":1"#));
     }
 
     #[test]

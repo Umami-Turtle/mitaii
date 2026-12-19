@@ -335,6 +335,22 @@ export function Popup() {
       >
         {t('player.open')}
       </Button>
+      {/* W46 (READ-03): read a pasted text, a file or a book in the reader page. */}
+      <Button
+        className="open-video"
+        data-variant="ghost"
+        onClick={() => void browser.tabs.create({ url: (browser.runtime.getURL as (path: string) => string)('/reader.html') }).then(() => window.close())}
+      >
+        {t('reader.open')}
+      </Button>
+      {/* W45 (DICT-18): search the dictionary, and the words looked up. */}
+      <Button
+        className="open-video open-dictionary"
+        data-variant="ghost"
+        onClick={() => void browser.tabs.create({ url: (browser.runtime.getURL as (path: string) => string)(`/dictionary.html?lang=${encodeURIComponent(lang)}`) }).then(() => window.close())}
+      >
+        {t('dictPage.popupLink')}
+      </Button>
 
       <VocabularyCheck lang={lang} />
       <ProgressLink lang={lang} />

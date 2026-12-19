@@ -20,6 +20,8 @@ import { WORD_POPUP_CSS, WordPopup } from '../word-popup.ts';
 import type { PageLookup as Found } from './handler.ts';
 import { caretAt, isEditable, textAround, type TextWindow } from './page-text.ts';
 import type { LookupModifier } from './settings.ts';
+import { recordLookup } from './history-client.ts';
+import { sentenceAround } from './history-text.ts';
 
 /** The popup's key hints on web pages, in the interface language. */
 export const LOOKUP_KEYS = {
@@ -163,7 +165,8 @@ export class PageLookup {
     if (!this.current || isEditable(event.composedPath()[0] ?? event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
     const mark = key === 'k' ? 'known' : key === 'i' ? 'ignored' : key === 'u' ? 'new' : undefined;
-    if (key === 'escape') this.close();
+    if (key === 'escape' && this.popup.closeNested()) { /* W45 (DICT-17): the word looked up inside the panel closes first */ }
+    else if (key === 'escape') this.close();
     else if (mark) void this.mark(mark);
     else if (key === LOOKUP_KEYS.undo.toLowerCase() && this.popup.canUndo) void this.popup.undo();
     else return;
@@ -237,6 +240,8 @@ export class PageLookup {
     c.pinned = true;
     c.glanced = true;
     this.record({ type: 'lookup', at: Date.now() });
+    const token = c.found.token;
+    recordLookup({ lang: this.options.lang, word: token.lemma || token.text, text: token.text, reading: token.reading, key: token.itemKey, sentence: sentenceAround(c.window.text, c.window.offset), title: document.title, url: location.href.split('#')[0]! }); // W45 (DICT-16)
     this.render();
   }
 

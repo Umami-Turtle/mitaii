@@ -37,7 +37,7 @@ describe('subtitles', () => {
   it('reads WebVTT with tags and cue settings', () => {
     const vtt = 'WEBVTT\n\nNOTE x\n\n1\n00:00:01.000 --> 00:00:02.500 line:90%\n<v Anna>Guten <i>Morgen</i>\n\n00:01:00.000 --> 00:01:01.000\nZwei &amp; drei';
     expect(parseVttOrSrt(vtt)).toEqual([
-      { startMs: 1000, endMs: 2500, text: 'Guten Morgen' },
+      { startMs: 1000, endMs: 2500, text: 'Guten Morgen', speaker: 'Anna' }, // W44 (SUB-20): the voice's name is kept
       { startMs: 60000, endMs: 61000, text: 'Zwei & drei' },
     ]);
   });

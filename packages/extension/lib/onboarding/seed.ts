@@ -22,6 +22,10 @@ import type { RankedWord } from './wordlist.ts';
 
 export const SEED_SOURCE = 'onboarding:vocab-check';
 export const SEED_EVENT = 'assumeKnown';
+/** ONB-11: words taken as known from a level the learner picked (JLPT, HSK, CEFR). */
+export const LEVEL_SOURCE = 'onboarding:level-preset';
+/** ONB-08: words of a text the learner pasted as one they read comfortably. */
+export const PASTE_SOURCE = 'onboarding:pasted-text';
 
 /** Only words the learner has no real evidence about are seeded: never met, or only seen. */
 const SEEDABLE = new Set(['new', 'seen']);
@@ -44,11 +48,10 @@ function keysUpTo(words: readonly RankedWord[], maxRank: number): Map<string, nu
 }
 
 /**
- * Takes every word up to `seedRank` as known (assumed). `pKnownAt(rank)` gives the stored
- * estimate (the check's corrected share for the word's band); the next event recomputes it.
+ * Takes these item keys as known (assumed), each with its stored estimate, logged with `source` so
+ * the history and the word's explanation say where it came from. Words with real evidence are kept.
  */
-export async function seedKnowledge(lang: string, words: readonly RankedWord[], seedRank: number, pKnownAt: (rank: number) => number, at = Date.now()): Promise<SeedResult> {
-  const keys = keysUpTo(words, seedRank);
+export async function seedKeys(lang: string, keys: ReadonlyMap<string, number>, source = SEED_SOURCE, at = Date.now()): Promise<SeedResult> {
   if (!keys.size) return { seeded: 0, kept: 0, at };
   const [db] = await Promise.all([main(), engineReady()]);
   const tx = db.transaction(['knowledge', 'events'], 'readwrite');
@@ -56,11 +59,12 @@ export async function seedKnowledge(lang: string, words: readonly RankedWord[], 
   const log = tx.objectStore('events');
   let seeded = 0;
   let kept = 0;
-  for (const [key, rank] of keys) {
+  for (const [key, pKnown] of keys) {
     const req = store.get([lang, key]);
     req.onsuccess = () => {
       const stored = req.result as KnowledgeRecord | undefined;
-      if (stored && (!SEEDABLE.has(stored.state) || stored.confirmed || (stored.card ?? 'none') !== 'none')) {
+      // A word the learner marked themselves (even as new) keeps their mark.
+      if (stored && (!SEEDABLE.has(stored.state) || stored.confirmed || stored.change?.cause === 'mark' || (stored.card ?? 'none') !== 'none')) {
         kept++;
         return;
       }
@@ -71,16 +75,40 @@ export async function seedKnowledge(lang: string, words: readonly RankedWord[], 
         state: 'known',
         confirmed: false,
         updated: at,
-        pKnown: Math.round(pKnownAt(rank) * 100) / 100,
+        pKnown: Math.round(pKnown * 100) / 100,
         change: { cause: 'assumedKnown', at, from: base.state },
       };
       store.put(next);
-      log.add({ lang, key, type: SEED_EVENT, at, source: SEED_SOURCE });
+      log.add({ lang, key, type: SEED_EVENT, at, source });
       seeded++;
     };
   }
   await done(tx);
   return { seeded, kept, at };
+}
+
+/**
+ * Takes every word up to `seedRank` as known (assumed). `pKnownAt(rank)` gives the stored
+ * estimate (the check's corrected share for the word's band); the next event recomputes it.
+ */
+export async function seedKnowledge(lang: string, words: readonly RankedWord[], seedRank: number, pKnownAt: (rank: number) => number, at = Date.now(), source = SEED_SOURCE): Promise<SeedResult> {
+  const keys = new Map([...keysUpTo(words, seedRank)].map(([key, rank]) => [key, pKnownAt(rank)] as const));
+  return seedKeys(lang, keys, source, at);
+}
+
+/**
+ * Undo of one seeding (ONB-08, ONB-11): every word still assumed known from the change at `at`
+ * gets KNOW-14's `undo` of that change and goes back to what its own history says. Words the
+ * learner has met, looked up or marked since are no longer that change and are left alone.
+ */
+export async function undoSeeding(lang: string, at: number, now = Date.now()): Promise<number> {
+  const db = await main();
+  const tx = db.transaction('knowledge');
+  const req = tx.objectStore('knowledge').getAll(IDBKeyRange.bound([lang], [lang, []]));
+  await done(tx);
+  const keys = (req.result as KnowledgeRecord[]).filter((r) => r.state === 'known' && !r.confirmed && r.change?.cause === 'assumedKnown' && r.change.at === at).map((r) => r.key);
+  if (keys.length) await recordEvents(lang, keys, { type: 'undo', at: now, of: at });
+  return keys.length;
 }
 
 /**
@@ -116,6 +144,12 @@ export async function unseedAbove(lang: string, words: readonly RankedWord[], se
 }
 
 export const VOCAB_CHECK_TEXT = 'Taken as known from your vocabulary check. Look it up and it stops counting as known.';
+/** The English reasons for the other sources (the catalogue's `seed.why.*`; a test keeps them equal). */
+export const SOURCE_TEXT: Record<string, string> = {
+  [SEED_SOURCE]: VOCAB_CHECK_TEXT,
+  [LEVEL_SOURCE]: 'Taken as known from the level you chose. Look it up and it stops counting as known.',
+  [PASTE_SOURCE]: 'Taken as known from a text you pasted. Look it up and it stops counting as known.',
+};
 
 /**
  * The explanation of a word seeded here says so (KNOW-14), instead of the engine's text for an
@@ -128,6 +162,9 @@ export async function withSeedExplanation(lang: string, key: string, record: Kno
   const tx = db.transaction('events');
   const req = tx.objectStore('events').index('item').getAll([lang, key]);
   await done(tx);
-  const seeded = (req.result as { type?: string; at?: number; source?: string }[]).some((e) => e.type === SEED_EVENT && e.at === change.at);
-  return seeded ? { ...explanation, text: VOCAB_CHECK_TEXT } : explanation;
+  const seed = (req.result as { type?: string; at?: number; source?: string }[]).find((e) => e.type === SEED_EVENT && e.at === change.at);
+  if (!seed) return explanation;
+  const source = seed.source && SOURCE_TEXT[seed.source] ? seed.source : SEED_SOURCE;
+  // `seedSource` lets the word popup say the reason in the interface language (lib/onboarding/reasons.ts).
+  return { ...explanation, text: SOURCE_TEXT[source]!, seedSource: source } as Explanation;
 }

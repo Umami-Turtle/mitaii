@@ -510,6 +510,69 @@ impl DictionaryPack {
             .ok()
     }
 
+    /// Every entry in id order, each block read once (DICT-18's search index
+    /// is built from this). Entries that do not decode are skipped.
+    pub fn for_each_entry(&self, mut f: impl FnMut(Entry)) {
+        let blocks = self.entry_count.div_ceil(self.entries_per_block);
+        for number in 0..blocks {
+            let unpacked;
+            let block: &[u8] = if self.codec == Codec::None {
+                match self.packed_block(number) {
+                    Ok(b) => b,
+                    Err(_) => continue,
+                }
+            } else {
+                match decompress(self.codec, match self.packed_block(number) {
+                    Ok(b) => b,
+                    Err(_) => continue,
+                }) {
+                    Ok(b) => {
+                        unpacked = b;
+                        &unpacked
+                    }
+                    Err(_) => continue,
+                }
+            };
+            let first = number * self.entries_per_block + 1;
+            let last = (first + self.entries_per_block - 1).min(self.entry_count);
+            let mut r = Reader::new(block);
+            for id in first..=last {
+                let Ok(bytes) = r.slice() else { break };
+                if let Ok(entry) = decode_entry(id, bytes, &self.strings) {
+                    f(entry);
+                }
+            }
+        }
+    }
+
+    /// The keys an automaton accepts (a prefix, a wildcard pattern), in byte
+    /// order, with their ids; at most `limit` keys. Returns how many were read.
+    pub fn for_each_match<A: fst::Automaton>(
+        &self,
+        automaton: A,
+        limit: usize,
+        mut f: impl FnMut(&[u8], &[u32]),
+    ) -> usize {
+        use fst::{IntoStreamer, Streamer};
+        let mut stream = self.index.search(automaton).into_stream();
+        let mut ids = Vec::new();
+        let mut read = 0;
+        while let Some((key, value)) = stream.next() {
+            if read >= limit {
+                break;
+            }
+            read += 1;
+            ids.clear();
+            if value < POSTINGS_FLAG {
+                ids.push(value as u32);
+            } else if let Ok(list) = self.posting_list((value - POSTINGS_FLAG) as usize) {
+                ids.extend(list);
+            }
+            f(key, &ids);
+        }
+        read
+    }
+
     /// Every key with its ids, in byte order. For tools and tests.
     pub fn keys(&self) -> impl Iterator<Item = (String, Vec<u32>)> + '_ {
         use fst::Streamer;

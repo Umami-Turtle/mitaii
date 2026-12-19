@@ -207,9 +207,12 @@ pub fn parse_vtt_or_srt(body: &str) -> Vec<Cue> {
     let mut current: Option<(i64, i64, Vec<&str>)> = None;
     let mut flush = |current: &mut Option<(i64, i64, Vec<&str>)>| {
         if let Some((start_ms, end_ms, lines)) = current.take() {
-            let text = clean_text(&lines.join("\n"));
+            let raw = lines.join("\n");
+            let text = clean_text(&raw);
             if !text.is_empty() {
-                cues.push(Cue::new(start_ms, end_ms, text));
+                let mut cue = Cue::new(start_ms, end_ms, text);
+                cue.speaker = vtt_voices(&raw);
+                cues.push(cue);
             }
         }
     };
@@ -235,6 +238,33 @@ pub fn parse_vtt_or_srt(body: &str) -> Vec<Cue> {
     flush(&mut current);
     cues.sort_by_key(|c| c.start_ms);
     cues
+}
+
+/// Who speaks in a WebVTT cue: the names of its voice tags (`<v Anna>`,
+/// `<v.loud Ben>`), in order, each once, joined with ", " (SUB-20).
+fn vtt_voices(raw: &str) -> Option<String> {
+    let mut names: Vec<&str> = Vec::new();
+    let mut rest = raw;
+    while let Some(at) = rest.find("<v") {
+        rest = &rest[at + 2..];
+        if !rest.starts_with([' ', '.', '\t']) {
+            continue;
+        }
+        let Some(end) = rest.find('>') else { break };
+        let tag = &rest[..end];
+        rest = &rest[end + 1..];
+        // Classes come first and have no spaces: "<v.first.loud Esme>".
+        let name = if tag.starts_with('.') {
+            tag.split_once([' ', '\t']).map_or("", |(_, n)| n)
+        } else {
+            tag
+        }
+        .trim();
+        if !name.is_empty() && !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    (!names.is_empty()).then(|| names.join(", "))
 }
 
 /// Strips markup (VTT/SRT tags, ASS override blocks) and tidies white space.
@@ -403,10 +433,22 @@ mod tests {
         assert_eq!(
             parse_vtt_or_srt(vtt),
             vec![
-                cue(1000, 2500, "Guten Morgen"),
+                Cue {
+                    speaker: Some("Anna".into()),
+                    ..cue(1000, 2500, "Guten Morgen")
+                },
                 cue(60000, 61000, "Zwei & drei")
             ]
         );
+    }
+
+    #[test]
+    fn keeps_the_names_of_webvtt_voices() {
+        let vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v Anna>Guten Morgen</v>\n\n00:00:03.000 --> 00:00:04.000\n<v.loud Dr. Ben Weiß>Hallo\n<v Anna>Hi\n\n00:00:05.000 --> 00:00:06.000\n<i>Niemand</i>\n";
+        let cues = parse_vtt_or_srt(vtt);
+        let speakers: Vec<_> = cues.iter().map(|c| c.speaker.as_deref()).collect();
+        assert_eq!(speakers, vec![Some("Anna"), Some("Dr. Ben Weiß, Anna"), None]);
+        assert_eq!(cues[1].text, "Hallo\nHi");
     }
 
     #[test]

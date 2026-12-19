@@ -358,9 +358,11 @@ describe('pages in German', () => {
     );
     expect(await screen.findByText('Automatisch anhalten')).toBeTruthy();
     const text = await settled();
-    for (const phrase of ['Lernmodus', 'Umschalt', 'Aussehen', 'Bedeutungen', 'Deine Sprache', 'Karten', 'Tastenkürzel', 'Wiedergabe', 'Auf einer Website ausgeschaltete Kürzel', 'Wörterbuch hinzufügen', 'Aussprache der Wörter', 'Nachschlagen auf Webseiten', 'Eingebautes Wörterbuch']) {
+    for (const phrase of ['Lernmodus', 'Umschalt', 'Aussehen', 'Bedeutungen', 'Deine Sprache', 'Karten', 'Tastenkürzel', 'Wiedergabe', 'Auf einer Website ausgeschaltete Kürzel', 'Wörterbuch hinzufügen', 'Aussprache der Wörter', 'Nachschlagen auf Webseiten']) {
       expect(text).toContain(phrase);
     }
+    // No dictionary is installed here (packStatus says none), so there is no built-in one to list (W47).
+    expect(text).not.toContain('Eingebautes Wörterbuch');
     expect(screen.getAllByRole('button', { name: /^Taste für „.+“ ändern$/ }).length).toBeGreaterThan(20);
   });
 

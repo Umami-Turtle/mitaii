@@ -26,12 +26,18 @@ import { EntryLookahead } from './overlay/lookahead.ts';
 import { comprehensionOfVideo } from './onboarding/messages.ts';
 import { ensureOverlayI18n, formatDecimal } from './overlay/i18n.ts';
 import { normalizeOverlayWords, OVERLAY_WORDS_DEFAULTS, type OverlayWordSettings } from './overlay/settings.ts';
+import { coach } from './coach/index.ts'; // W47 (ONB-09)
+import { watchingFor } from './per-language.ts'; // W47 (UX-11)
 import { LINE_TONE_COLOURS, lineReading, toneSpans } from './lang-details/tones.ts'; // W37 (LANG-53)
 import { seekVideo } from './site-player.ts'; // W33 (SUB-41): Netflix seeks through its player
 import { exposureCounts, pageConditions } from './knowledge/exposure.ts'; // W35 (KNOW-09)
 import { WatchTracker } from './knowledge/watch.ts'; // W35 (DISC-04)
 import { fadingWords, openProgress, saveWatch } from './knowledge/messages.ts'; // W35
 import { alignParts, canResplit, countUnknown, fades, insideExpression, mineTarget, readingText, ResplitGesture, sameExpression, type Span } from './overlay/words.ts';
+import { listenView, missedTarget, MISSED_AGAIN_MS, MISSED_BACK_MS, phraseTarget, snapToWords, soundOnly, speakerLabel, stepLine } from './overlay/lines.ts'; // W44
+import { bookmarkedCues, type LineBookmark, type NewBookmark } from './bookmarks.ts'; // W44 (SUB-18)
+import type { PhraseReply } from './overlay/handler.ts'; // W44 (SUB-17)
+import { recordLookup } from './dictionaries/history-client.ts'; // W45 (DICT-16)
 
 /** Lines analysed per request; small enough that the first reply is quick. */
 const BATCH = 40;
@@ -113,6 +119,11 @@ interface Active {
   was: KnowledgeState;
 }
 
+/** W44: the same line in a newer copy of the cues: same words and speaker, starting at about the same time. */
+function sameLine(a: Cue | undefined, b: Cue | undefined): boolean {
+  return Boolean(a && b && a.text === b.text && a.speaker === b.speaker && Math.abs(a.startMs - b.startMs) < 500);
+}
+
 export class SubtitleOverlay {
   private readonly video: HTMLVideoElement;
   private readonly lang: string;
@@ -152,6 +163,8 @@ export class SubtitleOverlay {
   private readonly host_ = location.hostname;
 
   private cues: Cue[] = [];
+  /** Called after lines arrive, so a page can hide its own captions at once rather than at its next scan. */
+  onCuesSet?: () => void;
   private translated: Cue[] = [];
   private tokens: (Token[] | undefined)[] = [];
   /** Per line and token: an automatic class (name, number, interjection, junk), or null. */
@@ -215,6 +228,24 @@ export class SubtitleOverlay {
   private engaged = { at: 0, yes: false };
   private lastTick = 0;
 
+  // ---------------------------------------------------------------- W44: watching tools
+  /** SUB-20: who says the line showing, quietly above it. */
+  private readonly speakerEl = h('div', 'speaker');
+  /** SUB-08: a line is being said whose text listen-first holds back. */
+  private readonly heldEl = h('div', 'held', '• • •');
+  /** SUB-08, SUB-16: lines shown in full while they play (the show key, "Didn't catch that"), held back or hidden otherwise. */
+  private readonly early = new Set<number>();
+  /** SUB-08: the line being said and held back, or -1. */
+  private held = -1;
+  /** SUB-16: the last "Didn't catch that", so a second press goes one line further back. */
+  private missed: { at: number; index: number } | null = null;
+  /** SUB-18: lines of this track the learner bookmarked. */
+  private bookmarked = new Set<number>();
+  /** SUB-17: what a drag across the line does: make characters one word (LANG-50), or pick a phrase (with Shift). */
+  private dragKind: 'resplit' | 'phrase' = 'resplit';
+  /** SUB-17: the phrase open in the word panel, its words in the line, and AI help's meaning for it. */
+  private phrase: { token: Token; words: number[]; ai?: string } | null = null;
+
   constructor(options: OverlayOptions) {
     this.video = options.video;
     this.lang = options.lang;
@@ -253,9 +284,13 @@ export class SubtitleOverlay {
     // UX-01: the interface language comes from the background; open panels redraw when it changes.
     void ensureOverlayI18n();
     this.stopTranslating = onLocaleChange(() => this.retranslate());
-    this.stack.append(this.grip, this.message, this.line, this.translation);
+    this.stack.append(this.grip, this.message, this.speakerEl, this.line, this.heldEl, this.translation); // W44: speaker, held
+    this.speakerEl.hidden = true;
+    this.heldEl.hidden = true;
+    this.heldEl.setAttribute('aria-hidden', 'true');
     this.frameEl.append(this.stack, this.popup.el, this.drawer, this.transcript.el, this.cheatSheet.el, this.sweep.el, this.explainPanel.el, this.endCard.el, this.toast);
     this.root.append(h('style', undefined, css + WORD_POPUP_CSS), this.frameEl);
+    coach.mount(this.frameEl, (action) => this.keys.get(action)); // W47 (ONB-09)
     trackPointerFocus(this.root);
     this.line.lang = options.lang;
     this.line.classList.toggle('resplittable', this.resplittable);
@@ -266,12 +301,11 @@ export class SubtitleOverlay {
     this.line.addEventListener('mouseover', (e) => this.onHover(e));
     this.line.addEventListener('mouseout', (e) => this.onHoverOut(e));
     this.line.addEventListener('click', (e) => this.onClick(e));
-    if (this.resplittable) {
-      this.line.addEventListener('pointerdown', this.onPointerDown);
-      this.line.addEventListener('pointermove', this.onPointerMove);
-      this.line.addEventListener('pointerup', this.onPointerUp);
-      this.line.addEventListener('pointercancel', this.onPointerCancel);
-    }
+    // Drags across the line: re-splitting characters (LANG-50) and, with Shift, picking a phrase (SUB-17, W44).
+    this.line.addEventListener('pointerdown', this.onPointerDown);
+    this.line.addEventListener('pointermove', this.onPointerMove);
+    this.line.addEventListener('pointerup', this.onPointerUp);
+    this.line.addEventListener('pointercancel', this.onPointerCancel);
     this.stack.addEventListener('mouseleave', () => this.leave());
     this.translation.addEventListener('click', () => this.translation.classList.toggle('revealed'));
     this.grip.addEventListener('pointerdown', (e) => this.startDrag(e));
@@ -303,7 +337,7 @@ export class SubtitleOverlay {
       const key = this.keys.get(action);
       return key ? keyHint(key, what) : undefined;
     };
-    const target = this.targetOf(active.token, false);
+    const target = this.targetFor(active, false); // W44: a Shift-drag phrase too
     const expression = target?.kind === 'expression';
     const save = expression ? t('overlay.hint.saveExpression', { text: target.text }) : t('overlay.hint.save');
     const choice = this.senseChoice?.token === active.token ? this.senseChoice : undefined;
@@ -341,6 +375,8 @@ export class SubtitleOverlay {
     this.sweep.retranslate();
     this.explainPanel.retranslate();
     this.endCard.retranslate();
+    this.heldEl.title = this.heldTitle(); // W44
+    this.shown = -2; // W44: the speaker's label
     this.fillPopup();
   }
 
@@ -368,6 +404,7 @@ export class SubtitleOverlay {
     this.flushExposures();
     window.removeEventListener('pagehide', this.onPageHide); // W35
     void this.watch.save(true);
+    coach.unmount(this.frameEl); // W47 (ONB-09)
     this.host.remove();
   }
 
@@ -455,6 +492,7 @@ export class SubtitleOverlay {
 
   /** Apply the watching settings: mode, colours, theme, line style, shortcuts, this site's memory. */
   setWatching(w: WatchSettings): void {
+    w = watchingFor(w, this.lang); // W47 (UX-11): this language's own values
     this.watching = w;
     this.mode = modeSettings(w);
     this.keys = resolveKeys(w.shortcuts, this.host_);
@@ -470,8 +508,16 @@ export class SubtitleOverlay {
     this.host.dataset.gender = String(w.colours.gender);
     for (const [g, colour] of Object.entries(LINE_GENDER_COLOURS)) s.setProperty(`--g-${g}`, colour);
     this.translation.classList.toggle('clear', !this.mode.blurTranslation);
+    // W44 (UX-05): the easy-to-read font also spaces letters and words, in the line and the word panel.
+    this.host.dataset.easyRead = String(w.line.font === 'easyRead');
+    this.heldEl.title = this.heldTitle();
     this.applyPosition();
     this.shown = -2;
+  }
+
+  /** W44 (SUB-08): what the sign of a line held back by listen-first says when pointed at. */
+  private heldTitle(): string {
+    return t('watchTools.held', { key: displayKey(this.keys.get('revealLine') ?? SHORTCUT_INFO.revealLine.key) });
   }
 
   /** The playhead on the subtitles' own clock. */
@@ -486,15 +532,23 @@ export class SubtitleOverlay {
 
   setTranslation(cues: Cue[]): void {
     this.translated = cues;
-    this.shown = -2;
+    // W44: a word panel open on the line stays open; only the translation under it is put right.
+    if (this.active && this.shown >= 0 && this.cues[this.shown]) this.showTranslation(this.cues[this.shown]!);
+    else this.shown = -2;
   }
 
   /** Show these cues and start analysing them, nearest to the playhead first. */
   setCues(cues: Cue[]): void {
+    // W44: subtitles read from the picture (lib/ocr) come again whenever a read changes, also while paused.
+    // The line on screen, unchanged in them, is kept as it is: an open word panel must not close by itself.
+    const before = this.cues[this.shown];
+    const beforeTokens = this.tokens[this.shown];
+    const keep = this.shown >= 0 && sameLine(before, cues[this.shown]) && beforeTokens !== undefined && this.analysed.get(before!.text) === beforeTokens;
     this.cues = cues;
     this.tokens = cues.map((c) => this.analysed.get(c.text));
     this.classes = cues.map((c) => this.analysedClasses.get(c.text));
-    this.shown = -2;
+    const index = this.shown;
+    if (!keep) this.shown = -2;
     this.autoPaused.clear();
     this.sweepOffered = false;
     this.endCardOffered = false;
@@ -503,7 +557,25 @@ export class SubtitleOverlay {
     this.ai.reset();
     this.lookahead.reset();
     this.transcript.setCues(cues, (c) => this.toVideo(c.startMs));
+    // W44: what was shown early, missed or bookmarked belongs to the lines before.
+    this.early.clear();
+    this.missed = null;
+    this.bookmarked = new Set();
+    void this.loadBookmarks(cues);
     void this.analyzeAll();
+    if (keep && this.displayIndex() === index) {
+      this.transcript.setCurrent(index);
+      void this.ai.lineShown(index, this.cues, this.tokens);
+    } else if (keep) this.shown = -2;
+    if (cues.length) this.onCuesSet?.();
+  }
+
+  /** The translation under a line: the translated cue at its middle, on the video's clock. */
+  private showTranslation(cue: Cue): void {
+    const mid = this.toVideo((cue.startMs + cue.endMs) / 2) - this.translationOffsetMs;
+    const other = this.translated[findCueIndex(this.translated, mid)];
+    this.translation.hidden = !other;
+    this.translation.textContent = other ? other.text.replace(/\n/g, ' ') : '';
   }
 
   /** Analyse the lines not analysed yet, nearest the playhead first. `quiet`: leave the message line alone. */
@@ -588,10 +660,28 @@ export class SubtitleOverlay {
   /** Show the line for the current playback time. */
   private sync = (): number => {
     if (this.hidden) return -1;
-    const index = findCueIndex(this.cues, this.nowMs);
+    const index = this.displayIndex();
     if (index !== this.shown) this.render(index);
     return index;
   };
+
+  /** The line to show: the one playing, or with listen-first (SUB-08, W44) the one heard last. */
+  private displayIndex(): number {
+    const now = this.nowMs;
+    if (!this.watching.listenFirst) {
+      this.setHeld(-1);
+      return findCueIndex(this.cues, now);
+    }
+    const view = listenView(this.cues, now, this.early);
+    this.setHeld(view.held);
+    return view.show;
+  }
+
+  private setHeld(index: number): void {
+    if (index === this.held) return;
+    this.held = index;
+    this.heldEl.hidden = index < 0;
+  }
 
   /**
    * Animation frames keep the line in step with the video. They stop while the page is
@@ -633,19 +723,27 @@ export class SubtitleOverlay {
       this.slow = null;
     }
     if (this.mode.autoPause === 'off' || this.loopIndex >= 0) return;
-    // The line that is ending: the one shown, or one that just ended in a gap.
-    const index = this.shown >= 0 ? this.shown : findCueIndex(this.cues, now - PAUSE_LEAD_MS - 50);
+    // The line that is ending: the one shown, or one that just ended in a gap. With listen-first (W44) the
+    // line shown is the one heard before: the one playing is the one ending.
+    const playing = this.watching.listenFirst ? findCueIndex(this.cues, now) : this.shown;
+    const index = playing >= 0 ? playing : findCueIndex(this.cues, now - PAUSE_LEAD_MS - 50);
     const cue = this.cues[index];
     if (!cue || this.autoPaused.has(index) || now < cue.endMs - PAUSE_LEAD_MS || now > cue.endMs + 400) return;
     this.autoPaused.add(index);
     if (this.mode.autoPause === 'every' || this.hasUnknownWords(index)) {
       this.video.pause();
       this.pausedAt = performance.now();
+      // W44 (SUB-08): paused at the end of a line held back: it has been heard, show it.
+      if (this.watching.listenFirst) {
+        this.early.add(index);
+        this.sync();
+      }
     }
   }
 
   /** Whether a line has words the learner does not know and has not saved a card for. */
   private hasUnknownWords(index: number): boolean {
+    if (soundOnly(this.cues[index]?.text ?? '')) return false; // W44 (SUB-20)
     return (this.tokens[index] ?? []).some((t, i) => t.isWord && t.itemKey && UNKNOWN.has(this.stateOf(t)) && !this.notVocabulary(index, i));
   }
 
@@ -670,22 +768,29 @@ export class SubtitleOverlay {
     this.transcript.setCurrent(index);
     const cue = this.cues[index];
     this.line.hidden = !cue;
+    // W44 (SUB-20): who says it, quietly above the line.
+    const speaker = speakerLabel(cue);
+    this.speakerEl.hidden = !speaker;
+    this.speakerEl.textContent = speaker ? t('watchTools.speaker', { name: speaker }) : '';
     if (!cue) {
       this.translation.hidden = true;
       return;
     }
     this.capture?.lineShown({ startMs: this.toVideo(cue.startMs), endMs: this.toVideo(cue.endMs) });
     const tokens = this.tokens[index];
-    if (!tokens || isNonSpeech(cue.text)) this.line.textContent = cue.text;
+    // W44 (SUB-20): a line that is only a sound ("[Musik]", "♪…♪") is plain, dimmed text: nothing to look up.
+    const sound = soundOnly(cue.text);
+    if (!tokens || isNonSpeech(cue.text) || sound) this.line.textContent = cue.text;
     else this.line.append(...tokens.map((t, i) => this.renderToken(t, i, index)));
-    this.line.classList.toggle('masked', this.lineMasked);
+    this.line.classList.toggle('sound', sound);
+    this.line.classList.toggle('bookmarked', this.bookmarked.has(index)); // W44 (SUB-18)
+    // W44 (SUB-16): a line asked for again ("Didn't catch that") shows even while lines are hidden.
+    this.line.classList.toggle('masked', this.lineMasked && !this.early.has(index));
     this.updateFade();
+    if (tokens) coach.note('line'); // W47 (ONB-09)
 
     // Both tracks are matched on the video's clock, each with its own offset.
-    const mid = this.toVideo((cue.startMs + cue.endMs) / 2) - this.translationOffsetMs;
-    const other = this.translated[findCueIndex(this.translated, mid)];
-    this.translation.hidden = !other;
-    if (other) this.translation.textContent = other.text.replace(/\n/g, ' ');
+    this.showTranslation(cue);
     if (tokens) {
       perf.record('line', performance.now() - started);
       void this.ai.lineShown(index, this.cues, this.tokens);
@@ -785,6 +890,7 @@ export class SubtitleOverlay {
 
   private expose(index: number): void {
     this.exposed.add(index);
+    if (soundOnly(this.cues[index]?.text ?? '')) return; // W44 (SUB-20): no words to have met
     // W35 (KNOW-09): every word on a line the learner is watching counts (not only words met for the
     // first time), so words seen often can come to be taken as known (KNOW-10) and stay fresh
     // (KNOW-22); ignored words and lines seen while not watching do not.
@@ -823,6 +929,7 @@ export class SubtitleOverlay {
     // W35 (DISC-04): a word looked up makes its line one of the hard ones.
     const cue = this.cues[this.shown];
     if ((event === 'glance' || event === 'lookup') && cue) this.watch.lookedUp(this.shown, cue.text, this.toVideo(cue.startMs), key);
+    if (event === 'lookup' && cue) this.keepLookup(token, key, cue); // W45 (DICT-16)
     send({ type: 'event', lang: this.lang, key, event: payload }).then(
       (record) => {
         this.states.set(key, record.state);
@@ -862,6 +969,7 @@ export class SubtitleOverlay {
 
   /** After resting on a word for a moment (SUB-02): its popup, and a pause if the learner wants one. */
   private onHover(event: MouseEvent): void {
+    if (this.watching.clickOnly) return; // W44 (UX-05): only a click opens a word
     const hit = this.tokenAt(event.target);
     if (!hit || this.resplitDrag || this.active?.pinned || this.active?.token === hit.token) return;
     clearTimeout(this.hoverTimer);
@@ -899,7 +1007,17 @@ export class SubtitleOverlay {
   // ---------------------------------------------------------------- drag to re-split (LANG-50)
 
   private onPointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0 || !this.tokens[this.shown] || this.lineMasked) return;
+    if (event.button !== 0 || !this.tokens[this.shown] || this.line.classList.contains('masked') || this.line.classList.contains('sound')) return;
+    // W44 (SUB-17): with Shift held, a drag picks words to look up as one phrase, in every language.
+    if (event.shiftKey) {
+      // No text selection: Shift-dragging would otherwise extend one.
+      event.preventDefault();
+      this.dragKind = 'phrase';
+    } else if (this.resplittable) {
+      this.dragKind = 'resplit';
+    } else {
+      return;
+    }
     this.gesture.down(event.clientX, event.clientY, this.spanAt(event));
   };
 
@@ -929,7 +1047,9 @@ export class SubtitleOverlay {
     if (!this.gesture.dragging) return this.gesture.cancel();
     const span = this.gesture.up();
     this.endDrag();
-    if (span) void this.resplit(span);
+    if (!span) return;
+    if (this.dragKind === 'phrase') void this.lookupPhrase(span);
+    else void this.resplit(span);
   };
 
   private onPointerCancel = (): void => {
@@ -976,6 +1096,22 @@ export class SubtitleOverlay {
   /** While dragging: the pieces of the line inside the stretch, and what letting go will do. */
   private showSpan(span: Span | undefined): void {
     const tokens = this.tokens[this.shown] ?? [];
+    // W44 (SUB-17): a phrase is whole words: the stretch grows to the words it touches.
+    if (span && this.dragKind === 'phrase') {
+      const words = snapToWords(tokens, span)?.span;
+      const text = words && this.cues[this.shown]?.text.slice(words[0], words[1]).replace(/\s+/g, ' ');
+      if (text) {
+        this.message.textContent = t('watchTools.phrase.letGo', { text });
+        this.message.hidden = false;
+      }
+      for (const el of this.line.querySelectorAll<HTMLElement>('[data-start]')) {
+        const start = Number(el.dataset.start);
+        const end = el.dataset.index ? (tokens[Number(el.dataset.index)]?.end ?? start) : start + (el.textContent?.length ?? 0);
+        el.classList.toggle('resplit-sel', Boolean(words && start < words[1] && end > words[0]));
+      }
+      if (!text && !this.flashTimer) this.setMessage(this.messageText);
+      return;
+    }
     for (const el of this.line.querySelectorAll<HTMLElement>('[data-start]')) {
       const start = Number(el.dataset.start);
       const end = el.dataset.index ? (tokens[Number(el.dataset.index)]?.end ?? start) : start + (el.textContent?.length ?? 0);
@@ -1143,12 +1279,15 @@ export class SubtitleOverlay {
       case 'mine':
       case 'mineWord':
         return Boolean(this.source && this.cues[this.shown]);
+      case 'bookmarkLine': // W44 (SUB-18)
+        return Boolean(this.source && this.cues[this.bookmarkIndex()]);
       default:
         return true;
     }
   }
 
   private run(action: ShortcutAction): void {
+    coach.note(action); // W47 (ONB-09)
     switch (action) {
       case 'playPause':
         if (this.video.paused) this.resume();
@@ -1171,6 +1310,12 @@ export class SubtitleOverlay {
         this.translation.classList.toggle('revealed');
         break;
       case 'revealLine':
+        // W44 (SUB-08): with listen-first, the key first shows the line being said.
+        if (this.held >= 0) {
+          this.early.add(this.held);
+          this.sync();
+          break;
+        }
         this.lineMasked = !this.lineMasked;
         this.line.classList.toggle('masked', this.lineMasked);
         this.flash(this.lineMasked ? t('overlay.textHidden', { key: displayKey(this.keys.get('revealLine') ?? SHORTCUT_INFO.revealLine.key) }) : t('overlay.textShown'));
@@ -1232,11 +1377,188 @@ export class SubtitleOverlay {
         return this.options.onOpenManager?.();
       case 'openReviews':
         return void send({ type: 'openReviews' }).catch(() => {});
+      case 'missedLine': // W44 (SUB-16)
+        return this.missedLine();
+      case 'bookmarkLine': // W44 (SUB-18)
+        return void this.bookmarkLine();
     }
   }
 
+  // ---------------------------------------------------------------- W44: "Didn't catch that" (SUB-16)
+
+  /**
+   * Back to the start of the line just heard, its text shown whatever hides it (listen-first, hidden
+   * lines), and a listening miss recorded for its words. Pressed again at once: one more line back. With
+   * no line to go to, a few seconds back.
+   */
+  private missedLine(): void {
+    const at = performance.now();
+    // A second press at once, while the line gone back to is still playing: one line further.
+    const last = this.missed;
+    const again = last && at - last.at < MISSED_AGAIN_MS && this.nowMs <= (this.cues[last.index]?.endMs ?? -Infinity) ? last.index : undefined;
+    let index = this.cues.length ? missedTarget(this.cues, this.nowMs, again) : -1;
+    if (index < 0 && again !== undefined) index = again;
+    if (index < 0) {
+      this.missed = null;
+      seekVideo(this.video, Math.max(0, this.video.currentTime - MISSED_BACK_MS / 1000));
+      if (this.video.paused) void this.video.play();
+      this.flash(t('watchTools.missedBack', { count: MISSED_BACK_MS / 1000 }));
+      return;
+    }
+    this.missed = { at, index };
+    this.early.add(index);
+    this.noteReplay(index); // W35 (DISC-04): a hard line
+    this.recordMiss(index);
+    this.seekTo(index);
+    this.shown = -2;
+    this.sync();
+    this.flash(t('watchTools.missed'));
+  }
+
+  /** A listening miss for the words of a line (the knowledge model counts it; nothing else changes). */
+  private recordMiss(index: number): void {
+    const keys = new Set<string>();
+    (this.tokens[index] ?? []).forEach((tk, i) => {
+      if (tk.isWord && tk.itemKey && this.states.get(tk.itemKey) !== 'ignored' && !this.notVocabulary(index, i)) keys.add(tk.itemKey);
+    });
+    if (keys.size) void callModule({ type: 'overlay:listenMiss', lang: this.lang, keys: [...keys] }).catch(() => {});
+  }
+
+  // ---------------------------------------------------------------- W44: bookmarked lines (SUB-18)
+
+  /** The line the bookmark key is about: the one showing, else the one playing. */
+  private bookmarkIndex(): number {
+    return this.shown >= 0 ? this.shown : findCueIndex(this.cues, this.nowMs);
+  }
+
+  /** The translation line matched to a subtitle line, on the video's clock. */
+  private translationOf(cue: Cue): Cue | undefined {
+    const mid = this.toVideo((cue.startMs + cue.endMs) / 2) - this.translationOffsetMs;
+    return this.translated[findCueIndex(this.translated, mid)];
+  }
+
+  /** Bookmark the line (or take the bookmark away), with a quiet note; nothing pauses. */
+  private async bookmarkLine(): Promise<void> {
+    const index = this.bookmarkIndex();
+    const cue = this.cues[index];
+    if (!cue || !this.source) return;
+    if (soundOnly(cue.text)) return this.flash(t('watchTools.soundOnly'));
+    const line: NewBookmark = {
+      lang: this.lang,
+      text: cue.text.replace(/\n/g, ' '),
+      translation: this.translationOf(cue)?.text.replace(/\n/g, ' ') || undefined,
+      speaker: speakerLabel(cue),
+      source: { ...this.source(), startMs: Math.round(this.toVideo(cue.startMs)), endMs: Math.round(this.toVideo(cue.endMs)) },
+    };
+    try {
+      const { saved } = await callModule<{ saved: boolean }>({ type: 'overlay:bookmark', line });
+      if (!this.alive || this.cues[index] !== cue) return;
+      if (saved) this.bookmarked.add(index);
+      else this.bookmarked.delete(index);
+      this.transcript.setBookmarks(this.bookmarked);
+      if (index === this.shown) this.line.classList.toggle('bookmarked', saved);
+      this.flash(saved ? t('watchTools.bookmarked', { key: displayKey(this.keys.get('bookmarkLine') ?? SHORTCUT_INFO.bookmarkLine.key) }) : t('watchTools.unbookmarked'));
+    } catch (error) {
+      this.flash(failure(t('watchTools.bookmarkFailed'), error), 4000);
+    }
+  }
+
+  /** The lines of this track bookmarked before, marked in the line and the transcript. */
+  private async loadBookmarks(cues: Cue[]): Promise<void> {
+    if (!this.source || !cues.length) return this.transcript.setBookmarks(this.bookmarked);
+    let video;
+    try {
+      video = this.source();
+    } catch {
+      return;
+    }
+    const list = await callModule<LineBookmark[]>({ type: 'overlay:bookmarks', lang: this.lang, video: { site: video.site, id: video.id } }).catch(() => []);
+    if (!this.alive || this.cues !== cues || !Array.isArray(list)) return;
+    this.bookmarked = bookmarkedCues(list, cues, (ms) => this.toVideo(ms));
+    this.transcript.setBookmarks(this.bookmarked);
+    this.line.classList.toggle('bookmarked', this.bookmarked.has(this.shown));
+  }
+
+  // ---------------------------------------------------------------- W44: Shift-drag phrases (SUB-17)
+
+  private wordEl(index: number): HTMLElement | null {
+    return this.line.querySelector<HTMLElement>(`.word[data-index="${index}"]`);
+  }
+
+  /**
+   * Words picked with Shift-drag, looked up as one phrase: the expression the dictionary knows for them,
+   * else the bare phrase; with AI help on, what they mean in this line. The card key then saves it as one
+   * expression. A drag inside one word just opens that word.
+   */
+  private async lookupPhrase(raw: Span): Promise<void> {
+    const index = this.shown;
+    const cue = this.cues[index];
+    const tokens = this.tokens[index];
+    const snapped = tokens && snapToWords(tokens, raw);
+    if (!cue || !tokens || !snapped) return;
+    this.pauseFor('hover');
+    if (snapped.words.length === 1) {
+      const i = snapped.words[0]!;
+      const el = this.wordEl(i);
+      if (!el) return;
+      this.openPopup(tokens[i]!, el, true);
+      this.record(tokens[i]!, 'lookup');
+      return;
+    }
+    const text = cue.text.slice(snapped.span[0], snapped.span[1]).replace(/\s+/g, ' ');
+    let reply: PhraseReply;
+    try {
+      reply = await callModule<PhraseReply>({ type: 'overlay:phrase', lang: this.lang, text });
+    } catch (error) {
+      return this.flash(failure(t('watchTools.phrase.failed'), error), 4000);
+    }
+    const el = this.wordEl(snapped.words[0]!);
+    if (!this.alive || this.shown !== index || this.cues[index] !== cue || !el) return;
+    const token: Token = { ...reply.token, text, start: snapped.span[0], end: snapped.span[1] };
+    if (token.itemKey && !this.states.has(token.itemKey)) this.states.set(token.itemKey, reply.state);
+    this.phrase = { token, words: snapped.words };
+    this.openPopup(token, el, true);
+    for (const i of snapped.words.slice(1)) this.wordEl(i)?.classList.add('linked');
+    this.record(token, 'lookup');
+    void this.askPhraseMeaning(index, text, token);
+  }
+
+  /** AI help's meaning of the phrase in this line, when AI help is on (the first note of an explanation). */
+  private async askPhraseMeaning(index: number, text: string, token: Token): Promise<void> {
+    const answer = await this.ai.explain(index, this.cues, text).catch(() => undefined);
+    if (!this.alive || this.phrase?.token !== token || answer?.state !== 'ok') return;
+    const note = answer.explanation.notes[0]?.note ?? answer.explanation.meaning;
+    if (!note) return;
+    this.phrase.ai = note;
+    this.fillPopup();
+  }
+
+  /** What the card key saves for the open word or phrase. */
+  private targetFor(active: Active, single: boolean) {
+    const phrase = this.phrase?.token === active.token ? this.phrase : undefined;
+    return phrase ? phraseTarget(this.tokens[this.shown] ?? [], phrase.words, phrase.token) : this.targetOf(active.token, single);
+  }
+
   /** Escape closes the topmost thing we opened, if any. */
+  /** W45 (DICT-16): the lookup history keeps the word with its line and the moment to go back to. */
+  private keepLookup(token: Token, key: string, cue: { text: string; startMs: number }): void {
+    const source = this.source?.();
+    recordLookup({
+      lang: this.lang,
+      word: token.lemma || token.text,
+      text: token.text,
+      reading: token.reading,
+      key,
+      sentence: cue.text.replace(/\n/g, ' '),
+      title: source?.title || document.title,
+      url: source ? source.url : location.href.split('#')[0]!,
+      site: source?.site,
+      startMs: Math.round(this.toVideo(cue.startMs)),
+    });
+  }
+
   private closeTopPanel(): boolean {
+    if (this.popup.closeNested()) return true; // W45 (DICT-17): Esc closes a word looked up inside the panel first
     if (this.cheatSheet.open) this.cheatSheet.hide();
     else if (this.endCard.open) this.hideEndCard();
     else if (this.explainPanel.open) this.explainPanel.hide();
@@ -1333,7 +1655,8 @@ export class SubtitleOverlay {
       index = delta > 0 ? next - 1 : (next < 0 ? this.cues.length : next) - (delta === 0 ? 1 : 0);
     }
     if (delta === 0) this.noteReplay(index); // W35
-    this.seekTo(index + delta);
+    // W44 (SUB-20): the previous and next line keys step over lines that are only a sound.
+    this.seekTo(delta === 0 ? index : stepLine(this.cues, index, delta));
   }
 
   /** W35 (DISC-04): a line replayed (again, slowly or in a loop) was a hard one. */
@@ -1462,9 +1785,10 @@ export class SubtitleOverlay {
   private async mine(single: boolean): Promise<void> {
     const cue = this.cues[this.shown];
     if (!cue || !this.source || this.mining) return;
+    if (soundOnly(cue.text)) return this.flash(t('watchTools.soundOnly')); // W44 (SUB-20): never mined
     const started = performance.now();
     const active = this.active;
-    const target = active ? this.targetOf(active.token, single) : undefined;
+    const target = active ? this.targetFor(active, single) : undefined; // W44: a Shift-drag phrase saves as one expression
     // Offsets stay valid: a line break and the space replacing it are one character each.
     const sentence = cue.text.replace(/\n/g, ' ');
     const scene: MineRequest['scene'] = {
@@ -1677,6 +2001,7 @@ export class SubtitleOverlay {
   private stillNew(): SweepWord[] {
     const seen = new Map<string, SweepWord>();
     this.tokens.forEach((tokens, line) => {
+      if (soundOnly(this.cues[line]?.text ?? '')) return; // W44 (SUB-20)
       for (const [i, t] of (tokens ?? []).entries()) {
         if (!t.isWord || !t.itemKey || seen.has(t.itemKey) || this.notVocabulary(line, i)) continue;
         const state = this.stateOf(t);
@@ -1715,7 +2040,8 @@ export class SubtitleOverlay {
     this.endCardOffered = true;
     this.flushExposures();
     const cues = this.cues;
-    void comprehensionOfVideo(this.lang, cues.map((c) => c.text), since).then(
+    // W44 (SUB-20): lines that are only a sound are not counted.
+    void comprehensionOfVideo(this.lang, cues.filter((c) => !soundOnly(c.text)).map((c) => c.text), since).then(
       ({ now, before }) => {
         if (!this.alive || this.cues !== cues || !now.total) return;
         const after = endCardPercent(now.ratio);
@@ -1747,11 +2073,13 @@ export class SubtitleOverlay {
     this.line.querySelectorAll('.linked, .cursor').forEach((e) => e.classList.remove('linked', 'cursor'));
     const was = this.active?.token === token ? this.active.was : this.stateOf(token);
     if (this.senseChoice && this.senseChoice.token !== token) this.dropSenseChoice();
+    if (this.phrase && this.phrase.token !== token) this.phrase = null; // W44 (SUB-17)
     this.active = { token, el, pinned, glanced: pinned, was };
     el.classList.add('cursor');
     for (const other of this.linkedTokens(token)) other.classList.add('linked');
     this.dock(pinned);
     this.fillPopup();
+    coach.note('lookup'); // W47 (ONB-09)
     perf.record('popup', performance.now() - started);
     if (!pinned) {
       this.glanceTimer = window.setTimeout(() => {
@@ -1785,6 +2113,7 @@ export class SubtitleOverlay {
   private closePopup(): void {
     clearTimeout(this.glanceTimer);
     this.dropSenseChoice();
+    this.phrase = null; // W44 (SUB-17)
     this.active = null;
     this.popup.hide();
     this.dock(false);
@@ -1797,7 +2126,8 @@ export class SubtitleOverlay {
     // Looking at a word marks it as looked up at once; the label still says what it was
     // before, or a first look would read "looked up before".
     const now = this.stateOf(active.token);
-    const target = this.targetOf(active.token, false);
+    const target = this.targetFor(active, false);
+    const phrase = this.phrase?.token === active.token ? this.phrase : undefined; // W44 (SUB-17)
     const undoKey = this.keys.get('undo');
     this.popup.show(
       {
@@ -1806,7 +2136,7 @@ export class SubtitleOverlay {
         state: now === 'lookedUp' ? active.was : now,
         keys: this.popupKeys(active),
         // AI help's meaning for the word in this line (AI-01), when it is on and has answered.
-        ai: this.ai.choice(this.shown, active.token.partOf ?? target?.head ?? -1),
+        ai: phrase ? (phrase.ai ? { entryId: -1, sense: -1, gloss: phrase.ai } : undefined) : this.ai.choice(this.shown, active.token.partOf ?? target?.head ?? -1),
         undoKey: undoKey ? displayKey(undoKey) : undefined,
       },
       active.el,

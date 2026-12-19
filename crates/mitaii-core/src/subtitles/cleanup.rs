@@ -168,8 +168,33 @@ pub fn clean_cue_text(text: &str, options: &CleanupOptions) -> String {
     tidy_space(&lines.join("\n"))
 }
 
+/// The speaker names a cleanup with `speakers` on takes off the lines of
+/// `text` ("JOHN: Hi" gives "JOHN"), in order, each once (SUB-20).
+pub fn speaker_names(text: &str) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        let body = &line[dash_len(line)..];
+        let len = speaker_prefix(body);
+        if len == 0 {
+            continue;
+        }
+        let name = body[..len]
+            .trim_end()
+            .trim_end_matches([':', '：'])
+            .trim()
+            .to_owned();
+        if !name.is_empty() && !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    names
+}
+
 /// The cues with the chosen kinds of text removed. Cues with nothing spoken
-/// left are dropped; word times are kept for the words that remain.
+/// left are dropped; word times are kept for the words that remain. A
+/// speaker name taken off a line is kept as the cue's `speaker` when the
+/// file named none (SUB-20), so the line can still say who speaks.
 pub fn cleanup_cues(cues: &[Cue], options: &CleanupOptions) -> Vec<Cue> {
     if !options.any() {
         return cues.to_vec();
@@ -190,9 +215,18 @@ pub fn cleanup_cues(cues: &[Cue], options: &CleanupOptions) -> Vec<Cue> {
                     .cloned()
                     .collect::<Vec<_>>()
             });
+            let speaker = match &cue.speaker {
+                Some(named) => Some(named.clone()),
+                None if options.speakers => {
+                    let names = speaker_names(&cue.text);
+                    (!names.is_empty()).then(|| names.join(", "))
+                }
+                None => None,
+            };
             Some(Cue {
                 text,
                 words: words.filter(|w| !w.is_empty()),
+                speaker,
                 ..cue.clone()
             })
         })
@@ -291,5 +325,24 @@ mod tests {
         assert_eq!(clean[2].words.as_ref().unwrap().len(), 1);
         assert_eq!(cues[0].text, "[Applaus]");
         assert_eq!(cleanup_cues(&cues, &CleanupOptions::default()), cues);
+    }
+
+    #[test]
+    fn keeps_the_speaker_names_it_takes_off() {
+        let mut named = Cue::new(2000, 3000, "ANNA: Ja.");
+        named.speaker = Some("Anna (ASS)".into());
+        let cues = vec![
+            Cue::new(0, 1000, "JOHN: Guten Tag."),
+            Cue::new(1000, 2000, "- MANN 2: Ja.\n- MARIA: Nein."),
+            named,
+            Cue::new(3000, 4000, "Es ist 10:30 Uhr."),
+        ];
+        let clean = cleanup_cues(&cues, &ALL);
+        let speakers: Vec<_> = clean.iter().map(|c| c.speaker.as_deref()).collect();
+        assert_eq!(speakers, vec![Some("JOHN"), Some("MANN 2, MARIA"), Some("Anna (ASS)"), None]);
+        assert_eq!(clean[1].text, "- Ja.\n- Nein.");
+        // With names left in the line, no speaker is made up.
+        assert_eq!(cleanup_cues(&cues[..1], &NOTES)[0].speaker, None);
+        assert_eq!(speaker_names("Hallo: wie geht's?"), Vec::<String>::new());
     }
 }

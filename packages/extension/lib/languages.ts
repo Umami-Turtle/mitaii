@@ -15,7 +15,7 @@
  * Meanings in the learner's own language (LANG-04, DICT-12) come from the pack's gloss files,
  * laid over the English entries here (see `gloss-language.ts`).
  */
-import { initEngine, loadLanguage, MANIFEST_FILE, PACK_FILE, shortGloss, splitWords, type Entry, type Language, type LookupResult, type PackManifest, type Token } from '@mitaii/engine';
+import { initEngine, loadLanguage, MANIFEST_FILE, PACK_FILE, shortGloss, splitWords, type Entry, type Language, type LookupResult, type PackManifest, type SearchResult, type Token } from '@mitaii/engine';
 import { browser } from 'wxt/browser';
 // W1b (PLAT-21): the engine restarts itself after a crash; see the reset hook below.
 import { onEngineReset } from '@mitaii/engine';
@@ -375,4 +375,36 @@ export async function forgetUserWord(lang: string, word: string): Promise<void> 
   const words = await removeUserWord(lang, word);
   const loaded = await language(lang);
   loaded?.language.setUserWords(words);
+}
+
+// ------------------------------------------------------- W45: dictionary search (DICT-18)
+
+/** The gloss file of the learner's own language, for meaning searches; undefined: the pack's own meanings. */
+async function meaningsLayer(lang: string, loaded: Loaded): Promise<Language | undefined> {
+  const settings = await glossSettings();
+  const choice = glossFileFor(loaded.files.manifest, { ...settings, monolingual: false });
+  return choice ? glossLayer(lang, loaded, choice.lang, choice.file).catch(() => undefined) : undefined;
+}
+
+/**
+ * Searches a language's dictionary by written form, reading, romaji or pinyin, `*`/`?` pattern, or meaning
+ * in the learner's own language (see crates/mitaii-core/src/search.rs). The hits' entries come with meanings
+ * in the learner's language, like `entriesById`. Undefined when the language has no pack.
+ */
+export async function searchDictionary(lang: string, query: string, limit: number): Promise<{ result: SearchResult; entries: Entry[]; meaningsLang: string } | undefined> {
+  const loaded = await language(lang);
+  if (!loaded) return undefined;
+  const meanings = await meaningsLayer(lang, loaded);
+  const result = loaded.language.search(query, limit, meanings);
+  const entries = await withGlosses(lang, loaded, loaded.language.entries(result.hits.map((h) => h.id)));
+  const meaningsLang = meanings ? ownLanguage(await glossSettings()) : loaded.files.manifest.glossLang;
+  return { result, entries, meaningsLang };
+}
+
+/** Builds the search index of a language ahead of the first search (the dictionary page asks on opening). */
+export async function prepareDictionarySearch(lang: string): Promise<boolean> {
+  const loaded = await language(lang);
+  if (!loaded) return false;
+  loaded.language.prepareSearch(await meaningsLayer(lang, loaded));
+  return true;
 }

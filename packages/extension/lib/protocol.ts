@@ -49,7 +49,9 @@ export type Request =
   /** Searches the online subtitle sources the learner has allowed. */
   | { type: 'searchSubtitles'; query: SubtitleQuery }
   /** Downloads one search result and reads it like a file. */
-  | { type: 'downloadSubtitle'; result: SubtitleResult; season?: number; episode?: number };
+  | { type: 'downloadSubtitle'; result: SubtitleResult; season?: number; episode?: number }
+  /** W46 (reader): the states of these items, without recording anything. */
+  | { type: 'states'; lang: string; keys: string[] };
 
 export interface AnalyzeResult {
   lines: Token[][];
@@ -214,6 +216,7 @@ export interface Responses {
   setSite: null;
   searchSubtitles: SearchOutcome;
   downloadSubtitle: ParsedSubtitles & { name: string };
+  states: Record<string, KnowledgeState>; // W46
 }
 
 export interface Settings {

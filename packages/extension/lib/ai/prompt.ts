@@ -37,7 +37,7 @@ export interface Prompt {
 
 export type PromptTask =
   | { kind: 'senses'; lang: string; learnerLang: string; glossLang: string; lines: AiLine[]; targets: SenseTarget[] }
-  | { kind: 'explain'; lang: string; learnerLang: string; lines: AiLine[]; line: number }
+  | { kind: 'explain'; lang: string; learnerLang: string; lines: AiLine[]; line: number; phrase?: string }
   | { kind: 'gloss'; lang: string; learnerLang: string; glossLang: string; headword: string; gloss: string };
 
 /** English name of a language code, for prompts ("de" → "German"). */
@@ -185,9 +185,11 @@ function explainPrompt(task: Extract<PromptTask, { kind: 'explain' }>): Prompt {
       `"meaning": what the line means here, in one or two sentences.`,
       `"notes": up to four short notes (under 30 words each) on grammar, idioms, nuance or tone worth knowing; "phrase" is the exact words of the line the note is about.`,
       `Use the earlier lines only to understand the situation. Do not guess at what happens later.`,
+      // W44 (SUB-17): the words the learner picked come first, so the word panel can show what they mean here.
+      ...(task.phrase ? [`The learner picked some words of the line (given below): make the first note about exactly those words, with "phrase" set to them, saying what they mean here.`] : []),
       DATA_NOT_INSTRUCTIONS,
     ].join('\n'),
-    user: `${earlier.length ? `Earlier lines:\n${earlier.join('\n')}\n\n` : ''}Line to explain:\n${JSON.stringify(clip(line.text, MAX_LINE))}`,
+    user: `${earlier.length ? `Earlier lines:\n${earlier.join('\n')}\n\n` : ''}Line to explain:\n${JSON.stringify(clip(line.text, MAX_LINE))}${task.phrase ? `\n\nWords picked:\n${JSON.stringify(clip(task.phrase, MAX_LINE))}` : ''}`,
     schema: EXPLAIN_SCHEMA,
     schemaName: 'line_explanation',
     maxTokens: 4000,

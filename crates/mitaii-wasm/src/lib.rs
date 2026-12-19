@@ -220,6 +220,32 @@ impl Language {
         to_json(&self.0.resplit(line, start, end))
     }
 
+    /// DICT-18: searches the dictionary by written form, reading, romaji or
+    /// pinyin, `*`/`?` pattern, or meaning (in this pack's own meanings).
+    /// Returns JSON `{ hits: [{id, how, matched, exact, sense?, itemKey}], total, wildcard }`.
+    pub fn search(&self, query: &str, limit: u32) -> Result<String, JsError> {
+        to_json(&self.0.search(query, limit as usize, None))
+    }
+
+    /// As `search`, with meanings looked for in `meanings` (a gloss file
+    /// loaded as a language, such as the learner's own language's).
+    #[wasm_bindgen(js_name = searchWith)]
+    pub fn search_with(&self, query: &str, limit: u32, meanings: &Language) -> Result<String, JsError> {
+        to_json(&self.0.search(query, limit as usize, Some(&meanings.0)))
+    }
+
+    /// Builds what searching needs, so the first search is quick.
+    #[wasm_bindgen(js_name = prepareSearch)]
+    pub fn prepare_search(&self) {
+        self.0.prepare_search(None);
+    }
+
+    /// As `prepareSearch`, with meanings from `meanings`.
+    #[wasm_bindgen(js_name = prepareSearchWith)]
+    pub fn prepare_search_with(&self, meanings: &Language) {
+        self.0.prepare_search(Some(&meanings.0));
+    }
+
     /// Sets the spans the learner marked as words (a JSON array of strings).
     #[wasm_bindgen(js_name = setUserWords)]
     pub fn set_user_words(&self, words: &str) -> Result<(), JsError> {

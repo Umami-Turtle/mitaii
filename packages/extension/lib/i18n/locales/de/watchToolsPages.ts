@@ -1,0 +1,31 @@
+import type { watchToolsPages as en } from '../../en/watchToolsPages.ts';
+import type { Translation } from '../../types.ts';
+
+export const watchToolsPages: Translation<typeof en> = {
+  'watchToolsPages.listenFirst': 'Erst hören, dann lesen',
+  'watchToolsPages.listenFirstHint': 'Jede Zeile und ihre Übersetzung erscheinen erst, wenn die Zeile gesprochen ist. <kbd>{key}</kbd> zeigt eine Zeile sofort; <kbd>{missKey}</kbd> springt zurück und zeigt sie.',
+  'watchToolsPages.listenFirstShort': 'Jede Zeile und ihre Übersetzung erscheinen erst, wenn die Zeile gesprochen ist.',
+  'watchToolsPages.syn.listenFirst': 'Hörverstehen, Hörübung, Untertitel ausblenden, erst hören, Untertitel verzögern',
+  'watchToolsPages.syn.clickOnly': 'Hover, Maus, Mauszeiger, Klick, Barrierefreiheit, Bedienung',
+  'watchToolsPages.clickOnly': 'Wörter nur per Klick öffnen',
+  'watchToolsPages.clickOnlyHint': 'Mit dem Mauszeiger auf einem Wort passiert nichts; ein Klick öffnet es. Die Tasten bleiben, wie sie sind.',
+  'watchToolsPages.font.easyRead': 'Leichter lesbar (mehr Abstand)',
+  'watchToolsPages.fontHint': '„Leichter lesbar“ nimmt OpenDyslexic oder Atkinson Hyperlegible, wenn sie installiert sind, sonst Verdana oder eine ähnlich breite Schrift, mit mehr Abstand zwischen Buchstaben und Wörtern, in der Zeile und im Wortfenster.',
+  'watchToolsPages.tab': 'Gemerkte Zeilen',
+  'watchToolsPages.empty': 'Noch keine gemerkten Zeilen. Drücke beim Schauen <kbd>{key}</kbd>, um die Zeile auf dem Bildschirm zu merken.',
+  'watchToolsPages.note': 'Öffne die Stelle und drücke <kbd>{key}</kbd> auf einem Wort, um eine Karte mit Bild und Ton zu speichern. Eine Karte von hier hat nur die Zeile.',
+  'watchToolsPages.when': '{title}, bei {time}',
+  'watchToolsPages.open': 'Stelle öffnen',
+  'watchToolsPages.openName': 'Die Stelle von „{text}“ öffnen',
+  'watchToolsPages.remove': 'Entfernen',
+  'watchToolsPages.removeName': 'Die gemerkte Zeile „{text}“ entfernen',
+  'watchToolsPages.words': 'Karte machen',
+  'watchToolsPages.wordsName': 'Eine Karte aus einem Wort von „{text}“ machen',
+  'watchToolsPages.pick': 'Wähle ein Wort:',
+  'watchToolsPages.noWords': 'In dieser Zeile ist kein Wort für eine Karte.',
+  'watchToolsPages.wordName': 'Eine Karte für „{word}“ speichern',
+  'watchToolsPages.saved': 'Karte gespeichert: {word}',
+  'watchToolsPages.duplicate': 'Für {word} gibt es schon eine Karte; diese Zeile kam dazu.',
+  'watchToolsPages.failed': 'Das hat nicht geklappt: {error}',
+  'watchToolsPages.count': { one: '{count} Zeile', other: '{count} Zeilen' },
+};

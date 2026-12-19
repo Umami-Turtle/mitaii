@@ -50,7 +50,8 @@ export const DEFAULT_COLOURS: Colours = { monochrome: false, fresh: '#6cb6ff', l
 
 /** The look of the line beyond what the subtitle manager sets (size, height, background). */
 export interface LineStyle {
-  font: 'system' | 'serif' | 'rounded' | 'mono';
+  /** `easyRead` (UX-05, W44): a wide, plain font with more space between letters and words, for the line and the word panel. */
+  font: 'system' | 'serif' | 'rounded' | 'mono' | 'easyRead';
   /** Outline around the letters, in pixels; 0 for none. */
   outline: number;
   /** Translation line size relative to its default. */
@@ -86,6 +87,10 @@ export interface WatchSettings {
   sites: Record<string, SiteMemory>;
   /** Offer the end-of-episode list of words still new. */
   sweep: boolean;
+  /** W44 (SUB-08): each line and its translation appear only once the line has been said, or on the show key. */
+  listenFirst: boolean;
+  /** W44 (UX-05): hovering a word does nothing; a click opens it. The keys are unchanged. */
+  clickOnly: boolean;
 }
 
 export const DEFAULT_WATCHING: WatchSettings = {
@@ -101,6 +106,8 @@ export const DEFAULT_WATCHING: WatchSettings = {
   shortcuts: DEFAULT_SHORTCUTS,
   sites: {},
   sweep: true,
+  listenFirst: false,
+  clickOnly: false,
 };
 
 /** The mode settings in effect: the mode's defaults with the learner's overrides on top. */
@@ -153,4 +160,8 @@ export const FONTS: Record<LineStyle['font'], string> = {
   serif: "'Noto Serif', 'Noto Serif CJK JP', Georgia, 'Times New Roman', serif",
   rounded: "ui-rounded, 'M PLUS Rounded 1c', 'Nunito', 'Varela Round', system-ui, sans-serif",
   mono: "ui-monospace, 'Noto Sans Mono', 'Cascadia Mono', monospace",
+  // UX-05 (W44): no font is bundled. OpenDyslexic or Atkinson Hyperlegible when the learner has installed
+  // one, else the wide sans-serifs the British Dyslexia Association's style guide lists; the overlay adds
+  // letter and word spacing (`data-easy-read`). CJK falls through to the system's own fonts.
+  easyRead: "'OpenDyslexic', 'Atkinson Hyperlegible', Verdana, Tahoma, 'DejaVu Sans', 'Trebuchet MS', 'Noto Sans', 'Noto Sans CJK JP', sans-serif",
 };

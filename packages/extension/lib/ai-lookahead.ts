@@ -71,9 +71,10 @@ export class AiLookahead {
     if (ahead.length) await this.ask(ahead, cues, tokens, false);
   }
 
-  async explain(index: number, cues: Cue[]): Promise<ExplainResponse> {
+  /** `phrase` (W44, SUB-17): words of the line the learner picked; the answer's first note is about them. */
+  async explain(index: number, cues: Cue[], phrase?: string): Promise<ExplainResponse> {
     await this.ready;
-    return callAi({ type: 'ai:explain', lang: this.lang, lines: this.context(index, index, cues), line: index });
+    return callAi({ type: 'ai:explain', lang: this.lang, lines: this.context(index, index, cues), line: index, ...(phrase && { phrase }) });
   }
 
   private context(first: number, last: number, cues: Cue[]): AiLine[] {

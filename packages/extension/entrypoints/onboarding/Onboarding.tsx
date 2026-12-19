@@ -14,6 +14,7 @@ import { formatNumber, formatPercent, languageName } from '../../lib/i18n/format
 import { t } from '../../lib/i18n/index.ts';
 import { KBD, Rich, useT } from '../../lib/i18n/react.tsx';
 import { GlossLanguageSetting } from '../../lib/gloss-language-setting.tsx';
+import { LevelPreset, PasteText } from '../../lib/onboarding/KnownWords.tsx';
 import { prepareCheck, seedFromCheck, type SeedOutcome } from '../../lib/onboarding/messages.ts';
 import { updateOnboarding } from '../../lib/onboarding/settings.ts';
 import { BEGINNER_BELOW, STEPS, suggestedSearch } from '../../lib/onboarding/strings.ts';
@@ -85,8 +86,10 @@ function Languages({ lang, onLang, onNext }: { lang: string; onLang: (lang: stri
   );
 }
 
-function Choose({ onCheck, onBeginner, onSkip }: { onCheck: () => void; onBeginner: () => void; onSkip: () => void }) {
+function Choose({ lang, onCheck, onBeginner, onSkip, onDone }: { lang: string; onCheck: () => void; onBeginner: () => void; onSkip: () => void; onDone: () => void }) {
   useT();
+  const [seeded, setSeeded] = useState(false);
+  const seededNow = (outcome: SeedOutcome) => outcome.seeded > 0 && setSeeded(true);
   return (
     <section className="panel" aria-labelledby="choose-title">
       <StepTitle id="choose-title">{t('onboarding.checkTitle')}</StepTitle>
@@ -101,6 +104,19 @@ function Choose({ onCheck, onBeginner, onSkip }: { onCheck: () => void; onBeginn
         </Button>
       </div>
       <p className="muted">{t('onboarding.beginnerChoiceHint')}</p>
+      {/* W47: quicker, rougher alternatives to the check (ONB-11, ONB-08). */}
+      <div className="quick-known">
+        <h3>{t('setup.choose.quickTitle')}</h3>
+        <LevelPreset lang={lang} onSeeded={seededNow} />
+        <PasteText lang={lang} onSeeded={seededNow} />
+        {seeded && (
+          <div className="actions">
+            <Button data-variant="solid" onClick={onDone}>
+              {t('onboarding.finish')}
+            </Button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
@@ -334,7 +350,7 @@ export function Onboarding({ seed }: { seed?: number } = {}) {
       <StepHeader step={step} />
       {step === 'languages' && <Languages lang={lang} onLang={chooseLang} onNext={languagesDone} />}
       {step === 'setup' && <Setup lang={lang} onNext={() => setStep('choose')} />}
-      {step === 'choose' && <Choose onCheck={() => setStep('check')} onBeginner={() => setStep('beginner')} onSkip={() => finish(true)} />}
+      {step === 'choose' && <Choose lang={lang} onCheck={() => setStep('check')} onBeginner={() => setStep('beginner')} onSkip={() => finish(true)} onDone={() => finish()} />}
       {step === 'check' && (
         <Check
           lang={lang}

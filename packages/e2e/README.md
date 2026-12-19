@@ -812,3 +812,141 @@ About two minutes per browser, with a fresh profile and the usual test build. St
 - "Download everything": the `.apkg` holds a picture per frame, byte for byte a seeded one.
 
 Each run prints a `MEASURE {…}` line with the before and after figures.
+
+## `wave9-watch.mjs`: the watching tools (W44)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave9-watch.mjs chromium --shots target/wave9/w44
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave9-watch.mjs firefox --shots target/wave9/w44
+```
+
+About a minute per browser, on the local site's `w9.html`: a WebVTT file with a voice
+(`<v Maria>`), a “[Musik]” line and a “THOMAS:” prefix. The cleanup's sound notes are turned off
+first, so “[Musik]” stays. Steps (`--only` takes their names):
+
+- `speaker` (SUB-20): “Maria:” and “Thomas:” above their lines; the line is the words alone.
+- `sound` (SUB-20): “[Musik]” is dimmed with no words; D and A step over it.
+- `missed` (SUB-16): H just after a line began goes back to the line before and shows it; a
+  knowledge record gets `listenMisses`.
+- `bookmark` (SUB-18): B bookmarks the playing line without pausing; the transcript's “Bookmarked”
+  toggle shows that row only; `cards.html#saved` lists it with its moment, Make a card and Remove.
+  axe-core runs on the overlay with the transcript and on the list.
+- `listen-first` (SUB-08): the line being said is held back (“• • •”), shows once it has ended, and
+  Q shows a held line at once.
+- `hover` (UX-05): a real pointer (`lib/mouse.mjs`) resting on a word with a 600 ms delay: closed at
+  250 ms, open after; with click-only on, resting opens nothing and a click opens the word.
+- `easy-read` (UX-05): the line's font is the easier-to-read stack, with wider spacing.
+- `phrase` (SUB-17): Shift-drag from “nach” to “Hause” says “Let go to look up …”, opens the phrase,
+  and E saves one card for it.
+- `a11y`: axe-core on the speaker line and on the sound line.
+
+## `ocr-pause.mjs`: the word panel on a line read from the picture, paused (W44)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/ocr-pause.mjs chromium --shots target/wave9/w44
+```
+
+Downloads the text reader (23 MB, needs the network), opens the Chinese burned-in video in the
+player page, clicks a word of the first line read (the panel pins and the video pauses), then watches
+10 s. It counts how often the reader sent its cues again (each copy rebuilds the transcript list) and
+fails if the panel closed. Before the fix in `setCues` the panel closed 1.75 s after it opened, at the
+first copy; after it, it stays open through all of them (6 copies in 10 s in Chromium 159).
+
+## `wave9-setup.mjs`: setting up (W47)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave9-setup.mjs chromium --shots target/wave9/w47
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave9-setup.mjs firefox --shots target/wave9/w47
+```
+
+About two minutes per browser, with a fresh profile and the usual test build. Settings open in a
+tab of their own (`options.html?w47`, so the harness's helper tab is left alone). Steps (`--only`
+takes their names):
+
+- `search` (UX-10): “retention” typed in the search on the About tab lists “Target retention”; a real
+  Enter opens Reviews and focuses the value, which is marked. “zzzzqq” says nothing matches.
+- `coach` (ONB-09): on `plain.html`, no tip before the first hover; after it, “Press E to save this
+  word …” at the top of the video, with “Got it” and “No more tips” and said once to a screen
+  reader. “Got it” saves it as done; after a reload and another hover it does not come back. “Show
+  tips again” in Settings starts the tips over.
+- `perlang` (UX-11): “Settings for” Japanese and “Blur the translation” off, through the page;
+  `watching.languages` holds it for Japanese only. The translation is blurred over the German video
+  and clear over `lang-ja.html` (that page has no translation track, so the check reads the
+  overlay's translation line, not a picture); a German value set while the German video plays shows
+  at once.
+- `level` (ONB-11): A1 in Settings → What you know takes about 560 German words as known (the count
+  on the page equals the words in the database logged with `onboarding:level-preset`; the word
+  panel's reason says “from the level you chose”); Undo takes every one back.
+- `paste` (ONB-08): a pasted German text shows its words first (no name, no number, the sample
+  marked `lang="de"`), and nothing changes until “Take them as known”, which seeds them with
+  `onboarding:pasted-text`.
+
+A page-side helper must not use `eval`: the extension page's CSP refuses it in Firefox, and there the
+evaluation came back empty instead of failing. The ui-sdk selects are picked by a click on the trigger
+and on the option, and the helper checks the select shows the pick before going on.
+
+## `wave9-dict.mjs`: the dictionary page and the word panel's dictionary tools (W45)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave9-dict.mjs chromium --shots target/wave9/w45
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave9-dict.mjs firefox --shots target/wave9/w45
+```
+
+About two minutes per browser, on the bundled German and Japanese packs and the local site's
+`w45.html` (a German WebVTT file written by the script). The welcome page is left open: after a
+fresh build Chromium was seen to open it in the driver's own tab, and closing it then detached that
+tab. Steps (`--only` takes their names):
+
+- `search-de` (DICT-18): `dictionary.html?lang=de`: Hund first for “Hund”, gehen “as ‘ging’” for
+  “ging”, Hund in the top three “by meaning” for “dog”, only words starting with Hun for “Hun*”.
+- `search-ja` (DICT-18): 食べる by word, たべる, taberu, はし (橋, 箸 in the top five), 食べ*, dog (犬) and
+  koohii (コーヒー). Each search's time in the background (`data-search-ms` on the page) is logged;
+  the step fails if one takes 100 ms or more.
+- `panel`: the word panel shows 食べる pinned, with its links out (Jisho's address checked) and no
+  “Open in dictionary”; 犬 shows its “insulting” usage chip (JMdict `derog`, DICT-21); “Make a card” saves a card whose
+  source is `dictionary:ja`.
+- `nested` (DICT-17): with German explanations in German, a word of Hund's definition, clicked from
+  the keyboard, opens a small lookup with the focus inside; Esc closes it and the focus is back on
+  the word.
+- `history` (DICT-16, DICT-20): on the local video, `]` `]` and Enter open “Hund”; the lookup is kept
+  in `mitaii-lookups` with its line and moment. With the video playing, the panel's Duden link is
+  clicked: the video still plays and (Chromium) a Duden tab opens. Firefox does not open a tab from a
+  scripted click, so it says “link tab: NOT CHECKED” and checks the address only. The page's “Looked
+  up” tab lists the lookup with its sentence and its link back.
+- `a11y`: axe-core on the search with results and the word panel, and on the history.
+
+
+## `wave9-read.mjs`: the reader (W46)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave9-read.mjs chromium --shots target/wave9/w46
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave9-read.mjs firefox
+```
+
+About three minutes per browser on a fresh test build, with the bundled German and Japanese packs.
+The script makes its own files: a Japanese EPUB (zipped with `fflate`, with ruby, a right-to-left
+spine, a style sheet and a `<script>` that must not run) and about 300 KB of Japanese
+text. Files are handed to the page's file input as bytes, since a hidden browser has no file dialog.
+After the welcome tab closes, Chromium sometimes detaches the driver's tab; the script then drives a
+new tab, as `ocr-ahead.mjs` does. Steps (`--only` takes their names):
+
+- `paste` (READ-03): three German paragraphs pasted on `reader.html`, every word coloured.
+- `mine`: pointing at “Katze” shows its meaning, a click pins it, E saves a card whose sentence is
+  the sentence around the word, whose context is the paragraph, and whose source is
+  `reader.html?doc=…&ch=0&b=0`.
+- `mark` (READ-16): “Mark page as read” records one exposure per word on screen that was not looked
+  up (none for Katze); pressing it again says the page is already counted and records nothing.
+- `position` (READ-07): 60 paragraphs, scrolled to paragraph 30 and opened again from its address:
+  the same paragraph is at the top (±1) and the words read are shown.
+- `look` (READ-06, with `position`): sepia, the plain font and a larger size from “Text settings”,
+  the same after opening the text again.
+- `epub` (READ-01, READ-05, READ-18): the book opens in vertical columns, its chapter is in the
+  chapter list, 生物 under the book's ruby なまもの is looked up as 生物|なまもの, the popup sits
+  beside the column, the furigana hide once the word is known, and the book's script did not run.
+- `remove`: the book is gone from the list after confirming.
+- `timing`: the 300 KB file: milliseconds from choosing it to the first coloured words, how many
+  paragraphs were analysed (only those near the screen), a jump to the middle, and the worst frame
+  over 40 screens of scrolling. Logged, not checked against a limit.
+
+Screenshots with `--shots`: `paste`, `popup`, `mark`, `position`, `look`, `epub-vertical`,
+`epub-known`, `long-japanese`.

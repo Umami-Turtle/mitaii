@@ -232,3 +232,52 @@ li.wp-ai-sense { box-shadow: inset 3px 0 0 var(--wp-ai); padding-left: 4px; }
 .wp-translate-button { display: inline-flex; align-items: baseline; }
 .wp-ai-translation { margin: 1px 0 3px; font-size: 13px; color: var(--wp-ink); }
 .wp-ai-translation small { display: block; font-size: 11px; }
+
+/* W45 (DICT-21): usage tags as small chips; the ones a learner must not miss stand out. */
+.usage-tags { display: inline-flex; flex-wrap: wrap; gap: 3px; vertical-align: baseline; }
+.usage-tag { font-size: 11px; line-height: 1.5; padding: 0 6px; border-radius: 999px; background: var(--wp-raised); color: var(--wp-soft); white-space: nowrap; }
+.usage-tag.important { color: var(--wp-learning); box-shadow: inset 0 0 0 1px currentColor; }
+
+/* W45: "Open in dictionary" (DICT-18) and the links out (DICT-20). */
+.panel-tools { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 2px 0 4px; font-size: 12px; }
+.links-out { color: var(--wp-muted); }
+.links-out small { font-size: 12px; }
+.link-out { color: var(--wp-accent); text-decoration: none; }
+.link-out:hover { text-decoration: underline; }
+.link-out:focus-visible { outline: 2px solid var(--wp-accent); outline-offset: 2px; border-radius: 2px; }
+.links-out .sep { color: var(--wp-muted); }
+
+/* W45 (DICT-17): words of the learned language inside definitions and examples, and their small lookup. */
+.nested-word {
+  all: unset;
+  cursor: help;
+  text-decoration: underline dotted var(--wp-muted);
+  text-underline-offset: 0.2em;
+}
+.nested-word:hover { text-decoration-color: var(--wp-accent); }
+.nested-word:focus-visible { outline: 2px solid var(--wp-accent); outline-offset: 1px; border-radius: 2px; }
+.nested-popup {
+  position: absolute;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  max-width: min(320px, 90vw);
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--wp-border);
+  /* It lies over the panel's own text: the panel's slightly see-through colour, three times over, hides it. */
+  background: linear-gradient(var(--wp-bg), var(--wp-bg)), linear-gradient(var(--wp-bg), var(--wp-bg)), var(--wp-bg);
+  color: var(--wp-ink);
+  box-shadow: var(--wp-shadow);
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: left;
+  pointer-events: auto;
+}
+.nested-popup:focus-visible { outline: 2px solid var(--wp-accent); }
+.nested-head { display: flex; align-items: baseline; gap: 6px; }
+.nested-head b { font-size: 16px; }
+.nested-close { all: unset; margin-left: auto; padding: 0 4px; cursor: pointer; color: var(--wp-muted); font-size: 15px; line-height: 1; }
+.nested-close:hover { color: var(--wp-ink); }
+.nested-close:focus-visible { outline: 2px solid var(--wp-accent); border-radius: 2px; }
+.nested-gloss { margin-top: 2px; }
+.nested-hint { display: block; margin-top: 3px; font-size: 11px; color: var(--wp-muted); }

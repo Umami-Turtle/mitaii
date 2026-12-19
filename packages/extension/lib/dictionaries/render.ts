@@ -10,6 +10,8 @@ import { getLocale, t } from '../i18n/core.ts';
 import type { DictionaryHit, FreqValue, KanjiRow, Pitch } from './types.ts';
 import { isKanjiEntry, kanjiFacts, type KanjiFacts } from './kanjidic.ts';
 import { morae, pitchLevels } from './yomitan.ts';
+import { nestedText } from './nested-lookup.ts'; // W45 (DICT-17)
+import { splitUsage, usageChips } from './usage-tags.ts'; // W45 (DICT-21)
 
 /** Every word the panel shows, in the interface language (`dict.*`). */
 export const PANEL_TEXT = {
@@ -165,15 +167,32 @@ const freqText = (f: FreqValue) => f.display;
 export function hitBody(hit: DictionaryHit, lang: string): Node[] {
   const out: Node[] = [];
   for (const g of hit.terms) {
+    // W45 (DICT-21): usage tags as translated chips; the dictionary's other tags as before.
+    const termTags = splitUsage(g.tags);
     const pitches = hit.pitches.filter((p) => p.term === g.term && (!g.reading || p.reading === g.reading)).flatMap((p) => p.pitches.map((pitch) => pitchView(p.reading, pitch)));
     out.push(
       h(
         'div',
         'hit',
-        h('div', 'entry-head', h('b', undefined, g.term), g.reading && h('span', 'reading', lang === 'zh' ? pinyinMarks(g.reading) : g.reading), ...pitches, g.tags.length ? h('span', 'pos', g.tags.join(' ')) : null),
+        h('div', 'entry-head', h('b', undefined, g.term), g.reading && h('span', 'reading', lang === 'zh' ? pinyinMarks(g.reading) : g.reading), ...pitches, termTags.other.length ? h('span', 'pos', termTags.other.join(' ')) : null, usageChips(termTags.usage)),
         g.formOf && h('div', 'facts', PANEL_TEXT.formOf(g.formOf.term, g.formOf.rules)),
         g.senses.length
-          ? h('ol', undefined, ...g.senses.map((s) => h('li', undefined, s.glosses.length > 1 ? h('div', 'lines', ...s.glosses.map((line) => h('div', undefined, line))) : s.glosses[0] ?? '', s.tags.length ? h('small', undefined, ` ${s.tags.join(', ')}`) : null)))
+          ? h(
+              'ol',
+              undefined,
+              ...g.senses.map((s) => {
+                const tags = splitUsage(s.tags);
+                // W45 (DICT-17): words in the learned language's script inside a definition can be looked up.
+                return h(
+                  'li',
+                  undefined,
+                  s.glosses.length > 1 ? h('div', 'lines', ...s.glosses.map((line) => h('div', undefined, nestedText(line, 'script')))) : nestedText(s.glosses[0] ?? '', 'script'),
+                  tags.usage.length ? ' ' : null,
+                  usageChips(tags.usage),
+                  tags.other.length ? h('small', undefined, ` ${tags.other.join(', ')}`) : null,
+                );
+              }),
+            )
           : null,
       ),
     );

@@ -75,7 +75,7 @@ describe('the mining toast', () => {
     await vi.waitFor(() => expect(shadow().querySelector('.toast-note')!.textContent).toBe('2 cards saved while watching'));
     const link = shadow().querySelector<HTMLButtonElement>('.toast-link')!;
     expect(link.textContent).toBe('Review');
-    expect(link.getAttribute('aria-label')).toBe('Open your reviews');
+    expect(link.getAttribute('aria-label')).toBe('Review your cards');
     link.click();
     await vi.waitFor(() => expect(sent.some((r) => r.type === 'openReviews')).toBe(true));
     expect(shadow().querySelector('.toast')!.classList.contains('open')).toBe(false);

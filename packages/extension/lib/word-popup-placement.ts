@@ -137,3 +137,38 @@ export function placePopup(input: PlacementInput): Placement {
   else placement.top = top - bounds.top;
   return placement;
 }
+
+/**
+ * W46 (READ-05): beside a word set in vertical columns (Japanese and Chinese books), so the popup covers
+ * neither the word nor the rest of its column. To the right first (the columns already read), else to
+ * the left, else on the side with more room, narrowed to fit; level with the word, kept on screen.
+ */
+export function placeBeside(input: PlacementInput): Placement {
+  const margin = input.margin ?? 8;
+  const gap = input.gap ?? 8;
+  const { bounds, anchor, size } = input;
+  const seen = intersect(bounds, input.viewport) ?? input.viewport;
+  const area = { left: seen.left + margin, right: seen.right - margin, top: seen.top + margin, bottom: seen.bottom - margin };
+  const column = input.line ?? anchor;
+  const rightRoom = area.right - (column.right + gap);
+  const leftRoom = column.left - gap - area.left;
+  const width = size.width;
+  let left: number;
+  let maxWidth: number;
+  if (rightRoom >= width) {
+    left = column.right + gap;
+    maxWidth = rightRoom;
+  } else if (leftRoom >= width) {
+    left = column.left - gap - width;
+    maxWidth = leftRoom;
+  } else if (rightRoom >= leftRoom) {
+    left = column.right + gap;
+    maxWidth = Math.max(0, rightRoom);
+  } else {
+    maxWidth = Math.max(0, leftRoom);
+    left = column.left - gap - Math.min(width, maxWidth);
+  }
+  const maxHeight = Math.max(0, area.bottom - area.top);
+  const top = clamp(anchor.top, area.top, area.bottom - Math.min(size.height, maxHeight));
+  return { side: 'below', left: left - bounds.left, top: top - bounds.top, maxHeight, maxWidth };
+}

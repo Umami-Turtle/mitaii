@@ -20,6 +20,9 @@ import { GlossLanguageSetting, MonolingualSetting } from '../../../lib/gloss-lan
 import { loadCaptureSettings, saveCaptureSettings, type CaptureSettings } from '../../../lib/capture/settings.ts';
 import { loadOverlayWords, saveOverlayWords, type OverlayWordSettings } from '../../../lib/overlay/settings.ts';
 import { ChineseTonesSetting } from './ChineseTones.tsx';
+import { ClickOnlySetting, EasyReadNote, ListenFirstSetting } from './WatchTools.tsx'; // W44
+import { PerLanguageSettings } from './PerLanguage.tsx';
+import { resetCoach } from '../../../lib/coach/state.ts';
 import { DEFAULT_COLOURS, loadWatching, MODE_DEFAULTS, modeSettings, normalizeWatching, updateWatching, type AutoPause, type ModeSettings, type WatchSettings } from '../../../lib/watching.ts';
 
 const PRESETS = ['#6cb6ff', '#ffb454', '#ff7b72', '#7ee787', '#d2a8ff', '#f2cc60', '#ffffff'];
@@ -63,7 +66,7 @@ function Toggle({ label, description, checked, onChange }: { label: string; desc
   );
 }
 
-function Range({ label, value, min, max, step, format, onChange }: { label: string; value: number; min: number; max: number; step: number; format?: Intl.NumberFormatOptions; onChange: (v: number) => void }) {
+function Range({ label, description, value, min, max, step, format, onChange }: { label: string; description?: string; value: number; min: number; max: number; step: number; format?: Intl.NumberFormatOptions; onChange: (v: number) => void }) {
   return (
     <Field className="setting-slider">
       <Slider value={value} min={min} max={max} step={step} format={format} locale={getLocale()} onValueCommit={(v) => onChange(v as number)}>
@@ -71,6 +74,7 @@ function Range({ label, value, min, max, step, format, onChange }: { label: stri
           <FieldLabel>{label}</FieldLabel>
           <SliderValue />
         </div>
+        {description && <FieldDescription>{description}</FieldDescription>}
         <SliderControl>
           <SliderTrack>
             <SliderIndicator />
@@ -82,10 +86,13 @@ function Range({ label, value, min, max, step, format, onChange }: { label: stri
   );
 }
 
-function Colour({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function Colour({ label, description, value, onChange }: { label: string; description?: string; value: string; onChange: (v: string) => void }) {
   return (
     <Field className="setting-row">
-      <FieldLabel>{label}</FieldLabel>
+      <div>
+        <FieldLabel>{label}</FieldLabel>
+        {description && <FieldDescription>{description}</FieldDescription>}
+      </div>
       <ColorPicker aria-label={label} space="srgb" format="hex" value={value} onValueCommit={(v) => onChange(v)} className="colour">
         <ColorPickerSwatch />
         <ColorPickerSwatches aria-label={t('watching.colour.presets', { label })}>
@@ -246,7 +253,7 @@ function CardSound() {
         <Toggle label={t('watching.audio')} description={t('watching.audioHint')} checked={c.audio} onChange={(audio) => save({ audio })} />
         {c.audio && (
           <>
-            <Toggle label={t('watching.normalise')} checked={c.normalise} onChange={(normalise) => save({ normalise })} />
+            <Toggle label={t('watching.normalise')} description={t('setup.hint.normalise')} checked={c.normalise} onChange={(normalise) => save({ normalise })} />
             <Field className="setting-row">
               <div>
                 <FieldLabel>{t('watching.tap')}</FieldLabel>
@@ -264,6 +271,29 @@ function CardSound() {
             </Field>
           </>
         )}
+      </div>
+    </>
+  );
+}
+
+/** ONB-09: the coach marks shown in the first sessions on a video can be brought back. */
+function TipsAgain() {
+  useT();
+  const [done, setDone] = useState(false);
+  return (
+    <>
+      <h3>{t('setup.tips.title')}</h3>
+      <div className="setting-list">
+        <Field className="setting-row">
+          <div>
+            <FieldLabel>{t('setup.tips.again')}</FieldLabel>
+            <FieldDescription>{t('setup.tips.againHint')}</FieldDescription>
+          </div>
+          <Button onClick={() => void resetCoach().then(() => setDone(true))}>{t('setup.tips.againButton')}</Button>
+        </Field>
+        <p className="section-note" role="status">
+          {done ? t('setup.tips.againDone') : ''}
+        </p>
       </div>
     </>
   );
@@ -326,20 +356,26 @@ export function GeneralSection() {
             </SelectContent>
           </Select>
         </Field>
-        <Toggle label={t('watching.hoverPause')} checked={mode.hoverPause} onChange={(v) => setMode('hoverPause', v)} />
-        <Toggle label={t('watching.blurTranslation')} checked={mode.blurTranslation} onChange={(v) => setMode('blurTranslation', v)} />
-        <Toggle label={t('watching.readings')} description={t('watching.readingsHint')} checked={mode.readings} onChange={(v) => setMode('readings', v)} />
-        {mode.readings && <ChineseReadingSetting />}
+        <Toggle label={t('watching.hoverPause')} description={t('setup.hint.hoverPause')} checked={mode.hoverPause} onChange={(v) => setMode('hoverPause', v)} />
         <Toggle label={t('watching.sweep')} description={t('watching.sweepHint')} checked={w.sweep} onChange={(sweep) => change((cur) => ({ ...cur, sweep }))} />
-        <Range label={t('watching.hoverDelay')} value={w.hoverDelayMs / 1000} min={0} max={0.6} step={0.05} format={{ style: 'unit', unit: 'second', maximumFractionDigits: 2 }} onChange={(v) => change((cur) => ({ ...cur, hoverDelayMs: Math.round(v * 1000) }))} />
-        <Range label={t('watching.rewindAfter')} value={w.rewindAfterMs / 1000} min={1} max={30} step={1} format={{ style: 'unit', unit: 'second' }} onChange={(v) => change((cur) => ({ ...cur, rewindAfterMs: v * 1000 }))} />
-        <Range label={t('watching.slowRate')} value={w.slowRate} min={0.4} max={0.9} step={0.05} format={{ style: 'percent' }} onChange={(slowRate) => change((cur) => ({ ...cur, slowRate }))} />
+        <Range label={t('watching.hoverDelay')} description={t('setup.hint.hoverDelay')} value={w.hoverDelayMs / 1000} min={0} max={0.6} step={0.05} format={{ style: 'unit', unit: 'second', maximumFractionDigits: 2 }} onChange={(v) => change((cur) => ({ ...cur, hoverDelayMs: Math.round(v * 1000) }))} />
+        <ClickOnlySetting w={w} change={change} />
+        <ListenFirstSetting w={w} change={change} />
+        <Range label={t('watching.rewindAfter')} description={t('setup.hint.rewindAfter')} value={w.rewindAfterMs / 1000} min={1} max={30} step={1} format={{ style: 'unit', unit: 'second' }} onChange={(v) => change((cur) => ({ ...cur, rewindAfterMs: v * 1000 }))} />
+        <Range label={t('watching.slowRate')} description={t('setup.hint.slowRate')} value={w.slowRate} min={0.4} max={0.9} step={0.05} format={{ style: 'percent' }} onChange={(slowRate) => change((cur) => ({ ...cur, slowRate }))} />
       </div>
+
+      <h3>{t('setup.perLang.title')}</h3>
+      <p className="section-note">{t('setup.perLang.note')}</p>
+      <PerLanguageSettings w={w} change={change} setMode={setMode} chineseReading={<ChineseReadingSetting />} chineseTones={<ChineseTonesSetting />} />
 
       <h3>{t('watching.look')}</h3>
       <div className="setting-list">
         <Field className="setting-row">
-          <FieldLabel>{t('watching.panels')}</FieldLabel>
+          <div>
+            <FieldLabel>{t('watching.panels')}</FieldLabel>
+            <FieldDescription>{t('setup.hint.panels')}</FieldDescription>
+          </div>
           <RadioGroup value={w.theme} onValueChange={(v) => change((cur) => ({ ...cur, theme: v as WatchSettings['theme'] }))} aria-label={t('watching.panelTheme')} className="radio-row">
             <label data-slot="label">
               <Radio value="dark">
@@ -356,7 +392,10 @@ export function GeneralSection() {
           </RadioGroup>
         </Field>
         <Field className="setting-row">
-          <FieldLabel>{t('watching.font')}</FieldLabel>
+          <div>
+            <FieldLabel>{t('watching.font')}</FieldLabel>
+            <FieldDescription>{t('setup.hint.font')}</FieldDescription>
+          </div>
           <Select value={w.line.font} onValueChange={(v) => v && change((cur) => ({ ...cur, line: { ...cur.line, font: v as WatchSettings['line']['font'] } }))}>
             <SelectTrigger aria-label={t('watching.font')}>
               <SelectValue />
@@ -366,21 +405,21 @@ export function GeneralSection() {
               <SelectItem value="serif">{t('watching.font.serif')}</SelectItem>
               <SelectItem value="rounded">{t('watching.font.rounded')}</SelectItem>
               <SelectItem value="mono">{t('watching.font.mono')}</SelectItem>
+              <SelectItem value="easyRead">{t('watchToolsPages.font.easyRead')}</SelectItem>
             </SelectContent>
           </Select>
         </Field>
-        <Range label={t('watching.outline')} value={w.line.outline} min={0} max={3} step={0.5} format={{ maximumFractionDigits: 1 }} onChange={(outline) => change((cur) => ({ ...cur, line: { ...cur.line, outline } }))} />
-        <Range label={t('watching.translationScale')} value={w.line.translationScale} min={0.6} max={1.6} step={0.05} format={{ style: 'percent' }} onChange={(translationScale) => change((cur) => ({ ...cur, line: { ...cur.line, translationScale } }))} />
+        <EasyReadNote w={w} />
+        <Range label={t('watching.outline')} description={t('setup.hint.outline')} value={w.line.outline} min={0} max={3} step={0.5} format={{ maximumFractionDigits: 1 }} onChange={(outline) => change((cur) => ({ ...cur, line: { ...cur.line, outline } }))} />
+        <Range label={t('watching.translationScale')} description={t('setup.hint.translationScale')} value={w.line.translationScale} min={0.6} max={1.6} step={0.05} format={{ style: 'percent' }} onChange={(translationScale) => change((cur) => ({ ...cur, line: { ...cur.line, translationScale } }))} />
         <p className="section-note">
           <Rich text={t('watching.lineNote', { key: keyText(w.shortcuts.keys.openManager ?? SHORTCUT_INFO.openManager.key) })} tags={KBD} />
         </p>
-        <Toggle label={t('watching.gender')} description={t('watching.genderHint')} checked={w.colours.gender} onChange={(gender) => change((cur) => ({ ...cur, colours: { ...cur.colours, gender } }))} />
-        <ChineseTonesSetting />
         <Toggle label={t('watching.monochrome')} description={t('watching.monochromeHint')} checked={w.colours.monochrome} onChange={(monochrome) => change((cur) => ({ ...cur, colours: { ...cur.colours, monochrome } }))} />
         {!w.colours.monochrome && (
           <>
-            <Colour label={t('watching.colour.fresh')} value={w.colours.fresh} onChange={(fresh) => change((cur) => ({ ...cur, colours: { ...cur.colours, fresh } }))} />
-            <Colour label={t('watching.colour.learning')} value={w.colours.learning} onChange={(learning) => change((cur) => ({ ...cur, colours: { ...cur.colours, learning } }))} />
+            <Colour label={t('watching.colour.fresh')} description={t('setup.hint.colourFresh')} value={w.colours.fresh} onChange={(fresh) => change((cur) => ({ ...cur, colours: { ...cur.colours, fresh } }))} />
+            <Colour label={t('watching.colour.learning')} description={t('setup.hint.colourLearning')} value={w.colours.learning} onChange={(learning) => change((cur) => ({ ...cur, colours: { ...cur.colours, learning } }))} />
             <div>
               <Button data-variant="ghost" onClick={() => change((cur) => ({ ...cur, colours: { ...DEFAULT_COLOURS, monochrome: cur.colours.monochrome, gender: cur.colours.gender } }))}>
                 {t('watching.colour.default')}
@@ -425,6 +464,7 @@ export function GeneralSection() {
         </table>
       ))}
       <SiteSwitches w={w} change={change} />
+      <TipsAgain />
     </div>
   );
 }

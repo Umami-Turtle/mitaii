@@ -3,6 +3,6 @@ import type { Translation } from '../../types.ts';
 
 export const mined: Translation<typeof en> = {
   'mined.review': 'Wiederholen',
-  'mined.reviewName': 'Deine Wiederholungen öffnen',
+  'mined.reviewName': 'Deine Karten wiederholen',
   'mined.session': { one: '{count} Karte beim Schauen gespeichert', other: '{count} Karten beim Schauen gespeichert' },
 };

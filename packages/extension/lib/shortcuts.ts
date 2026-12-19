@@ -38,7 +38,10 @@ export type ShortcutAction =
   | 'cheatSheet'
   | 'toggleMode'
   | 'openManager'
-  | 'openReviews';
+  | 'openReviews'
+  // W44
+  | 'missedLine'
+  | 'bookmarkLine';
 
 /** When an action may take its key: never steal a site's key for nothing. */
 export type ShortcutScope =
@@ -91,6 +94,8 @@ export const SHORTCUTS: readonly ShortcutInfo[] = [
   shortcut('loopLine', 'R', 'Playback', 'line'),
   shortcut('revealTranslation', 'W', 'Playback', 'line'),
   shortcut('revealLine', 'Q', 'Playback', 'line'),
+  // W44 (SUB-16): H as in "huh?". Works without subtitles too (a few seconds back), so always.
+  shortcut('missedLine', 'H', 'Playback', 'always'),
   shortcut('prevWord', '[', 'Words', 'line'),
   shortcut('nextWord', ']', 'Words', 'line'),
   shortcut('pinWord', 'Enter', 'Words', 'word'),
@@ -102,6 +107,8 @@ export const SHORTCUTS: readonly ShortcutInfo[] = [
   shortcut('nextSense', 'N', 'Cards', 'word'),
   shortcut('cycleSense', 'V', 'Cards', 'line'),
   shortcut('undo', 'Z', 'Cards', 'line'),
+  // W44 (SUB-18)
+  shortcut('bookmarkLine', 'B', 'Cards', 'line'),
   shortcut('delayEarlier', 'Shift+ArrowLeft', 'Timing', 'line'),
   shortcut('delayLater', 'Shift+ArrowRight', 'Timing', 'line'),
   shortcut('delayEarlierLarge', 'Shift+ArrowDown', 'Timing', 'line'),

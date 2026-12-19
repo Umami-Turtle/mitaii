@@ -38,6 +38,13 @@ describe('spoiler rule (AI-03)', () => {
     expect(prompt.system).toContain('Write in French');
   });
 
+  it('puts the words the learner picked first when asked about a phrase (W44, SUB-17)', () => {
+    const prompt = buildPrompt({ kind: 'explain', lang: 'de', learnerLang: 'en', lines: track, line: 6, phrase: 'Zeile 6' });
+    expect(prompt.system).toContain('first note about exactly those words');
+    expect(prompt.user).toContain('Words picked:\n"Zeile 6"');
+    expect(buildPrompt({ kind: 'explain', lang: 'de', learnerLang: 'en', lines: track, line: 6 }).user).not.toContain('Words picked');
+  });
+
   it('refuses to explain a line it was not given', () => {
     expect(() => buildPrompt({ kind: 'explain', lang: 'de', learnerLang: 'en', lines: track.slice(0, 3), line: 6 })).toThrow();
   });

@@ -194,6 +194,9 @@ try {
       ['/subtitles.html', 'subtitles page'],
       ['/onboarding.html', 'welcome page'],
       ['/player.html', 'player page'],
+      ['/reader.html', 'reader page'],
+      ['/dictionary.html?lang=de&q=Hund', 'dictionary page'], // W45 (DICT-18)
+      ['/dictionary.html?lang=de#history', 'dictionary history'], // W45 (DICT-16)
     ];
     for (const [path, name] of pages) {
       await h.open(`${origin}${path}`);

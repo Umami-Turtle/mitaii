@@ -110,6 +110,12 @@ async function handle(request: Request, sender: Browser.runtime.MessageSender): 
     }
     case 'searchSubtitles':
       return searchSubtitles(request.query);
+    case 'states': {
+      // W46 (reader): a word read with the reading its furigana give may be another item than the analyser chose.
+      const states: Record<string, KnowledgeState> = {};
+      for (const [key, record] of await knowledgeFor(request.lang, request.keys)) states[key] = record.state;
+      return states;
+    }
     case 'downloadSubtitle': {
       const file = await downloadSubtitle(request.result);
       await engineReady();

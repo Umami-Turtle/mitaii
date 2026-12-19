@@ -16,6 +16,7 @@ import { loadSettings, send, type ParsedSubtitles, type Settings } from '../lib/
 import { VideoSession } from '../lib/session.ts';
 import { Stage } from '../lib/stage.ts';
 import { guessTitle } from '../lib/title-guess.ts';
+import { vttVoices } from '../lib/overlay/lines.ts'; // W44
 import { startBilibili } from '../lib/adapters/bilibili.ts';
 import { isBilibiliHost } from '../lib/adapters/bilibili-urls.ts';
 import { isNetflixHost } from '../lib/adapters/netflix-bridge.ts';
@@ -56,7 +57,11 @@ function pickVideo(videos: HTMLVideoElement[]): HTMLVideoElement | undefined {
 
 function trackCues(track: TextTrack): Cue[] {
   return [...(track.cues ?? [])]
-    .map((c) => ({ startMs: Math.round(c.startTime * 1000), endMs: Math.round(c.endTime * 1000), text: cueText((c as VTTCue).text ?? '').trim() }))
+    .map((c) => {
+      const raw = (c as VTTCue).text ?? '';
+      const speaker = vttVoices(raw); // W44 (SUB-20): a WebVTT voice is the speaker's name
+      return { startMs: Math.round(c.startTime * 1000), endMs: Math.round(c.endTime * 1000), text: cueText(raw).trim(), ...(speaker && { speaker }) };
+    })
     .filter((c) => c.text && c.endMs > c.startMs)
     .sort((a, b) => a.startMs - b.startMs);
 }
@@ -200,6 +205,8 @@ export default defineContentScript({
           return { site: 'web', id: url, title: session?.state().title ?? document.title, url };
         },
       });
+      // The page's own captions go as soon as our line has something to show (listen-first must not be given away).
+      session.overlay.onCuesSet = hideNative;
       onAddTrack = () => [...v.textTracks].forEach(addTextTrack);
       onAddTrack();
       v.textTracks.addEventListener('addtrack', onAddTrack);

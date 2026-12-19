@@ -1,0 +1,62 @@
+.dictionary-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.dictionary-page header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.dictionary-page h1 { font-size: 20px; }
+.dictionary-page h2 { font-size: 15px; margin: 4px 0; }
+.dictionary-page h3 { font-size: 13px; margin: 6px 0 2px; }
+.dictionary-page .to-settings { margin-left: auto; }
+.dictionary-page [data-slot="tabs-panel"] { padding-top: 14px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.form-error { color: var(--ui-destructive, #c33); }
+
+/* Search. */
+.search-view { display: flex; flex-direction: column; gap: 12px; }
+.search-field input { font-size: 18px; }
+.search-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .search-body { grid-template-columns: 1fr; } }
+.results { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.result-list { width: 100%; box-sizing: border-box; max-height: 70vh; overflow: auto; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+.result-list:focus-visible { outline: 2px solid var(--ui-ring, var(--accent-new)); outline-offset: -2px; }
+.result { flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 7px 10px; }
+.result[data-selected] { background: color-mix(in srgb, var(--accent-new) 8%, transparent); }
+.result[data-highlighted] { box-shadow: inset 3px 0 0 var(--accent-new); }
+.result-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.result-word { font-size: 17px; font-weight: 600; }
+.result-reading { color: var(--ui-muted-foreground); }
+.result-gloss { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.result-side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; font-size: 11px; }
+.state-chip { padding: 0 7px; border: 1px solid var(--ui-border); border-radius: 999px; white-space: nowrap; }
+.state-chip::first-letter { text-transform: uppercase; }
+.state-chip[data-state="known"] { border-color: color-mix(in srgb, green 55%, var(--ui-border)); }
+.state-chip[data-state="learning"] { border-color: var(--accent-card); }
+.state-chip[data-state="new"], .state-chip[data-state="seen"], .state-chip[data-state="lookedUp"] { border-color: var(--accent-new); }
+.more { align-self: flex-start; }
+.imported ul { margin: 0; padding-left: 1.1em; }
+.imported li { margin: 2px 0; }
+.detail { display: flex; flex-direction: column; gap: 10px; min-width: 0; position: sticky; top: 12px; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Looked up. */
+.history-view { display: flex; flex-direction: column; gap: 12px; }
+.history-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.history-filter { flex: 1 1 260px; }
+.lookup-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lookup { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+.lookup-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.lookup-word { font-size: 17px; font-weight: 600; }
+.lookup-reading { color: var(--ui-muted-foreground); }
+.lookup-when { margin-left: auto; font-size: 12px; }
+.lookup-sentence { font-size: 15px; }
+.lookup-sentence mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1px; }
+.lookup-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; }
+.lookup-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40ch; }
+.lookup-actions { display: flex; gap: 4px; margin-left: auto; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }

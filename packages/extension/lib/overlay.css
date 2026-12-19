@@ -336,3 +336,42 @@ kbd { padding: 0 5px; border-radius: 4px; background: #3a424e; font: inherit; fo
 .explain-notes dt { font-weight: 600; }
 .explain-notes dd { margin: 0; }
 .ai-label { display: inline-block; padding: 0 5px; border-radius: 4px; background: var(--panel-raised); border: 1px solid var(--panel-border); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; vertical-align: 2px; }
+
+/* ---------------------------------------------------------------- W44: watching tools */
+
+/* SUB-20: who says the line, quietly above it; a line that is only a sound, dimmed. */
+.speaker {
+  color: var(--ink);
+  opacity: 0.72;
+  background: var(--mitaii-bg, rgba(8, 8, 8, 0.72));
+  border-radius: 4px;
+  padding: 0 0.45em;
+  font-family: var(--mitaii-font, inherit);
+  font-size: calc(clamp(11px, 1.25cqw, 19px) * var(--mitaii-scale, 1));
+}
+.line.sound { opacity: 0.55; font-style: italic; }
+/* SUB-08: a line being said whose text listen-first holds back. */
+.held {
+  color: var(--ink);
+  opacity: 0.6;
+  background: var(--mitaii-bg, rgba(8, 8, 8, 0.72));
+  border-radius: 6px;
+  padding: 0 0.6em;
+  font-size: calc(clamp(12px, 1.4cqw, 20px) * var(--mitaii-scale, 1));
+  letter-spacing: 0.25em;
+}
+/* SUB-18: a bookmarked line carries a thin mark at its left. */
+.line.bookmarked { box-shadow: inset 3px 0 0 var(--b); }
+.transcript-tools { display: flex; gap: 6px; align-items: center; }
+.transcript-tools .transcript-search { flex: 1; min-width: 0; }
+.panel button.transcript-saved { flex: none; font-size: 12px; }
+.panel button.transcript-saved[aria-pressed='true'] { background: color-mix(in srgb, var(--focus) 30%, var(--panel-raised)); border-color: var(--focus); }
+.transcript-list li.sound { color: var(--panel-muted); font-style: italic; }
+.transcript-speaker { flex: none; color: var(--panel-muted); font-weight: 600; }
+.transcript-mark { flex: none; color: var(--b); }
+/* UX-05: the easy-to-read font comes with more space between letters and words, in the line and the word panel. */
+:host([data-easy-read='true']) .line,
+:host([data-easy-read='true']) .translation,
+:host([data-easy-read='true']) .speaker { letter-spacing: 0.05em; word-spacing: 0.16em; }
+:host([data-easy-read='true']) .line:is(:lang(ja), :lang(zh)) { letter-spacing: 0.02em; }
+:host([data-easy-read='true']) .popup { font-family: var(--mitaii-font); letter-spacing: 0.03em; word-spacing: 0.12em; line-height: 1.6; }

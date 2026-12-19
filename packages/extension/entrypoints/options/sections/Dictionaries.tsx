@@ -29,9 +29,11 @@ import { formatPercent, languageName } from '../../../lib/i18n/format.ts';
 import { getLocale, t } from '../../../lib/i18n/index.ts';
 import { useT } from '../../../lib/i18n/react.tsx';
 import { LANGUAGES, loadSettings } from '../../../lib/protocol.ts';
+import { send } from '../../../lib/protocol.ts'; // W47
 import { WordAudioSection } from './DictionariesAudio.tsx';
 import { LanguagePacks } from './LanguagePacks.tsx';
 import { VoicesSettings } from '../../../lib/tts/VoicesSettings.tsx';
+import { DictionaryLinks } from './DictionaryLinks.tsx'; // W45 (DICT-20)
 import './Dictionaries.css';
 
 /** What a dictionary holds: "12,345 entries · frequency · pitch accent". */
@@ -70,6 +72,23 @@ export function siteFrom(input: string): string | undefined {
 
 type ImportState = { phase: 'idle' } | { phase: 'running'; progress: ImportProgress; name: string } | { phase: 'done'; message: string } | { phase: 'error'; message: string };
 
+/** W47: the languages whose built-in dictionary is installed (undefined while unknown: then every row shows). */
+function usePackLanguages(langs: string[]): Set<string> | undefined {
+  const [installed, setInstalled] = useState<Set<string>>();
+  const key = langs.join(',');
+  useEffect(() => {
+    let live = true;
+    void Promise.all(langs.map((lang) => send({ type: 'packStatus', lang }).then((s) => (s.state === 'ready' ? lang : undefined)))).then(
+      (found) => live && setInstalled(new Set(found.filter((l): l is string => Boolean(l)))),
+      () => live && setInstalled(undefined),
+    );
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return installed;
+}
+
 export function DictionariesSection() {
   useT();
   const [settings, setSettings] = useState<DictionarySettings>(DEFAULT_DICTIONARY_SETTINGS);
@@ -101,6 +120,7 @@ export function DictionariesSection() {
 
   const ready = dictionaries.filter((d) => d.status === 'ready');
   const langs = [...new Set([targetLang, ...ready.map((d) => d.lang)])];
+  const packLangs = usePackLanguages(langs); // W47: no "Built-in dictionary" row for a language without its pack
   const languageOptions = [...new Set([...LANGUAGES.map((l) => l.code), ...langs])];
 
   async function onFile(file: File) {
@@ -165,7 +185,8 @@ export function DictionariesSection() {
       </p>
 
       {langs.map((lang) => {
-        const ids = orderFor(lang, dictionaries, settings);
+        const ids = orderFor(lang, dictionaries, settings).filter((id) => id !== PACK_ID || !packLangs || packLangs.has(lang)); // W47
+        if (!ids.length) return null; // W47: nothing installed for this language yet
         return (
           <section key={lang} aria-labelledby={`dictionaries-${lang}`}>
             <h3 id={`dictionaries-${lang}`}>{languageName(lang)}</h3>
@@ -328,6 +349,7 @@ export function DictionariesSection() {
           ))}
         </ul>
       )}
+      <DictionaryLinks />
     </div>
   );
 }

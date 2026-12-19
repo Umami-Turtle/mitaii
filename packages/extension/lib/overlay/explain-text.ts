@@ -9,6 +9,7 @@
  */
 import type { Explanation, KnowledgeRecord } from '@mitaii/engine/view';
 import { englishText, getLocale, SOURCE_LOCALE, t, type Key } from '../i18n/core.ts';
+import { seedReason } from '../onboarding/reasons.ts'; // W47
 
 type Say = (key: Key, params?: Record<string, string | number>) => string;
 
@@ -53,6 +54,7 @@ export function reasonText(ex: Explanation, record: KnowledgeRecord | undefined,
       break;
     case 'assumedKnown': // W35: the vocabulary check (KNOW-24) has its own reason
       text = say('know.why.vocabCheck');
+      text = seedReason(ex, say) ?? text; // W47 (ONB-08, ONB-11): a level or a pasted text
       break;
     case 'seenOften': { // W35 (KNOW-10): a quick look since restarts the quiet count (8, the engine's default rule)
       if ((r.streak ?? 0) < 8) {

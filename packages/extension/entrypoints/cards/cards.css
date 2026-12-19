@@ -68,3 +68,14 @@
   .browser-body { grid-template-columns: 1fr; }
   .card-detail { position: static; max-height: none; }
 }
+
+/* W44 (SUB-18): lines bookmarked while watching. */
+.bookmarks { display: flex; flex-direction: column; gap: 10px; }
+.bookmarks-note { font-size: 13px; }
+.bookmark-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bookmark { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+.bookmark p { margin: 0; }
+.bookmark-line { font-size: 17px; }
+.bookmark-translation, .bookmark-when { font-size: 13px; }
+.bookmark-actions, .bookmark-words { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.bookmarks-status { margin: 0; min-height: 1.2em; font-size: 13px; }

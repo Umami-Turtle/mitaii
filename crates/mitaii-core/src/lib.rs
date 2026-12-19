@@ -8,6 +8,7 @@ pub mod engine;
 pub mod knowledge;
 pub mod lang;
 pub mod pack;
+pub mod search;
 pub mod srs;
 pub mod subtitles;
 pub mod text;

@@ -7,7 +7,7 @@ import type { CardMemory, Outcome, Rating } from '@mitaii/engine';
 /** Where a scene came from, with enough to return to the exact moment. */
 export interface SceneSource {
   /** `web`: any other site, through the generic adapter. `local`: a video file played in mitaii's player page (MINE-07): no URL, the file's name is the title. */
-  site: 'youtube' | 'web' | 'local' | 'netflix' | 'bilibili';
+  site: 'youtube' | 'web' | 'local' | 'netflix' | 'bilibili' | 'reader'; // reader: W46, a text or book read on mitaii's reader page (`url` opens it at the paragraph)
   /** The site's own id for the video; for `web`, the page address without its fragment. */
   id: string;
   title: string;
@@ -26,6 +26,8 @@ export interface Scene {
   /** Ranges of `sentence` (UTF-16 offsets, end exclusive) that hold the word. */
   marks: [number, number][];
   translation?: string;
+  /** W46 (reader): the paragraph the sentence was read in, when it holds more than the sentence. */
+  context?: string;
   source: SceneSource;
   /** True when a frame of the video is stored for this scene. */
   hasFrame: boolean;

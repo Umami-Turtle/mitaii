@@ -21,7 +21,11 @@ import { netflix } from './netflix.ts'; // W33 (SUB-41)
 import { know } from './know.ts'; // W35
 import { mined } from './mined.ts'; // W36 (MINE-24)
 import { langDetails } from './langDetails.ts'; // W37
+import { coach } from './coach.ts'; // W47 (ONB-09)
+import { seedReasons } from './seedReasons.ts'; // W47 (ONB-08, ONB-11)
+import { watchTools } from './watchTools.ts'; // W44
+import { dictPanel } from './dictPanel.ts'; // W45
 
-export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix, know, subs, mined, langDetails } as const;
+export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix, know, subs, mined, langDetails, watchTools, coach, seedReasons, dictPanel } as const;
 
-export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix, ...know, ...subs, ...mined, ...langDetails } as const;
+export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix, ...know, ...subs, ...mined, ...langDetails, ...watchTools, ...coach, ...seedReasons, ...dictPanel } as const;

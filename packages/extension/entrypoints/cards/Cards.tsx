@@ -7,15 +7,19 @@ import { useLocale, useT } from '../../lib/i18n/react.tsx';
 import { LANGUAGES, loadSettings } from '../../lib/protocol.ts';
 import { Browser } from './Browser.tsx';
 import { WorkloadView } from './Workload.tsx';
+import { BookmarksView } from './Bookmarks.tsx'; // W44 (SUB-18)
 
-type View = 'browse' | 'workload';
+type View = 'browse' | 'workload' | 'saved';
+
+/** The view a page address asks for (`#workload`, `#saved`). */
+const viewOf = (hash: string): View => (hash === '#workload' ? 'workload' : hash === '#saved' ? 'saved' : 'browse');
 
 /** The card browser (SRS-25) and the workload forecast (SRS-23), one language at a time. */
 export function Cards() {
   const t = useT();
   const locale = useLocale();
   const [lang, setLang] = useState<string>();
-  const [view, setView] = useState<View>(() => (location.hash === '#workload' ? 'workload' : 'browse'));
+  const [view, setView] = useState<View>(() => viewOf(location.hash));
 
   useEffect(() => {
     const wanted = new URLSearchParams(location.search).get('lang');
@@ -23,7 +27,7 @@ export function Cards() {
   }, []);
   // A link to `#workload` from this page (or Back) switches the view too.
   useEffect(() => {
-    const follow = () => setView(location.hash === '#workload' ? 'workload' : 'browse');
+    const follow = () => setView(viewOf(location.hash));
     addEventListener('hashchange', follow);
     return () => removeEventListener('hashchange', follow);
   }, []);
@@ -59,15 +63,17 @@ export function Cards() {
         onValueChange={(v) => {
           if (!v) return;
           setView(v as View);
-          history.replaceState(null, '', v === 'workload' ? '#workload' : location.pathname + location.search);
+          history.replaceState(null, '', v === 'browse' ? location.pathname + location.search : `#${v}`);
         }}
       >
         <TabsList aria-label={t('cards.views')}>
           <TabsTab value="browse">{t('cards.tab.browse')}</TabsTab>
           <TabsTab value="workload">{t('cards.tab.workload')}</TabsTab>
+          <TabsTab value="saved">{t('watchToolsPages.tab')}</TabsTab>
         </TabsList>
         <TabsPanel value="browse">{lang && view === 'browse' && <Browser lang={lang} />}</TabsPanel>
         <TabsPanel value="workload">{lang && view === 'workload' && <WorkloadView lang={lang} />}</TabsPanel>
+        <TabsPanel value="saved">{lang && view === 'saved' && <BookmarksView lang={lang} />}</TabsPanel>
       </Tabs>
     </div>
   );

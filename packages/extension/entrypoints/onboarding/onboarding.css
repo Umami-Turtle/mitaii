@@ -63,3 +63,13 @@
 
 /* LANG-02: how well the chosen language is supported. */
 .tier-note { margin: 0 0 6px; font-size: 13px; color: var(--ui-muted-foreground); }
+
+/* W47 (ONB-08, ONB-11): a level or a pasted text instead of the check. */
+.quick-known { display: flex; flex-direction: column; gap: 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-border); }
+.seed-panel { display: flex; flex-direction: column; gap: 8px; }
+.seed-panel .section-note { margin: 0; font-size: 13px; color: var(--ui-muted-foreground); }
+.seed-outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.paste-field { display: flex; flex-direction: column; gap: 4px; }
+.paste-field textarea { width: 100%; box-sizing: border-box; }
+.paste-preview { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+.paste-sample { font-size: 16px; margin: 0; }

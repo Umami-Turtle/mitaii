@@ -1,7 +1,7 @@
 //! One language, ready to analyse text: its dictionary pack plus, for
 //! languages written without spaces, its tokeniser.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -11,6 +11,7 @@ use crate::lang::{
     LanguageInfo, LanguageSupport, Token, expressions, language_info, resplit, support_for,
 };
 use crate::pack::DictionaryPack;
+use crate::search::{self, GlossCorpus, How, SearchHit, SearchResult, WordIndex};
 use crate::tokenizer::Tokenizer;
 
 /// How many written forms a language keeps decoded between analyses. A film's
@@ -55,6 +56,12 @@ pub struct Language {
     support: &'static dyn LanguageSupport,
     /// Spans the learner marked as words, longest first.
     user_words: RefCell<Vec<String>>,
+    /// DICT-18: what a search needs beyond the pack's index, built on the
+    /// first search.
+    words: OnceCell<WordIndex>,
+    /// DICT-18: every meaning in lower case, built on the first meaning
+    /// search that uses this pack (or gloss file).
+    glosses: OnceCell<GlossCorpus>,
 }
 
 impl Language {
@@ -68,6 +75,8 @@ impl Language {
             tokenizer,
             support,
             user_words: RefCell::default(),
+            words: OnceCell::new(),
+            glosses: OnceCell::new(),
         }
     }
 
@@ -146,5 +155,47 @@ impl Language {
         ids.iter()
             .filter_map(|id| self.dict.pack.entry(*id))
             .collect()
+    }
+
+    /// Searches the dictionary by written form, reading, romanisation,
+    /// wildcard pattern or meaning (DICT-18, see `search.rs`). Meanings are
+    /// looked for in `meanings` (a gloss file in the learner's language,
+    /// loaded as a language of its own) or else in this pack.
+    pub fn search(&self, query: &str, limit: usize, meanings: Option<&Language>) -> SearchResult {
+        let words = self.words.get_or_init(|| WordIndex::build(self.pack(), self.lang()));
+        let source = meanings.unwrap_or(self);
+        let (found, total, wildcard) = search::search(self.pack(), self.lang(), words, || Some(source.gloss_corpus()), query, limit);
+        let hits = found
+            .into_iter()
+            .filter_map(|(id, how, matched, exact, sense)| {
+                let entry = self.dict.pack.entry(id)?;
+                let how = match how {
+                    How::Word | How::Reading if entry.headword == matched => How::Word,
+                    How::Word | How::Reading if entry.reading.as_deref() == Some(matched.as_str()) => How::Reading,
+                    How::Word | How::Reading => How::Form,
+                    other => other,
+                };
+                Some(SearchHit {
+                    id,
+                    how,
+                    matched,
+                    exact,
+                    sense,
+                    item_key: self.support.entry_item_key(&entry),
+                })
+            })
+            .collect();
+        SearchResult { hits, total, wildcard }
+    }
+
+    /// Builds what searching needs now, so the first search is quick.
+    pub fn prepare_search(&self, meanings: Option<&Language>) {
+        self.words.get_or_init(|| WordIndex::build(self.pack(), self.lang()));
+        meanings.unwrap_or(self).gloss_corpus();
+    }
+
+    /// This pack's meanings in lower case, for meaning searches.
+    pub fn gloss_corpus(&self) -> &GlossCorpus {
+        self.glosses.get_or_init(|| GlossCorpus::build(self.pack()))
     }
 }

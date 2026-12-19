@@ -10,6 +10,7 @@ import type { Cue } from '@mitaii/engine/view';
 import { h } from './dom.ts';
 import { t } from './i18n/core.ts';
 import { displayKey, groupLabel, SHORTCUTS, type ShortcutAction, type ShortcutGroup } from './shortcuts.ts';
+import { soundOnly, speakerLabel } from './overlay/lines.ts'; // W44 (SUB-20)
 
 /** "1:02:03" or "2:03". */
 export function clock(ms: number): string {
@@ -26,11 +27,17 @@ function closeButton(label: string, onClick: () => void): HTMLElement {
   return b;
 }
 
-/** All lines, the current one followed, click to jump, searchable. */
+/**
+ * All lines, the current one followed, click to jump, searchable. W44: who says each line (SUB-20), lines
+ * that are only a sound dimmed, and the bookmarked lines marked, with a switch to list only those (SUB-18).
+ */
 export class Transcript {
   readonly el = h('aside', 'panel transcript');
   private readonly list = h('ol', 'transcript-list');
   private readonly search = h('input', 'transcript-search') as HTMLInputElement;
+  private readonly savedOnly = h('button', 'transcript-saved');
+  private readonly noSaved = h('p', 'panel-note transcript-none');
+  private bookmarks = new Set<number>();
   private readonly follow = h('button', 'transcript-follow');
   private readonly title = h('b');
   private readonly close: HTMLElement;
@@ -49,6 +56,12 @@ export class Transcript {
     this.close = closeButton('', onClose);
     this.retranslate();
     this.search.addEventListener('input', () => this.filter());
+    this.savedOnly.setAttribute('aria-pressed', 'false');
+    this.savedOnly.addEventListener('click', () => {
+      this.savedOnly.setAttribute('aria-pressed', String(this.savedOnly.getAttribute('aria-pressed') !== 'true'));
+      this.filter();
+    });
+    this.noSaved.hidden = true;
     this.follow.hidden = true;
     this.follow.addEventListener('click', () => {
       this.following = true;
@@ -72,7 +85,7 @@ export class Transcript {
         this.onJump(Number(row.dataset.index));
       }
     });
-    this.el.append(h('header', 'panel-head', this.title, this.close), this.search, this.follow, this.list);
+    this.el.append(h('header', 'panel-head', this.title, this.close), h('div', 'transcript-tools', this.search, this.savedOnly), this.noSaved, this.follow, this.list);
   }
 
   /** Put the labels in the interface language. */
@@ -83,6 +96,9 @@ export class Transcript {
     this.follow.textContent = t('overlay.transcript.follow');
     this.search.placeholder = t('overlay.transcript.search');
     this.search.setAttribute('aria-label', t('overlay.transcript.searchLabel'));
+    this.savedOnly.textContent = t('watchTools.transcript.saved');
+    this.noSaved.textContent = t('watchTools.transcript.noSaved');
+    for (const mark of this.list.querySelectorAll('.transcript-mark')) mark.setAttribute('aria-label', t('watchTools.bookmarkMark'));
   }
 
   get open(): boolean {
@@ -104,12 +120,31 @@ export class Transcript {
     this.current = -1;
     this.list.replaceChildren(
       ...cues.map((cue, i) => {
-        const row = h('li', undefined, h('time', undefined, clock(at(cue))), h('span', undefined, cue.text.replace(/\n/g, ' ')));
+        const speaker = speakerLabel(cue);
+        const row = h('li', soundOnly(cue.text) ? 'sound' : undefined, h('time', undefined, clock(at(cue))), speaker ? h('b', 'transcript-speaker', t('watchTools.speaker', { name: speaker })) : null, h('span', 'transcript-text', cue.text.replace(/\n/g, ' ')));
         row.dataset.index = String(i);
         row.tabIndex = 0;
         return row;
       }),
     );
+    this.bookmarks = new Set();
+    this.filter();
+  }
+
+  /** W44 (SUB-18): which lines are bookmarked. */
+  setBookmarks(lines: ReadonlySet<number>): void {
+    this.bookmarks = new Set(lines);
+    [...this.list.children].forEach((row, i) => {
+      const marked = this.bookmarks.has(i);
+      row.classList.toggle('bookmarked', marked);
+      const mark = row.querySelector('.transcript-mark');
+      if (marked && !mark) {
+        const star = h('span', 'transcript-mark', '★');
+        star.setAttribute('role', 'img');
+        star.setAttribute('aria-label', t('watchTools.bookmarkMark'));
+        row.querySelector('time')!.after(star);
+      } else if (!marked) mark?.remove();
+    });
     this.filter();
   }
 
@@ -131,9 +166,11 @@ export class Transcript {
 
   private filter(): void {
     const q = this.search.value.trim().toLowerCase();
+    const saved = this.savedOnly.getAttribute('aria-pressed') === 'true';
     [...this.list.children].forEach((row, i) => {
-      (row as HTMLElement).hidden = Boolean(q) && !this.cues[i]?.text.toLowerCase().includes(q);
+      (row as HTMLElement).hidden = (Boolean(q) && !this.cues[i]?.text.toLowerCase().includes(q)) || (saved && !this.bookmarks.has(i));
     });
+    this.noSaved.hidden = !saved || this.bookmarks.size > 0;
   }
 }
 

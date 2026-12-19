@@ -106,6 +106,8 @@ export interface ExplainRequest {
   /** `AiLine.index` of the line to explain. */
   line: number;
   learnerLang?: string;
+  /** W44 (SUB-17): words of the line the learner picked with Shift-drag; the first note is about them. */
+  phrase?: string;
 }
 export interface Explanation {
   /** What the line means, in one or two plain sentences. */

@@ -247,12 +247,14 @@ export async function explain(request: ExplainRequest): Promise<ExplainResponse>
   const learnerLang = await learnerLanguage(request.learnerLang);
   const line = (Array.isArray(request.lines) ? request.lines : []).find((l) => l.index === request.line);
   if (!line) throw new Error('the line to explain is not among the lines given');
-  const key = explanationKey(request.lang, learnerLang, line.text);
+  // W44 (SUB-17): a picked phrase asks a different question of the same line.
+  const phrase = typeof request.phrase === 'string' && request.phrase.trim() ? request.phrase.trim() : undefined;
+  const key = explanationKey(request.lang, learnerLang, phrase ? `${line.text}\n\u0000${phrase}` : line.text);
   const hit = (await cacheGet('explanations', [key])).get(key);
   if (hit) return { state: 'ok', explanation: hit, cached: true };
   try {
     const explanation = await shared(`explain:${key}`, async () => {
-      const prompt = buildPrompt({ kind: 'explain', lang: request.lang, learnerLang, lines: request.lines, line: request.line });
+      const prompt = buildPrompt({ kind: 'explain', lang: request.lang, learnerLang, lines: request.lines, line: request.line, phrase });
       const value = readExplanation(await ask(r, r.provider.explainModel, prompt, true));
       await cachePut('explanations', [[key, value]]);
       return value;

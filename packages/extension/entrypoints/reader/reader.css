@@ -1,0 +1,138 @@
+/* The reader page (W46). The chrome uses ui-sdk's look; the text area uses the reader's own typography
+   (lib/reader/look.ts writes the --r-* variables). */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.row-buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.error { color: var(--ui-destructive); }
+
+/* ---------------------------------------------------------------- start screen */
+.reader-start { box-sizing: border-box; max-width: 760px; margin: 0 auto; padding: 24px 20px 48px; display: flex; flex-direction: column; gap: 24px; }
+.reader-start header { display: flex; flex-direction: column; gap: 6px; }
+.reader-start h1 { font-size: 22px; }
+.reader-start h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ui-muted-foreground); margin-bottom: 8px; }
+.reader-start form { display: flex; flex-direction: column; gap: 10px; }
+.reader-start .paste { min-height: 7em; }
+.library ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.doc { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); flex-wrap: wrap; }
+.doc-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+.doc-title { font-weight: 600; overflow-wrap: anywhere; }
+.doc .confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+[data-slot="file-input-dropzone"][data-variant="overlay"] p { font-size: 18px; }
+
+/* ---------------------------------------------------------------- reading screen */
+.reader { box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; background: var(--r-bg); color: var(--r-ink); }
+.reader.theme-dark { color-scheme: dark; }
+.reader.theme-light, .reader.theme-sepia { color-scheme: light; }
+/* ui-sdk's colours are light-dark() pairs resolved where they are declared (the root, which follows
+   the system), so the controls on a light reader in a dark system were near-white on white. Declared
+   again here, they resolve with the reader's own theme. Same values as @ui-sdk/core/web.css. */
+.reader {
+  --ui-background: light-dark(oklch(1 0 0), oklch(0.145 0 0));
+  --ui-foreground: light-dark(oklch(0.145 0 0), oklch(0.985 0 0));
+  --ui-muted: light-dark(oklch(0.967 0 0), oklch(0.226 0 0));
+  --ui-muted-foreground: light-dark(oklch(0.528 0 0), oklch(0.706 0 0));
+  --ui-border: light-dark(oklch(0.919 0 0), oklch(0.285 0 0));
+  --ui-input: light-dark(oklch(0.64 0 0), oklch(0.52 0 0));
+  --ui-primary: var(--ui-foreground);
+  --ui-primary-foreground: var(--ui-background);
+  --ui-destructive: light-dark(oklch(0.552 0.224 25.5), oklch(0.712 0.181 22.8));
+  --ui-ring: light-dark(oklch(0.55 0 0), oklch(0.62 0 0));
+  --ui-ring-border: light-dark(oklch(0.55 0 0), oklch(0.62 0 0));
+  --ui-shadow:
+    0 1px 2px light-dark(oklch(0 0 0 / 0.06), oklch(0 0 0 / 0.4)),
+    0 8px 24px -8px light-dark(oklch(0 0 0 / 0.16), oklch(0 0 0 / 0.6));
+  --accent-new: light-dark(#1f6fc4, #6cb6ff);
+  --accent-card: light-dark(#a35a00, #ffb454);
+  --mark: light-dark(#ffe2a8, #6b4a12);
+}
+.reader-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid color-mix(in srgb, var(--r-ink) 15%, transparent); }
+.reader-title { font-size: 15px; font-weight: 600; flex: 1 1 160px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chapters { display: flex; align-items: center; gap: 4px; max-width: 360px; }
+.chapters [data-slot="select-trigger"] { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reader-progress { display: flex; align-items: center; gap: 8px; min-width: 160px; }
+.reader-progress [data-slot="progress-track"] { width: 110px; }
+.reader .muted { color: var(--r-soft); }
+.look { padding: 6px 14px; border-bottom: 1px solid color-mix(in srgb, var(--r-ink) 15%, transparent); }
+.look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px 20px; padding: 10px 0; }
+.look-slider .row { display: flex; justify-content: space-between; gap: 8px; }
+[data-slot="field"].setting { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.reader-keys { padding: 4px 14px; font-size: 12px; }
+
+/* The text: scrolls on its own, laid out by the reader's typography. */
+.reader-scroller { flex: 1; min-height: 0; overflow: auto; }
+.reader-scroller:focus-visible { outline: 2px solid var(--ui-ring); outline-offset: -2px; }
+.reader-content {
+  box-sizing: border-box;
+  max-inline-size: var(--r-measure, 36em);
+  margin-inline: auto;
+  padding-block: 2em 40vh;
+  padding-inline: 1.2em;
+  font-family: var(--r-font);
+  font-size: var(--r-size, 20px);
+  line-height: var(--r-line, 1.8);
+  overflow-wrap: break-word;
+}
+.reader-scroller.sans .reader-content { font-family: var(--r-font); }
+.reader-content :is(p, li, blockquote, dd, dt, figcaption, h1, h2, h3, h4, h5, h6, pre, td, th) { margin-block: 0 0.8em; }
+.reader-content :is(h1, h2, h3) { line-height: 1.35; }
+.reader-content h1 { font-size: 1.5em; }
+.reader-content h2 { font-size: 1.3em; }
+.reader-content h3 { font-size: 1.15em; }
+.reader-content blockquote { margin-inline: 1em 0; padding-inline-start: 0.8em; border-inline-start: 3px solid color-mix(in srgb, var(--r-ink) 25%, transparent); }
+.reader-content pre { white-space: pre-wrap; font-size: 0.85em; }
+.reader-content img { display: block; max-inline-size: 100%; max-block-size: 80vh; block-size: auto; margin: 1em auto; }
+.reader-content [data-align="center"] { text-align: center; }
+.reader-content [data-align="right"] { text-align: end; }
+.reader-content [data-missing-picture] { color: var(--r-soft); font-style: italic; }
+.reader-content table { border-collapse: collapse; }
+.reader-content :is(td, th) { border: 1px solid color-mix(in srgb, var(--r-ink) 20%, transparent); padding: 0.2em 0.5em; }
+.reader-content rt { font-size: 0.5em; }
+/* Paragraphs far off screen are not laid out until they come near: long texts open and scroll fast. */
+.reader-content .rblock { content-visibility: auto; contain-intrinsic-size: auto 3em; }
+
+/* Vertical text (READ-05): top-to-bottom columns, right to left. The scroller itself is vertical, so the
+   text starts at its right edge and scrolls sideways; "line length" becomes the height of a column. */
+.reader-scroller.vertical { writing-mode: vertical-rl; overflow-x: auto; overflow-y: hidden; }
+.reader-scroller.vertical .reader-content {
+  text-orientation: mixed;
+  max-inline-size: min(var(--r-measure, 36em), 100%);
+  padding-block: 1.5em 40vw;
+  padding-inline: 1em;
+}
+
+/* Words, as on the subtitle line: state by underline shape, colour only reinforcing it (KNOW-04). */
+.reader-content .w {
+  cursor: pointer;
+  border-radius: 3px;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+  text-decoration-color: transparent;
+  text-decoration-skip-ink: none;
+}
+.reader-content .w.new { text-decoration-color: var(--r-fresh); }
+.reader-content .w.seen { text-decoration-color: color-mix(in srgb, var(--r-fresh) 45%, transparent); }
+.reader-content .w.lookedUp { text-decoration-color: var(--r-fresh); text-decoration-style: dashed; }
+.reader-content .w.learning { text-decoration-color: var(--r-learning); text-decoration-style: dotted; text-decoration-thickness: 3px; }
+.reader-content .w.ignored { opacity: 0.75; }
+.reader-content .w.auto { text-decoration-line: none; }
+.reader-content .w:hover, .reader-content .w.on { background: color-mix(in srgb, var(--r-fresh) 18%, transparent); }
+/* Furigana written in the text over words known: hidden when the learner wants (READ-18). */
+.reader-scroller.hide-known-ruby ruby.known > rt { visibility: hidden; }
+
+.reader-toast {
+  position: fixed;
+  inset-inline: 50% auto;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 8px 10px 8px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-popover, var(--ui-background));
+  color: var(--ui-foreground);
+  box-shadow: var(--ui-shadow);
+}

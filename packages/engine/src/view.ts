@@ -254,6 +254,32 @@ export interface LookupResult {
   reasons?: string[];
 }
 
+/** How a dictionary search found an entry (DICT-18, `Language.search`). */
+export type SearchHow = 'word' | 'form' | 'reading' | 'romaji' | 'pinyin' | 'meaning';
+
+/** One entry a dictionary search found. */
+export interface SearchHit {
+  id: number;
+  how: SearchHow;
+  /** The written form, reading or pinyin that matched; for a meaning, the query. */
+  matched: string;
+  /** What was typed matched in full (not only the start of a form, or a word inside a meaning). */
+  exact: boolean;
+  /** For a meaning: the sense it was found in. */
+  sense?: number;
+  /** The knowledge item of the entry, keyed as the analyser keys words. */
+  itemKey: string;
+}
+
+/** What a dictionary search found, best first. */
+export interface SearchResult {
+  hits: SearchHit[];
+  /** Entries found in all, before the limit. */
+  total: number;
+  /** The query had `*` or `?`. */
+  wildcard: boolean;
+}
+
 /**
  * How well mitaii supports a language. `full`: a dedicated analyser and curated dictionary; `good`: generic
  * word splitting with a dictionary pack; `basic`: splitting at spaces or by dictionary match, no pack.
@@ -326,6 +352,8 @@ export interface KnowledgeRecord {
   change?: KnowledgeChange;
   /** Automatic changes the learner took back. */
   undone?: number;
+  /** Times a line with the item in it was not caught by ear (SUB-16); absent while none. Moves nothing else. */
+  listenMisses?: number;
 }
 
 /** Whether the item has a flashcard, and how far along it is. */
@@ -456,7 +484,9 @@ export type KnowledgeEvent =
   /** The item's flashcard was deleted; a card that never matured is taken back entirely. */
   | { type: 'cardRemoved'; at: number }
   /** The vocabulary check took the item as known (unconfirmed); new or seen items with no card only. */
-  | { type: 'assumeKnown'; at: number };
+  | { type: 'assumeKnown'; at: number }
+  /** A line with the item in it was not caught by ear ("Didn't catch that", SUB-16); only counted. */
+  | { type: 'listenMiss'; at: number };
 
 /** One answer to a flashcard, as the knowledge model needs it. */
 export interface CardReview {

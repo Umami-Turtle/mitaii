@@ -20,6 +20,11 @@
  *
  * Wave 3 (W13, UX-01): every text in the interface language. The popup redraws when the language
  * changes; the reason for a word's state is said in it too (`overlay/explain-text.ts`).
+ *
+ * Wave 9 (W45): usage tags as translated chips (DICT-21, `dictionaries/usage-tags.ts`; the quick popup
+ * shows only vulgar, slang, insulting and old words), links out to other dictionaries and pictures
+ * (DICT-20, `dictionaries/links.ts`), "Open in dictionary" (DICT-18), and nested lookup of the
+ * learned language's words inside definitions and examples (DICT-17, `dictionaries/nested-lookup.ts`).
  */
 import { pinyinMarks, type Entry, type Explanation, type KnowledgeRecord, type KnowledgeState, type Token } from '@mitaii/engine/view';
 import { AI_TRANSLATION_LABEL, callAi } from './ai/client.ts';
@@ -43,11 +48,21 @@ import { callModule } from './modules/types.ts';
 import { panelThemeCss, type PanelTheme } from './overlay-appearance.ts';
 import { getNote, saveNote, type Note } from './portability/notes.ts';
 import { send } from './protocol.ts';
-import { faceArea, placePopup, type Rect } from './word-popup-placement.ts';
+import { faceArea, placeBeside, placePopup, type Rect } from './word-popup-placement.ts';
 import css from './word-popup.css?inline';
+import { DEFAULT_LINKS, loadLinks, watchLinks, type LinkOut } from './dictionaries/links.ts'; // W45
+import { markNested, NestedLookup, nestedText } from './dictionaries/nested-lookup.ts'; // W45
+import { linksLine, openInDictionaryButton } from './dictionaries/panel-extras.ts'; // W45
+import { importantUsage, splitUsage, usageChips } from './dictionaries/usage-tags.ts'; // W45
+import { loadWatching } from './watching.ts'; // W45
 
 /** The popup's stylesheet: its theme variables (both themes) and the rules that use them. */
-export const WORD_POPUP_CSS = panelThemeCss() + css;
+export const WORD_POPUP_CSS = panelThemeCss() + nestedThemeCss() + css;
+
+/** W45: the same theme variables for the small nested lookup, which sits beside the popup, not in it. */
+function nestedThemeCss(): string {
+  return panelThemeCss().replaceAll('.popup', '.nested-popup');
+}
 
 /** Everything the popup itself says (besides PANEL_TEXT and STATE_LABEL), in the interface language (`word.*`). */
 export const POPUP_TEXT = {
@@ -152,6 +167,10 @@ export interface WordPopupOptions {
   onStateChange?: (itemKey: string, state: KnowledgeState) => void;
   /** Keep out of the face area of a video (default true; the page lookup has no video). */
   avoidFace?: boolean;
+  /** W45: drawn on the dictionary page itself, so it offers no "Open in dictionary". */
+  onDictionaryPage?: boolean;
+  /** W46 (READ-05): the word is set in a vertical column; the popup goes beside the column, not above or below the word. */
+  beside?: () => boolean;
 }
 
 /** What the full panel loads beyond the bundled entries. */
@@ -224,6 +243,14 @@ export class WordPopup {
   private aiOn = false;
   /** The learner's own language for meanings, once read. */
   private ownLang: string | undefined;
+  /** W45 (DICT-20): links out, the learner's list. */
+  private links: readonly LinkOut[] = DEFAULT_LINKS;
+  private linksLoaded = false;
+  private unwatchLinks: (() => void) | undefined;
+  /** W45 (DICT-17): the small lookup of words inside definitions and examples. */
+  private readonly nested: NestedLookup;
+  /** The learner's "click only" setting (UX-05), for the nested lookup too. */
+  private clickOnly = false;
 
   /** `bounds`: the element the popup must stay inside (the overlay's host). */
   constructor(
@@ -238,6 +265,7 @@ export class WordPopup {
     this.el.setAttribute('role', 'dialog');
     this.el.setAttribute('aria-live', 'polite');
     trackPointerFocus(this.el);
+    this.nested = new NestedLookup(this.el, { lang: () => this.lang, clickOnly: () => this.clickOnly });
     // Clicks inside the panel (fold a dictionary, play audio) are the popup's own business.
     this.el.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -336,7 +364,13 @@ export class WordPopup {
     if (this.view?.token === token) this.render();
   }
 
+  /** W45 (DICT-17): closes the small lookup of a word inside the panel; true when one was open (Esc closes it first). */
+  closeNested(): boolean {
+    return this.nested.close();
+  }
+
   hide(): void {
+    this.nested.close();
     this.view = null;
     this.anchor = null;
     this.el.classList.remove('open', 'pinned');
@@ -345,6 +379,8 @@ export class WordPopup {
   /** Stop listening for setting changes; the popup must not be used afterwards. */
   destroy(): void {
     this.unwatch?.();
+    this.unwatchLinks?.();
+    this.nested.destroy();
     this.stopTranslating();
     this.hide();
     this.el.remove();
@@ -361,6 +397,7 @@ export class WordPopup {
     const wanted = token.entryIds?.slice(0, pinned ? MAX_ENTRIES : 1) ?? [];
     const missing = wanted.filter((id) => !this.entries.has(id));
     const settingsReady = pinned ? this.ensureSettings() : Promise.resolve();
+    if (pinned) void this.ensureLinks(token);
     if (missing.length) {
       try {
         for (const e of await send({ type: 'entries', lang: this.lang, ids: missing })) this.entries.set(e.id, e);
@@ -469,6 +506,26 @@ export class WordPopup {
     return panel;
   }
 
+  /** W45: the learner's links (DICT-20) and "click only" setting, read when a panel is first pinned. */
+  private async ensureLinks(token: Token): Promise<void> {
+    void loadWatching().then(
+      (w) => (this.clickOnly = Boolean((w as { clickOnly?: boolean }).clickOnly)),
+      () => {},
+    );
+    if (this.linksLoaded) return;
+    this.linksLoaded = true;
+    try {
+      this.links = await loadLinks();
+      this.unwatchLinks = watchLinks((links) => {
+        this.links = links;
+        this.render();
+      });
+    } catch {
+      return;
+    }
+    if (this.view?.token === token) this.render();
+  }
+
   private async ensureSettings(): Promise<void> {
     if (this.settingsLoaded) return;
     this.settingsLoaded = true;
@@ -506,6 +563,8 @@ export class WordPopup {
     );
     const focused = this.focusedControl();
     this.el.replaceChildren(...body.filter((c): c is Node => Boolean(c)));
+    // W45 (DICT-17): the learned language's words in definitions and examples can be looked up.
+    if (pinned) markNested(this.el, this.lang);
     if (focused) this.restoreFocus(focused);
     this.el.classList.add('open');
     this.el.classList.toggle('pinned', pinned);
@@ -527,6 +586,8 @@ export class WordPopup {
       // W37: verb forms, a measure word, the reading as said.
       ...quickDetails(token, best),
       bandChip(best?.freq),
+      // W45 (DICT-21): only the usage a learner must not miss, of the meaning shown.
+      usageChips(importantUsage(best?.senses[best ? activeSense(token, best) : 0]?.tags)),
       // A small play button where the quick popup takes clicks (page lookup); it does not make the popup taller.
       this.options.interactive && token.entryIds?.length ? playButton(this.audioFor(token, best), true) : null,
     );
@@ -548,7 +609,7 @@ export class WordPopup {
     const { token } = view;
     const panel = this.panelFor(token);
     const hits = panel.hits ?? [];
-    const out: Child[] = [this.panelHead(token, best, hits, panel), this.stateReason(token, panel)];
+    const out: Child[] = [this.panelHead(token, best, hits, panel), this.panelTools(token, best), this.stateReason(token, panel)];
     const grammar = grammarLine(best);
     if (grammar) out.push(grammar);
     // W37: verb forms and auxiliary, measure words, tones as said, kind of name.
@@ -576,6 +637,15 @@ export class WordPopup {
 
     out.push(this.noteSection(view, best, panel));
     return out;
+  }
+
+  /** W45: "Open in dictionary" (DICT-18) and the links out (DICT-20). */
+  private panelTools(token: Token, best: Entry | undefined): HTMLElement | null {
+    const word = best?.headword ?? token.lemma ?? token.text;
+    const reading = best?.reading ?? token.reading;
+    const links = linksLine(this.links, this.lang, word, this.lang === 'ja' ? reading : undefined);
+    const open = this.options.onDictionaryPage ? null : openInDictionaryButton(this.lang, word);
+    return links || open ? h('div', 'panel-tools', open, links) : null;
   }
 
   /** KNOW-14: why the word is in its state, with Undo for an automatic change made before this look. */
@@ -822,19 +892,23 @@ export class WordPopup {
             undefined,
             ...e.senses.map((s, i) => {
               const examples = (s as typeof s & { examples?: { text: string; translation?: string }[] }).examples ?? [];
-              const tags = (s.tags ?? []).filter((t) => t !== AI_TRANSLATION_LABEL);
+              // W45 (DICT-21): usage as translated chips; other tags (parts of speech, fields) as before.
+              const { usage, other: tags } = splitUsage((s.tags ?? []).filter((t) => t !== AI_TRANSLATION_LABEL));
               const translated = isAiTranslated(s);
               const fresh = asked?.senses[i];
               const cls = [i === active ? 'active' : '', i === ai ? 'wp-ai-sense' : ''].filter(Boolean).join(' ');
               return h(
                 'li',
                 cls || undefined,
-                s.glosses.join('; '),
+                // W45 (DICT-17): learned-language words inside it can be looked up (all of a monolingual definition).
+                nestedText(s.glosses.join('; '), glossLang === this.lang ? 'all' : 'script'),
+                usage.length ? ' ' : null,
+                usageChips(usage),
                 i === ai ? h('span', 'wp-ai-badge wp-inline', POPUP_TEXT.aiLabel) : null,
                 tags.length ? h('small', undefined, ` ${tags.join(', ')}`) : null,
                 translated ? aiTranslationLine(s.glosses.join('; '), s.aiSource, true) : null,
                 fresh ? aiTranslationLine(fresh) : null,
-                examples.length ? h('div', 'examples', ...examples.slice(0, 2).map((x) => h('div', 'example', h('span', undefined, x.text), x.translation && h('small', undefined, x.translation)))) : null,
+                examples.length ? h('div', 'examples', ...examples.slice(0, 2).map((x) => h('div', 'example', nestedText(x.text, 'all'), x.translation && h('small', undefined, x.translation)))) : null,
               );
             }),
           ),
@@ -857,7 +931,7 @@ export class WordPopup {
     const bounds = rectOf(this.bounds);
     const anchorEl = anchor instanceof Element ? anchor : null;
     const line = anchorEl?.closest('.stack') ?? anchorEl?.closest('.line');
-    const p = placePopup({
+    const p = (this.options.beside?.() ? placeBeside : placePopup)({
       bounds,
       viewport: { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight },
       anchor: rectOf(anchor),

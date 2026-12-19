@@ -64,6 +64,19 @@ describe('knowledge log', () => {
     expect(needsHistory({ type: 'lookup', at: 1 })).toBe(false);
   });
 
+  it('counts a listening miss (SUB-16) without moving the word', () => {
+    const seen: KnowledgeEvent[] = [
+      { type: 'exposure', at: 1 },
+      { type: 'exposure', at: 2 },
+    ];
+    const missed = record([...seen, { type: 'listenMiss', at: 3 }, { type: 'listenMiss', at: 4 }]);
+    const before = record(seen);
+    expect(missed.listenMisses).toBe(2);
+    expect({ ...missed, listenMisses: undefined, updated: before.updated }).toEqual({ ...before, listenMisses: undefined });
+    expect(before.listenMisses).toBeUndefined();
+    expect(needsHistory({ type: 'listenMiss', at: 1 })).toBe(false);
+  });
+
   it('counts a glance then a click on the same word as one lookup (one visit)', () => {
     const visit: KnowledgeEvent[] = [
       { type: 'exposure', at: 0 },

@@ -28,9 +28,13 @@ export interface OnboardingState {
   seedTimes: Record<string, number[]>;
   /** Starter decks added, by language. */
   starter: Record<string, { at: number; added: number }>;
+  /** ONB-11: the level last chosen, by language, and when its words were seeded. */
+  levels: Record<string, { name: string; at: number; seeded: number }>;
+  /** ONB-11: times words were seeded from a level, by language (a lower level takes them back). */
+  levelTimes: Record<string, number[]>;
 }
 
-export const EMPTY_ONBOARDING: OnboardingState = { results: {}, seedTimes: {}, starter: {} };
+export const EMPTY_ONBOARDING: OnboardingState = { results: {}, seedTimes: {}, starter: {}, levels: {}, levelTimes: {} };
 
 export function normalizeOnboarding(stored: Partial<OnboardingState> | undefined): OnboardingState {
   const obj = <T>(v: unknown): Record<string, T> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, T>) : {});
@@ -40,6 +44,8 @@ export function normalizeOnboarding(stored: Partial<OnboardingState> | undefined
     results: obj<CheckResult>(stored?.results),
     seedTimes: obj<number[]>(stored?.seedTimes),
     starter: obj<{ at: number; added: number }>(stored?.starter),
+    levels: obj<{ name: string; at: number; seeded: number }>(stored?.levels),
+    levelTimes: obj<number[]>(stored?.levelTimes),
   };
 }
 
