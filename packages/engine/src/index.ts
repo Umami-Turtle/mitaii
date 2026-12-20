@@ -209,6 +209,27 @@ export function createScheduler(retention = 0.9, parameters: number[] = []): Sch
   };
 }
 
+/** SRS-29: the review day the learner is on (see the Rust `srs::day`). */
+export interface ReviewDay {
+  /** The local date it is named after, as days since 1970-01-01. */
+  day: number;
+  /** When it began (epoch ms). */
+  start: number;
+  /** When the next day begins where the learner is now. */
+  end: number;
+  /** The last time it was looked at. */
+  seen: number;
+}
+
+/**
+ * SRS-29: the review day at `now`, for a clock `offsetMinutes` ahead of UTC and a day turning over
+ * at `cutoffHour`, given the day remembered from before: it never goes back when travelling west,
+ * keeps its start, and a new one starts after the last moment the one before was seen.
+ */
+export function reviewDay(now: number, offsetMinutes: number, cutoffHour: number, last?: ReviewDay): ReviewDay {
+  return JSON.parse(guarded(() => wasm.reviewDay(now, Math.round(offsetMinutes), Math.max(0, Math.min(23, Math.round(cutoffHour))), last ? JSON.stringify(last) : undefined))) as ReviewDay;
+}
+
 // -------------------------------------------------------------------- language
 
 /**
@@ -654,4 +675,21 @@ export interface BilingualSplit {
 /** A bilingual file (Chinese above English, or two cues at once) split by script (ACQ-29); null for a file in one language. */
 export function splitBilingual(cues: Cue[]): BilingualSplit | null {
   return JSON.parse(guarded(() => wasm.splitBilingual(JSON.stringify(cues)))) as BilingualSplit | null;
+}
+
+// ------------------------------------------- W53: line normalisation (SUB-73)
+
+/** Which line normalisation rules to apply (SUB-73); all off leaves the cues alone. */
+export interface NormaliseOptions {
+  /** Join a line broken mid-sentence with the cue after it (a comma, a lower-case start or paired ellipses say so). */
+  joinBroken?: boolean;
+  /** Split cues too long to read at a sentence or clause boundary, timed by length (or the words' own times). */
+  splitLong?: boolean;
+  /** Tidy spaces between Japanese or Chinese phrases (one wide space; none in a file spaced word by word). */
+  cjkSpaces?: boolean;
+}
+
+/** Cues with the chosen normalisation rules applied (SUB-73). The input is not changed. */
+export function normaliseCues(cues: Cue[], options: NormaliseOptions): Cue[] {
+  return JSON.parse(guarded(() => wasm.normaliseCues(JSON.stringify(cues), JSON.stringify(options)))) as Cue[];
 }

@@ -216,7 +216,8 @@ rt { font-size: 0.5em; opacity: 0.9; user-select: none; }
 }
 .toast.open { display: flex; }
 .toast-text { display: flex; flex-direction: column; min-width: 0; }
-.toast-text span { color: var(--panel-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* W53: a longer detail (the protected-video note) wraps, up to three lines, rather than being cut. */
+.toast-text span { color: var(--panel-muted); font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .undo {
   display: flex;
   align-items: center;
@@ -324,6 +325,9 @@ kbd { padding: 0 5px; border-radius: 4px; background: #3a424e; font: inherit; fo
 
 /* DISC-01: how much of the video was understood, in a corner beside the sweep; never in the way. */
 .endcard { top: 4%; right: 2%; width: min(300px, 40%); }
+/* Lead (wave 10): with both up, the sweep moves left of the end card instead of sitting under it. */
+.sweep:has(~ .endcard:not([hidden])) { left: 2%; transform: translateY(-50%); width: min(560px, 56%); }
+.sweep:not([hidden]) ~ .endcard { width: min(300px, 38%); }
 .endcard .panel-head b { font-size: 14px; }
 .endcard-change.up { color: var(--panel-ink); }
 /* W35 (DISC-04): the post-watch summary under the end card's figures. */
@@ -375,3 +379,125 @@ kbd { padding: 0 5px; border-radius: 4px; background: #3a424e; font: inherit; fo
 :host([data-easy-read='true']) .speaker { letter-spacing: 0.05em; word-spacing: 0.16em; }
 :host([data-easy-read='true']) .line:is(:lang(ja), :lang(zh)) { letter-spacing: 0.02em; }
 :host([data-easy-read='true']) .popup { font-family: var(--mitaii-font); letter-spacing: 0.03em; word-spacing: 0.12em; line-height: 1.6; }
+
+/* ---------------------------------------------------------------- W53: the subtitle toolbox */
+
+/* SUB-14: a blurred bar over subtitles burned into the picture; under mitaii's line and panels (first in the frame). */
+.cover {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: rgba(16, 16, 16, 0.55);
+  backdrop-filter: blur(14px) saturate(0.6);
+  -webkit-backdrop-filter: blur(14px) saturate(0.6);
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+.cover:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cover-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 0 0 6px 0;
+  background: linear-gradient(135deg, transparent 50%, rgba(255, 255, 255, 0.55) 50%);
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.cover:hover .cover-handle, .cover:focus-visible .cover-handle { opacity: 1; }
+
+/* SUB-15: where the hard lines are, a thin strip above the line (and at the top of the transcript). The box is
+   24 px tall so its buttons can be (WCAG 2.2 target size); the strip drawn in it is 6 px. */
+.diffmap { position: relative; height: 24px; }
+.diffmap::before { content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); pointer-events: none; }
+.diffmap.above-line { align-self: stretch; min-width: min(640px, 80cqw); }
+.diffmap-bar { position: absolute; left: 0; right: 0; top: 9px; height: 6px; border-radius: 3px; cursor: pointer; }
+.diffmap-now { position: absolute; top: 7px; height: 10px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; pointer-events: none; }
+.diffmap-spots { position: absolute; inset: 0; pointer-events: none; }
+.diffmap-spot {
+  position: absolute;
+  top: 0;
+  height: 24px;
+  left: min(var(--at, 0%), calc(100% - 24px));
+  width: max(24px, var(--w, 0%));
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.diffmap-spot:hover, .diffmap-spot:focus-visible { outline: 2px solid var(--b); outline-offset: -2px; }
+.transcript-map .diffmap::before { background: var(--panel-raised); }
+.transcript-map .diffmap-now { background: var(--panel-ink); }
+
+/* SUB-26: Japanese and Chinese lines top to bottom, in a column at the right; the translation across, beside it. */
+.frame.vertical .stack {
+  left: auto !important;
+  bottom: auto !important;
+  right: var(--v-right, 3%);
+  top: var(--v-top, 6%);
+  transform: none;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  max-width: 60%;
+}
+.frame.vertical .line {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  max-height: var(--v-height, 84cqh);
+  padding: 0.55em 0.15em;
+  text-align: start;
+  line-height: 1.7;
+}
+.frame.vertical .line .word { text-underline-position: left; }
+.frame.vertical .translation { max-width: 28cqw; text-align: start; }
+.frame.vertical .speaker { writing-mode: vertical-rl; }
+.frame.vertical .grip { display: none; }
+
+/* ACQ-08: a line made by speech recognition or read from the picture says so; doubtful words are shaded. */
+.machine-tag {
+  align-self: center;
+  padding: 0 0.5em;
+  border-radius: 4px;
+  background: var(--mitaii-bg, rgba(8, 8, 8, 0.72));
+  color: var(--ink);
+  opacity: 0.7;
+  font-size: calc(clamp(10px, 1.05cqw, 15px) * var(--mitaii-scale, 1));
+  letter-spacing: 0.04em;
+}
+.stack:has(> .line[hidden]) .machine-tag { display: none; }
+.word.doubtful { background: rgba(255, 255, 255, 0.16); border-radius: 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1); }
+
+/* SUB-70: fixing a line, inside its transcript row. */
+.transcript-list li { flex-wrap: wrap; }
+.transcript-text { flex: 1; min-width: 0; }
+.panel button.transcript-edit { flex: none; padding: 0 6px; font-size: 13px; line-height: 1.5; opacity: 0; border-color: transparent; background: transparent; }
+.transcript-list li:hover .transcript-edit, .transcript-list li:focus-within .transcript-edit, .transcript-list li.current .transcript-edit { opacity: 1; }
+.transcript-fixed { flex: none; color: var(--a); }
+.panel button.transcript-notes, .panel button.transcript-export { font-size: 12px; }
+.panel button.transcript-notes[aria-pressed='true'] { background: color-mix(in srgb, var(--focus) 30%, var(--panel-raised)); border-color: var(--focus); }
+.line-editor { flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding: 8px; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--panel); cursor: default; }
+.line-editor label { font-size: 12px; color: var(--panel-muted); }
+.line-editor textarea, .line-editor input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel-raised);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.line-editor :is(textarea, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.line-editor-times { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.line-editor-times > span { display: grid; grid-template-columns: 1fr auto; gap: 2px 4px; align-items: center; }
+.line-editor-times label { grid-column: 1 / -1; }
+.line-editor-time { font-variant-numeric: tabular-nums; min-width: 7em; }
+.panel button.line-editor-now { font-size: 12px; padding: 2px 6px; }
+.line-editor-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.line-editor-problem { margin: 0; color: #ff8a80; font-size: 12px; }

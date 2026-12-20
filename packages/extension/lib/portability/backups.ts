@@ -10,8 +10,8 @@
  * The Data section says so and offers a file download for a copy kept elsewhere.
  */
 import { done, main, result } from '../db.ts';
-import { portableMediaRows } from '../frames.ts';
-import { dumpMain, fingerprint, MEDIA_STORE, restoreMain, snapshotCounts, SnapshotError, type Snapshot } from './snapshot.ts';
+import { dumpMain, fingerprint, MEDIA_STORE, portableRows, restoreMain, snapshotCounts, SnapshotError, type Snapshot } from './snapshot.ts';
+import { copyReaderBooks, takeReaderBooks, withReaderBooks } from '../reader/backup.ts'; // W52 (READ-21)
 
 export type BackupReason = 'auto' | 'manual' | 'before-restore' | 'before-import';
 
@@ -92,7 +92,10 @@ export async function listBackups(): Promise<BackupInfo[]> {
 export async function takeBackup(reason: BackupReason, at = Date.now()): Promise<BackupInfo> {
   const snapshot = await dumpMain({ media: false }, at);
   const mediaIds = await copyMedia();
-  const text = JSON.stringify(snapshot.stores);
+  // W52 (READ-21): the reader's books, each copied once like media and referred to by every backup.
+  const bookIds = await copyReaderBooks(await openBackups()).catch(() => [] as string[]);
+  // W51: the parts kept outside the database (saved lines) count as a change too.
+  const text = JSON.stringify(snapshot.stores) + (snapshot.extras ? JSON.stringify(snapshot.extras) : '');
   const print = fingerprint(`${text}|${mediaIds.join('\n')}`);
   const db = await openBackups();
   if (reason === 'auto') {
@@ -109,13 +112,13 @@ export async function takeBackup(reason: BackupReason, at = Date.now()): Promise
   const info: Omit<BackupInfo, 'id'> = {
     created: at,
     reason,
-    counts: { ...snapshotCounts(snapshot), [MEDIA_STORE]: mediaIds.length },
+    counts: { ...snapshotCounts(snapshot), [MEDIA_STORE]: mediaIds.length, ...(bookIds.length && { 'reader:books': bookIds.length }) },
     bytes: text.length,
     fingerprint: print,
   };
   const tx = db.transaction(['backups', 'contents'], 'readwrite');
   const id = (await result(tx.objectStore('backups').add(info))) as number;
-  tx.objectStore('contents').put({ id, snapshot, mediaIds } satisfies Contents);
+  tx.objectStore('contents').put({ id, snapshot, mediaIds: [...mediaIds, ...bookIds] } satisfies Contents);
   await done(tx);
   await prune();
   return { id, ...info };
@@ -147,8 +150,10 @@ export async function backupSnapshot(id: number): Promise<Snapshot> {
   if (!contents) throw new SnapshotError('That backup no longer exists.');
   const store = db.transaction('media').objectStore('media');
   // Frames copied as files (MINE-25) come out as data URLs, so a downloaded backup keeps them.
-  const media = await portableMediaRows((await Promise.all(contents.mediaIds.map((m) => result(store.get(m))))).filter(Boolean));
-  return { ...contents.snapshot, stores: { ...contents.snapshot.stores, [MEDIA_STORE]: { rows: media } } };
+  // W52 (READ-21): the reader's books come out of the same store and join the reader's part.
+  const { media: rows, books } = await takeReaderBooks((await Promise.all(contents.mediaIds.map((m) => result(store.get(m))))).filter(Boolean));
+  const media = await portableRows(rows);
+  return withReaderBooks({ ...contents.snapshot, stores: { ...contents.snapshot.stores, [MEDIA_STORE]: { rows: media } } }, books);
 }
 
 /**

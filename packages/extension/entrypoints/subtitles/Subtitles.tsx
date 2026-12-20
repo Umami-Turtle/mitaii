@@ -16,6 +16,7 @@ import { languageName as nameOf } from '../../lib/i18n/format.ts';
 import { KBD, Rich, useLocale, useT } from '../../lib/i18n/react.tsx';
 import { OnlineSearch } from './OnlineSearch.tsx';
 import { ChoiceNote, Cleanup, Remembered, SiteLookSwitch, trackDetails, useSiteLook } from './Memory.tsx'; // W34
+import { MachineBadge, Toolbox } from './Toolbox.tsx'; // W53
 
 const tabId = Number(new URLSearchParams(location.search).get('tab'));
 const NONE = 'none';
@@ -68,7 +69,9 @@ function TrackChoice({ role, state, frameId, onError }: { role: SubtitleRole; st
               <RadioIndicator />
             </Radio>
             <span className="track-text">
-              <span>{s.label}</span>
+              <span>
+                {s.label} <MachineBadge source={s} />
+              </span>
               <span className="muted">
                 {[languageName(s.lang), originLabel(s.origin), s.lines != null && t('subtitles.lines', { count: s.lines }), ...trackDetails(tr, s)].filter(Boolean).join(t('common.separator'))}
                 {s.error && <span className="error">{t('common.separator')}{s.error}</span>}
@@ -237,6 +240,11 @@ export function Subtitles() {
       <section aria-labelledby="cleanup-heading">
         <h2 id="cleanup-heading">{t('subs.cleanup.heading')}</h2>
         <Cleanup />
+      </section>
+
+      <section aria-labelledby="tools-heading">
+        <h2 id="tools-heading">{t('subToolsPages.heading')}</h2>
+        <Toolbox state={state} lang={settings.targetLang} run={(cmd) => command(current.frameId, cmd)} onError={setError} />
       </section>
 
       <section aria-labelledby="memory-heading">

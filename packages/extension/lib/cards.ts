@@ -7,7 +7,8 @@ import type { CardMemory, Outcome, Rating } from '@mitaii/engine';
 /** Where a scene came from, with enough to return to the exact moment. */
 export interface SceneSource {
   /** `web`: any other site, through the generic adapter. `local`: a video file played in mitaii's player page (MINE-07): no URL, the file's name is the title. */
-  site: 'youtube' | 'web' | 'local' | 'netflix' | 'bilibili' | 'reader'; // reader: W46, a text or book read on mitaii's reader page (`url` opens it at the paragraph)
+  site: 'youtube' | 'web' | 'local' | 'netflix' | 'bilibili' | 'reader' | 'manga'; // reader: W46, a text or book read on mitaii's reader page (`url` opens it at the paragraph)
+  // manga: W48, a bubble on mitaii's manga page (`url` opens the volume at the page, the bubble shown)
   /** The site's own id for the video; for `web`, the page address without its fragment. */
   id: string;
   title: string;
@@ -17,8 +18,20 @@ export interface SceneSource {
 }
 
 /** One moment in which a card's word or sentence was met. */
-/** Why a scene has no sound (see `Scene.audioMissing`). */
-export type AudioMissing = 'protectedNeedsTab' | 'protectedFirefox';
+/**
+ * Why a scene has no sound (see `Scene.audioMissing`). W51: `textOnly`, a card made after watching
+ * from the transcript (MINE-18) with no stored moment, so it has neither picture nor sound.
+ */
+export type AudioMissing = 'protectedNeedsTab' | 'protectedFirefox' | 'textOnly';
+
+/** W51 (MINE-09): why a scene has a still instead of the short clip the learner asked for. */
+export type ClipMissing = 'protected' | 'crossOrigin' | 'unsupported' | 'tooLarge' | 'notHeard' | 'storageFull';
+
+/** W51 (MINE-08): the lines just before and after the mined one, as shown (line breaks as spaces). */
+export interface AroundLines {
+  before?: string;
+  after?: string;
+}
 
 export interface Scene {
   id: string;
@@ -45,6 +58,23 @@ export interface Scene {
    * sentence itself are found from `sentence`.
    */
   overlapping?: boolean;
+  /** W51 (MINE-08): the line before and the line after, as text; kept for every card mined from a video. */
+  around?: AroundLines;
+  /** W51 (MINE-08): the sound of the lines around is stored with the scene's media (`aroundAudio`). */
+  hasAroundAudio?: boolean;
+  /**
+   * W51 (MINE-20): the clause around the word, as UTF-16 offsets into `sentence` (end exclusive), when the
+   * line is long. Cards show this part, with the whole line behind a tap; absent means show the whole line.
+   */
+  clause?: [number, number];
+  /** W51 (MINE-09): a short video clip with sound is stored with the scene's media (`clip`). */
+  hasClip?: boolean;
+  /** W51 (MINE-09): why the clip asked for was not kept (the still is used instead). */
+  clipMissing?: ClipMissing;
+  /** W53 (ACQ-08): the line was made by a machine, not written by a person: speech recognition, or read from the picture. */
+  machine?: 'speech' | 'picture';
+  /** W53 (ACQ-08): speech recognition was unsure of a word in the line. */
+  doubtful?: boolean;
   at: number;
 }
 
@@ -77,7 +107,8 @@ export type CardFlag = 'sense' | 'duplicate' | 'speakers' | 'timing' | 'audio' |
 export interface Card {
   id: string;
   lang: string;
-  kind: 'word' | 'sentence';
+  /** W50 (SRS-27): `pattern`, a grammar pattern marked in a line; its scenes are lines with the pattern. */
+  kind: 'word' | 'sentence' | 'pattern';
   /** Knowledge-model key of the word; absent on sentence cards. */
   itemKey?: string;
   headword: string;
@@ -126,6 +157,14 @@ export interface Card {
   wantsScene?: boolean;
   /** The learner's memory aid (SRS-13), shown with the answer. */
   mnemonic?: string;
+  /** W51 (MINE-21): the note this card became in Anki through AnkiConnect, once sent. */
+  anki?: { noteId: number; sentAt: number };
+  /** W50 (SRS-22): when the learner retired the card (it is then suspended, with its history kept). */
+  retired?: number;
+  /** W50 (SRS-22): when the learner last passed over the suggestion to retire it. */
+  retireIgnored?: number;
+  /** W50 (SRS-27): what a pattern card looks for in lines (see lib/review/patterns.ts). */
+  pattern?: { text: string; units: string[] };
 }
 
 /** What is known about a card that became a leech (SRS-13). */
@@ -165,6 +204,11 @@ export interface MineRequest {
   scene: Omit<Scene, 'id' | 'hasFrame' | 'at'>;
   /** A frame of the video as a JPEG data URL. */
   frame?: string;
+  /**
+   * W51 (SUB-78): the card is made from a saved line (B); its stored picture and sound go to the new scene,
+   * so the video need not be opened again.
+   */
+  savedLine?: { lang: string; id: string };
 }
 
 export interface CardView {

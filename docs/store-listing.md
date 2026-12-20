@@ -86,6 +86,9 @@ When the learner turns mitaii on for a video site from the toolbar button, the e
 **activeTab**
 When the learner clicks the toolbar button, the popup looks at the current tab: whether mitaii is on for that site, whether the page has a video, which subtitles it offers, and how much of the video the learner is likely to understand. From there the learner can turn mitaii on for the tab straight away. activeTab gives this access only to the tab the learner clicked on, and only after the click.
 
+**contextMenus**
+Adds two items to the browser's right-click menu: "Read selection in mitaii" (shown only when text is selected) and "Open this page in mitaii's reader". Choosing one reads the selected text, or the page's article, from that tab only, using the access the click itself grants (activeTab and scripting.executeScript run once, on that tab), and opens it in mitaii's reader page, where the learner can look up its words. Nothing is read until the learner picks an item, nothing is sent anywhere, and sites where mitaii is off are otherwise left unchanged.
+
 **declarativeNetRequestWithHostAccess**
 When the learner searches for subtitles for a video, mitaii asks subtitle sites (OpenSubtitles, SubDL, Jimaku, and Addic7ed through Gestdown). OpenSubtitles requires each request to name the application in its User-Agent header, which an extension cannot set with fetch. One session rule sets that header, and nothing else, on the extension's own requests (not tabs' requests) to those subtitle sites. It does not block, redirect or read any traffic.
 

@@ -36,8 +36,12 @@ import { fadingWords, openProgress, saveWatch } from './knowledge/messages.ts'; 
 import { alignParts, canResplit, countUnknown, fades, insideExpression, mineTarget, readingText, ResplitGesture, sameExpression, type Span } from './overlay/words.ts';
 import { listenView, missedTarget, MISSED_AGAIN_MS, MISSED_BACK_MS, phraseTarget, snapToWords, soundOnly, speakerLabel, stepLine } from './overlay/lines.ts'; // W44
 import { bookmarkedCues, type LineBookmark, type NewBookmark } from './bookmarks.ts'; // W44 (SUB-18)
+import { aroundOf, sceneExtras } from './mining/around.ts'; // W51 (MINE-08, MINE-20)
+import { finishEpisode, openEpisode, saveEpisode, undoBulk, type BulkMade } from './mining/episode.ts'; // W51 (MINE-13, MINE-22)
 import type { PhraseReply } from './overlay/handler.ts'; // W44 (SUB-17)
 import { recordLookup } from './dictionaries/history-client.ts'; // W45 (DICT-16)
+import { SubtitleTools } from './overlay/tools.ts'; // W53: the subtitle toolbox
+import { ownsKey } from './overlay/cover-bar.ts'; // W53
 
 /** Lines analysed per request; small enough that the first reply is quick. */
 const BATCH = 40;
@@ -101,6 +105,8 @@ export interface OverlayOptions {
    * (`VideoSession.startedAt`). Without it no end card is shown.
    */
   watchStartedAt?: number;
+  /** W53: the title's key (lib/session.ts), under which the learner's fixes to its lines are kept (SUB-70). */
+  fixesKey?: string;
 }
 
 /** Subtitle time → video time: `cueMs × ratio + offsetMs`. */
@@ -211,7 +217,7 @@ export class SubtitleOverlay {
   /** The word the learner made last, while its note is up: the undo key takes it back. */
   private lastResplit: string | null = null;
   /** Which of a card and a re-split the undo key takes back. */
-  private lastChange: 'card' | 'resplit' | null = null;
+  private lastChange: 'card' | 'resplit' | 'tool' | null = null; // W53: 'tool'
   /** MINE-23: the meaning picked with the meaning key for the card of the open word, before saving. */
   private senseChoice: { token: Token; kind: 'word' | 'expression'; entryId: number; sense: number; count: number } | null = null;
   private readonly lookahead: EntryLookahead;
@@ -245,13 +251,17 @@ export class SubtitleOverlay {
   private dragKind: 'resplit' | 'phrase' = 'resplit';
   /** SUB-17: the phrase open in the word panel, its words in the line, and AI help's meaning for it. */
   private phrase: { token: Token; words: number[]; ai?: string } | null = null;
+  /** W53: the subtitle toolbox (fixes, export, cover bar, difficulty map, silences, vertical lines, fullscreen…). */
+  private readonly tools: SubtitleTools;
+  /** W53 (ACQ-08): tokens of the line showing that speech recognition was unsure of. */
+  private doubt: Set<number> | undefined;
 
   constructor(options: OverlayOptions) {
     this.video = options.video;
     this.lang = options.lang;
     this.source = options.source;
     this.options = options;
-    this.watch = new WatchTracker({ lang: options.lang, host: location.hostname, title: () => document.title, save: (summary) => saveWatch(summary) }); // W35
+    this.watch = new WatchTracker({ lang: options.lang, host: location.hostname, title: () => document.title, save: (summary) => (this.saveEpisode(), saveWatch(summary)) }); // W35; W51: the episode's lines with it
     this.host.dataset.mitaii = 'overlay';
     this.host.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:59;';
     this.root = this.host.attachShadow({ mode: 'open' });
@@ -262,10 +272,12 @@ export class SubtitleOverlay {
         this.restyle(key);
         this.fillPopup();
       },
+      beside: () => this.tools?.vertical ?? false, // W53 (SUB-26): beside a line set top to bottom
     });
     this.transcript = new Transcript(
       (i) => this.seekTo(i),
       () => this.transcript.toggle(false),
+      { onEdit: (i, row) => this.tools.edit(i, row), onExport: (f) => this.tools.saveFile(f), onJumpMs: (ms) => this.tools.jumpVideo(ms) }, // W53
     );
     this.cheatSheet = new CheatSheet(() => this.cheatSheet.hide());
     this.sweep = new Sweep(
@@ -274,7 +286,7 @@ export class SubtitleOverlay {
     );
     this.capture = options.source ? new LineCapture(options.video) : undefined;
     this.explainPanel = new ExplainPanel(() => this.explainPanel.hide());
-    this.endCard = new EndCard(() => this.hideEndCard(), () => void openProgress(this.watch.id).catch(() => {}));
+    this.endCard = new EndCard(() => this.hideEndCard(), () => void openProgress(this.watch.id).catch(() => {}), () => void openEpisode(this.watch.id).catch(() => {})); // W51: after watching
     this.ai = new AiLookahead(options.lang, (line) => {
       if (line === this.shown && this.active) this.fillPopup();
     });
@@ -290,6 +302,29 @@ export class SubtitleOverlay {
     this.heldEl.setAttribute('aria-hidden', 'true');
     this.frameEl.append(this.stack, this.popup.el, this.drawer, this.transcript.el, this.cheatSheet.el, this.sweep.el, this.explainPanel.el, this.endCard.el, this.toast);
     this.root.append(h('style', undefined, css + WORD_POPUP_CSS), this.frameEl);
+    this.tools = new SubtitleTools({
+      video: options.video,
+      lang: options.lang,
+      frame: this.frameEl,
+      stack: this.stack,
+      line: this.line,
+      transcript: this.transcript,
+      titleKey: options.fixesKey,
+      title: () => this.source?.().title || document.title,
+      cues: () => this.cues,
+      timing: () => this.timing,
+      now: () => this.nowMs,
+      reshow: () => this.setCues(this.tools.source),
+      redraw: () => (this.shown = -2),
+      scores: () => this.lineScores(),
+      busy: () => this.loopIndex >= 0 || Boolean(this.slow),
+      drawerInside: () => !this.drawer.hidden && !this.drawer.classList.contains('outside'),
+      keyFor: (action) => this.keys.get(action),
+      flash: (text, ms) => this.flash(text, ms),
+      notify: (title, detail, ms) => this.notify(title, detail, undefined, ms),
+      toast: (title, undo) => this.showToast(title, undefined, { label: t('overlay.undo'), key: 'undo', run: undo }),
+      changed: () => (this.lastChange = 'tool'),
+    }); // W53
     coach.mount(this.frameEl, (action) => this.keys.get(action)); // W47 (ONB-09)
     trackPointerFocus(this.root);
     this.line.lang = options.lang;
@@ -375,6 +410,7 @@ export class SubtitleOverlay {
     this.sweep.retranslate();
     this.explainPanel.retranslate();
     this.endCard.retranslate();
+    this.tools.retranslate(); // W53
     this.heldEl.title = this.heldTitle(); // W44
     this.shown = -2; // W44: the speaker's label
     this.fillPopup();
@@ -405,6 +441,7 @@ export class SubtitleOverlay {
     window.removeEventListener('pagehide', this.onPageHide); // W35
     void this.watch.save(true);
     coach.unmount(this.frameEl); // W47 (ONB-09)
+    this.tools.destroy(); // W53
     this.host.remove();
   }
 
@@ -539,6 +576,7 @@ export class SubtitleOverlay {
 
   /** Show these cues and start analysing them, nearest to the playhead first. */
   setCues(cues: Cue[]): void {
+    cues = this.tools.fix(cues); // W53 (SUB-70): the learner's fixes laid over the lines
     // W44: subtitles read from the picture (lib/ocr) come again whenever a read changes, also while paused.
     // The line on screen, unchanged in them, is kept as it is: an open word panel must not close by itself.
     const before = this.cues[this.shown];
@@ -557,6 +595,7 @@ export class SubtitleOverlay {
     this.ai.reset();
     this.lookahead.reset();
     this.transcript.setCues(cues, (c) => this.toVideo(c.startMs));
+    this.tools.cuesSet(); // W53
     // W44: what was shown early, missed or bookmarked belongs to the lines before.
     this.early.clear();
     this.missed = null;
@@ -706,6 +745,7 @@ export class SubtitleOverlay {
       }
       this.lineEnds();
     }
+    this.tools.tick(); // W53
     this.frame = requestAnimationFrame(this.tick);
   };
 
@@ -739,6 +779,39 @@ export class SubtitleOverlay {
         this.sync();
       }
     }
+  }
+
+  /** W53 (SUB-15): each analysed line's unknown words, on the video's clock, for the difficulty map. */
+  private lineScores(): { startMs: number; endMs: number; unknown: number; words: number; index: number }[] {
+    const out: { startMs: number; endMs: number; unknown: number; words: number; index: number }[] = [];
+    this.cues.forEach((cue, i) => {
+      const tokens = this.tokens[i];
+      if (!tokens || soundOnly(cue.text)) return;
+      const count = countUnknown(tokens, (t) => this.stateOf(t), (j) => this.notVocabulary(i, j));
+      out.push({ startMs: this.toVideo(cue.startMs), endMs: this.toVideo(cue.endMs), unknown: count.unknown, words: count.total, index: i });
+    });
+    return out;
+  }
+
+  /** W53 (ACQ-08): what made the track showing (its kind and origin), for the machine-made mark. */
+  setTrack(info: { kind?: string; origin?: string } | undefined): void {
+    // Lead (wave 10): only when the kind changed. Lines read from the picture send their track again with
+    // every read, also while paused; redrawing then closed the open word panel (W44's ocr-pause check).
+    if (this.tools.setTrack(info)) this.shown = -2;
+  }
+
+  /** W53 (SUB-70, SUB-71): the subtitle manager's view of the fixes, and its commands. */
+  get fixes(): { count: number; missing: number } {
+    return this.tools.fixInfo;
+  }
+
+  fixesCommand(action: 'undo' | 'clear'): void {
+    if (action === 'undo') this.tools.undoFix();
+    else this.tools.clearFixes();
+  }
+
+  exportTrack(format: 'srt' | 'vtt'): { name: string; text: string } | undefined {
+    return this.tools.exportTrack(format);
   }
 
   /** Whether a line has words the learner does not know and has not saved a card for. */
@@ -780,6 +853,7 @@ export class SubtitleOverlay {
     const tokens = this.tokens[index];
     // W44 (SUB-20): a line that is only a sound ("[Musik]", "♪…♪") is plain, dimmed text: nothing to look up.
     const sound = soundOnly(cue.text);
+    this.doubt = tokens ? this.tools.doubtful(index, tokens) : undefined; // W53 (ACQ-08)
     if (!tokens || isNonSpeech(cue.text) || sound) this.line.textContent = cue.text;
     else this.line.append(...tokens.map((t, i) => this.renderToken(t, i, index)));
     this.line.classList.toggle('sound', sound);
@@ -832,6 +906,8 @@ export class SubtitleOverlay {
     if (state === 'known' && token.itemKey && this.fading.has(token.itemKey)) classes.push('fading');
     // MINE-12: a word inside a multi-word expression gets the expression's underline.
     if (token.expression) classes.push('expr');
+    // W53 (ACQ-08): speech recognition was unsure of this word.
+    if (line === this.shown && this.doubt?.has(index)) classes.push('doubtful');
     // LANG-23: the noun's gender, drawn as text colour when "Colour nouns by gender" is on.
     const gender = genderClass(token.gender);
     if (gender) classes.push(gender);
@@ -1233,6 +1309,7 @@ export class SubtitleOverlay {
     // Inside our shadow root (the transcript's search box) the event's target is our host.
     const target = (event.composedPath()[0] ?? event.target) as HTMLElement | null;
     if (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? '')) return;
+    if (ownsKey(target, event.key)) return; // W53: the line editor's keys, the cover bar's arrows
     // Enter and Space press the focused button or link of our own (the word panel's play button and its
     // menu of recordings), rather than pinning a word or pausing the video. Only when the focus came from
     // the keyboard: after a mouse click on ▶, Space still pauses the video.
@@ -1273,7 +1350,7 @@ export class SubtitleOverlay {
     if (scope === 'word') return Boolean(this.active);
     switch (action) {
       case 'undo':
-        return Boolean(this.undo || this.lastResplit || (this.active?.pinned && this.popup.canUndo));
+        return Boolean(this.undo || this.lastResplit || (this.active?.pinned && this.popup.canUndo) || this.episodeUndo || this.tools.canUndo); // W51: episodeUndo; W53: tools
       case 'cycleSense':
         return Boolean(this.lastCard);
       case 'mine':
@@ -1344,6 +1421,9 @@ export class SubtitleOverlay {
       case 'undo':
         // The open entry's own Undo first (an automatic change of the word's state), then the last card or re-split.
         if (this.active?.pinned && this.popup.canUndo) return void this.popup.undo();
+        if (this.lastChange === 'tool' && this.tools.canUndo) return this.tools.undo(); // W53: a fix, a skipped silence
+        if (this.episodeUndo && !this.undo) return void this.undoEpisode(); // W51 (MINE-22)
+        if (!this.undo && !this.lastResplit && this.tools.canUndo) return this.tools.undo(); // W53
         return void (this.lastChange === 'resplit' && this.lastResplit ? this.undoResplit() : this.undoMine());
       case 'nextSense':
         return void this.nextSense();
@@ -1381,6 +1461,12 @@ export class SubtitleOverlay {
         return this.missedLine();
       case 'bookmarkLine': // W44 (SUB-18)
         return void this.bookmarkLine();
+      case 'fixLine': // W53 (SUB-70)
+      case 'skipSilences': // W53 (SUB-24)
+      case 'coverBar': // W53 (SUB-14)
+      case 'verticalLine': // W53 (SUB-26)
+      case 'ownFullscreen': // W53 (SUB-74)
+        return this.tools.key(action);
     }
   }
 
@@ -1449,9 +1535,12 @@ export class SubtitleOverlay {
       translation: this.translationOf(cue)?.text.replace(/\n/g, ' ') || undefined,
       speaker: speakerLabel(cue),
       source: { ...this.source(), startMs: Math.round(this.toVideo(cue.startMs)), endMs: Math.round(this.toVideo(cue.endMs)) },
+      around: aroundOf(this.cues, index).lines, // W51 (MINE-08)
     };
     try {
-      const { saved } = await callModule<{ saved: boolean }>({ type: 'overlay:bookmark', line });
+      const { saved, bookmark } = await callModule<{ saved: boolean; bookmark?: { id: string } }>({ type: 'overlay:bookmark', line });
+      // W51 (SUB-78): the saved line keeps the picture and sound of its moment.
+      if (saved && bookmark) void this.capture?.keepMoment(this.lang, bookmark.id, { startMs: line.source.startMs, endMs: line.source.endMs }).catch(() => {});
       if (!this.alive || this.cues[index] !== cue) return;
       if (saved) this.bookmarked.add(index);
       else this.bookmarked.delete(index);
@@ -1800,6 +1889,9 @@ export class SubtitleOverlay {
       // Someone else talks during the line (MINE-10): the inbox points it out.
       ...((overlappingSpeech(this.cues, this.shown) || dialogueDashes(cue.text)) && { overlapping: true }),
     };
+    const extras = sceneExtras(this.cues, this.shown, this.lang, sentence, target?.marks ?? [], this.tokens[this.shown], (ms) => this.toVideo(ms)); // W51 (MINE-08, MINE-20)
+    Object.assign(scene, extras.scene);
+    Object.assign(scene, this.tools.sceneFlags(this.shown, this.tokens[this.shown])); // W53 (ACQ-08): a machine-made line says so
     // The meaning the learner picked (MINE-23), else the one AI help chose for this sentence when it is on (AI-01).
     const picked = target && this.senseChoice?.token === active!.token && this.senseChoice.kind === target.kind ? this.senseChoice : undefined;
     const choice = target?.kind === 'word' ? this.ai.choice(this.shown, target.head) : undefined;
@@ -1820,7 +1912,7 @@ export class SubtitleOverlay {
     this.mining = true;
     try {
       // The frame from mid-line now; the line's sound once it has been heard to its end.
-      const captured = await this.capture?.captureLine({ startMs: scene.source.startMs, endMs: scene.source.endMs });
+      const captured = await this.capture?.captureLine({ startMs: scene.source.startMs, endMs: scene.source.endMs }, { around: extras.around });
       card.frame = captured?.frame;
       const result = await send({ type: 'mine', card });
       perf.record('mine', performance.now() - started);
@@ -1884,6 +1976,56 @@ export class SubtitleOverlay {
       this.showToast(t('overlay.card.removed'));
     } catch (error) {
       this.showToast(t('overlay.card.removeFailed'), errorText(error));
+    }
+  }
+
+  // ---------------------------------------------------------------- W51: the episode for the after-watching page
+
+  /** W51 (MINE-22): the cards made from the lookups when the video ended, while the undo key can take them back. */
+  private episodeUndo: BulkMade[] | null = null;
+
+  /** W51 (MINE-13): the episode's lines (video clock) and lookups, kept with each watch summary. */
+  private saveEpisode(ended = false): Promise<unknown> {
+    if (!this.source || !this.cues.length) return Promise.resolve();
+    let source;
+    try {
+      source = this.source();
+    } catch {
+      return Promise.resolve();
+    }
+    return saveEpisode({
+      id: this.watch.id,
+      lang: this.lang,
+      source,
+      startedAt: this.options.watchStartedAt ?? Date.now(),
+      lines: this.cues.map((c) => ({ text: c.text, startMs: Math.round(this.toVideo(c.startMs)), endMs: Math.round(this.toVideo(c.endMs)), translation: this.translationOf(c)?.text, speaker: speakerLabel(c) })),
+      lookups: this.watch.lookedUpKeys(),
+      ...(ended && { ended: true }),
+    }).catch(() => {});
+  }
+
+  /** W51 (MINE-22): the video ended: keep the episode, and make cards for the lookups when the learner chose to. */
+  private endEpisode(): void {
+    void this.saveEpisode(true)
+      .then(() => finishEpisode(this.watch.id))
+      .then((done) => {
+        if (!done?.made || !this.alive) return;
+        this.episodeUndo = done.undo;
+        setTimeout(() => (this.episodeUndo = null), 20_000);
+        this.showToast(t('miningContent.autoMined', { count: done.made }), undefined, { label: t('overlay.undo'), key: 'undo', run: () => void this.undoEpisode() }, 20_000);
+      })
+      .catch(() => {});
+  }
+
+  private async undoEpisode(): Promise<void> {
+    const made = this.episodeUndo;
+    this.episodeUndo = null;
+    if (!made) return;
+    try {
+      await undoBulk(made);
+      if (this.alive) this.showToast(t('miningContent.autoUndone', { count: made.length }));
+    } catch (error) {
+      if (this.alive) this.showToast(t('overlay.card.removeFailed'), errorText(error));
     }
   }
 
@@ -2038,6 +2180,7 @@ export class SubtitleOverlay {
     if (!ended && !(this.nowMs > last.endMs && remaining < 180)) return;
     if (this.exposed.size < this.cues.length * END_CARD_WATCHED) return;
     this.endCardOffered = true;
+    this.endEpisode(); // W51 (MINE-13, MINE-22)
     this.flushExposures();
     const cues = this.cues;
     // W44 (SUB-20): lines that are only a sound are not counted.

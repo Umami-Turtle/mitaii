@@ -8,11 +8,12 @@ import { LANGUAGES, loadSettings } from '../../lib/protocol.ts';
 import { Browser } from './Browser.tsx';
 import { WorkloadView } from './Workload.tsx';
 import { BookmarksView } from './Bookmarks.tsx'; // W44 (SUB-18)
+import { MemoryView } from './Memory.tsx'; // W50 (SRS-02, 22, 28)
 
-type View = 'browse' | 'workload' | 'saved';
+type View = 'browse' | 'workload' | 'saved' | 'memory';
 
-/** The view a page address asks for (`#workload`, `#saved`). */
-const viewOf = (hash: string): View => (hash === '#workload' ? 'workload' : hash === '#saved' ? 'saved' : 'browse');
+/** The view a page address asks for (`#workload`, `#saved`, `#memory`). */
+const viewOf = (hash: string): View => (hash === '#workload' ? 'workload' : hash === '#saved' ? 'saved' : hash === '#memory' ? 'memory' : 'browse');
 
 /** The card browser (SRS-25) and the workload forecast (SRS-23), one language at a time. */
 export function Cards() {
@@ -70,10 +71,12 @@ export function Cards() {
           <TabsTab value="browse">{t('cards.tab.browse')}</TabsTab>
           <TabsTab value="workload">{t('cards.tab.workload')}</TabsTab>
           <TabsTab value="saved">{t('watchToolsPages.tab')}</TabsTab>
+          <TabsTab value="memory">{t('scheduling.tab')}</TabsTab>
         </TabsList>
         <TabsPanel value="browse">{lang && view === 'browse' && <Browser lang={lang} />}</TabsPanel>
         <TabsPanel value="workload">{lang && view === 'workload' && <WorkloadView lang={lang} />}</TabsPanel>
         <TabsPanel value="saved">{lang && view === 'saved' && <BookmarksView lang={lang} />}</TabsPanel>
+        <TabsPanel value="memory">{lang && view === 'memory' && <MemoryView lang={lang} />}</TabsPanel>
       </Tabs>
     </div>
   );

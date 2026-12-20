@@ -785,6 +785,9 @@ light and dark panel theme. Fails on any WCAG 2.2 A/AA violation; contrast axe-c
 reader gets (Chromium `Accessibility.getFullAXTree`, Firefox's accessibility actor): controls without
 a name fail; headings, landmarks and live regions are printed, and learned-language text must carry
 its `lang`. It does not run a screen reader.
+Since wave 10 (W52) it also opens the reader's reading screen on a pasted German text, with its
+three panels (Text settings, Bookmarks and notes, Words in this text) open, and checks it the same
+way (German text must carry `lang="de"`).
 
 
 ## `wave7-review.mjs`: reviews at scale (W36)
@@ -950,3 +953,252 @@ new tab, as `ocr-ahead.mjs` does. Steps (`--only` takes their names):
 
 Screenshots with `--shots`: `paste`, `popup`, `mark`, `position`, `look`, `epub-vertical`,
 `epub-known`, `long-japanese`.
+
+## `wave10-manga.mjs`: manga and comics (W48)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave10-manga.mjs chromium --shots target/wave10/w48
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave10-manga.mjs firefox --shots target/wave10/w48
+```
+
+The script draws its own volume in the page: six 1000 × 1500 pages with panels and white bubbles
+holding Japanese in vertical columns (a canvas with the system's Noto Sans CJK JP; the font must be
+installed), packs them as a CBZ (entries shuffled, so the import has to sort them) and writes a
+`.mokuro` file in Mokuro 0.2.5's format with the text of every bubble. Two pages are also written as
+loose PNGs with an older Mokuro HTML page, and as a hand-written two-page PDF holding one JPEG each
+(made with `ffmpeg`). Files are fetched from the local site and handed to the page's file input (or
+dropped on the page) as a learner would; the site serves them under ASCII names, the files keep
+their Japanese ones. Steps (`--only` takes their names; the import always runs):
+
+- `import` (MANGA-01, MANGA-14): the CBZ and the `.mokuro` together become “テスト 1”: six pages in
+  natural order at their size, text on every page from Mokuro 0.2.5, Japanese, right to left.
+- `drop`: two pictures dropped on the page become the volume “drop”.
+- `html` (with `drop`): the older Mokuro HTML alone adds text to both pages of “drop” (`mokuro 0.1`)
+  and makes it Japanese.
+- `pdf`: “Comic 2.pdf” becomes a two-page volume drawn at the scans' size (1000 × 1500 JPEGs).
+- `views` (MANGA-07): one page; ← is the next page in a right-to-left volume, → goes back; the
+  wheel and a click on the page's left part turn; two pages with page 2 right of page 3 and the
+  cover alone; the strip with every page under the other; fit width; the volume opens again at the
+  page it was left on.
+- `hover` (MANGA-03 to -06): 天気 sits in a `vertical-rl` column with `lang="ja"` and transparent
+  ink, its popup (“weather”) beside the column; D goes through the bubbles in reading order (right to
+  left, top to bottom) with the focus on each, then on to the next page; a bubble given furigana
+  (written into the database) reads 生物 as 生物|なまもの.
+- `mine` (MINE-17): E saves a card whose sentence is the bubble's joined text, whose picture is the
+  panel with the bubble outlined in orange (counted in the picture, which is saved next to the
+  screenshots), and whose link opens the page with the bubble shown and focused.
+- `correct` (MANGA-09): a bubble corrected in place; the correction is stored beside the text as
+  read, the layer shows it, the card from that bubble follows; Undo puts both back.
+- `mark`: “Mark page as read” records one exposure per word; again, nothing more.
+- `words` (MANGA-10): the volume's word list with its numbers; Save card on a row makes a card with
+  the picture of its bubble.
+- `big`: a 300-page volume of about 150 MB (noise pictures made by `ffmpeg`, stored uncompressed
+  with `zip`): stopping the import part way keeps no page; then the whole import, timed, with the
+  longest frame while it ran; it opens at page 151; it is removed again to give the space back.
+  Logged, not checked against a limit.
+
+Screenshots with `--shots`: `drawn-page-2`, `library`, `single`, `spread`, `strip`, `popup`,
+`bubble-keys`, `card-picture` (the card's picture itself), `card-link`, `correct`, `words`,
+`pdf-page`, `big-library`.
+
+## `wave10-review.mjs`: new kinds of review question, typed answers, the own memory curve (W50)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave10-review.mjs chromium --shots target/wave10/w50
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave10-review.mjs firefox
+```
+
+About three minutes per browser on a fresh test build. The script makes a 30-second video whose
+sound is each German line, read by `espeak-ng` when it is installed (a tone otherwise; `ffmpeg` is
+needed either way). The welcome tab stays open: Firefox has been seen to drop the helper tab, and the
+welcome page is the extension page it is reopened from. Steps (`--only` takes their names):
+
+- `mine`: E on “Wir gehen morgen zusammen ins Kino.” while it plays; the card gets its recording.
+  It is then written as a two-week-stable word card for “Kino” in that line (its sound and picture
+  kept), as weeks of reviews would make it.
+- `listen` (SRS-05): the card is asked by ear: no text before the answer; “Play again” plays the
+  card's own recording, decoded in the page and checked not to be silent (RMS over the first 1.5 s).
+- `cloze` (SRS-06): at the next repetition, mature, it is a gap in the line; the blank hides “Kino”;
+  A plays the recording, again not silent.
+- `typed` (SRS-18): with typed answers on for German, the field has focus; “Kno” is “Nearly”: the
+  difference is shown, Hard is proposed and focused, and Space answers Hard.
+- `fit` (SRS-02): about 830 answers of a learner who forgets twice as fast as the standard curve
+  expects (90 cards, written into the review log 40 days ago and earlier) and 300 cards under review.
+  Opening the review page fits the curve by itself in a worker (the optimiser's own WebAssembly
+  module); the stored fit predicts the answers better (log loss), and the note says how many
+  reviews a day change. “Back to the standard curve” turns it off; on the cards page's Memory view
+  the curve is “kept but not used”, “Use my curve” turns it on again, and “Fit to my reviews” runs
+  on demand (finding nothing better on the same answers, which it says).
+- `book` (READ-22): eight paragraphs pasted in the reader; “Bahnhof” in the seventh mined with E;
+  as a due card its answer shows the paragraph with the line marked, and “Open the book here” opens
+  `reader.html?doc=…&ch=0&b=6` on this install with that paragraph at the top. A script's click on
+  the link opens a new tab in Chromium; Firefox opens none for it, so the script then follows the
+  link's address in its own tab and says so.
+
+Screenshots with `--shots`: `listen`, `cloze`, `typed`, `fit-note`, `memory`, `book-answer`,
+`book-opened`.
+
+## `wave10-mining.mjs`: the lines around, clips, saved moments, after watching, Anki (W51)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave10-mining.mjs chromium --shots target/wave10/w51
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave10-mining.mjs firefox
+```
+
+About five minutes per browser, the test build included. The script writes its own German track (ten lines, one every 4 s) and a page that plays
+the site's `video.mp4` unmuted (the browser itself is muted), so sound and clips have something to
+record. It runs a fake AnkiConnect, a small HTTP server on AnkiConnect's own port 127.0.0.1:8765 that
+speaks its JSON API (version 6) and refuses any `Origin` that is not an extension's, as the add-on does
+by default; the local site therefore moves to port 8764 (`setUp(…, { sitePort })`). Steps (`--only`
+takes their names; `a11y` runs axe-core inside `episode` and `anki`):
+
+- `mine` (MINE-08, MINE-09): with the lines' sound and clips switched on, “Garten” is clicked and saved
+  with E while its line plays; the card keeps the line before and after as text and their sound, and a
+  WebM clip (over 10 KB, starting at the line, longer than 3 s) that decodes on the review page at
+  480 px at most.
+- `saved` (SUB-78): B saves line 5 while it plays (the video does not pause); the saved line keeps its
+  lines around and its picture and sound, which the cards page's “Bookmarked lines” tab shows; a card
+  for “Buch” made from it there gets the picture and sound, and the saved line's own copy is gone.
+- `episode` (MINE-13, MINE-14, MINE-18, MINE-22): “Berlin” is looked up, the video plays to its end at
+  4×; the end card's “Words to learn from this video” opens `episode.html`: German words with `lang`,
+  a value and why, the best scene with the word marked, and the note that a card was made for the word
+  looked up (the switch is on). Three lines ticked under “Show all lines” become three cards in one go:
+  “Made 3 cards (1 with picture or sound, 2 text only)” (line 5 takes the media of the card made from
+  it), the text-only ones flagged; Undo takes all three back.
+- `anki` (MINE-21, ONB-06): Settings → Cards and Anki connects (the test build already has the
+  `127.0.0.1` permission, so the panel connects by itself; the browser's prompt behind “Connect to
+  Anki” needs a person and is not part of the run), chooses deck “Mining” and note type
+  “mitaii Deutsch” (its six fields mapped by name), sends: the Garten note has the word in bold in its
+  sentence and `[sound:…]` with the file uploaded first; a second send sends nothing. Reading the deck
+  “Deutsch::Wörter” by its field “Front” says “1 known, 1 learning” (Hund at 40 days known, Kaffee at
+  4 days learning, Garten new and skipped); no write action reached the fake server, and every request
+  came from the extension's origin.
+
+Screenshots with `--shots`: `saved-line`, `endcard`, `episode-words`, `episode-made`, `anki-settings`,
+`anki-read`; the facts of each step go to `wave10-mining-<browser>.json` next to them.
+
+## `wave10-manga-ocr.mjs` and `manga-ocr-bench.mjs`: reading manga pages from their pictures (W49)
+
+Both build the test extension with `WXT_E2E_VOICES` (Hugging Face granted up front, so the models
+download without a prompt), open the manga page and call the page reader the test build exposes
+there (`globalThis.mitaiiMangaOcr`); the real models are downloaded each run (about 23 MB).
+
+`node wave10-manga-ocr.mjs <chromium|firefox> [--shots dir] [--only status,prepare,read,cancel] [--no-build]`
+
+- `status`: the Japanese reader says 23.1 MB to download and its licence (PaddleOCR PP-OCRv6,
+  PaddlePaddle, Apache-2.0); Korean is not offered.
+- `prepare`: the download reports progress and ends ready.
+- `read` (MANGA-02, MANGA-04): `manga-ocr/fixtures/demo-ja.png` (three bubbles of vertical Japanese
+  with furigana, made by `manga-ocr/make-pages.py --demo`) is read in the page's worker: three blocks
+  in reading order, CER at most 5 %, the furigana not in the text, 今日=きょう, 本当=ほんとう,
+  明日=あした and 猫=ねこ among the readings (small kana may come out large: きよう counts), each
+  column's corners inside its bubble, and no frame of the page longer than 200 ms while it reads.
+  Screenshot `read`: the page with the columns outlined and the text and readings found.
+- `cancel`: a read aborted 50 ms after it starts rejects with `AbortError`; the next read finds the
+  three bubbles.
+
+Passes in Chromium 159 and Firefox 162 (2026-12-20): CER 0.0 %, 9 of 11 readings, about 6.5 s a page
+once the models are loaded, longest frame 18 ms. Firefox refuses `new Function` in an extension
+page, so `manga-ocr/in-page.mjs` builds the code it runs there in Node and sends it as source.
+
+`node manga-ocr-bench.mjs <chromium|firefox> [--set synth|pc] [--pages N] [--only ja-v,de-h] [--no-build]`
+reads the benchmark pages (made first with `manga-ocr/make-pages.py` and `manga-ocr/pepper-carrot.py`
+into `target/wave10/w49/bench/`; see the top of the script and docs/manga-ocr.md) and prints per
+group the character error rate, blocks missed and invented, furigana right, side text kept apart, and
+seconds per page with the models loaded; the results go to `target/wave10/w49/bench-<browser>-<set>.json`.
+
+## `wave10-reader.mjs`: the reader, finished (W52)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave10-reader.mjs chromium --shots target/wave10/w52
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave10-reader.mjs firefox --shots target/wave10/w52
+```
+
+A fresh test build with the bundled German and Japanese packs. The script writes its own pages into the
+local site's folder (`/reader-site/`: a page with three German paragraphs, a news article with a
+menu, an advert, a picture and a footer) and makes its files itself: a German EPUB of three chapters
+(zipped with `fflate`, with a picture), Japanese text, and two PDFs (text, and a "scan" of boxes
+only). The right-click menu cannot be clicked from a test, so a test build answers
+`readerMenu:items` and `readerMenu:click` (`lib/reader/context-menu.ts`), which run the same code as
+a click on the item. The welcome page stays open (Firefox has been seen to drop the helper tab, as
+in `wave10-review.mjs`), and tabs are brought to the front after each visit, as in `ocr-ahead.mjs`:
+a background tab gets about one frame a second. Steps (`--only` takes their names):
+
+- `menu` (READ-20): the two items and their contexts; "Read selection" on the local page opens the
+  selected paragraph alone in a new reader tab, with the page as its source; the page's HTML is the
+  same afterwards and has no mitaii element (page lookup is off there).
+- `article` (READ-02): "Open this page" on the news page: its title without the site's name, its
+  two headings, none of the menu, advert or footer; the picture loads only after "Show pictures from
+  the web"; listed as a web article from 127.0.0.1.
+- `cursor` (READ-19): `]` four times, `[` once (the live region says the word, with `lang`; the
+  popup is open), D to the next sentence's first word, E saves a card of it.
+- `marks` (READ-07): three selected words highlighted with a note (the note field has focus), B
+  bookmarks the place; both stored with the text, drawn again after reopening, listed; "Go there"
+  brings the highlight back on screen after scrolling to the end.
+- `paged` (READ-05): 60 German paragraphs in pages: Page Down, the wheel and the "Next page" edge
+  each turn one page; a larger text makes more pages with the same word on screen; back to
+  scrolling, still on screen. Then Japanese in vertical pages: Page Down moves on.
+- `analysis` (READ-08, READ-09): the EPUB's "Words in this text": the share known, words worth
+  learning before the chapter, the recurring new words (Leuchtturm among them), each chapter's
+  estimate; "Make a card for Leuchtturm" saves a card from the book's sentence.
+- `aloud` (READ-11): a stand-in device voice is put into the page (hidden browsers have no voices;
+  it reports word starts as a real voice does). Checked: the first sentence and its words lit, on to
+  the next sentence, "Next sentence", "Pause" (nothing said for a second) and "Go on", a click on a
+  word goes on from there, a faster speed is used, "Stop" takes the light away, and starting again
+  from the word cursor begins at that word.
+- `pdf` (READ-04): the text PDF opens with its title, lines joined, page numbers left out, chapter
+  "Pages 1–3"; the scan says it has no text.
+- `backup` (READ-21): `backup:now`, the EPUB removed from the list and the article's marks dropped,
+  `backup:restore`: every text, chapter, picture, mark and note as before (compared field by field),
+  the book opens again and the highlight is drawn. Then "Download everything": the zip has
+  `reader/index.json` and the book's chapters.
+
+Screenshots with `--shots`: `menu-selection`, `article`, `cursor`, `marks`, `paged`,
+`paged-vertical`, `analysis`, `aloud`, `pdf`, `restored`.
+
+## `wave10-subs.mjs`: the subtitle toolbox (W53)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave10-subs.mjs chromium --shots target/wave10/w53/shots
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave10-subs.mjs firefox --shots target/wave10/w53/shots
+```
+
+About a minute per browser after the build, on pages it writes into the local site: `w10s.html` (German lines with
+a typo in the first, a 9.5 s silence holding a “[Musik]” note, and three more lines), `w10join.html`
+(a sentence broken across two lines), `w10ja.html` (Japanese), `w10bare.html` (a `<video>` straight
+in the body) and `w10drm.html` (the same video with ClearKey media keys set, as a copy-protected site
+does). Steps (`--only` takes their names):
+
+- `fix` (SUB-70, SUB-71, SUB-72): ✎ on the transcript row opens the line editor (axe-core runs on
+  the overlay with it open); the fixed text shows on the video, is kept in `subtitleFixes` for the
+  page's title key and marks the row; the transcript's “With notes” view shows “[Musik]”; its SRT
+  button's file (caught before the browser saves it) is the fixed track; Z undoes the fix, Shift+L
+  and Ctrl+Enter fix the line showing again, and it is still fixed after a reload. Shift+S opens the
+  subtitle manager: its Tools section says one line is fixed (axe-core on it), and with the lines
+  moved 2 s there (`session:offset`) its “Save the lines: SRT” file starts at 00:00:03.
+- `cover` (SUB-14): Shift+C shows the cover bar; the arrow keys move it until it is over mitaii's line,
+  and the element on top where they meet is the line's; after a reload it is where it was; Shift+C
+  hides it, and it stays hidden after a reload.
+- `tidy` (SUB-73): the broken sentence shows as one line, from the first cue's start to the second's
+  end.
+- `map` (SUB-15): a new learner knows none of the words, so the paused video shows the difficulty
+  strip with spots; the last spot jumps past the silence and the video stays paused.
+- `silence` (SUB-24): on a first viewing nothing is skipped; G turns skipping on for the video, the
+  silence is jumped to 0.7 s before the next line with a “… seconds without speech skipped” note,
+  Z goes back, and the same silence is then left alone.
+- `vertical` (SUB-26): the Japanese line opens a word across first; Shift+V sets it top to bottom at
+  the right of the picture, a click opens a word with the panel beside the column, and Shift+V sets
+  it back.
+- `fullscreen` (SUB-74): a real Shift+Enter (`lib/keys.mjs`) on the bare video puts mitaii's wrapper
+  in fullscreen with the video and the line inside, the line on screen; Shift+Enter again leaves it,
+  and the video is back in the body with no wrapper left. Chromium in a hidden window needs the window
+  manager to give it focus; when it does not, the step says NOT CHECKED (run with `--visible`).
+- `drm` (SUB-67): the page's media keys bring the “Copy-protected video” note once; a reload does not
+  bring it again.
+- `moment` (PLAT-24): a card mined with E on the local page; on the review page, its answer has
+  Replay the moment, a `moment.html?u=…&t=…` link; opened, it lands on the local page with the video
+  at the line's time.
+- `perf`: line colouring's 95th percentile (`lib/perf.ts`) under 16 ms.
+
+Screenshots with `--shots`: `editor`, `manager-toolbox`, `cover`, `map`, `silence-skipped`, `vertical`,
+`fullscreen`, `drm`, `review-replay`.

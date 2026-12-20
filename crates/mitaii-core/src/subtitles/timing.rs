@@ -56,6 +56,7 @@ mod tests {
         a.words = Some(vec![CueWord {
             text: "a".into(),
             start_ms: 1500,
+            conf: None,
         }]);
         vec![a, Cue::new(60_000, 61_000, "b")]
     }

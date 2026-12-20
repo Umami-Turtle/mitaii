@@ -24,6 +24,8 @@ import { GENERAL_SETTINGS } from './sections/General.search.ts';
 import { LEVEL_SETTINGS } from './sections/Level.search.ts';
 import { PICTURE_SETTINGS } from './sections/Picture.search.ts';
 import { REVIEW_SETTINGS } from './sections/Review.search.ts';
+import { MiningSection } from './sections/Mining.tsx'; // W51
+import { MINING_SETTINGS } from './sections/Mining.search.ts'; // W51
 import { jumpToLabel } from './search/jump.ts';
 import { findEntry, type SectionSettings, type SettingEntry } from './search/registry.ts';
 import { SettingsSearch } from './search/SettingsSearch.tsx';
@@ -32,6 +34,7 @@ import { SettingsSearch } from './search/SettingsSearch.tsx';
 export const SECTIONS: { id: string; title: Key; Component: ComponentType; settings: SectionSettings }[] = [
   { id: 'general', title: 'settings.section.general', Component: GeneralSection, settings: GENERAL_SETTINGS },
   { id: 'review', title: 'settings.section.review', Component: ReviewSection, settings: REVIEW_SETTINGS },
+  { id: 'mining', title: 'mining.settings.section', Component: MiningSection, settings: MINING_SETTINGS }, // W51 (MINE-08, MINE-09, SUB-78, MINE-21)
   { id: 'dictionaries', title: 'settings.section.dictionaries', Component: DictionariesSection, settings: DICTIONARIES_SETTINGS },
   { id: 'picture', title: 'settings.section.picture', Component: PictureSection, settings: PICTURE_SETTINGS }, // W31 (SUB-44)
   { id: 'ai', title: 'settings.section.ai', Component: AiSection, settings: AI_SETTINGS },

@@ -11,6 +11,15 @@ import type { DueCounts } from './badge.ts';
 import type { CardRow } from './browse.ts';
 import type { LeechAction } from './leech.ts';
 import type { Workload } from './workload.ts';
+import type { FittedParameters } from '@mitaii/engine/optimise';
+import type { FitInput, FitOutcome } from './fit.ts';
+import type { KindOptions } from './kinds.ts';
+import type { LanguageParameters } from './parameters.ts';
+import type { PatternRequest } from './pattern-cards.ts';
+import type { RetireSuggestion } from './retire.ts';
+import type { RetiredCard } from './retiring.ts';
+import type { StarterInfo } from './starter.ts';
+import type { StarterResult } from '../onboarding/starter.ts';
 
 /** A review session as planned for today. */
 export interface SessionPlan extends ReviewQueue {
@@ -33,6 +42,10 @@ export interface SessionPlan extends ReviewQueue {
   siblingsHeld?: number;
   /** Leeches waiting in the inbox (SRS-13). */
   leeches?: number;
+  /** W50: which questions the page may ask (listening, a gap while the line plays, typed answers…). */
+  kinds?: KindOptions;
+  /** W50 (SRS-29): when the next review day starts. */
+  dayEnds?: number;
 }
 
 /** An answer's result; `leech` when this answer made the card a leech (SRS-13). */
@@ -77,7 +90,24 @@ export type ReviewMessage =
   /** MINE-25: where moving frames into files stands; `run` moves what is left now and waits for it. */
   | { type: 'reviews:frames'; run?: boolean }
   /** Cards were changed outside the background (an Anki import or a restore in a page): count again. */
-  | { type: 'reviews:changed' };
+  | { type: 'reviews:changed' }
+  /** W50 (SRS-02): the review log as the optimiser's input (`withHistories: false`: only the counts). */
+  | { type: 'reviews:fitInput'; lang: string; withHistories?: boolean; quick?: boolean }
+  /** W50 (SRS-02): keep a fit made in a page's worker. */
+  | { type: 'reviews:fitSave'; lang: string; fitted: FittedParameters; auto?: boolean }
+  /** W50 (SRS-02): plan with the learner's own curve (`true`) or go back to the default one. */
+  | { type: 'reviews:fitUse'; lang: string; active: boolean }
+  | { type: 'reviews:fitSeen'; lang: string }
+  /** W50 (SRS-22): very mature cards worth retiring, and the learner's answer. */
+  | { type: 'reviews:retireSuggestions'; lang: string }
+  | { type: 'reviews:retire'; ids: string[]; ignore?: boolean }
+  | { type: 'reviews:unretire'; id: string }
+  | { type: 'reviews:retired'; lang: string }
+  /** W50 (SRS-27): a grammar-pattern card from a span of a card's line. */
+  | { type: 'reviews:makePattern'; request: PatternRequest }
+  /** W50 (SRS-28): the starter deck's levels and sizes, and a deck by level. */
+  | { type: 'reviews:starter'; lang: string }
+  | { type: 'reviews:starterDeck'; lang: string; count: number; level?: string };
 
 export interface ReviewResponses {
   'reviews:queue': SessionPlan;
@@ -97,6 +127,17 @@ export interface ReviewResponses {
   'reviews:dueCounts': DueCounts;
   'reviews:frames': FramesState | null;
   'reviews:changed': null;
+  'reviews:fitInput': FitInput;
+  'reviews:fitSave': { outcome: FitOutcome; entry?: LanguageParameters };
+  'reviews:fitUse': LanguageParameters | null;
+  'reviews:fitSeen': null;
+  'reviews:retireSuggestions': RetireSuggestion[];
+  'reviews:retire': { changed: number };
+  'reviews:unretire': { card: Card };
+  'reviews:retired': RetiredCard[];
+  'reviews:makePattern': { card: Card; created: boolean };
+  'reviews:starter': StarterInfo;
+  'reviews:starterDeck': StarterResult;
 }
 
 export function callReviews<T extends ReviewMessage>(message: T): Promise<ReviewResponses[T['type']]> {

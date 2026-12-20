@@ -200,7 +200,7 @@ try {
     await h.until(() => h.evaluate('plain.html', LINE), 'no line at 2 s', 10);
     const first = await h.until(() => h.evaluate('plain.html', MINE), 'the first card was not saved', 20);
     assert.match(first.note, /^1 card saved while watching$/, JSON.stringify(first));
-    assert.equal(first.link, 'Open your reviews');
+    assert.equal(first.link, 'Review your cards'); // W44 (wave 9) renamed the link so its name holds the visible label
     await h.evaluate('plain.html', SEEK, 5);
     await sleep(800);
     const second = await h.until(() => h.evaluate('plain.html', MINE), 'the second card was not saved', 20);

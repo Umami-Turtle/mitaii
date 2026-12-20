@@ -6,6 +6,10 @@ import { loadDueCounts } from './badge.ts';
 import { cardsChanged } from './changes.ts';
 import { browseCards, bulk, undoDelete } from './manage.ts';
 import type { ReviewMessage } from './messages.ts';
+import { fitInput, fitSeen, saveFit, useFit } from './fit.ts';
+import { retireCards, retiredCards, suggestRetiring, unretireCard } from './retiring.ts';
+import { makePatternCard } from './pattern-cards.ts';
+import { starterDeck, starterInfo } from './starter.ts';
 
 export const reviewsHandler: ModuleHandler = (message) => {
   const m = message as ReviewMessage;
@@ -45,6 +49,28 @@ export const reviewsHandler: ModuleHandler = (message) => {
     case 'reviews:changed':
       cardsChanged();
       return Promise.resolve(null);
+    case 'reviews:fitInput':
+      return fitInput(m.lang, m.withHistories ?? true, Date.now(), m.quick);
+    case 'reviews:fitSave':
+      return saveFit(m.lang, m.fitted, m.auto);
+    case 'reviews:fitUse':
+      return useFit(m.lang, m.active).then((e) => e ?? null);
+    case 'reviews:fitSeen':
+      return fitSeen(m.lang);
+    case 'reviews:retireSuggestions':
+      return suggestRetiring(m.lang);
+    case 'reviews:retire':
+      return retireCards(m.ids, m.ignore);
+    case 'reviews:unretire':
+      return unretireCard(m.id);
+    case 'reviews:retired':
+      return retiredCards(m.lang);
+    case 'reviews:makePattern':
+      return makePatternCard(m.request);
+    case 'reviews:starter':
+      return starterInfo(m.lang);
+    case 'reviews:starterDeck':
+      return starterDeck(m.lang, m.count, m.level);
     default:
       return undefined;
   }

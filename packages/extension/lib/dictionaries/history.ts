@@ -9,6 +9,7 @@
  * (`recordLookup` in history-client.ts); the dictionary page reads and deletes here directly.
  */
 import type { SceneSource } from '../cards.ts';
+import { anySiteMoment } from '../adapters/moment.ts'; // W53 (PLAT-24)
 
 export const LOOKUPS_DB = 'mitaii-lookups';
 /** Lookups kept; older ones are dropped as new ones come. */
@@ -216,5 +217,5 @@ export function momentUrl(record: LookupRecord, getURL: (path: string) => string
   if (record.site === 'youtube') return `${record.url}${record.url.includes('?') ? '&' : '?'}t=${seconds}s`;
   if (record.site === 'netflix') return `${record.url.split('?')[0]}?t=${seconds}`;
   if (record.site === 'bilibili') return bilibili(record.url, seconds);
-  return record.url;
+  return anySiteMoment(record.url, seconds, getURL); // W53 (PLAT-24)
 }

@@ -12,9 +12,10 @@ const EXTENSION = fileURLToPath(new URL('../../extension/', import.meta.url));
 
 /**
  * Parses `<chromium|firefox> [--shots dir] [--visible] [--only a,b]` and starts everything.
- * `launch` goes to the browser launcher (e.g. `{ drm: true, extensions: [...] }`).
+ * `launch` goes to the browser launcher (e.g. `{ drm: true, extensions: [...] }`). `sitePort` moves the
+ * local site off 8765 (wave10-mining.mjs: a fake AnkiConnect needs that port).
  */
-export async function setUp(script, { env = {}, launch = {} } = {}) {
+export async function setUp(script, { env = {}, launch = {}, sitePort } = {}) {
   const args = process.argv.slice(2);
   const flag = (name, fallback) => { const i = args.indexOf(`--${name}`); return i < 0 ? fallback : args[i + 1]; };
   const browserName = args[0];
@@ -28,7 +29,7 @@ export async function setUp(script, { env = {}, launch = {} } = {}) {
       process.exit(1);
     }
   }
-  const site = await startSite();
+  const site = await startSite(sitePort);
   const b = await (browserName === 'firefox' ? launchFirefox : launchChromium)({ hidden: !args.includes('--visible'), ...launch });
   console.log(`${b.version}, local site ${site.origin}`);
   const shots = flag('shots');

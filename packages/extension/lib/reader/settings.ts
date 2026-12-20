@@ -11,13 +11,16 @@ export interface ReaderSettings {
   hideKnownRuby: boolean;
   /** The look last chosen, for the next new text. */
   lastLook?: Partial<Look>;
+  /** READ-11: the speed for reading aloud (1 is the voice's own). */
+  aloudSpeed?: number;
 }
 
 export const READER_SETTINGS_KEY = 'reader';
 export const DEFAULT_READER_SETTINGS: ReaderSettings = { hideKnownRuby: true };
 
 export function normalizeReaderSettings(saved: Partial<ReaderSettings> | undefined): ReaderSettings {
-  return { hideKnownRuby: saved?.hideKnownRuby !== false, ...(saved?.lastLook && { lastLook: saved.lastLook }) };
+  const speed = Number(saved?.aloudSpeed);
+  return { hideKnownRuby: saved?.hideKnownRuby !== false, ...(saved?.lastLook && { lastLook: saved.lastLook }), ...(Number.isFinite(speed) && speed >= 0.5 && speed <= 1.5 && { aloudSpeed: speed }) };
 }
 
 export async function loadReaderSettings(): Promise<ReaderSettings> {

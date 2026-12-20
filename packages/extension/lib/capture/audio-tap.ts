@@ -83,6 +83,8 @@ export class AudioTap {
   private source: AudioNode | undefined;
   private processor: ScriptProcessorNode | undefined;
   private mute: GainNode | undefined;
+  /** W51 (MINE-09): the tapped sound as a stream, made when a video clip first asks for it. */
+  private output: MediaStreamAudioDestinationNode | undefined;
   private readonly mode: 'stream' | 'element';
   private readonly now: () => number;
   /** Wall time since which only silence arrived while the video played. */
@@ -127,6 +129,24 @@ export class AudioTap {
     }
     if (this.mode === 'element') this.connectElement();
     else this.connectStream();
+  }
+
+  /**
+   * W51 (MINE-09): the tapped sound as a track, for recording a short video clip with it. Taken from this
+   * tap's own graph, so Firefox never gets a second capture of the element (which could mute it).
+   */
+  outputTrack(): MediaStreamTrack | undefined {
+    if (this.state !== 'running' || !this.context || !this.source) return undefined;
+    if (!this.output) {
+      try {
+        this.output = this.context.createMediaStreamDestination();
+        this.source.connect(this.output);
+      } catch {
+        this.output = undefined;
+        return undefined;
+      }
+    }
+    return this.output.stream.getAudioTracks()[0];
   }
 
   /** How much of the recent past was silent while playing: a sign the tap gets no real sound. */
@@ -175,6 +195,7 @@ export class AudioTap {
       // The newest track: players switching source (an ad, the next episode) add a track.
       this.source = context.createMediaStreamSource(new MediaStream([tracks[tracks.length - 1]!]));
       this.source.connect(this.processor);
+      if (this.output) this.source.connect(this.output); // W51: a clip being recorded keeps its sound
       this.state = 'running';
     } catch {
       this.fail('unsupported');

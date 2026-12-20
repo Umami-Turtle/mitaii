@@ -28,8 +28,11 @@ export interface AudioClip {
   loudness: number;
   /** Speed the video played at while recording; 1 is normal. */
   playbackRate: number;
-  /** Where the sound came from: the video element, or the whole tab (protected sites). */
-  origin: 'element' | 'tab';
+  /** Where the sound came from: the video element, or the whole tab (protected sites); W51 (MINE-16): `voice`, an installed voice reading a sentence from the reader. */
+  origin: 'element' | 'tab' | 'voice';
+  /** W51 (MINE-16): the voice's name, and the credit its licence asks for, when `origin` is `voice`. */
+  voice?: string;
+  credit?: string;
 }
 
 export interface ClipOptions {

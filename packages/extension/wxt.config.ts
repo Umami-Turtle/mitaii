@@ -44,6 +44,8 @@ export default defineConfig({
       'activeTab',
       'declarativeNetRequestWithHostAccess',
       'alarms',
+      // W52 (READ-20): "Read selection in mitaii" and "Open this page in mitaii's reader" (Firefox: `menus`).
+      'contextMenus',
       ...(browser === 'firefox' ? [] : ['offscreen']),
       // packages/e2e/voices.mjs records a tab's sound next to the voice: it cannot click the popup's prompt.
       ...(browser !== 'firefox' && process.env.WXT_E2E_VOICES ? ['tabCapture'] : []),
@@ -112,6 +114,11 @@ export default defineConfig({
       files.push({
         absoluteSrc: fileURLToPath(new URL('../engine/pkg/mitaii_wasm_bg.wasm', import.meta.url)),
         relativeDest: 'engine.wasm',
+      });
+      // W50 (SRS-02): the FSRS optimiser, loaded only by the page that fits the learner's reviews.
+      files.push({
+        absoluteSrc: fileURLToPath(new URL('../engine/pkg/optimise/mitaii_optimise_bg.wasm', import.meta.url)),
+        relativeDest: 'optimise.wasm',
       });
     },
   },

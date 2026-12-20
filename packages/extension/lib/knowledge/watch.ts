@@ -134,6 +134,11 @@ export class WatchTracker {
     this.dirty = true;
   }
 
+  /** W51 (MINE-13, MINE-22): every word looked up, by line index, for the after-watching page. */
+  lookedUpKeys(): { line: number; key: string }[] {
+    return [...this.looked].flatMap(([line, keys]) => [...keys].map((key) => ({ line, key })));
+  }
+
   replayed(index: number, text: string, atMs: number): void {
     this.line(index, text, atMs).replays++;
     this.dirty = true;

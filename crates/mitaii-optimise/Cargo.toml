@@ -1,0 +1,19 @@
+[package]
+name = "mitaii-optimise"
+description = "SRS-02: FSRS parameter fitting as a WebAssembly module of its own, loaded only when the learner's reviews are fitted."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mitaii-core = { path = "../mitaii-core" }
+serde_json.workspace = true
+wasm-bindgen = "=0.2.130"
+
+# `fsrs` pulls in `rand`, whose entropy source has to be told that a bare
+# WebAssembly target means "a JavaScript host".
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }

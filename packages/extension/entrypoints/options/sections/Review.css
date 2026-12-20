@@ -7,3 +7,7 @@
 .held { max-width: 560px; }
 .held-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .held-card { min-width: 0; overflow-wrap: anywhere; }
+
+/* W50: typed answers per language. */
+.typed-langs [role="group"] { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.typed-lang { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }

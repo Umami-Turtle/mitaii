@@ -343,6 +343,14 @@ export function Popup() {
       >
         {t('reader.open')}
       </Button>
+      {/* W48 (MANGA-01): the learner's own manga and comics. */}
+      <Button
+        className="open-video open-manga"
+        data-variant="ghost"
+        onClick={() => void browser.tabs.create({ url: (browser.runtime.getURL as (path: string) => string)('/manga.html') }).then(() => window.close())}
+      >
+        {t('manga.popupLink')}
+      </Button>
       {/* W45 (DICT-18): search the dictionary, and the words looked up. */}
       <Button
         className="open-video open-dictionary"

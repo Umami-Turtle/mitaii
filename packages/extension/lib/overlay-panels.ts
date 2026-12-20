@@ -11,6 +11,16 @@ import { h } from './dom.ts';
 import { t } from './i18n/core.ts';
 import { displayKey, groupLabel, SHORTCUTS, type ShortcutAction, type ShortcutGroup } from './shortcuts.ts';
 import { soundOnly, speakerLabel } from './overlay/lines.ts'; // W44 (SUB-20)
+import { findCueIndex } from '@mitaii/engine/view'; // W53
+
+/** W53: what the transcript offers beyond jumping: fixing a line (SUB-70), saving the track (SUB-71), the notes (SUB-72). */
+export interface TranscriptTools {
+  /** ✎ on a row: fix that line. */
+  onEdit(index: number, row: HTMLElement): void;
+  onExport(format: 'srt' | 'vtt'): void;
+  /** A row of the track as written (with its notes) was chosen: go to its time on the video's clock. */
+  onJumpMs(ms: number): void;
+}
 
 /** "1:02:03" or "2:03". */
 export function clock(ms: number): string {
@@ -46,10 +56,20 @@ export class Transcript {
   private following = true;
   /** Set while we scroll the list ourselves, so it is not taken for the learner scrolling. */
   private autoScroll = false;
+  // W53
+  /** Where the map of hard parts goes (SUB-15). */
+  readonly mapSlot = h('div', 'transcript-map');
+  private readonly notesButton = h('button', 'transcript-notes');
+  private readonly saveSrt = h('button', 'transcript-export');
+  private readonly saveVtt = h('button', 'transcript-export');
+  /** SUB-72: the track as written behind the lines shown, when cleaning changed it. */
+  private written: readonly Cue[] | undefined;
+  private at: (cue: Cue) => number = (c) => c.startMs;
 
   constructor(
     private readonly onJump: (index: number) => void,
     onClose: () => void,
+    private readonly tools?: TranscriptTools, // W53
   ) {
     this.el.hidden = true;
     this.search.type = 'search';
@@ -74,18 +94,68 @@ export class Transcript {
       this.follow.hidden = false;
     });
     this.list.addEventListener('click', (e) => {
-      const row = (e.target as HTMLElement).closest('li');
-      if (row) this.onJump(Number(row.dataset.index));
+      const target = e.target as HTMLElement;
+      // W53 (SUB-70): ✎ fixes the line rather than going to it.
+      const edit = target.closest('.transcript-edit');
+      const row = target.closest('li');
+      if (edit && row) return this.tools?.onEdit(Number(row.dataset.index), row);
+      if (row) this.choose(row);
     });
     this.list.addEventListener('keydown', (e) => {
-      const row = (e.target as HTMLElement).closest('li');
+      const target = e.target as HTMLElement;
+      // W53: keys in the line editor and on ✎ are theirs.
+      if (target.closest('.line-editor') || target.tagName === 'BUTTON') return;
+      const row = target.closest('li');
       if (row && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
         e.stopPropagation();
-        this.onJump(Number(row.dataset.index));
+        this.choose(row);
       }
     });
-    this.el.append(h('header', 'panel-head', this.title, this.close), h('div', 'transcript-tools', this.search, this.savedOnly), this.noSaved, this.follow, this.list);
+    // W53: saving the track (SUB-71) and the track as written with its notes (SUB-72).
+    this.notesButton.setAttribute('aria-pressed', 'false');
+    this.notesButton.hidden = true;
+    this.notesButton.addEventListener('click', () => {
+      this.notesButton.setAttribute('aria-pressed', String(!this.showingNotes));
+      this.redraw();
+    });
+    this.saveSrt.textContent = 'SRT';
+    this.saveVtt.textContent = 'VTT';
+    this.saveSrt.addEventListener('click', () => this.tools?.onExport('srt'));
+    this.saveVtt.addEventListener('click', () => this.tools?.onExport('vtt'));
+    this.saveSrt.hidden = this.saveVtt.hidden = !tools;
+    const extra = h('div', 'transcript-tools', this.notesButton, this.saveSrt, this.saveVtt);
+    this.el.append(h('header', 'panel-head', this.title, this.close), h('div', 'transcript-tools', this.search, this.savedOnly), extra, this.mapSlot, this.noSaved, this.follow, this.list);
+  }
+
+  /** W53: a row was chosen: its line, or with the notes showing its time. */
+  private choose(row: HTMLElement): void {
+    if (this.showingNotes) this.tools?.onJumpMs(Number(row.dataset.ms));
+    else this.onJump(Number(row.dataset.index));
+  }
+
+  /** W53 (SUB-72): the track as written is showing, with the notes the line leaves out. */
+  private get showingNotes(): boolean {
+    return Boolean(this.written) && this.notesButton.getAttribute('aria-pressed') === 'true';
+  }
+
+  /** W53 (SUB-72): the track as written behind the lines (none: cleaning changed nothing), and whether the notes may show. */
+  setWritten(written: readonly Cue[] | undefined, allowed: boolean): void {
+    const shown = Boolean(written && allowed);
+    const was = this.showingNotes;
+    this.written = shown ? written : undefined;
+    this.notesButton.hidden = !shown;
+    if (was || this.showingNotes) this.redraw();
+  }
+
+  private retranslateTools(): void {
+    this.notesButton.textContent = t('subTools.notes.show');
+    this.notesButton.title = t('subTools.notes.hint');
+    this.saveSrt.setAttribute('aria-label', t('subTools.export.srt'));
+    this.saveVtt.setAttribute('aria-label', t('subTools.export.vtt'));
+    this.saveSrt.title = this.saveVtt.title = t('subTools.export.label');
+    for (const b of this.list.querySelectorAll('.transcript-edit')) b.setAttribute('aria-label', t('subTools.edit.button'));
+    for (const m of this.list.querySelectorAll('.transcript-fixed')) m.setAttribute('aria-label', t('subTools.fixedMark'));
   }
 
   /** Put the labels in the interface language. */
@@ -99,6 +169,7 @@ export class Transcript {
     this.savedOnly.textContent = t('watchTools.transcript.saved');
     this.noSaved.textContent = t('watchTools.transcript.noSaved');
     for (const mark of this.list.querySelectorAll('.transcript-mark')) mark.setAttribute('aria-label', t('watchTools.bookmarkMark'));
+    this.retranslateTools(); // W53
   }
 
   get open(): boolean {
@@ -117,23 +188,56 @@ export class Transcript {
   /** `at`: start time of each line on the video's clock, for the time column. */
   setCues(cues: Cue[], at: (cue: Cue) => number): void {
     this.cues = cues;
+    this.at = at; // W53
+    this.bookmarks = new Set();
+    this.redraw();
+  }
+
+  /** W53: the rows again: the lines shown (✎ on each), or the track as written with its notes. */
+  private redraw(): void {
+    // A line being fixed keeps its editor across a redraw (lines read from the picture come again and again).
+    const editor = this.list.querySelector('.line-editor');
+    const editing = editor?.closest('li')?.dataset.index;
+    const notes = this.showingNotes;
+    const list = notes ? this.written! : this.cues;
+    const at = this.at;
+    const editable = Boolean(this.tools) && !notes;
+    const editLabel = t('subTools.edit.button');
     this.current = -1;
     this.list.replaceChildren(
-      ...cues.map((cue, i) => {
-        const speaker = speakerLabel(cue);
+      ...list.map((cue, i) => {
+        const speaker = notes ? undefined : speakerLabel(cue);
         const row = h('li', soundOnly(cue.text) ? 'sound' : undefined, h('time', undefined, clock(at(cue))), speaker ? h('b', 'transcript-speaker', t('watchTools.speaker', { name: speaker })) : null, h('span', 'transcript-text', cue.text.replace(/\n/g, ' ')));
         row.dataset.index = String(i);
+        row.dataset.ms = String(Math.round(at(cue)));
         row.tabIndex = 0;
+        if ((cue as { fixed?: boolean }).fixed && !notes) {
+          row.classList.add('fixed');
+          const mark = h('span', 'transcript-fixed', '•');
+          mark.setAttribute('role', 'img');
+          mark.setAttribute('aria-label', t('subTools.fixedMark'));
+          mark.title = t('subTools.fixedMark');
+          row.querySelector('time')!.after(mark);
+        }
+        if (editable) {
+          const edit = h('button', 'transcript-edit', '✎');
+          edit.type = 'button';
+          edit.setAttribute('aria-label', editLabel);
+          edit.title = editLabel;
+          row.append(edit);
+        }
         return row;
       }),
     );
-    this.bookmarks = new Set();
-    this.filter();
+    if (editor && editing !== undefined && !notes) (this.list.children[Number(editing)] as HTMLElement | undefined)?.append(editor);
+    if (!notes) this.setBookmarks(this.bookmarks);
+    else this.filter();
   }
 
   /** W44 (SUB-18): which lines are bookmarked. */
   setBookmarks(lines: ReadonlySet<number>): void {
     this.bookmarks = new Set(lines);
+    if (this.showingNotes) return; // W53: the rows are the track as written
     [...this.list.children].forEach((row, i) => {
       const marked = this.bookmarks.has(i);
       row.classList.toggle('bookmarked', marked);
@@ -149,11 +253,18 @@ export class Transcript {
   }
 
   setCurrent(index: number): void {
+    // W53 (SUB-72): with the notes showing, the written line at the same time.
+    if (this.showingNotes) {
+      const cue = this.cues[index];
+      index = cue ? findCueIndex(this.written as Cue[], cue.startMs + 1) : -1;
+    }
     if (index === this.current) return;
     this.list.children[this.current]?.classList.remove('current');
     this.current = index;
     this.list.children[index]?.classList.add('current');
-    if (this.open && this.following) this.scrollToCurrent();
+    // W53: not while a line is being fixed: the editor stays where the learner is typing.
+    const editing = Boolean(this.list.querySelector('.line-editor:not([hidden])'));
+    if (this.open && this.following && !editing) this.scrollToCurrent();
   }
 
   private scrollToCurrent(): void {
@@ -166,9 +277,11 @@ export class Transcript {
 
   private filter(): void {
     const q = this.search.value.trim().toLowerCase();
-    const saved = this.savedOnly.getAttribute('aria-pressed') === 'true';
+    const notes = this.showingNotes; // W53
+    const saved = this.savedOnly.getAttribute('aria-pressed') === 'true' && !notes;
+    const list = notes ? this.written! : this.cues;
     [...this.list.children].forEach((row, i) => {
-      (row as HTMLElement).hidden = (Boolean(q) && !this.cues[i]?.text.toLowerCase().includes(q)) || (saved && !this.bookmarks.has(i));
+      (row as HTMLElement).hidden = (Boolean(q) && !list[i]?.text.toLowerCase().includes(q)) || (saved && !this.bookmarks.has(i));
     });
     this.noSaved.hidden = !saved || this.bookmarks.size > 0;
   }
@@ -368,6 +481,8 @@ export class EndCard {
     private readonly onClose: () => void,
     /** W35: opens the progress page at this session's summary. */
     private readonly onProgress?: () => void,
+    /** W51 (MINE-13): opens the after-watching page: the words worth learning from this video. */
+    private readonly onEpisode?: () => void,
   ) {
     this.el.setAttribute('role', 'status');
     this.el.setAttribute('aria-label', t('overlay.end.label'));
@@ -417,6 +532,12 @@ export class EndCard {
       open.type = 'button';
       open.addEventListener('click', () => this.onProgress?.());
       this.el.append(open);
+    }
+    if (this.onEpisode) {
+      const words = h('button', 'endcard-progress endcard-episode', t('miningContent.endWords'));
+      words.type = 'button';
+      words.addEventListener('click', () => this.onEpisode?.());
+      this.el.append(words);
     }
   }
 }

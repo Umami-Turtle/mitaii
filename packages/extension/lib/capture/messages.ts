@@ -3,7 +3,8 @@
  * messages between the background and the offscreen document that records tab sound (Chromium).
  */
 import type { SpeechSpan } from '@mitaii/engine';
-import type { AudioMissing } from '../cards.ts';
+import type { AudioMissing, ClipMissing } from '../cards.ts';
+import type { ClipOutcome } from './video-clip.ts';
 import type { AudioClip, ClipOptions } from './clip.ts';
 import type { SpeechInput } from './speech.ts';
 import type { PlayedPiece } from './timeline.ts';
@@ -36,7 +37,13 @@ export type CaptureMessage =
   | { type: 'capture:audioMissing'; cardId: string; sceneId: string; reason: AudioMissing }
   | { type: 'capture:tabStart'; tabId?: number }
   | { type: 'capture:tabStop'; tabId?: number }
-  | ({ type: 'capture:tabClip' } & TabClipRequest);
+  | ({ type: 'capture:tabClip' } & TabClipRequest)
+  // W51: the sound of the lines around (MINE-08), the video clip (MINE-09) and a saved line's moment (SUB-78).
+  | { type: 'capture:saveAround'; cardId: string; sceneId: string; clip: AudioClip }
+  | { type: 'capture:saveClip'; cardId: string; sceneId: string; clip: ClipOutcome }
+  | { type: 'capture:clipMissing'; cardId: string; sceneId: string; reason: ClipMissing }
+  | { type: 'capture:momentFrame'; lang: string; id: string; frame: string; poster?: boolean }
+  | { type: 'capture:momentAudio'; lang: string; id: string; clip: AudioClip };
 
 export interface CaptureReplies {
   'capture:speech': SpeechSpan[];
@@ -49,6 +56,11 @@ export interface CaptureReplies {
   'capture:tabStart': TabAudioStatus;
   'capture:tabStop': TabAudioStatus;
   'capture:tabClip': AudioClip | null;
+  'capture:saveAround': boolean;
+  'capture:saveClip': { saved: boolean; missing?: ClipMissing };
+  'capture:clipMissing': boolean;
+  'capture:momentFrame': boolean;
+  'capture:momentAudio': boolean;
 }
 
 export type OffscreenMessage =

@@ -5,9 +5,19 @@
  * Every store of the main database is copied as it is, so fields added by any feature come
  * along without this file knowing about them. Stores whose keys live outside the record
  * (the `events` and `reviews` logs) keep their keys, so a restore gives back the same order.
+ *
+ * Data kept outside the main database travels in `extras`, one part per entry of `SNAPSHOT_EXTRAS`
+ * (saved lines, W51). A snapshot without a part leaves that data alone on restore, so older backups
+ * restore as before. To carry another part: add an entry to `SNAPSHOT_EXTRAS` (a name, `dump`, and
+ * `restore` returning how many items came back).
  */
+import { allBookmarks, restoreBookmarks } from '../bookmarks.ts';
+import { isBlob, storedClip, type SceneMedia } from '../capture/store.ts';
 import { done, main, MAIN_VERSION, result } from '../db.ts';
 import { framesWritten, portableMediaRows } from '../frames.ts';
+import { dumpManga, restoreManga, type MangaBackup } from '../manga/store.ts'; // W48
+import { dumpReader, READER_PART, restoreReader } from '../reader/backup.ts'; // W52 (READ-21)
+import { dumpFixes, restoreFixes } from '../subtitle-memory/fixes.ts'; // W53 (SUB-70)
 
 export const SNAPSHOT_FORMAT = 'mitaii-backup';
 
@@ -25,6 +35,58 @@ export interface Snapshot {
   dbVersion: number;
   created: number;
   stores: Record<string, StoreRows>;
+  /** Data kept outside the main database, by part (see `SNAPSHOT_EXTRAS`). */
+  extras?: Record<string, unknown>;
+}
+
+/** A part of the learner's data that lives outside the main database. */
+export interface SnapshotExtra {
+  name: string;
+  dump: () => Promise<unknown>;
+  /** Replace the data with the snapshot's; returns how many items came back. */
+  restore: (data: unknown) => Promise<number>;
+}
+
+export const SNAPSHOT_EXTRAS: SnapshotExtra[] = [
+  // W51 (SUB-78): saved lines, per language, as `storage.local` keeps them. Their pictures and sounds are
+  // media rows (`moment:<id>`), so they come along with the media.
+  { name: 'savedLines', dump: () => allBookmarks(), restore: (data) => restoreBookmarks(data && typeof data === 'object' ? (data as Record<string, unknown>) : {}) },
+  // W48 (MANGA-01): the manga library's text, reading places, corrections and word lists. Not the pictures:
+  // they are the learner's own files (a volume restored without them asks for its files again).
+  { name: 'manga', dump: () => dumpManga(), restore: async (data) => ((r) => r.volumes + r.texts)(await restoreManga(data as MangaBackup)) },
+  // W52 (READ-21): the reader's texts and books with what was read and marked; the books' content is
+  // copied once into local backups and joins this part in files (lib/reader/backup.ts).
+  { name: READER_PART, dump: () => dumpReader(), restore: (data) => restoreReader(data) },
+  // W53 (SUB-70): the learner's fixes to subtitle lines, per title, as `storage.local` keeps them.
+  { name: 'subtitleFixes', dump: () => dumpFixes(), restore: (data) => restoreFixes(data) },
+];
+
+async function dumpExtras(): Promise<Record<string, unknown>> {
+  const out: Record<string, unknown> = {};
+  for (const extra of SNAPSHOT_EXTRAS) {
+    const data = await extra.dump().catch(() => undefined);
+    if (data !== undefined) out[extra.name] = data;
+  }
+  return out;
+}
+
+/**
+ * Media rows as plain data: frames stored as files (MINE-25) become data URLs, and so do clips (MINE-09,
+ * kept as files in the database) as `clipData`.
+ */
+export async function portableRows<T>(rows: T[]): Promise<T[]> {
+  const out: T[] = [];
+  for (const row of await portableMediaRows(rows)) {
+    const r = row as SceneMedia | undefined;
+    if (!r || !isBlob(r.clip)) {
+      out.push(row);
+      continue;
+    }
+    const clip = await storedClip(r).catch(() => undefined);
+    const { clip: _clip, ...rest } = r;
+    out.push({ ...rest, ...(clip && { clipData: clip.data }) } as T);
+  }
+  return out;
 }
 
 /** The store that holds video frames and other captured media. */
@@ -46,9 +108,9 @@ export async function dumpMain(options: { media?: boolean } = {}, at = Date.now(
     }),
   );
   await done(tx);
-  // Frames stored as files (MINE-25) go into the snapshot as data URLs, as before.
-  if (stores[MEDIA_STORE]) stores[MEDIA_STORE] = { rows: await portableMediaRows(stores[MEDIA_STORE].rows) };
-  return { format: SNAPSHOT_FORMAT, version: 1, dbVersion: db.version, created: at, stores };
+  // Frames stored as files (MINE-25) go into the snapshot as data URLs, as before; clips too.
+  if (stores[MEDIA_STORE]) stores[MEDIA_STORE] = { rows: await portableRows(stores[MEDIA_STORE].rows) };
+  return { format: SNAPSHOT_FORMAT, version: 1, dbVersion: db.version, created: at, stores, extras: await dumpExtras() };
 }
 
 /** Number of records in each store. */
@@ -71,6 +133,7 @@ export function asSnapshot(value: unknown): Snapshot {
       throw new SnapshotError(`This backup is damaged (the part named "${name}" cannot be read).`);
     }
   }
+  if (s.extras !== undefined && (!s.extras || typeof s.extras !== 'object' || Array.isArray(s.extras))) throw new SnapshotError('This backup is damaged (the part named "extras" cannot be read).');
   return s as Snapshot;
 }
 
@@ -110,6 +173,9 @@ export async function restoreMain(snapshot: Snapshot, options: { keepMediaIfMiss
   }
   // Frames come back as data URLs; they are moved into files afterwards (MINE-25).
   if (written[MEDIA_STORE]) await framesWritten();
+  for (const extra of SNAPSHOT_EXTRAS) {
+    if (snapshot.extras && extra.name in snapshot.extras) written[extra.name] = await extra.restore(snapshot.extras[extra.name]);
+  }
   return written;
 }
 

@@ -13,6 +13,18 @@ export interface ReviewSettings {
   maxNewPerDay: number;
   /** Two answers (forgot, remembered) instead of four. */
   simpleMode: boolean;
+  /** SRS-29: the hour (0 to 23, local time) at which a new review day starts. */
+  dayStartsAt: number;
+  /** SRS-05: stable words with a recorded line are sometimes asked by ear (picture and sound, no text). */
+  listening: boolean;
+  /** SRS-06: mature words with a recorded line are sometimes asked as a gap in the line while it plays. */
+  audioCloze: boolean;
+  /** SRS-18: languages whose words and readings are typed rather than recalled in the head. */
+  typedLangs: string[];
+  /** SRS-07: mature words are sometimes asked from the line's translation and picture: say or type the word. */
+  production: boolean;
+  /** SRS-17 (bet): seeing a word in the wild without looking it up nudges its review a little later. */
+  exposureNudge: boolean;
 }
 
 export const REVIEW_SETTINGS_KEY = 'reviewSettings';
@@ -22,12 +34,19 @@ export const DEFAULT_REVIEW_SETTINGS: ReviewSettings = {
   minutesPerDay: 20,
   maxNewPerDay: 10,
   simpleMode: false,
+  dayStartsAt: 4,
+  listening: true,
+  audioCloze: true,
+  typedLangs: [],
+  production: false,
+  exposureNudge: false,
 };
 
 export const LIMITS = {
   retention: { min: 0.75, max: 0.97, step: 0.01 },
   minutesPerDay: { min: 0, max: 240, step: 5 },
   maxNewPerDay: { min: 0, max: 100, step: 1 },
+  dayStartsAt: { min: 0, max: 23, step: 1 },
 } as const;
 
 const clamp = (n: unknown, { min, max }: { min: number; max: number }, fallback: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback);
@@ -40,6 +59,12 @@ export function normalize(saved: Partial<ReviewSettings> | undefined, seed: Part
     minutesPerDay: Math.round(clamp(saved?.minutesPerDay, LIMITS.minutesPerDay, base.minutesPerDay)),
     maxNewPerDay: Math.round(clamp(saved?.maxNewPerDay, LIMITS.maxNewPerDay, clamp(base.maxNewPerDay, LIMITS.maxNewPerDay, DEFAULT_REVIEW_SETTINGS.maxNewPerDay))),
     simpleMode: typeof saved?.simpleMode === 'boolean' ? saved.simpleMode : base.simpleMode,
+    dayStartsAt: Math.round(clamp(saved?.dayStartsAt, LIMITS.dayStartsAt, base.dayStartsAt)),
+    listening: typeof saved?.listening === 'boolean' ? saved.listening : base.listening,
+    audioCloze: typeof saved?.audioCloze === 'boolean' ? saved.audioCloze : base.audioCloze,
+    typedLangs: Array.isArray(saved?.typedLangs) ? [...new Set(saved.typedLangs.filter((l): l is string => typeof l === 'string' && /^[a-z]{2,3}$/.test(l)))] : base.typedLangs,
+    production: typeof saved?.production === 'boolean' ? saved.production : base.production,
+    exposureNudge: typeof saved?.exposureNudge === 'boolean' ? saved.exposureNudge : base.exposureNudge,
   };
 }
 

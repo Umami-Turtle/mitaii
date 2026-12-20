@@ -8,7 +8,9 @@ import type { CaptureMessage } from './messages.ts';
 import { fetchImage } from './poster.ts';
 import { unpackSpeech } from './speech.ts';
 import { CAPTURE_TEXT } from './strings.ts';
-import { markAudioMissing, markPosterFrame, saveSceneAudio } from './store.ts';
+import { markAudioMissing, markClipMissing, markPosterFrame, saveAroundAudio, saveSceneAudio, saveSceneClip } from './store.ts';
+import { saveMomentAudio, saveMomentFrame } from './moments.ts'; // W51 (SUB-78)
+import { loadCaptureSettings } from './settings.ts';
 import { protectedSeen, startTabAudio, stopTabAudio, tabAudioStatus, tabClip } from './tab-audio.ts';
 
 export const captureHandler: ModuleHandler = (raw, sender) => {
@@ -41,6 +43,17 @@ export const captureHandler: ModuleHandler = (raw, sender) => {
     case 'capture:tabClip':
       if (tabId == null) return Promise.resolve(null);
       return tabClip(tabId, message);
+    // W51: the lines around (MINE-08), the clip (MINE-09), a saved line's moment (SUB-78).
+    case 'capture:saveAround':
+      return saveAroundAudio(message.cardId, message.sceneId, message.clip);
+    case 'capture:saveClip':
+      return loadCaptureSettings().then((settings) => saveSceneClip(message.cardId, message.sceneId, message.clip, settings.clipStorageMb * 1_000_000));
+    case 'capture:clipMissing':
+      return markClipMissing(message.cardId, message.sceneId, message.reason);
+    case 'capture:momentFrame':
+      return saveMomentFrame(message.lang, message.id, message.frame, message.poster);
+    case 'capture:momentAudio':
+      return saveMomentAudio(message.lang, message.id, message.clip);
     default:
       return undefined;
   }

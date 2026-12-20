@@ -189,12 +189,13 @@ async function usableVoice(lang: string): Promise<VoiceInfo | undefined> {
   return voice?.lang === base ? voice : undefined;
 }
 
-export async function speakBuiltIn(lang: string, text: string, reading: string | undefined, deps: TtsDeps = defaultDeps()): Promise<BuiltInSpeech | null> {
+export async function speakBuiltIn(lang: string, text: string, reading: string | undefined, deps: TtsDeps = defaultDeps(), speed = 0.95): Promise<BuiltInSpeech | null> {
   const voice = await usableVoice(lang);
   if (!voice) return null;
   const input = await prepareInput(voice, text, reading, deps.analyze, deps.accents);
   if (!input) throw new Error('nothing in this text can be said');
-  const reply = await deps.callHost({ type: 'ttsHost:synth', request: { voiceId: voice.id, input, speed: 0.95 } });
+  // W52 (READ-11): the reader's read-aloud asks for its own speed.
+  const reply = await deps.callHost({ type: 'ttsHost:synth', request: { voiceId: voice.id, input, speed: Math.min(2, Math.max(0.4, speed)) } });
   if ('audio' in reply) return { audio: reply.audio, sampleRate: reply.sampleRate, voice: voice.name, ...(voice.panelCredit ? { credit: voice.panelCredit } : {}), ms: reply.ms };
   if ('error' in reply) {
     if (reply.notInstalled) return null;
@@ -236,7 +237,7 @@ export function createTtsHandler(deps: () => TtsDeps = defaultDeps): ModuleHandl
           return true;
         })();
       case 'tts:speak':
-        return speakBuiltIn(lang, str(message.text) ?? '', str(message.reading), deps());
+        return speakBuiltIn(lang, str(message.text) ?? '', str(message.reading), deps(), typeof message.speed === 'number' && Number.isFinite(message.speed) ? message.speed : undefined);
       case 'tts:hostIdle':
         // From the voice page: no voice is loaded any more.
         return deps().closeHost?.() ?? Promise.resolve(false);

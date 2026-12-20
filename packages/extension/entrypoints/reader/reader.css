@@ -57,8 +57,10 @@
 [data-slot="field"].setting { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
 .reader-keys { padding: 4px 14px; font-size: 12px; }
 
-/* The text: scrolls on its own, laid out by the reader's typography. */
-.reader-scroller { flex: 1; min-height: 0; overflow: auto; }
+/* The text: scrolls on its own, laid out by the reader's typography. The stage holds it and, in pages,
+   the edges that turn them (READ-05). */
+.reader-stage { flex: 1; min-height: 0; display: flex; position: relative; }
+.reader-scroller { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
 .reader-scroller:focus-visible { outline: 2px solid var(--ui-ring); outline-offset: -2px; }
 .reader-content {
   box-sizing: border-box;
@@ -136,3 +138,105 @@
   color: var(--ui-foreground);
   box-shadow: var(--ui-shadow);
 }
+
+/* ---------------------------------------------------------------- wave 10 (W52) */
+
+/* READ-05 pages: CSS columns one screen wide, turned by script. In vertical text the columns run
+   down (the inline direction of vertical-rl), each one a screen of right-to-left lines. */
+.reader-scroller.paged { overflow: hidden; font-size: var(--r-size, 20px); }
+.reader-scroller.paged:not(.vertical) { flex: 0 1 calc(var(--r-measure, 36em) + 4em); margin-inline: auto; }
+.reader-scroller.paged .reader-content {
+  block-size: 100%;
+  max-inline-size: none;
+  margin: 0;
+  padding-block: 1.2em;
+  padding-inline: calc(var(--r-gap, 48px) / 2);
+  column-width: var(--r-col, 30em);
+  column-gap: var(--r-gap, 48px);
+  column-fill: auto;
+}
+.reader-scroller.paged .reader-content .rblock { content-visibility: visible; }
+.reader-scroller.paged .reader-content img { max-block-size: 90%; break-inside: avoid; }
+.page-edge { position: absolute; inset-block: 0; inline-size: 40px; z-index: 2; opacity: 0; display: flex; align-items: center; justify-content: center; }
+.page-edge:hover, .page-edge:focus-visible { opacity: 0.85; }
+.page-edge.left { left: 0; }
+.page-edge.right { right: 0; }
+.page-count { font-size: 12px; white-space: nowrap; }
+
+/* READ-19: the word cursor. */
+.reader-content .w.cursor { outline: 2px solid var(--r-fresh); outline-offset: 1px; }
+
+/* READ-07: highlights (CSS Custom Highlight API), notes underlined, bookmarks in the margin. */
+::highlight(mitaii-mark-yellow) { background-color: color-mix(in srgb, #f5d800 45%, transparent); }
+::highlight(mitaii-mark-green) { background-color: color-mix(in srgb, #3fbf5f 40%, transparent); }
+::highlight(mitaii-mark-blue) { background-color: color-mix(in srgb, #3b8cff 35%, transparent); }
+::highlight(mitaii-mark-pink) { background-color: color-mix(in srgb, #ff5fa2 35%, transparent); }
+::highlight(mitaii-mark-note) { text-decoration: underline dotted 2px; text-decoration-color: var(--r-ink); }
+.reader-content [data-bookmark] { position: relative; }
+.reader-content [data-bookmark]::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -0.9em;
+  inset-block-start: 0.25em;
+  inline-size: 0.45em;
+  block-size: 0.9em;
+  background: var(--r-learning);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+}
+.swatch { inline-size: 1em; block-size: 1em; border-radius: 50%; display: inline-block; border: 1px solid color-mix(in srgb, var(--r-ink) 30%, transparent); }
+.swatch.yellow { background: #f5d800; }
+.swatch.green { background: #3fbf5f; }
+.swatch.blue { background: #3b8cff; }
+.swatch.pink { background: #ff5fa2; }
+
+/* The bar over a selection: highlight colours and a note. */
+.selection-bar {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-background);
+  color: var(--ui-foreground);
+  box-shadow: var(--ui-shadow);
+}
+
+/* READ-11: the sentence and the word read aloud. */
+::highlight(mitaii-speech) { background-color: color-mix(in srgb, var(--r-fresh) 14%, transparent); }
+::highlight(mitaii-speech-word) { background-color: color-mix(in srgb, var(--r-fresh) 38%, transparent); }
+
+/* Panels under the bar: bookmarks and notes, the words of the text, reading aloud. */
+.reader-tools { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 4px 14px; border-bottom: 1px solid color-mix(in srgb, var(--r-ink) 15%, transparent); }
+.reader-tools > [data-slot="collapsible"] { display: contents; }
+/* Each panel opens on a line of its own under the row of buttons. */
+.reader-tools [data-slot="collapsible-panel"] { order: 10; flex: 1 0 100%; }
+.reader-tools .look-grid { padding: 10px 0; }
+.reader-totals { margin: 0 0 8px; }
+.mark-head { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mark .quote { margin: 0; padding-inline-start: 8px; border-inline-start: 4px solid color-mix(in srgb, var(--r-ink) 25%, transparent); overflow-wrap: anywhere; }
+.mark .quote.yellow { border-color: #f5d800; }
+.mark .quote.green { border-color: #3fbf5f; }
+.mark .quote.blue { border-color: #3b8cff; }
+.mark .quote.pink { border-color: #ff5fa2; }
+.word-row .word-text { flex: 1 1 240px; min-width: 0; }
+.word-row .word-head { font-weight: 600; }
+.chapter-list .current { font-weight: 600; }
+.tool-panel h2 { font-size: 14px; margin: 12px 0 6px; }
+.tool-panel { flex: 1 0 100%; max-block-size: 42vh; overflow: auto; padding: 8px 0; }
+.marks-list, .word-list, .chapter-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.marks-list li, .word-list li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--r-ink) 15%, transparent); border-radius: var(--ui-radius); }
+.mark-text { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+.mark-note { flex: 1 0 100%; }
+.mark-where { font-size: 12px; }
+.word-list li .word { font-weight: 600; min-width: 5em; }
+.word-list li .gloss { flex: 1 1 200px; min-width: 0; }
+.chapter-list > li { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--r-ink) 10%, transparent); }
+.words-summary { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; margin-bottom: 8px; }
+.words-summary strong { font-size: 18px; }
+.aloud-bar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.aloud-bar .look-slider { min-width: 180px; }
+.stats { font-size: 12px; }
+.source-link { color: inherit; font-size: 12px; }

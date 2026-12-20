@@ -13,6 +13,8 @@ import { startTabAudio, stopTabAudio, tabAudioStatus } from '../lib/capture/tab-
 import type { ModuleMessage } from '../lib/modules/types.ts';
 import { startBackupSchedule } from '../lib/portability/backup-schedule.ts';
 import { startCardUpkeep } from '../lib/review/upkeep.ts';
+import { afterMined } from '../lib/mining/after-mine.ts'; // W51 (MINE-16, MINE-21)
+import { startReaderMenu } from '../lib/reader/context-menu.ts'; // W52 (READ-20)
 
 async function analyze(lang: string, lines: string[]): Promise<AnalyzeResult> {
   const tokens = await analyzeLines(lang, lines);
@@ -58,7 +60,8 @@ async function handle(request: Request, sender: Browser.runtime.MessageSender): 
       await engineReady();
       return parseYouTubeJson3(request.body);
     case 'mine':
-      return mine(request.card);
+      // W51: a reader card gets its spoken sentence and cover (MINE-16); a new card goes to Anki when chosen (MINE-21).
+      return mine(request.card).then(afterMined);
     case 'unmine':
       return unmine(request.undo);
     case 'reviewCounts':
@@ -129,6 +132,8 @@ export default defineBackground(() => {
   startBackupSchedule();
   // Due counts on the toolbar icon (SRS-31), and moving old card pictures into files once (MINE-25).
   startCardUpkeep();
+  // W52 (READ-20): "Read selection in mitaii" and "Open this page in mitaii's reader" in the right-click menu.
+  startReaderMenu();
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     // Feature modules first (`<module>:<action>` messages), then the core messages.
     let work: Promise<unknown> | undefined;

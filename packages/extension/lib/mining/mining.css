@@ -1,0 +1,15 @@
+/* W51: mining extras on the review, cards, settings and after-watching pages. */
+.scene-more { display: grid; gap: 0.25rem; margin: 0.25rem 0; }
+.scene-more-trigger { font: inherit; font-size: 0.9em; }
+.scene-more .whole-line, .scene-more .around-lines { margin: 0.25rem 0 0.5rem; }
+.around-lines { padding-inline-start: 1.25rem; display: grid; gap: 0.2rem; }
+.scene-clip { max-width: min(100%, 480px); border-radius: 6px; background: #000; }
+.saved-moment { display: flex; gap: 0.5rem; align-items: center; margin: 0.25rem 0; }
+.saved-moment-frame { width: 160px; max-width: 40%; border-radius: 4px; }
+.saved-storage { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.mining-storage { align-items: center; }
+.mining-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+.anki-panel .setting-row { align-items: center; }
+.anki-fields { display: grid; gap: 0.4rem; }
+.anki-decks { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.anki-decks label { display: inline-flex; gap: 0.35rem; align-items: center; }

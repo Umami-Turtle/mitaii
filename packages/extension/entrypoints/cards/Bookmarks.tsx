@@ -14,11 +14,13 @@ import type { MineRequest, SceneSource } from '../../lib/cards.ts';
 import { errorText } from '../../lib/errors.ts';
 import { KBD, Rich, useT } from '../../lib/i18n/react.tsx';
 import { localMomentUrl } from '../../lib/local-video/source.ts';
+import { anySiteMoment } from '../../lib/adapters/moment.ts'; // W53 (PLAT-24)
 import { callModule } from '../../lib/modules/types.ts';
 import { clock } from '../../lib/overlay-panels.ts';
 import { mineTarget } from '../../lib/overlay/words.ts';
 import { send } from '../../lib/protocol.ts';
 import { displayKey, SHORTCUT_INFO } from '../../lib/shortcuts.ts';
+import { MomentStorage, SavedLineMoment, useMoments } from '../../lib/mining/SavedLineMoment.tsx'; // W51 (SUB-78)
 
 /** The video a moment before the line starts, as the review page opens a card's scene. */
 export function momentUrl(source: SceneSource): string {
@@ -26,7 +28,7 @@ export function momentUrl(source: SceneSource): string {
   if (source.site === 'local') return localMomentUrl(source, browser.runtime.getURL as (path: string) => string);
   if (source.site === 'netflix') return `${source.url.split('?')[0]}?t=${seconds}`;
   if (source.site === 'bilibili') return bilibiliMomentUrl(source.url, seconds);
-  if (source.site !== 'youtube') return source.url;
+  if (source.site !== 'youtube') return anySiteMoment(source.url, seconds, browser.runtime.getURL as (path: string) => string); // W53 (PLAT-24)
   return `${source.url}&t=${seconds}s`;
 }
 
@@ -37,6 +39,7 @@ export function BookmarksView({ lang }: { lang: string }) {
   const [status, setStatus] = useState('');
   const [picking, setPicking] = useState<{ id: string; tokens: Token[] }>();
   const [busy, setBusy] = useState(false);
+  const [momentsVersion, setMomentsVersion] = useState(0); // W51 (SUB-78)
 
   useEffect(() => {
     setList(undefined);
@@ -47,6 +50,7 @@ export function BookmarksView({ lang }: { lang: string }) {
       (e: unknown) => setError(errorText(e)),
     );
   }, [lang]);
+  const moments = useMoments(lang, momentsVersion); // W51 (SUB-78): after the lines are asked for
 
   const remove = async (b: LineBookmark) => {
     try {
@@ -80,12 +84,14 @@ export function BookmarksView({ lang }: { lang: string }) {
       pos: target.pos,
       gloss: target.gloss,
       entryId: target.entryIds[0],
-      scene: { sentence: b.text, marks: target.marks, translation: b.translation, source: b.source },
+      scene: { sentence: b.text, marks: target.marks, translation: b.translation, source: b.source, ...(b.around && { around: b.around }) },
+      savedLine: { lang, id: b.id }, // W51 (SUB-78): the line's stored picture and sound go to the card
     };
     setBusy(true);
     try {
       const result = await send({ type: 'mine', card });
       setStatus(result.outcome === 'duplicate' || result.outcome === 'sceneAdded' ? t('watchToolsPages.duplicate', { word: card.headword }) : t('watchToolsPages.saved', { word: card.headword }));
+      setMomentsVersion((v) => v + 1); // W51: the moment moved to the card
     } catch (e) {
       setStatus(t('watchToolsPages.failed', { error: errorText(e) }));
     } finally {
@@ -107,6 +113,7 @@ export function BookmarksView({ lang }: { lang: string }) {
           <p className="muted bookmarks-note">
             {t('watchToolsPages.count', { count: list.length })} · <Rich text={t('watchToolsPages.note', { key: displayKey(SHORTCUT_INFO.mine.key) })} tags={KBD} />
           </p>
+          <MomentStorage onRemoved={() => setMomentsVersion((v) => v + 1)} /> {/* W51 (SUB-78) */}
           <ul className="bookmark-list">
             {list.map((b) => {
               const words = picking?.id === b.id ? picking.tokens.map((tk, i) => ({ tk, i })).filter(({ tk }) => tk.isWord && tk.itemKey) : undefined;
@@ -117,6 +124,7 @@ export function BookmarksView({ lang }: { lang: string }) {
                     {b.text}
                   </p>
                   {b.translation && <p className="muted bookmark-translation">{b.translation}</p>}
+                  <SavedLineMoment id={b.id} info={moments[b.id]} text={b.text} /> {/* W51 (SUB-78) */}
                   <p className="muted bookmark-when">{t('watchToolsPages.when', { title: b.source.title || b.source.url, time: clock(b.source.startMs) })}</p>
                   <div className="bookmark-actions">
                     <Button render={<a href={momentUrl(b.source)} target="_blank" rel="noreferrer" />} aria-label={t('watchToolsPages.openName', { text: b.text })}>

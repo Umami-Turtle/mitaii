@@ -79,3 +79,17 @@
 .bookmark-translation, .bookmark-when { font-size: 13px; }
 .bookmark-actions, .bookmark-words { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .bookmarks-status { margin: 0; min-height: 1.2em; font-size: 13px; }
+
+/* W50: the Memory view (SRS-02, 22, 28). */
+.memory { display: flex; flex-direction: column; gap: 28px; max-width: 760px; }
+.memory-part { display: flex; flex-direction: column; gap: 8px; }
+.memory-part h2 { font-size: 18px; }
+.memory-part h3 { font-size: 15px; margin-top: 8px; }
+.memory-part .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.retire-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.retire-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--ui-border); }
+.retire-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; min-width: 0; }
+.retire-why { flex-basis: 100%; font-size: 13px; }
+.starter-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.starter-form [data-slot="field"] { display: flex; flex-direction: column; gap: 4px; }
+.starter-form [data-slot="select-trigger"] { min-width: 140px; }

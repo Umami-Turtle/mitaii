@@ -8,8 +8,12 @@
 import type { CardMemory, Rating } from '@mitaii/engine';
 import { cardId, hasScene, type Card, type MineRequest, type ReviewLogEntry, type Scene } from './cards.ts';
 import { done, main, result } from './db.ts';
-import { frameDataUrl, frameFields, type FrameFields } from './frames.ts';
+import { frameDataUrl, frameFields, hasStoredFrame, type FrameFields } from './frames.ts';
 import { withNewScene } from './review/leech.ts';
+import { loadBookmarks, noteCardMade } from './bookmarks.ts'; // W51 (SUB-78)
+import { momentId } from './capture/moments.ts';
+import type { SceneMedia } from './capture/store.ts';
+import { trimClause } from './mining/trim.ts'; // W51 (MINE-20)
 
 export async function getCard(id: string): Promise<Card | undefined> {
   const db = await main();
@@ -23,6 +27,11 @@ export async function getCard(id: string): Promise<Card | undefined> {
 export async function addMined(request: MineRequest, entry: Card['entry'], at: number, extra: Partial<Card> = {}): Promise<{ outcome: 'created' | 'sceneAdded' | 'duplicate'; card: Card; sceneId?: string }> {
   // The frame is stored as a file (MINE-25); made before the transaction, which cannot wait for it.
   const frame = request.frame ? await frameFields(request.frame) : undefined;
+  // W51 (SUB-78): a card from a saved line takes the line's stored moment, or the media of the first card
+  // made from that line; read before the transaction, which cannot wait for extension storage.
+  const fromLine = request.savedLine && !request.frame ? await savedLineMedia(request.savedLine) : [];
+  // W51 (MINE-20): the clause around the word, unless the caller (with the engine's tokens) chose it.
+  const clause = request.scene.clause ?? (request.kind === 'word' ? trimClause(request.scene.sentence, request.scene.marks, request.lang) : undefined);
   const db = await main();
   const tx = db.transaction(['cards', 'media'], 'readwrite');
   const store = tx.objectStore('cards');
@@ -32,7 +41,19 @@ export async function addMined(request: MineRequest, entry: Card['entry'], at: n
     await done(tx);
     return { outcome: 'duplicate', card: existing };
   }
-  const scene: Scene = { ...request.scene, id: `${id}#${at.toString(36)}`, hasFrame: Boolean(request.frame), at };
+  const scene: Scene = { ...request.scene, ...(clause && { clause }), id: `${id}#${at.toString(36)}`, hasFrame: Boolean(request.frame), at };
+  let taken: SceneMedia | undefined;
+  for (const mediaId of fromLine) {
+    const row = await result(tx.objectStore('media').get(mediaId) as IDBRequest<SceneMedia | undefined>);
+    if (!row || !(hasStoredFrame(row) || row.audio)) continue;
+    const { frame: f, frameHash, data, frameSource, audio } = row;
+    taken = { id: scene.id, cardId: id, ...(f && { frame: f, frameHash }), ...(data && { data }), ...(frameSource && { frameSource }), ...(audio && { audio }) };
+    scene.hasFrame = hasStoredFrame(taken);
+    if (audio) scene.hasAudio = true;
+    // The saved line's own moment moves to the card; a copy from an earlier card stays there too.
+    if (mediaId === momentId(request.savedLine!.id)) tx.objectStore('media').delete(mediaId);
+    break;
+  }
   const card: Card = existing
     ? withNewScene({ ...existing, scenes: [...existing.scenes, scene] }, scene.id)
     : {
@@ -54,7 +75,9 @@ export async function addMined(request: MineRequest, entry: Card['entry'], at: n
   store.put(card);
   // A frame that is not a readable data URL is kept as it came, as before MINE-25.
   if (request.frame) tx.objectStore('media').put({ id: scene.id, cardId: id, ...(frame ?? { data: request.frame }) } satisfies FrameFields);
+  else if (taken) tx.objectStore('media').put(taken);
   await done(tx);
+  if (request.savedLine) void noteCardMade(request.savedLine.lang, request.savedLine.id, { cardId: id, sceneId: scene.id, headword: request.headword }).catch(() => false);
   return { outcome: existing ? 'sceneAdded' : 'created', card, sceneId: scene.id };
 }
 
@@ -291,4 +314,10 @@ export async function cardsById(ids: string[]): Promise<Card[]> {
   const store = db.transaction('cards').objectStore('cards');
   const found = await Promise.all([...new Set(ids)].map((id) => result(store.get(id) as IDBRequest<Card | undefined>)));
   return found.filter((c): c is Card => Boolean(c));
+}
+
+/** W51 (SUB-78): where a card from a saved line can take its picture and sound from, in order. */
+async function savedLineMedia(line: { lang: string; id: string }): Promise<string[]> {
+  const saved = (await loadBookmarks(line.lang).catch(() => [])).find((b) => b.id === line.id);
+  return [momentId(line.id), ...(saved?.cards ?? []).map((c) => c.sceneId)];
 }

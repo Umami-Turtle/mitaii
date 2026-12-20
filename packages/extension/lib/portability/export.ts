@@ -7,12 +7,15 @@
  * - `words.csv`, `history.csv`, `cards.csv`, `reviews.csv`, `notes.csv`: the same data as tables;
  * - `anki/<language>.apkg`: the cards for Anki, per language;
  * - `media/`: the pictures and sounds saved with cards, with `media/index.json` saying which is which;
+ * - `saved-lines.csv`: the lines saved with B (W51), whose pictures and sounds are in `media/` too;
  * - `README.txt`: what each file is, and that captured media is for personal use only (DATA-09).
  */
 import { zipSync, unzipSync, type Zippable } from 'fflate';
 import type { Card, ReviewLogEntry } from '../cards.ts';
 import type { AudioClip } from '../capture/clip.ts';
 import type { SceneMedia } from '../capture/store.ts';
+import type { LineBookmark } from '../bookmarks.ts';
+import { momentId } from '../capture/moments.ts';
 import { buildApkg } from './apkg-write.ts';
 import { dataUrl, extensionOf, fromDataUrl, mimeOf } from './anki-text.ts';
 import { toCsv } from './csv.ts';
@@ -20,6 +23,7 @@ import type { Note } from './notes-db.ts';
 import { main, result } from '../db.ts';
 import { asSnapshot, dumpMain, MEDIA_STORE, SnapshotError, type Snapshot } from './snapshot.ts';
 import { exportSubtitleMemory } from '../subtitle-memory/export.ts'; // W34
+import { readerBooksFromZip, readerExportFiles, withReaderBooks } from '../reader/backup.ts'; // W52 (READ-21)
 
 const iso = (ms: number | undefined) => (ms === undefined || !Number.isFinite(ms) ? '' : new Date(ms).toISOString());
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -38,8 +42,10 @@ cards.csv            Your flashcards.
 reviews.csv          Every flashcard answer, oldest first.
 notes.csv            Your notes and tags on words.
 anki/*.apkg          Your flashcards for Anki (File > Import), one file per language, with review history.
-media/               Pictures and sounds saved with your cards; media/index.json says which card each belongs to.
+media/               Pictures, sounds and clips saved with your cards and saved lines; media/index.json says which card or saved line each belongs to.
+saved-lines.csv      The lines you saved while watching (B), with their picture and sound files when kept.
 subtitles.json       Which subtitle file you chose for each title and episode, and where it came from (without the subtitle text).
+reader/              Your texts and books from the reader: each one's chapters (HTML) and pictures, with reader/index.json saying which is which.
 
 ${MEDIA_RULE}
 
@@ -54,6 +60,12 @@ interface MediaIndexEntry {
   audio?: string;
   /** The clip's details without its data. */
   clip?: Omit<AudioClip, 'data'>;
+  /** W51 (MINE-09): the scene's video clip, and where the line starts in it. */
+  video?: string;
+  videoDetails?: { mime: string; lineStartMs: number; durationMs: number };
+  /** W51 (MINE-08): the sound of the lines around, and its details. */
+  around?: string;
+  aroundClip?: Omit<AudioClip, 'data'>;
 }
 
 function safeName(id: string): string {
@@ -67,7 +79,7 @@ export interface ExportResult {
 }
 
 /** Builds the export from a snapshot (with media); `dumpMain` gives one. */
-export async function buildExport(snapshot: Snapshot, extraFiles: Record<string, string> = {}): Promise<ExportResult> {
+export async function buildExport(snapshot: Snapshot, extraFiles: Record<string, string | Uint8Array> = {}): Promise<ExportResult> {
   const rows = <T>(name: string) => (snapshot.stores[name]?.rows ?? []) as T[];
   const knowledge = rows<KnowledgeRow>('knowledge');
   const events = rows<Record<string, unknown> & { lang: string; key: string; type: string; at: number }>('events');
@@ -100,6 +112,19 @@ export async function buildExport(snapshot: Snapshot, extraFiles: Record<string,
       const { data: _data, ...clip } = record.audio;
       entry.clip = clip;
     }
+    const video = record.clipData ? fromDataUrl(record.clipData) : undefined;
+    if (video) {
+      entry.video = `${base}-clip.${extensionOf(video.mime)}`;
+      files[entry.video] = [video.bytes, { level: 0 }];
+      entry.videoDetails = { mime: record.clipMime || video.mime, lineStartMs: record.clipLineStartMs ?? 0, durationMs: record.clipDurationMs ?? 0 };
+    }
+    const around = record.aroundAudio?.data ? fromDataUrl(record.aroundAudio.data) : undefined;
+    if (around && record.aroundAudio) {
+      entry.around = `${base}-around.${extensionOf(around.mime)}`;
+      files[entry.around] = [around.bytes, { level: 0 }];
+      const { data: _data, ...clip } = record.aroundAudio;
+      entry.aroundClip = clip;
+    }
     index.push(entry);
   }
   const { [MEDIA_STORE]: _media, ...stores } = snapshot.stores;
@@ -130,6 +155,7 @@ export async function buildExport(snapshot: Snapshot, extraFiles: Record<string,
       ...[...reviews].sort((a, b) => a.at - b.at).map((r) => [iso(r.at), r.cardId, r.lang, r.rating, ((r.after.due - r.at) / 86_400_000).toFixed(2), r.after.stability.toFixed(2), r.after.difficulty.toFixed(2), !r.before.memory]),
     ]),
   );
+  files['saved-lines.csv'] = text(savedLinesCsv(snapshot, index));
   files['notes.csv'] = text(toCsv([['language', 'key', 'word', 'note', 'tags', 'created', 'updated'], ...notes.map((n) => [n.lang, n.key, n.word, n.text, n.tags.join(', '), iso(n.created), iso(n.updated)])]));
 
   const langs = [...new Set(cards.map((c) => c.lang))].sort();
@@ -139,7 +165,7 @@ export async function buildExport(snapshot: Snapshot, extraFiles: Record<string,
     const apkg = await buildApkg({ cards: subset, reviews: reviews.filter((r) => ids.has(r.cardId)), media: mediaById, notes: notesByWord, now: snapshot.created });
     files[`anki/${lang}.apkg`] = [apkg.bytes, { level: 0 }];
   }
-  for (const [name, content] of Object.entries(extraFiles)) files[name] = text(content); // W34: other databases' parts
+  for (const [name, content] of Object.entries(extraFiles)) files[name] = typeof content === 'string' ? text(content) : [content, { level: 0 }]; // W34: other databases' parts (W52: the reader's books as files)
   files['README.txt'] = text(README(snapshot.created));
 
   return {
@@ -150,6 +176,23 @@ export async function buildExport(snapshot: Snapshot, extraFiles: Record<string,
 }
 
 type KnowledgeRow = Record<string, unknown> & { lang: string; key: string };
+
+/** W51 (SUB-78): the saved lines of every language, with their media files when kept. */
+function savedLinesCsv(snapshot: Snapshot, index: MediaIndexEntry[]): string {
+  const lists = (snapshot.extras?.savedLines ?? {}) as Record<string, LineBookmark[]>;
+  const byId = new Map(index.map((m) => [m.id, m]));
+  const rows = Object.values(lists)
+    .flat()
+    .filter((b) => b && typeof b.text === 'string')
+    .sort((a, b) => a.at - b.at);
+  return toCsv([
+    ['id', 'language', 'line', 'translation', 'source', 'source_url', 'start_seconds', 'end_seconds', 'saved', 'cards', 'picture', 'sound'],
+    ...rows.map((b) => {
+      const media = byId.get(momentId(b.id));
+      return [b.id, b.lang, b.text, b.translation, b.source?.title, b.source?.url, b.source ? (b.source.startMs / 1000).toFixed(2) : '', b.source ? (b.source.endMs / 1000).toFixed(2) : '', iso(b.at), (b.cards ?? []).map((c) => c.cardId).join(' '), media?.frame, media?.audio];
+    }),
+  ]);
+}
 
 function wordsCsv(knowledge: KnowledgeRow[], notesByWord: Map<string, Note>): string {
   return toCsv([
@@ -177,7 +220,9 @@ export async function exportWordsCsv(lang?: string, at = Date.now()): Promise<Ex
 export async function exportEverything(at = Date.now()): Promise<ExportResult> {
   // W34 (ACQ-21, SUB-68): the subtitle files chosen per title live in a database of their own.
   const subtitles = await exportSubtitleMemory().catch(() => undefined);
-  return buildExport(await dumpMain({ media: true }, at), subtitles ? { 'subtitles.json': JSON.stringify(subtitles, null, 1) } : {});
+  // W52 (READ-21): the reader's books as files under reader/.
+  const reader = await readerExportFiles().catch(() => ({}));
+  return buildExport(await dumpMain({ media: true }, at), { ...(subtitles ? { 'subtitles.json': JSON.stringify(subtitles, null, 1) } : {}), ...reader });
 }
 
 /** Only the cards, for Anki: one language, or all of them in one package. */
@@ -222,10 +267,18 @@ export function readBackupFile(bytes: Uint8Array): Snapshot {
       if (frame) record.data = dataUrl(frame, mimeOf(entry.frame!));
       const audio = entry.audio && files[entry.audio];
       if (audio && entry.clip) record.audio = { ...entry.clip, data: dataUrl(audio, entry.clip.mime) };
+      const video = entry.video && files[entry.video];
+      if (video && entry.videoDetails) {
+        const { mime, lineStartMs, durationMs } = entry.videoDetails;
+        Object.assign(record, { clipData: dataUrl(video, mime), clipMime: mime, clipBytes: video.length, clipLineStartMs: lineStartMs, clipDurationMs: durationMs });
+      }
+      const around = entry.around && files[entry.around];
+      if (around && entry.aroundClip) record.aroundAudio = { ...entry.aroundClip, data: dataUrl(around, entry.aroundClip.mime) };
       return record;
     });
     snapshot.stores[MEDIA_STORE] = { rows };
   }
-  return snapshot;
+  // W52 (READ-21): the reader's books, from their files.
+  return withReaderBooks(snapshot, readerBooksFromZip(files));
 }
 

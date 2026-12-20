@@ -297,7 +297,8 @@ describe('opening texts and files (READ-03)', () => {
     expect(decodeText(new TextEncoder().encode('Grüße'))).toBe('Grüße');
     const file = new File([new TextEncoder().encode('# Titel\n\nEin Text.')], 'notiz.md', { type: 'text/markdown' });
     expect((await fromFile(file, 'de')).doc.kind).toBe('markdown');
-    await expect(fromFile(new File(['x'], 'a.pdf'), 'de')).rejects.toMatchObject({ reason: 'unsupported' });
+    // W52: PDFs open since wave 10 (READ-04, test/reader-pdf.test.ts); Word files do not.
+    await expect(fromFile(new File(['x'], 'a.docx'), 'de')).rejects.toMatchObject({ reason: 'unsupported' });
     expect(kindOfName('Buch.EPUB')).toBe('epub');
   });
 
@@ -346,6 +347,9 @@ describe('typography (READ-06) and progress (READ-07, READ-16)', () => {
     expect(shareBefore([10, 30, 60], 2)).toBe(0.4);
     expect(startPosition({ chapter: 9, block: 3.7 }, 2)).toEqual({ chapter: 1, block: 3 });
     expect(startPosition(undefined, 2)).toEqual({ chapter: 0, block: 0 });
+    // The first character on screen and the share come back too, but only in their own chapter.
+    expect(startPosition({ chapter: 1, block: 4, offset: 37, share: 0.6 }, 2)).toEqual({ chapter: 1, block: 4, offset: 37, share: 0.6 });
+    expect(startPosition({ chapter: 3, block: 4, offset: 37, share: 0.6 }, 2)).toEqual({ chapter: 1, block: 4 });
   });
 
   it('paragraphs read and pages marked count once', () => {

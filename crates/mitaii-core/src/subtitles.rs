@@ -12,6 +12,7 @@ pub mod archive;
 mod ass;
 pub mod bilingual; // W34 (ACQ-29)
 pub mod cleanup; // W34 (SUB-72)
+pub mod normalise; // W53 (SUB-73)
 pub mod encoding;
 pub mod formats;
 mod microdvd;
@@ -61,6 +62,10 @@ impl Cue {
 pub struct CueWord {
     pub text: String,
     pub start_ms: i64,
+    /// How sure speech recognition was of the word, 0–1, where the source
+    /// says (YouTube's automatic captions do: `acAsrConf`). W53 (ACQ-08).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conf: Option<f32>,
 }
 
 #[derive(Deserialize)]
@@ -83,6 +88,8 @@ struct Json3Event {
 struct Json3Seg {
     utf8: Option<String>,
     t_offset_ms: Option<f64>,
+    /// Speech recognition's confidence in the word, 0–255 (W53, ACQ-08).
+    ac_asr_conf: Option<f64>,
 }
 
 /// Parses YouTube's `fmt=json3` caption format.
@@ -115,6 +122,7 @@ pub fn parse_youtube_json3(body: &str) -> Result<Vec<Cue>, serde_json::Error> {
                     (!word.is_empty()).then(|| CueWord {
                         text: word.to_owned(),
                         start_ms: start_ms + s.t_offset_ms.unwrap_or(0.0) as i64,
+                        conf: s.ac_asr_conf.map(|c| (c / 255.0).clamp(0.0, 1.0) as f32),
                     })
                 })
                 .collect()
@@ -425,6 +433,16 @@ mod tests {
             .map(|w| (w.text.as_str(), w.start_ms))
             .collect();
         assert_eq!(words, vec![("Zeit", 300), ("für", 600), ("mehr.", 1000)]);
+        assert!(cues[0].words.as_ref().unwrap().iter().all(|w| w.conf.is_none()));
+    }
+
+    #[test]
+    fn keeps_speech_recognitions_confidence_in_each_word() {
+        // W53 (ACQ-08): YouTube's automatic captions say how sure they are of each word (0–255).
+        let body = r#"{"events":[{"tStartMs":0,"dDurationMs":2000,"segs":[{"utf8":"wir","acAsrConf":255},{"utf8":" gehen","tOffsetMs":400,"acAsrConf":51}]}]}"#;
+        let cues = parse_youtube_json3(body).unwrap();
+        let confs: Vec<_> = cues[0].words.as_ref().unwrap().iter().map(|w| w.conf).collect();
+        assert_eq!(confs, vec![Some(1.0), Some(0.2)]);
     }
 
     #[test]

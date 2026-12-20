@@ -79,13 +79,26 @@ export async function launchChromium({ hidden = true, port = 9333, drm = false, 
     }
     return page;
   };
-  const first = (await browser.pages())[0] ?? (await browser.newPage());
+  let first = (await browser.pages())[0] ?? (await browser.newPage());
+  // Lead (wave 10): right after start, Chromium sometimes swaps out its first tab's frame ("Attempted to
+  // use detached Frame"); go again in a fresh tab instead of failing the whole run at its first step.
+  const goto = async (url) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await first.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+      } catch (error) {
+        if (attempt >= 3 || !/detached Frame|context was destroyed|Target closed|Session closed/i.test(String(error?.message))) throw error;
+        await sleep(500);
+        first = await browser.newPage();
+      }
+    }
+  };
   return {
     name: 'chromium',
     version: await browser.version(),
     widevine,
     browser,
-    goto: (url) => first.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 }),
+    goto,
     evaluate: async (urlPart, fn, arg) => (await find(urlPart)).evaluate(body(fn, arg)),
     tabs: async () => (await browser.pages()).map((p) => p.url()),
     async screenshot(urlPart, file) {

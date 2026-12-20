@@ -34,6 +34,8 @@ import { CAPTURE_TEXT } from './strings.ts';
 import { errorText } from '../errors.ts';
 import { Timeline, wallNow, type PlayedPiece } from './timeline.ts';
 import { seekVideo } from '../site-player.ts'; // W33 (SUB-41)
+import type { ClipMissing } from '../cards.ts';
+import { VideoClipRecorder, type ClipOutcome } from './video-clip.ts'; // W51 (MINE-09)
 
 export type { LineRange } from './frames.ts';
 
@@ -66,6 +68,11 @@ export interface CaptureOptions {
    * seek back, play it, and return to where the learner was. Visible, so off unless asked for.
    */
   replay?: boolean;
+  /**
+   * W51 (MINE-08): from the start of the line before to the end of the line after (video clock). When the
+   * learner keeps the sound of the lines around, it is recorded too and stored by `saveAudio`.
+   */
+  around?: LineRange;
 }
 
 export interface LineCaptureOptions {
@@ -105,6 +112,10 @@ export class LineCapture {
   private replaying = false;
   /** The background was told this tab plays a copy-protected video (for the toolbar button). */
   private reportedProtected = false;
+  /** W51 (MINE-09): one recording per line, when the learner keeps clips instead of stills. */
+  private clips: VideoClipRecorder | undefined;
+  /** W51: what `captureLine` started besides the line's sound, for `saveAudio` to store with it. */
+  private readonly extras = new WeakMap<Promise<AudioOutcome>, { around?: Promise<AudioOutcome>; clip?: Promise<ClipOutcome> }>();
   private readonly onEvent = () => this.observe();
   private readonly onGesture = () => void this.startAudio();
   private static readonly EVENTS = ['play', 'playing', 'pause', 'seeking', 'seeked', 'ratechange', 'waiting', 'emptied'] as const;
@@ -126,6 +137,7 @@ export class LineCapture {
     this.ready = (async () => {
       const saved: CaptureSettings = await loadCaptureSettings(options.settingsStore).catch(() => CAPTURE_DEFAULTS);
       this.settings = { ...saved, ...options.settings };
+      if (this.settings.clip && this.alive) this.clips = new VideoClipRecorder(video, { audioTrack: () => this.tap?.outputTrack() }); // W51 (MINE-09)
       if (isProtected(video)) this.poster ??= this.fetchPoster();
       await this.startAudio();
     })();
@@ -134,6 +146,7 @@ export class LineCapture {
   /** The overlay shows a new line (times on the video's clock, with any subtitle offset applied). */
   lineShown(range: LineRange): void {
     this.picker.lineShown(range);
+    this.clips?.lineShown(range, isProtected(this.video)); // W51 (MINE-09)
   }
 
   /**
@@ -150,6 +163,33 @@ export class LineCapture {
 
   /** Grab the line's picture now and start getting its sound. */
   async captureLine(range: LineRange, options: CaptureOptions = {}): Promise<CaptureResult> {
+    const { frame, frameSource, notes } = await this.pickFrame(range);
+    const needsReplay = !options.replay && this.jumpedInto(range);
+    const audio = this.recordLine(range, options);
+    // W51: the lines around (MINE-08) and the clip (MINE-09), when the learner keeps them.
+    const around = options.around;
+    this.extras.set(audio, {
+      around: around ? this.ready.then(() => (this.settings.audio && this.settings.aroundAudio ? this.recordLine(around, {}) : {})) : undefined,
+      clip: this.ready.then(() => (this.clips ? this.clips.take(range) : {})),
+    });
+    return { frame, frameSource, notes, needsReplay, audio };
+  }
+
+  /**
+   * W51 (SUB-78): keep the picture and sound of a saved line's moment (B), until a card is made from it or
+   * it is removed. The picture is sent at once, the sound once the line has been heard to its end.
+   */
+  async keepMoment(lang: string, id: string, range: LineRange): Promise<void> {
+    await this.ready;
+    if (!this.settings.momentMedia || !this.alive) return;
+    const { frame, frameSource } = await this.pickFrame(range);
+    if (frame) await this.send({ type: 'capture:momentFrame', lang, id, frame, poster: frameSource === 'poster' }).catch(() => false);
+    const outcome = await this.recordLine(range, {});
+    if (outcome.clip) await this.send({ type: 'capture:momentAudio', lang, id, clip: outcome.clip }).catch(() => false);
+  }
+
+  /** The line's picture: the frame picked from mid-line, else the title's poster, with what to tell the learner once. */
+  private async pickFrame(range: LineRange): Promise<{ frame?: string; frameSource?: CaptureResult['frameSource']; notes: string[] }> {
     const notes: string[] = [];
     let frame: string | undefined;
     let frameSource: CaptureResult['frameSource'];
@@ -173,12 +213,49 @@ export class LineCapture {
         void saveCaptureSettings({ explainedCrossSiteFrames: true }, this.options.settingsStore).catch(() => {});
       }
     }
-    const needsReplay = !options.replay && this.jumpedInto(range);
-    return { frame, frameSource, notes, needsReplay, audio: this.recordLine(range, options) };
+    return { frame, frameSource, notes };
   }
 
   /** Store a line's sound with its scene once ready. Resolves to a note for the learner, if any. */
   async saveAudio(audio: Promise<AudioOutcome>, cardId: string, sceneId: string): Promise<string | undefined> {
+    const main = await this.saveLineAudio(audio, cardId, sceneId);
+    // W51: what was started with the line (the lines around, the clip) is stored with the same scene.
+    const extra = this.extras.get(audio);
+    this.extras.delete(audio);
+    const later = await Promise.all([extra?.around ? this.saveAround(extra.around, cardId, sceneId) : undefined, extra?.clip ? this.saveClip(extra.clip, cardId, sceneId) : undefined]);
+    const notes = [main, ...later].filter((n): n is string => Boolean(n));
+    return notes.length ? notes.join(' ') : undefined;
+  }
+
+  /** W51 (MINE-08): the sound of the lines around, stored next to the line's. */
+  private async saveAround(around: Promise<AudioOutcome>, cardId: string, sceneId: string): Promise<string | undefined> {
+    const outcome = await around.catch((): AudioOutcome => ({}));
+    if (!outcome.clip) return undefined;
+    await this.send({ type: 'capture:saveAround', cardId, sceneId, clip: outcome.clip }).catch(() => false);
+    return undefined;
+  }
+
+  /** W51 (MINE-09): the clip, or why the card keeps its still (said once per reason). */
+  private async saveClip(clip: Promise<ClipOutcome>, cardId: string, sceneId: string): Promise<string | undefined> {
+    const outcome = await clip.catch((): ClipOutcome => ({ missing: 'unsupported' }));
+    if (!outcome.data && !outcome.missing) return undefined; // clips are off
+    let missing: ClipMissing | undefined = outcome.missing;
+    if (outcome.data) {
+      const saved = await this.send({ type: 'capture:saveClip', cardId, sceneId, clip: outcome }).catch(() => ({ saved: false, missing: 'unsupported' as ClipMissing }));
+      if (saved.saved) return undefined;
+      missing = saved.missing ?? 'unsupported';
+    }
+    if (!missing) return undefined;
+    await this.send({ type: 'capture:clipMissing', cardId, sceneId, reason: missing }).catch(() => false);
+    const told = this.settings.explainedClip ?? [];
+    if (told.includes(missing)) return undefined;
+    this.settings.explainedClip = [...told, missing];
+    void saveCaptureSettings({ explainedClip: this.settings.explainedClip }, this.options.settingsStore).catch(() => {});
+    return CAPTURE_TEXT.clipMissing(missing);
+  }
+
+  /** The line's own sound. */
+  private async saveLineAudio(audio: Promise<AudioOutcome>, cardId: string, sceneId: string): Promise<string | undefined> {
     const outcome = await audio;
     if (!outcome.clip) {
       // The card says why it has no sound (the review inbox's "No audio").
@@ -211,6 +288,7 @@ export class LineCapture {
     for (const type of LineCapture.EVENTS) this.video.removeEventListener(type, this.onEvent);
     this.video.ownerDocument.defaultView?.removeEventListener('pointerdown', this.onGesture, { capture: true });
     this.video.ownerDocument.defaultView?.removeEventListener('keydown', this.onGesture, { capture: true });
+    this.clips?.dispose(); // W51
     this.tap?.dispose();
     this.picker.dispose();
   }
@@ -239,6 +317,7 @@ export class LineCapture {
     }
     this.timeline.observe(this.now(), video.currentTime * 1000, video.playbackRate, playing);
     if (playing) this.picker.tick(video.currentTime * 1000);
+    this.clips?.tick(video.currentTime * 1000, playing); // W51 (MINE-09)
   }
 
   private async startAudio(): Promise<void> {

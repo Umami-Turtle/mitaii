@@ -92,6 +92,8 @@ export function BackupsPanel({ version = 0, onRestored }: { version?: number; on
         </FileInput>
         <span className="section-note">{T.backupFileHint}</span>
       </div>
+      {/* W48: what of the manga library a backup holds. */}
+      <p className="muted">{t('manga.backupNote')}</p>
       <ConfirmDialog
         open={Boolean(fromFile)}
         onOpenChange={(open) => !open && setFromFile(undefined)}

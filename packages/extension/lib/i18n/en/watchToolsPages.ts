@@ -11,7 +11,7 @@ export const watchToolsPages = {
   'watchToolsPages.fontHint': '“Easier to read” uses OpenDyslexic or Atkinson Hyperlegible if you have them installed, otherwise Verdana or a similar wide font, with more space between letters and words, in the line and the word panel.',
   'watchToolsPages.tab': 'Bookmarked lines',
   'watchToolsPages.empty': 'No bookmarked lines yet. While watching, press <kbd>{key}</kbd> to bookmark the line on screen.',
-  'watchToolsPages.note': 'Open the moment and press <kbd>{key}</kbd> on a word to save a card with the picture and the sound. A card made here has the line only.',
+  'watchToolsPages.note': 'Open the moment and press <kbd>{key}</kbd> on a word to save a card with the picture and the sound. A card made here takes the picture and sound kept with the line, if any; otherwise it has the line only.',
   'watchToolsPages.when': '{title}, at {time}',
   'watchToolsPages.open': 'Open the moment',
   'watchToolsPages.openName': 'Open the moment of “{text}”',

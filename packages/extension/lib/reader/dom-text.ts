@@ -63,7 +63,8 @@ export function leafBlocks(root: Element): HTMLElement[] {
         visit(child);
       }
     }
-    if (!inner && el !== root && ((el.textContent ?? '').trim() || el.getElementsByTagName('img').length)) out.push(el as HTMLElement);
+    // A picture not shown (`data-missing-picture`) still holds its paragraph's place in the numbering.
+    if (!inner && el !== root && ((el.textContent ?? '').trim() || el.getElementsByTagName('img').length || el.querySelector('[data-missing-picture]'))) out.push(el as HTMLElement);
   };
   visit(root);
   return out;
@@ -134,4 +135,50 @@ export function rubySpans(block: Element, text: BlockText = blockText(block)): R
     out.push({ start: first.start, end: last.start + last.node.data.length, reading });
   }
   return out;
+}
+
+// ------------------------------------------------------------------ W52: places in a paragraph
+
+/**
+ * A DOM range over characters `[start, end)` of a block's running text (READ-07 highlights, READ-11
+ * the sentence and word read aloud, READ-05 the first character on screen). Null when out of range.
+ */
+export function rangeOf(block: Element, start: number, end: number, text: BlockText = blockText(block)): Range | null {
+  const at = (offset: number, preferNext: boolean): [Text, number] | undefined => {
+    for (let i = 0; i < text.segments.length; i++) {
+      const seg = text.segments[i]!;
+      const segEnd = seg.start + seg.node.data.length;
+      if (offset < seg.start) continue;
+      if (offset < segEnd || (offset === segEnd && !(preferNext && text.segments[i + 1]?.start === segEnd))) return [seg.node, offset - seg.start];
+    }
+    return undefined;
+  };
+  if (start < 0 || end < start || !text.segments.length) return null;
+  const from = at(start, true);
+  const to = at(end, false);
+  if (!from || !to) return null;
+  const range = block.ownerDocument.createRange();
+  range.setStart(from[0], from[1]);
+  range.setEnd(to[0], to[1]);
+  return range;
+}
+
+/**
+ * Where a DOM point (a text node and an offset in it, as a selection or a caret gives it) is in a
+ * block's running text. Points in ruby readings or outside the block give undefined.
+ */
+export function offsetIn(block: Element, node: Node, offset: number, text: BlockText = blockText(block)): number | undefined {
+  if (node.nodeType === 3) {
+    const seg = text.segments.find((s) => s.node === node);
+    return seg ? seg.start + Math.min(offset, seg.node.data.length) : undefined;
+  }
+  if (!block.contains(node)) return undefined;
+  // An element and a child index: the first text at or after that child; at the end of the element,
+  // the first text after the element; else the end of the paragraph.
+  const child = node.childNodes[offset];
+  const FOLLOWING = 4;
+  for (const seg of text.segments) {
+    if (child ? child === seg.node || child.contains(seg.node) || child.compareDocumentPosition(seg.node) & FOLLOWING : !node.contains(seg.node) && node.compareDocumentPosition(seg.node) & FOLLOWING) return seg.start;
+  }
+  return text.text.length;
 }

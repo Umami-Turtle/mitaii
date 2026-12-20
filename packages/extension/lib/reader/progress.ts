@@ -45,9 +45,16 @@ export function markOnce(state: ReadingState, chapter: number, blocks: readonly 
   return { fresh, state: { ...state, marked: { ...state.marked, [chapter]: [...done].sort((a, b) => a - b) }, markedWords: state.markedWords + words } };
 }
 
-/** The remembered position, kept inside the text's chapters. */
+/**
+ * The remembered position, kept inside the text's chapters, with its first character (READ-05) and
+ * the share of the chapter before it, which belong only to the chapter they were taken in.
+ */
 export function startPosition(position: Position | undefined, chapters: number): Position {
   if (!position || !chapters) return { chapter: 0, block: 0 };
   const chapter = Math.min(Math.max(0, Math.floor(position.chapter)), chapters - 1);
-  return { chapter, block: Math.max(0, Math.floor(position.block)) };
+  const at: Position = { chapter, block: Math.max(0, Math.floor(position.block)) };
+  if (chapter !== position.chapter) return at;
+  if (position.offset !== undefined && Number.isFinite(position.offset) && position.offset > 0) at.offset = Math.floor(position.offset);
+  if (position.share !== undefined && Number.isFinite(position.share)) at.share = Math.min(1, Math.max(0, position.share));
+  return at;
 }

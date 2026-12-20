@@ -2,6 +2,7 @@
  * Everything capture says to the learner, in the interface language (`capture.*`).
  * Short enough for the overlay's toast.
  */
+import type { ClipMissing } from '../cards.ts';
 import { t } from '../i18n/core.ts';
 
 /** Notes and errors of capturing pictures and sound. */
@@ -61,6 +62,8 @@ export const CAPTURE_TEXT = {
     return t('capture.noTab');
   },
   fastPlayback: (rate: number) => t('capture.fastPlayback', { rate }),
+  /** W51 (MINE-09): why the card keeps a still instead of a clip. */
+  clipMissing: (reason: ClipMissing) => t(`miningContent.clip.${reason}`),
   saveFailed: (detail: string) => t('capture.saveFailed', { detail }),
   get replaying() {
     return t('capture.replaying');

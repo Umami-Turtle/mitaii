@@ -160,7 +160,7 @@ describe('cleanup settings (SUB-72) and the look per site (SUB-68)', () => {
     expect(normalizeCleanup(undefined)).toEqual(DEFAULT_CLEANUP);
     expect(DEFAULT_CLEANUP.subtitles.hearingImpaired).toBe(true);
     expect(DEFAULT_CLEANUP.translation.hearingImpaired).toBe(false);
-    expect(normalizeCleanup({ translation: { music: true } }).translation).toEqual({ hearingImpaired: false, speakers: false, music: true });
+    expect(normalizeCleanup({ translation: { music: true } }).translation).toEqual({ ...DEFAULT_CLEANUP.translation, music: true }); // W53: tidying options too
   });
 
   it('lays a site’s own look over the look for every site', () => {

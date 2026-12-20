@@ -9,6 +9,11 @@
 use fsrs::{FSRS, MemoryState};
 use serde::{Deserialize, Serialize};
 
+/// SRS-29: the learner's review day, with a chosen turn-over hour and time zones.
+pub mod day;
+/// SRS-02: fitting the parameters to the learner's own reviews.
+pub mod optimise;
+
 const DAY_MS: f64 = 86_400_000.0;
 /// A card never comes back sooner than this, so a missed card is not shown
 /// again while its answer is still in working memory.
@@ -55,7 +60,7 @@ pub struct Outcome {
 }
 
 #[derive(Debug)]
-pub struct SrsError(String);
+pub struct SrsError(pub(crate) String);
 
 impl std::fmt::Display for SrsError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

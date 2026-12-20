@@ -307,8 +307,8 @@ mod tests {
     fn cleans_whole_tracks_without_touching_the_original() {
         let mut with_words = Cue::new(0, 1000, "[Musik] Hallo");
         with_words.words = Some(vec![
-            super::super::CueWord { text: "[Musik]".into(), start_ms: 0 },
-            super::super::CueWord { text: " Hallo".into(), start_ms: 500 },
+            super::super::CueWord { text: "[Musik]".into(), start_ms: 0, conf: None },
+            super::super::CueWord { text: " Hallo".into(), start_ms: 500, conf: None },
         ]);
         let cues = vec![
             Cue::new(0, 1000, "[Applaus]"),

@@ -10,7 +10,7 @@ export const LOOK_LIMITS = {
   width: { min: 20, max: 60, step: 1 },
 } as const;
 
-export const DEFAULT_LOOK: Look = { fontSize: 20, lineHeight: 1.8, width: 36, theme: 'light', font: 'serif', vertical: false, remoteImages: false };
+export const DEFAULT_LOOK: Look = { fontSize: 20, lineHeight: 1.8, width: 36, theme: 'light', font: 'serif', vertical: false, remoteImages: false, paged: false };
 
 const clamp = (value: unknown, { min, max }: { min: number; max: number }, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
@@ -32,6 +32,7 @@ export function normalizeLook(saved: Partial<Look> | undefined, lang: string, fa
     font,
     vertical: canBeVertical(lang) && Boolean(saved?.vertical ?? fallback.vertical),
     remoteImages: Boolean(saved?.remoteImages ?? false),
+    paged: Boolean(saved?.paged ?? fallback.paged),
   };
 }
 

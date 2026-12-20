@@ -15,8 +15,19 @@
  *   the learner wants. Readings mitaii adds over new words follow the "readings" subtitle setting.
  * - Paragraphs seen and then scrolled past count as read (READ-07); "Mark page as read" counts the
  *   words of what is on screen as met (READ-16), each paragraph once.
+ *
+ * Wave 10 (W52):
+ * - READ-19 the word cursor: the video's word keys (`[` `]`) move from word to word and its line keys
+ *   (A, D) from sentence to sentence, opening the quick popup on the word, so E, K and the rest work
+ *   without a pointer; the popup says the word to screen readers.
+ * - READ-05 pages: CSS columns, one screen wide (or, in vertical text, one screen tall, turned
+ *   right to left), turned by keys, the wheel and the edges; the place is kept to the character
+ *   (`exactPlace`, `goToPlace`) across a change of view, size or orientation.
+ * - READ-07 highlights and bookmarks, drawn with the CSS Custom Highlight API (no change to the text's
+ *   DOM); READ-11 the sentence and word read aloud, the same way.
  */
 import { GLANCE_MS, type Entry, type KnowledgeState, type Token } from '@mitaii/engine/view';
+import { actionFor, DEFAULT_SHORTCUTS, keyName, resolveKeys, type ShortcutAction } from '../shortcuts.ts';
 import { browser } from 'wxt/browser';
 import { h } from '../dom.ts';
 // The reader page's own texts (reader.*): this view only runs in that page, never in a content script.
@@ -26,7 +37,8 @@ import { mineTarget, readingText, type ChineseReading } from '../overlay/words.t
 import { send, type AnalyzeResult, type MineUndo } from '../protocol.ts';
 import type { MineRequest } from '../cards.ts';
 import { defaultKeyHints, WORD_POPUP_CSS, WordPopup } from '../word-popup.ts';
-import { blockText, countChars, countWords, leafBlocks, rubySpans, type BlockText, type RubySpan } from './dom-text.ts';
+import { blockText, countChars, countWords, leafBlocks, offsetIn, rangeOf, rubySpans, type BlockText, type RubySpan } from './dom-text.ts';
+import { MARK_COLOURS, type ReaderMark } from './types.ts';
 import { sanitizeNode, parseMarkup } from './sanitize.ts';
 import { entryForReading, exposureKeys, NOT_VOCABULARY, piecesOf, rubyReading, sentenceAround, UNKNOWN, withRubyReading } from './words.ts';
 
@@ -38,6 +50,39 @@ const BATCH_BLOCKS = 40;
 /** A quick popup stays this long after the pointer leaves the word, so it can be reached. */
 const LINGER_MS = 300;
 const UNDO_KEY = 'Z';
+const DEFAULT_KEYS = resolveKeys(DEFAULT_SHORTCUTS);
+/** READ-05: a wheel turns one page per this much scrolling, and at most one page per `TURN_MS`. */
+const WHEEL_PAGE = 40;
+const TURN_MS = 320;
+
+/** Names of the CSS highlights the reader draws (READ-07 marks, READ-11 reading aloud). */
+const HIGHLIGHT_NAMES = [...MARK_COLOURS.map((c) => `mitaii-mark-${c}`), 'mitaii-mark-note', 'mitaii-speech', 'mitaii-speech-word'];
+/** The CSS Custom Highlight API, where the browser has it (Chromium 105, Firefox 140). */
+const highlights = (): HighlightRegistry | undefined => (typeof CSS !== 'undefined' && 'highlights' in CSS ? CSS.highlights : undefined);
+const highlightOf = (ranges: Range[]): Highlight | undefined => (typeof Highlight === 'undefined' ? undefined : new Highlight(...ranges));
+
+/** A place in the chapter shown, to the character (READ-05). */
+export interface Place {
+  block: number;
+  offset: number;
+}
+
+/** A sentence of a paragraph, for reading aloud (READ-11). */
+export interface Sentence {
+  block: number;
+  start: number;
+  end: number;
+  text: string;
+}
+
+/** What the learner selected in the text, for a highlight (READ-07). */
+export interface Selected {
+  block: number;
+  start: number;
+  endBlock: number;
+  end: number;
+  text: string;
+}
 
 export interface ReaderToast {
   text: string;
@@ -61,14 +106,33 @@ export interface ReaderViewOptions {
   /** The word popup's colours. */
   popupTheme: 'dark' | 'light';
   onToast: (toast: ReaderToast) => void;
-  /** The first paragraph on screen moved: its index and the share of the chapter before it. */
-  onPosition: (block: number, share: number) => void;
+  /**
+   * The first paragraph on screen moved: its index, the share of the chapter before the place, and
+   * the first character on screen in it (READ-05).
+   */
+  onPosition: (block: number, share: number, offset?: number) => void;
   /** Paragraphs seen and then scrolled past (each reported once per chapter shown). */
   onRead: (blocks: { index: number; chars: number; words: number }[]) => void;
   /** The address of this place in the text, for the card's "open where it was read". */
   placeUrl: (chapter: number, block: number) => string;
   /** The background calls; injectable for tests. */
   analyze?: (lang: string, lines: string[]) => Promise<AnalyzeResult>;
+  /** READ-05: turn pages instead of scrolling. */
+  paged?: boolean;
+  /** The learner's keys (the video's shortcuts, resolved); the defaults when absent. */
+  keys?: Map<ShortcutAction, string>;
+  /** READ-19: the word cursor moved to a word (undefined: it left). */
+  onCursor?: (word: { block: number; start: number; text: string } | undefined) => void;
+  /** READ-05: the page shown and the number of pages of the chapter (paged view only). */
+  onPage?: (page: number, pages: number) => void;
+  /** READ-11: a click on a word while reading aloud; true when it was taken (no popup then). */
+  onWordClick?: (place: Place) => boolean;
+  /** READ-07: the bookmark key (the video's "bookmark this line", B). */
+  onBookmarkKey?: () => void;
+  /** READ-05: at the end of the chapter, the next page asks for the next chapter (and the reverse). */
+  onEdge?: (direction: 1 | -1) => void;
+  /** Any sign of reading (scrolling, a key, pointing at a word), for the reading time (READ-07). */
+  onActivity?: () => void;
 }
 
 interface Analysed {
@@ -86,6 +150,13 @@ interface Active {
   /** The state when the popup opened: the popup shows it, not what this very look changed. */
   state: KnowledgeState;
   glanced: boolean;
+  /** Opened by the word cursor (READ-19): scrolling does not close it. */
+  byCursor?: boolean;
+}
+
+/** A range's box, or nothing where ranges have no boxes (jsdom). */
+function boxOf(range: Range | null | undefined): DOMRect | undefined {
+  return range && typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect() : undefined;
 }
 
 export class ReaderView {
@@ -100,6 +171,10 @@ export class ReaderView {
   /** A restored position is being held while the text above is drawn (see holdAt). */
   private holding = false;
   private heldBlock: number | undefined;
+  private heldOffset = 0;
+  private releaseHold: (() => void) | undefined;
+  private lastPlace: Place | undefined;
+  private resizer: ResizeObserver | undefined;
   private readonly states = new Map<string, KnowledgeState>();
   /** Words glanced at or looked up while reading: "Mark page as read" leaves them out. */
   private readonly lookedUp = new Set<string>();
@@ -117,6 +192,18 @@ export class ReaderView {
   private options: ReaderViewOptions;
   private readonly analyze: NonNullable<ReaderViewOptions['analyze']>;
   private lastFirst = -1;
+  /** READ-19: the word the cursor is on. */
+  private cursor: { block: number; token: number } | null = null;
+  private moving: Promise<void> = Promise.resolve();
+  /** READ-07: this chapter's marks, drawn as highlights. */
+  private marks: ReaderMark[] = [];
+  /** READ-11: the sentence and word being read aloud. */
+  private speech: { block: number; start: number; end: number; word?: [number, number] } | null = null;
+  /** READ-05: pages. */
+  private wheelSum = 0;
+  private turnedAt = 0;
+  private lastPage = -1;
+  private lastPages = -1;
 
   constructor(options: ReaderViewOptions) {
     this.options = options;
@@ -145,6 +232,7 @@ export class ReaderView {
     this.host.addEventListener('mouseleave', () => this.linger());
     document.addEventListener('keydown', this.onKey, true);
     document.addEventListener('mousedown', this.onDown, true);
+    this.applyPaged();
   }
 
   destroy(): void {
@@ -159,10 +247,11 @@ export class ReaderView {
     document.removeEventListener('mousedown', this.onDown, true);
     this.popup.destroy();
     this.host.remove();
+    for (const name of HIGHLIGHT_NAMES) highlights()?.delete(name);
   }
 
   /** Settings that can change while reading. */
-  update(patch: Partial<Pick<ReaderViewOptions, 'hoverDelayMs' | 'readings' | 'chineseReading' | 'popupTheme' | 'title'>>): void {
+  update(patch: Partial<Pick<ReaderViewOptions, 'hoverDelayMs' | 'readings' | 'chineseReading' | 'popupTheme' | 'title' | 'keys'>>): void {
     const readingsChanged = (patch.readings !== undefined && patch.readings !== this.options.readings) || (patch.chineseReading !== undefined && patch.chineseReading !== this.options.chineseReading);
     this.options = { ...this.options, ...patch };
     if (patch.popupTheme) this.host.dataset.theme = patch.popupTheme;
@@ -183,13 +272,18 @@ export class ReaderView {
     this.seen.clear();
     this.reported.clear();
     this.lastFirst = -1;
+    this.lastPage = -1;
+    this.lastPages = -1;
+    this.setCursor(null);
+    this.speech = null;
   }
 
   /**
-   * Draws a chapter (clean HTML from the store, cleaned once more here) and goes to a paragraph or an
-   * anchor. `files` gives the book's pictures as object URLs; pictures from the web load only with `remoteImages`.
+   * Draws a chapter (clean HTML from the store, cleaned once more here) and goes to a place (a
+   * paragraph, to the character when `offset` is given) or an anchor. `files` gives the book's pictures
+   * as object URLs; pictures from the web load only with `remoteImages`.
    */
-  show(html: string, chapter: number, options: { files?: Map<string, string>; remoteImages?: boolean; block?: number; anchor?: string } = {}): void {
+  show(html: string, chapter: number, options: { files?: Map<string, string>; remoteImages?: boolean; block?: number; offset?: number; anchor?: string; atEnd?: boolean } = {}): void {
     this.reset();
     this.chapter = chapter;
     const { root } = sanitizeNode(parseMarkup(html).body, { remoteImages: true, hasResource: (p) => Boolean(options.files?.has(p)) }, document);
@@ -205,10 +299,11 @@ export class ReaderView {
         if (remote) img.referrerPolicy = 'no-referrer';
       } else {
         // Not shown (a picture from the web not asked for): its description, left out of the text read.
+        // Kept even when empty, so the paragraphs are numbered the same with pictures shown or not.
         const alt = img.alt.trim();
-        const note = h('span', undefined, `[${alt}]`);
+        const note = h('span', undefined, alt ? `[${alt}]` : '');
         note.setAttribute('data-missing-picture', '');
-        img.replaceWith(...(alt ? [note] : []));
+        img.replaceWith(note);
       }
     }
     this.options.content.replaceChildren(...root.childNodes);
@@ -238,40 +333,52 @@ export class ReaderView {
       this.near.observe(b);
       this.seenObserver.observe(b);
     }
-    const target = options.anchor ? this.options.content.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(options.anchor)}"]`) : options.block ? this.blocks[Math.min(options.block, this.blocks.length - 1)] : undefined;
-    if (target) this.holdAt(target);
+    this.applyPaged();
+    this.paintMarks();
+    const anchored = options.anchor ? this.options.content.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(options.anchor)}"]`) : null;
+    const anchorBlock = anchored ? Number((anchored.closest<HTMLElement>('[data-b]') ?? anchored.querySelector<HTMLElement>('[data-b]'))?.dataset.b) : NaN;
+    if (!Number.isNaN(anchorBlock)) this.holdAt(anchorBlock, 0);
+    else if (options.atEnd && this.blocks.length) this.toEnd();
+    else if (options.block || options.offset) this.holdAt(Math.min(options.block ?? 0, this.blocks.length - 1), options.offset ?? 0);
     else this.toStart();
   }
 
   /**
-   * Goes to a paragraph and stays there while the paragraphs around it are laid out for the first time
+   * Goes to a place and stays there while the paragraphs around it are laid out for the first time
    * (they are drawn lazily, so the text above may still grow): until it has stayed put for a second
-   * (at most 8 s), or until the learner scrolls, types or clicks.
+   * (at most 8 s), or until the learner scrolls, types, clicks or turns a page.
    */
-  private holdAt(target: HTMLElement): void {
+  private holdAt(block: number, offset = 0): void {
+    const target = this.blocks[block];
+    if (!target) return;
+    this.releaseHold?.();
     const generation = this.generation;
     const scroller = this.options.scroller;
     let stop = false;
     const quit = () => {
       if (stop) return;
       stop = true;
+      if (this.releaseHold === quit) this.releaseHold = undefined;
       for (const type of ['wheel', 'keydown', 'pointerdown', 'touchstart'] as const) scroller.removeEventListener(type, quit);
       if (generation === this.generation) {
         this.holding = false;
         this.trackPosition();
       }
     };
+    this.releaseHold = quit;
     for (const type of ['wheel', 'keydown', 'pointerdown', 'touchstart'] as const) scroller.addEventListener(type, quit, { passive: true });
     const started = performance.now();
     let fixed = started;
     let size = -1;
     this.holding = true;
-    const held = (target.closest<HTMLElement>('[data-b]') ?? target.querySelector<HTMLElement>('[data-b]'))?.dataset.b;
-    this.heldBlock = held === undefined ? undefined : Number(held);
-    const scrolled = () => (this.vertical() ? scroller.scrollLeft : scroller.scrollTop);
-    const offset = () => {
+    this.heldBlock = block;
+    this.heldOffset = offset;
+    const scrolled = () => (this.paged() ? 0 : this.vertical() ? scroller.scrollLeft : scroller.scrollTop);
+    // How far the place is from where it should be (0 when it is first on screen).
+    const away = () => {
+      if (this.paged()) return this.pageOfPlace(block, offset) === this.page ? 0 : 100;
       const view = scroller.getBoundingClientRect();
-      const r = target.getBoundingClientRect();
+      const r = this.placeRect(block, offset);
       return this.vertical() ? view.right - r.right : r.top - view.top;
     };
     let lastScroll = 0;
@@ -279,18 +386,18 @@ export class ReaderView {
     const step = () => {
       if (stop || generation !== this.generation || !target.isConnected) return quit();
       const now = performance.now();
-      const off = offset();
-      // Scrolled by something else (a scroll bar, a script) while the paragraph moved with the
-      // scrolling: the learner has moved on. (When the text above grows instead, the browser's own
-      // scroll anchoring changes the scroll position but the paragraph stays put.)
+      const off = away();
+      // Scrolled by something else (a scroll bar, a script) while the place moved with the scrolling:
+      // the learner has moved on. (When the text above grows instead, the browser's own scroll
+      // anchoring changes the scroll position but the place stays put.)
       const moved = scrolled() - lastScroll;
-      if (Math.abs(moved) > 2 && Math.abs(off - lastOff + moved) < 2 && Math.abs(off) > 2) return quit();
+      if (!this.paged() && Math.abs(moved) > 2 && Math.abs(off - lastOff + moved) < 2 && Math.abs(off) > 2) return quit();
       if (Math.abs(off) > 2) {
-        target.scrollIntoView({ block: 'start', inline: 'start' });
+        this.scrollToPlace(block, offset);
         fixed = now;
       }
       lastScroll = scrolled();
-      lastOff = offset();
+      lastOff = away();
       // The text is still being drawn while its size changes.
       const grown = this.vertical() ? scroller.scrollWidth : scroller.scrollHeight;
       if (grown !== size) {
@@ -302,23 +409,63 @@ export class ReaderView {
       if (!settled && now - started < 8000) requestAnimationFrame(step);
       else quit();
     };
-    target.scrollIntoView({ block: 'start', inline: 'start' });
+    this.scrollToPlace(block, offset);
     lastScroll = scrolled();
-    lastOff = offset();
+    lastOff = away();
     requestAnimationFrame(step);
   }
 
-  /** Scrolls to the chapter's beginning (the right edge in vertical text). */
+  /** Scrolls to the chapter's beginning (the right edge in vertical text, the first page). */
   toStart(): void {
     const s = this.options.scroller;
+    if (this.paged()) return this.goToPage(0);
     this.blocks[0]?.scrollIntoView({ block: 'start', inline: 'start' });
     if (!this.blocks.length) s.scrollTo({ top: 0, left: 0 });
   }
 
+  /** The chapter's last page (paging back from the next chapter). */
+  toEnd(): void {
+    if (this.paged()) return this.goToPage(Number.MAX_SAFE_INTEGER);
+    this.blocks.at(-1)?.scrollIntoView({ block: 'end', inline: 'end' });
+  }
+
   /** Scrolls to a paragraph (after a change of layout, such as vertical text). */
   goTo(block: number): void {
-    const target = this.blocks[Math.min(Math.max(0, block), this.blocks.length - 1)];
-    if (target) this.holdAt(target);
+    this.holdAt(Math.min(Math.max(0, block), this.blocks.length - 1), 0);
+  }
+
+  /** READ-05: goes back to a place to the character, after a change of view, size or orientation. */
+  goToPlace(place: Place): void {
+    this.holdAt(Math.min(Math.max(0, place.block), this.blocks.length - 1), Math.max(0, place.offset));
+  }
+
+  /** READ-05: the layout changed (view, size, orientation, line length): pages again, same place. */
+  relayout(place: Place): void {
+    this.applyPaged();
+    this.goToPlace(place);
+    this.reportPage();
+  }
+
+  /** Tells the page which page is shown and how many there are, when either changed. */
+  private reportPage(): void {
+    if (!this.paged()) return;
+    const page = this.page;
+    const pages = this.pages;
+    // A larger text can keep the page shown but make more of them: that is news too.
+    if (page !== this.lastPage || pages !== this.lastPages) {
+      this.lastPage = page;
+      this.lastPages = pages;
+      this.options.onPage?.(page, pages);
+    }
+  }
+
+  /**
+   * Tells the place now, without waiting for scrolling to stop: the page is being left or hidden
+   * (a timer may not run again, and a background tab's timers are slowed).
+   */
+  flushPosition(): void {
+    clearTimeout(this.scrollTimer);
+    this.trackPosition();
   }
 
   /** The first paragraph on screen. */
@@ -328,8 +475,153 @@ export class ReaderView {
     return Math.max(0, this.firstOnScreen());
   }
 
+  /** READ-05: the first character on screen, as a place that survives any change of layout. */
+  exactPlace(): Place {
+    if (this.holding && this.heldBlock !== undefined) return { block: this.heldBlock, offset: this.heldOffset };
+    const block = Math.max(0, this.firstOnScreen());
+    const el = this.blocks[block];
+    if (!el) return { block: 0, offset: 0 };
+    const bt = blockText(el);
+    const view = this.options.scroller.getBoundingClientRect();
+    let lo = 0;
+    let hi = bt.text.length;
+    // The first character not wholly behind the reader (they are in reading order).
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      const r = boxOf(rangeOf(el, mid, mid + 1, bt));
+      if (r && (r.width || r.height) && this.past(r, view)) lo = mid + 1;
+      else hi = mid;
+    }
+    return { block, offset: lo >= bt.text.length ? 0 : lo };
+  }
+
+  /** Words near the screen still being analysed (READ-08's whole-text analysis waits for them). */
+  get busy(): boolean {
+    return this.inFlight > 0 || this.pending.size > 0;
+  }
+
   get blockCount(): number {
     return this.blocks.length;
+  }
+
+  // ---------------------------------------------------------------- READ-05: pages
+
+  private paged(): boolean {
+    return this.options.scroller.classList.contains('paged');
+  }
+
+  /** How far one page turn moves: the screen's width (its height in vertical text, where pages run down). */
+  private stride(): number {
+    const s = this.options.scroller;
+    return Math.max(1, this.vertical() ? s.clientHeight : s.clientWidth);
+  }
+
+  /** Sizes the columns so one fills the screen; follows the screen's size, keeping the place. */
+  private applyPaged(): void {
+    const s = this.options.scroller;
+    const c = this.options.content;
+    if (!this.paged()) {
+      c.style.removeProperty('--r-col');
+      c.style.removeProperty('--r-gap');
+      this.resizer?.disconnect();
+      this.resizer = undefined;
+      return;
+    }
+    const font = parseFloat(getComputedStyle(c).fontSize) || 20;
+    const gap = Math.round(Math.min(72, Math.max(24, font * 2)));
+    const size = this.stride();
+    c.style.setProperty('--r-gap', `${gap}px`);
+    c.style.setProperty('--r-col', `${Math.max(80, size - gap)}px`);
+    if (!this.resizer && typeof ResizeObserver !== 'undefined') {
+      let last = `${s.clientWidth}x${s.clientHeight}`;
+      this.resizer = new ResizeObserver(() => {
+        const now = `${s.clientWidth}x${s.clientHeight}`;
+        if (now === last || !this.paged()) return;
+        last = now;
+        const place = this.lastPlace ?? this.exactPlace();
+        this.applyPaged();
+        this.goToPlace(place);
+        this.reportPage();
+      });
+      this.resizer.observe(s);
+    }
+  }
+
+  /** The page shown (0 first). */
+  get page(): number {
+    const s = this.options.scroller;
+    if (!this.paged()) return 0;
+    return Math.max(0, Math.round((this.vertical() ? s.scrollTop : Math.abs(s.scrollLeft)) / this.stride()));
+  }
+
+  /** Pages in this chapter. */
+  get pages(): number {
+    if (!this.paged()) return 1;
+    const last = this.blocks.at(-1);
+    const rects = last ? [...last.getClientRects()] : [];
+    const r = rects.at(-1);
+    return r ? Math.max(1, this.pageOfRect(r) + 1) : 1;
+  }
+
+  private pageOfRect(r: DOMRect): number {
+    const s = this.options.scroller;
+    const view = s.getBoundingClientRect();
+    const along = this.vertical() ? r.top - view.top + s.scrollTop : r.left - view.left + Math.abs(s.scrollLeft);
+    return Math.max(0, Math.floor((along + 1) / this.stride()));
+  }
+
+  private pageOfPlace(block: number, offset: number): number {
+    return this.pageOfRect(this.placeRect(block, offset));
+  }
+
+  /** The box of a place's character (the paragraph's first box when it has no text there). */
+  private placeRect(block: number, offset: number): DOMRect {
+    const el = this.blocks[block];
+    if (!el) return new DOMRect();
+    const r = boxOf(rangeOf(el, offset, offset + 1));
+    if (r && (r.width || r.height)) return r;
+    return el.getClientRects()[0] ?? el.getBoundingClientRect();
+  }
+
+  /** Shows the place first on screen: scrolled to the top (the right in vertical text), or its page. */
+  private scrollToPlace(block: number, offset = 0): void {
+    const el = this.blocks[block];
+    if (!el) return;
+    if (this.paged()) return this.goToPage(this.pageOfPlace(block, offset), false);
+    if (!offset) {
+      el.scrollIntoView({ block: 'start', inline: 'start' });
+      return;
+    }
+    const s = this.options.scroller;
+    const r = this.placeRect(block, offset);
+    const view = s.getBoundingClientRect();
+    if (this.vertical()) s.scrollLeft += r.right - view.right;
+    else s.scrollTop += r.top - view.top;
+  }
+
+  /** Turns to a page of this chapter. */
+  goToPage(page: number, track = true): void {
+    const s = this.options.scroller;
+    const target = Math.min(Math.max(0, page), this.pages - 1) * this.stride();
+    if (this.vertical()) s.scrollTop = target;
+    else s.scrollLeft = target;
+    if (track) this.trackPosition();
+  }
+
+  /** Next (1) or previous (-1) page; at the chapter's edge, the next or previous chapter. */
+  turn(direction: 1 | -1): void {
+    this.releaseHold?.();
+    this.options.onActivity?.();
+    if (!this.paged()) {
+      const s = this.options.scroller;
+      const by = (this.vertical() ? s.clientWidth : s.clientHeight) * 0.9 * direction;
+      if (this.vertical()) s.scrollBy({ left: -by });
+      else s.scrollBy({ top: by });
+      return;
+    }
+    const next = this.page + direction;
+    if (next < 0 || next >= this.pages) return this.options.onEdge?.(direction);
+    this.goToPage(next);
   }
 
   /** Characters per paragraph of the chapter shown, for the progress bar. */
@@ -485,6 +777,9 @@ export class ReaderView {
       seg.node.replaceWith(frag);
     }
     this.paintBlock(index);
+    // The text nodes were cut into words: highlights over this paragraph are drawn again.
+    if (this.marks.some((m) => m.block <= index && (m.endBlock ?? m.block) >= index)) this.paintMarks();
+    if (this.speech?.block === index) this.paintSpeech();
   }
 
   /** Colours every word of a paragraph by its state, and shows or hides readings. */
@@ -504,7 +799,9 @@ export class ReaderView {
     const auto = (state === 'new' || state === 'seen') && this.notVocabulary(entry, i);
     const classes = ['w', auto ? 'auto' : state];
     if (token.expression) classes.push('expr');
-    if (this.active && this.active.token === i && Number(span.closest<HTMLElement>('[data-b]')?.dataset.b) === this.active.block) classes.push('on');
+    const block = Number(span.closest<HTMLElement>('[data-b]')?.dataset.b);
+    if (this.active && this.active.token === i && block === this.active.block) classes.push('on');
+    if (this.cursor && this.cursor.token === i && block === this.cursor.block) classes.push('cursor');
     span.className = classes.join(' ');
     // Readings over words not yet known (the subtitle setting), where the text has no furigana of its own.
     if (span.dataset.whole) {
@@ -578,7 +875,14 @@ export class ReaderView {
   private onClick = (event: MouseEvent): void => {
     const word = this.wordAt(event.target);
     if (!word) return;
+    // A drag that selected text is for a highlight (READ-07), not a look-up.
+    const selection = document.getSelection();
+    if (selection && !selection.isCollapsed && selection.toString().trim()) return;
+    this.options.onActivity?.();
     clearTimeout(this.hoverTimer);
+    const token = this.tokenOf(word);
+    if (token && this.options.onWordClick?.({ block: word.block, offset: token.start })) return;
+    this.setCursor({ block: word.block, token: word.token });
     const a = this.active;
     if (a && a.block === word.block && a.token === word.token) {
       if (!a.pinned) this.pin();
@@ -596,16 +900,36 @@ export class ReaderView {
   };
 
   private onScroll = (): void => {
-    if (this.active && !this.active.pinned) this.close();
+    if (this.active && !this.active.pinned && !this.active.byCursor) this.close();
     else if (this.active) this.showPopup();
     clearTimeout(this.scrollTimer);
     this.scrollTimer = window.setTimeout(() => this.trackPosition(), 150);
   };
 
-  /** Vertical text scrolls sideways: a mouse wheel's up and down moves it along. */
+  /**
+   * Vertical text scrolls sideways: a mouse wheel's up and down moves it along. In pages (READ-05),
+   * the wheel turns one page at a time.
+   */
   private onWheel = (event: WheelEvent): void => {
     const s = this.options.scroller;
-    if (!s.classList.contains('vertical') || Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.ctrlKey) return;
+    this.options.onActivity?.();
+    if (event.ctrlKey) return;
+    if (this.paged()) {
+      event.preventDefault();
+      const vertical = Math.abs(event.deltaY) >= Math.abs(event.deltaX);
+      const delta = vertical ? event.deltaY : this.vertical() ? -event.deltaX : event.deltaX;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? WHEEL_PAGE : 1;
+      this.wheelSum += delta * unit;
+      if (Math.abs(this.wheelSum) < WHEEL_PAGE) return;
+      const direction = this.wheelSum > 0 ? 1 : -1;
+      this.wheelSum = 0;
+      const now = performance.now();
+      if (now - this.turnedAt < TURN_MS) return;
+      this.turnedAt = now;
+      this.turn(direction);
+      return;
+    }
+    if (!s.classList.contains('vertical') || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? s.clientWidth : 1;
     s.scrollBy({ left: -event.deltaY * unit });
     event.preventDefault();
@@ -626,12 +950,13 @@ export class ReaderView {
     return [...(this.blocks[a.block]?.querySelectorAll<HTMLElement>(`span.w[data-t="${a.token}"]`) ?? [])];
   }
 
-  private open(word: { el: HTMLElement; block: number; token: number }, pinned: boolean): void {
+  private open(word: { el: HTMLElement; block: number; token: number }, pinned: boolean, byCursor = false): void {
     const token = this.tokenOf(word);
     if (!token) return;
     this.close();
     clearTimeout(this.lingerTimer);
-    this.active = { ...word, pinned, state: this.stateOf(token), glanced: pinned };
+    this.options.onActivity?.();
+    this.active = { ...word, pinned, state: this.stateOf(token), glanced: pinned, byCursor };
     for (const s of this.spansOf(this.active)) s.classList.add('on');
     this.showPopup();
     if (pinned) this.record(token, 'lookup');
@@ -686,15 +1011,53 @@ export class ReaderView {
     );
   }
 
+  /** Keys that belong to a control (a button, a list, a field), not to the text. */
+  private forControl(target: EventTarget | null): boolean {
+    const el = target instanceof Element ? target : null;
+    if (!el || el === document.body || el === document.documentElement || el === this.options.scroller) return false;
+    if (this.options.scroller.contains(el) && !el.closest('a, button, [role="button"]')) return false;
+    return Boolean(el.closest('button, a[href], [role="button"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"], [role="slider"], [role="tab"], [role="switch"], [role="radio"], [role="checkbox"], [data-slot="select-content"], [data-slot="segmented-control"]'));
+  }
+
   private onKey = (event: KeyboardEvent): void => {
-    if (!this.active || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (isEditable(event.composedPath()[0] ?? event.target)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+    const target = event.composedPath()[0] ?? event.target;
+    if (isEditable(target)) return;
+    const inPopup = event.composedPath().includes(this.host);
+    const control = !inPopup && this.forControl(target);
     const key = event.key.toLowerCase();
-    const mark = key === 'k' ? 'known' : key === 'i' ? 'ignored' : key === 'u' ? 'new' : undefined;
-    if (key === 'escape') this.close();
-    else if (mark) void this.mark(mark);
-    else if (key === 'e') void this.mine(event.shiftKey);
-    else if (key === UNDO_KEY.toLowerCase() && this.popup.canUndo) void this.popup.undo();
+    const pressed = keyName(event);
+    // READ-05: turning pages (and, scrolling, a screen at a time), when the text has the keys.
+    if (!control && !inPopup) {
+      const back = this.vertical() && this.paged() ? 'arrowright' : 'arrowleft';
+      const ahead = this.vertical() && this.paged() ? 'arrowleft' : 'arrowright';
+      const turn =
+        key === 'pagedown' || (key === ' ' && !event.shiftKey) || (this.paged() && (key === ahead || key === 'arrowdown')) ? 1
+        : key === 'pageup' || (key === ' ' && event.shiftKey) || (this.paged() && (key === back || key === 'arrowup')) ? -1
+        : 0;
+      if (turn && (this.paged() || key === 'pagedown' || key === 'pageup' || key === ' ')) {
+        this.turn(turn);
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+    }
+    if (control) return;
+    const action = actionFor(this.options.keys ?? DEFAULT_KEYS, pressed);
+    this.options.onActivity?.();
+    if (key === 'escape') {
+      if (!this.active) return;
+      this.close();
+    } else if (action === 'nextWord' || action === 'prevWord') void this.moveWord(action === 'nextWord' ? 1 : -1);
+    else if (action === 'nextLine' || action === 'prevLine') void this.moveSentence(action === 'nextLine' ? 1 : -1);
+    else if (action === 'bookmarkLine' && this.options.onBookmarkKey) this.options.onBookmarkKey();
+    else if (!this.active) return;
+    else if (action === 'markKnown') void this.mark('known');
+    else if (action === 'markIgnored') void this.mark('ignored');
+    else if (action === 'markNew') void this.mark('new');
+    else if (action === 'mine' || action === 'mineWord') void this.mine(action === 'mineWord');
+    else if (action === 'pinWord' && !this.active.pinned) this.pin();
+    else if ((action === 'undo' || key === UNDO_KEY.toLowerCase()) && this.popup.canUndo) void this.popup.undo();
     else return;
     event.preventDefault();
     event.stopPropagation();
@@ -789,9 +1152,19 @@ export class ReaderView {
     return this.options.scroller.classList.contains('vertical');
   }
 
-  /** Whether a paragraph is wholly behind the reader (above, or right of the screen in vertical text). */
+  /**
+   * Whether a box is wholly behind the reader: above (scrolling; pages of vertical text, which run
+   * down), right of the screen (scrolling vertical text), or left of it (pages of horizontal text).
+   */
   private past(rect: DOMRect, view: DOMRect): boolean {
+    if (this.paged()) return this.vertical() ? rect.bottom <= view.top + 1 : rect.right <= view.left + 1;
     return this.vertical() ? rect.left >= view.right - 1 : rect.bottom <= view.top + 1;
+  }
+
+  /** Whether a box is wholly ahead of the screen (not reached yet). */
+  private ahead(rect: DOMRect, view: DOMRect): boolean {
+    if (this.paged()) return this.vertical() ? rect.top >= view.bottom - 1 : rect.left >= view.right - 1;
+    return this.vertical() ? rect.right <= view.left + 1 : rect.top >= view.bottom - 1;
   }
 
   /** Index of the first paragraph not yet wholly behind the reader (binary search: they are in order). */
@@ -810,6 +1183,7 @@ export class ReaderView {
 
   private atEnd(): boolean {
     const s = this.options.scroller;
+    if (this.paged()) return this.page >= this.pages - 1;
     return this.vertical() ? Math.abs(s.scrollLeft) + s.clientWidth >= s.scrollWidth - 4 : s.scrollTop + s.clientHeight >= s.scrollHeight - 4;
   }
 
@@ -819,9 +1193,8 @@ export class ReaderView {
     const out: number[] = [];
     for (let i = Math.max(0, this.firstOnScreen()); i < this.blocks.length; i++) {
       const r = this.blocks[i]!.getBoundingClientRect();
-      const inside = this.vertical() ? r.right > view.left && r.left < view.right : r.bottom > view.top && r.top < view.bottom;
-      if (inside) out.push(i);
-      else if (this.vertical() ? r.right <= view.left : r.top >= view.bottom) break;
+      if (this.ahead(r, view)) break;
+      if (!this.past(r, view)) out.push(i);
     }
     return out;
   }
@@ -831,12 +1204,16 @@ export class ReaderView {
     if (this.holding) return;
     const first = this.firstOnScreen();
     if (first < 0) return;
-    if (first !== this.lastFirst) {
+    const place = this.exactPlace();
+    const moved = first !== this.lastFirst || place.offset !== this.lastPlace?.offset;
+    this.lastPlace = place;
+    if (moved) {
       this.lastFirst = first;
       const chars = this.blocks.map((b) => b.textContent?.length ?? 0);
       const total = chars.reduce((x, y) => x + y, 0) || 1;
-      this.options.onPosition(first, chars.slice(0, first).reduce((x, y) => x + y, 0) / total);
+      this.options.onPosition(first, (chars.slice(0, first).reduce((x, y) => x + y, 0) + Math.min(place.offset, chars[first] ?? 0)) / total, place.offset);
     }
+    this.reportPage();
     const end = this.atEnd();
     const read: { index: number; chars: number; words: number }[] = [];
     for (const index of this.seen) {
@@ -848,6 +1225,273 @@ export class ReaderView {
       }
     }
     if (read.length) this.options.onRead(read.sort((x, y) => x.index - y.index));
+  }
+
+  // ---------------------------------------------------------------- READ-19: the word cursor
+
+  /** Puts the cursor on a word (or takes it away), drawing it and telling the page. */
+  private setCursor(next: { block: number; token: number } | null): void {
+    const before = this.cursor;
+    this.cursor = next;
+    for (const c of [before, next]) {
+      if (!c) continue;
+      const entry = this.analysed.get(c.block);
+      if (entry) for (const span of this.spansOf(c)) this.paint(span, entry);
+    }
+    if (!next) return this.options.onCursor?.(undefined);
+    const token = this.tokenOf(next);
+    if (token) this.options.onCursor?.({ block: next.block, start: token.start, text: token.text });
+  }
+
+  /** The word the cursor is on: paragraph and the character it starts at (READ-11 starts there). */
+  get cursorPlace(): Place | undefined {
+    const token = this.cursor && this.tokenOf(this.cursor);
+    return this.cursor && token ? { block: this.cursor.block, offset: token.start } : undefined;
+  }
+
+  /** The next (1) or previous (-1) word; the cursor starts on the first word on screen. */
+  moveWord(direction: 1 | -1): Promise<void> {
+    this.moving = this.moving.then(() => this.step(direction, 'word')).catch(() => {});
+    return this.moving;
+  }
+
+  /** The first word of the next (1) or previous (-1) sentence (the video's line keys). */
+  moveSentence(direction: 1 | -1): Promise<void> {
+    this.moving = this.moving.then(() => this.step(direction, 'sentence')).catch(() => {});
+    return this.moving;
+  }
+
+  /** Puts the cursor on the word at a place, or the first word after it (READ-11, a click). */
+  async cursorTo(place: Place): Promise<void> {
+    const found = await this.wordFrom(place.block, place.offset, 1, true);
+    if (found) this.landOn(found);
+  }
+
+  private async step(direction: 1 | -1, unit: 'word' | 'sentence'): Promise<void> {
+    this.releaseHold?.();
+    const generation = this.generation;
+    let at = this.cursor && this.tokenOf(this.cursor) ? this.cursor : null;
+    // With no cursor yet, the word being pointed at, else the first word on screen, is the start.
+    if (!at) {
+      const a = this.active;
+      if (a) at = { block: a.block, token: a.token };
+      else {
+        const place = this.exactPlace();
+        const first = await this.wordFrom(place.block, place.offset, 1, true);
+        if (first && generation === this.generation) this.landOn(first);
+        return;
+      }
+      if (unit === 'word') {
+        this.landOn(at);
+        return;
+      }
+    }
+    const token = this.tokenOf(at)!;
+    let found: { block: number; token: number } | null;
+    if (unit === 'word') {
+      found = await this.wordFrom(at.block, direction > 0 ? token.end : token.start, direction);
+    } else {
+      const text = this.analysed.get(at.block)!.bt.text;
+      const [from, to] = sentenceAround(text, token.start, token.end);
+      if (direction > 0) found = await this.wordFrom(at.block, to, 1);
+      else {
+        const before = await this.wordFrom(at.block, from, -1);
+        const bt = before && this.analysed.get(before.block);
+        const beforeToken = bt && bt.tokens[before.token];
+        found = beforeToken ? await this.wordFrom(before.block, sentenceAround(bt.bt.text, beforeToken.start, beforeToken.end)[0], 1, true) : null;
+      }
+    }
+    if (found && generation === this.generation) this.landOn(found);
+  }
+
+  /**
+   * The first word from a place onwards (1) or the last one before it (-1), analysing paragraphs on
+   * the way. `inclusive`: a word starting at the place counts.
+   */
+  private async wordFrom(block: number, offset: number, direction: 1 | -1, inclusive = false): Promise<{ block: number; token: number } | null> {
+    const generation = this.generation;
+    for (let b = block, steps = 0; b >= 0 && b < this.blocks.length && steps < 400; b += direction, steps++) {
+      if (!(await this.ensure([b])) || generation !== this.generation) return null;
+      const entry = this.analysed.get(b);
+      if (!entry) continue;
+      const words = entry.tokens.map((t, i) => ({ t, i })).filter(({ t, i }) => t.isWord && this.blocks[b]!.querySelector(`span.w[data-t="${i}"]`));
+      const here = b !== block ? words : words.filter(({ t }) => (direction > 0 ? (inclusive ? t.end > offset : t.start >= offset) : t.start < offset));
+      const pick = direction > 0 ? here[0] : here.at(-1);
+      if (pick) return { block: b, token: pick.i };
+    }
+    return null;
+  }
+
+  /** Puts the cursor on a word, shows it on screen and opens its quick popup. */
+  private landOn(at: { block: number; token: number }): void {
+    const el = this.spansOf(at)[0];
+    if (!el) return;
+    this.setCursor(at);
+    this.ensureVisible(at.block, this.tokenOf(at)?.start ?? 0);
+    if (!(this.active?.block === at.block && this.active.token === at.token)) this.open({ el, block: at.block, token: at.token }, false, true);
+    else this.active.byCursor = true;
+    this.showPopup();
+  }
+
+  /** Brings a place on screen if it is not (scrolling a little, or turning to its page). */
+  private ensureVisible(block: number, offset: number): void {
+    const r = this.placeRect(block, offset);
+    const view = this.options.scroller.getBoundingClientRect();
+    const inside = r.top >= view.top && r.bottom <= view.bottom && r.left >= view.left && r.right <= view.right;
+    if (inside) return;
+    if (this.paged()) return this.goToPage(this.pageOfPlace(block, offset));
+    const s = this.options.scroller;
+    // A third of the way in, so the text after it shows too.
+    if (this.vertical()) s.scrollLeft += r.right - (view.right - view.width / 3);
+    else s.scrollTop += r.top - (view.top + view.height / 3);
+  }
+
+  // ---------------------------------------------------------------- READ-07: highlights and bookmarks
+
+  /** The marks of the chapter shown, drawn over the text. */
+  setMarks(marks: readonly ReaderMark[]): void {
+    this.marks = marks.filter((m) => m.chapter === this.chapter);
+    this.paintMarks();
+  }
+
+  /** A range from a place in one paragraph to a place in the same or a later one. */
+  private rangeBetween(fromBlock: number, start: number, toBlock: number, end: number): Range | null {
+    const a = this.blocks[fromBlock];
+    const b = this.blocks[toBlock];
+    if (!a || !b) return null;
+    const from = rangeOf(a, start, start);
+    const to = rangeOf(b, end, end);
+    if (!from || !to) return null;
+    const range = document.createRange();
+    range.setStart(from.startContainer, from.startOffset);
+    range.setEnd(to.endContainer, to.endOffset);
+    return range;
+  }
+
+  private paintMarks(): void {
+    for (const b of this.options.content.querySelectorAll('[data-bookmark]')) b.removeAttribute('data-bookmark');
+    const byColour = new Map<string, Range[]>();
+    const notes: Range[] = [];
+    for (const m of this.marks) {
+      if (m.kind === 'bookmark') {
+        this.blocks[m.block]?.setAttribute('data-bookmark', m.note ? 'note' : '');
+        continue;
+      }
+      const range = this.rangeBetween(m.block, m.start, m.endBlock ?? m.block, m.end);
+      if (!range) continue;
+      const colour = m.colour ?? 'yellow';
+      byColour.set(colour, [...(byColour.get(colour) ?? []), range]);
+      if (m.note) notes.push(range.cloneRange());
+    }
+    const registry = highlights();
+    if (!registry) return;
+    for (const colour of MARK_COLOURS) {
+      const h = highlightOf(byColour.get(colour) ?? []);
+      if (h) registry.set(`mitaii-mark-${colour}`, h);
+    }
+    const n = highlightOf(notes);
+    if (n) registry.set('mitaii-mark-note', n);
+  }
+
+  /** What is selected in the text, as places (READ-07); undefined when nothing is. */
+  selection(): Selected | undefined {
+    const sel = document.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return undefined;
+    const range = sel.getRangeAt(0);
+    if (!this.options.content.contains(range.commonAncestorContainer)) return undefined;
+    const blockOf = (node: Node): number | undefined => {
+      const el = (node.nodeType === 1 ? (node as Element) : node.parentElement)?.closest<HTMLElement>('[data-b]');
+      return el ? Number(el.dataset.b) : undefined;
+    };
+    const touched = this.blocks.map((b, i) => (range.intersectsNode(b) ? i : -1)).filter((i) => i >= 0);
+    const block = blockOf(range.startContainer) ?? touched[0];
+    const endBlock = blockOf(range.endContainer) ?? touched.at(-1);
+    if (block === undefined || endBlock === undefined) return undefined;
+    const startText = blockText(this.blocks[block]!);
+    const endText = endBlock === block ? startText : blockText(this.blocks[endBlock]!);
+    const start = blockOf(range.startContainer) === block ? (offsetIn(this.blocks[block]!, range.startContainer, range.startOffset, startText) ?? 0) : 0;
+    const end = blockOf(range.endContainer) === endBlock ? (offsetIn(this.blocks[endBlock]!, range.endContainer, range.endOffset, endText) ?? endText.text.length) : endText.text.length;
+    const parts: string[] = [];
+    for (let b = block; b <= endBlock; b++) {
+      const t = b === block ? startText.text : b === endBlock ? endText.text : blockText(this.blocks[b]!).text;
+      parts.push(t.slice(b === block ? start : 0, b === endBlock ? end : undefined));
+    }
+    const text = parts.join('\n').trim();
+    if (!text || (block === endBlock && end <= start)) return undefined;
+    return { block, start, endBlock, end, text };
+  }
+
+  /** The box of a place on screen (for the toolbar over a selection). */
+  boxOf(block: number, offset: number): DOMRect {
+    return this.placeRect(block, offset);
+  }
+
+  /** The text of a paragraph from a place, for a bookmark's words. */
+  textAt(block: number, offset = 0): string {
+    const el = this.blocks[block];
+    return el ? blockText(el).text.slice(offset) : '';
+  }
+
+  // ---------------------------------------------------------------- READ-11: reading aloud
+
+  /** The sentence at a place, or the first one after it; undefined past the chapter's end. */
+  sentenceAt(place: Place): Sentence | undefined {
+    for (let b = Math.max(0, place.block), first = true; b < this.blocks.length; b++, first = false) {
+      const text = blockText(this.blocks[b]!).text;
+      let at = first ? Math.min(place.offset, text.length) : 0;
+      while (at < text.length && /\s/.test(text[at]!)) at++;
+      if (at >= text.length) continue;
+      const [start, end] = sentenceAround(text, at, at + 1);
+      if (end > start) return { block: b, start, end, text: text.slice(start, end) };
+    }
+    return undefined;
+  }
+
+  /** The sentence after (1) or before (-1) one. */
+  sentenceNext(sentence: Pick<Sentence, 'block' | 'start' | 'end'>, direction: 1 | -1): Sentence | undefined {
+    if (direction > 0) return this.sentenceAt({ block: sentence.block, offset: sentence.end });
+    for (let b = sentence.block, first = true; b >= 0; b--, first = false) {
+      const text = blockText(this.blocks[b]!).text;
+      let at = first ? sentence.start - 1 : text.length - 1;
+      while (at >= 0 && /\s/.test(text[at]!)) at--;
+      if (at < 0) continue;
+      const [start, end] = sentenceAround(text, at, at + 1);
+      if (end > start) return { block: b, start, end, text: text.slice(start, end) };
+    }
+    return undefined;
+  }
+
+  /** The words of a sentence as offsets in its paragraph (analysed first; letters runs if that fails). */
+  async wordsIn(sentence: Pick<Sentence, 'block' | 'start' | 'end'>): Promise<[number, number][]> {
+    const ok = await this.ensure([sentence.block]);
+    const entry = ok ? this.analysed.get(sentence.block) : undefined;
+    if (entry) return entry.tokens.filter((t) => t.isWord && t.start >= sentence.start && t.end <= sentence.end).map((t): [number, number] => [t.start, t.end]);
+    const text = blockText(this.blocks[sentence.block]!).text;
+    return [...text.slice(sentence.start, sentence.end).matchAll(/[\p{L}\p{N}]+/gu)].map((m): [number, number] => [sentence.start + m.index!, sentence.start + m.index! + m[0].length]);
+  }
+
+  /** Draws the sentence and the word being read aloud (word offsets in the paragraph), or nothing. */
+  setSpeech(speech: { block: number; start: number; end: number; word?: [number, number] } | null): void {
+    this.speech = speech;
+    this.paintSpeech();
+    if (speech) this.ensureVisible(speech.block, speech.word?.[0] ?? speech.start);
+  }
+
+  private paintSpeech(): void {
+    const registry = highlights();
+    if (!registry) return;
+    const sp = this.speech;
+    const sentence = sp && this.rangeBetween(sp.block, sp.start, sp.block, sp.end);
+    const word = sp?.word && this.rangeBetween(sp.block, sp.word[0], sp.block, sp.word[1]);
+    const a = highlightOf(sentence ? [sentence] : []);
+    const b = highlightOf(word ? [word] : []);
+    if (a) registry.set('mitaii-speech', a);
+    if (b) registry.set('mitaii-speech-word', b);
+  }
+
+  /** The chapter shown. */
+  get chapterShown(): number {
+    return this.chapter;
   }
 
   /**

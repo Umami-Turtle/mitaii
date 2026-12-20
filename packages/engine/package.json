@@ -8,10 +8,11 @@
   "exports": {
     ".": "./src/index.ts",
     "./view": "./src/view.ts",
-    "./wasm": "./pkg/mitaii_wasm_bg.wasm"
+    "./wasm": "./pkg/mitaii_wasm_bg.wasm",
+    "./optimise": "./src/optimise.ts"
   },
   "scripts": {
-    "build": "RUSTFLAGS='-C target-feature=+simd128' cargo build -p mitaii-wasm --release --target wasm32-unknown-unknown && wasm-bindgen --target web --omit-default-module-path --out-dir pkg ../../target/wasm32-unknown-unknown/release/mitaii_wasm.wasm && bun scripts/patch-bindings.mjs",
+    "build": "RUSTFLAGS='-C target-feature=+simd128' cargo build -p mitaii-wasm -p mitaii-optimise --release --target wasm32-unknown-unknown && wasm-bindgen --target web --omit-default-module-path --out-dir pkg ../../target/wasm32-unknown-unknown/release/mitaii_wasm.wasm && bun scripts/patch-bindings.mjs && wasm-bindgen --target web --omit-default-module-path --out-dir pkg/optimise ../../target/wasm32-unknown-unknown/release/mitaii_optimise.wasm",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p ."
   },

@@ -21,6 +21,7 @@ import { startBilibili } from '../lib/adapters/bilibili.ts';
 import { isBilibiliHost } from '../lib/adapters/bilibili-urls.ts';
 import { isNetflixHost } from '../lib/adapters/netflix-bridge.ts';
 import { startNetflix } from '../lib/adapters/netflix.ts';
+import { takeMoment } from '../lib/adapters/moment.ts'; // W53 (PLAT-24)
 
 const names = new Intl.DisplayNames(['en'], { type: 'language' });
 const languageName = (code: string) => names.of(code) ?? code;
@@ -205,6 +206,7 @@ export default defineContentScript({
           return { site: 'web', id: url, title: session?.state().title ?? document.title, url };
         },
       });
+      void takeMoment(v); // W53 (PLAT-24): opened for a card's moment: go there when the video is ready
       // The page's own captions go as soon as our line has something to show (listen-first must not be given away).
       session.overlay.onCuesSet = hideNative;
       onAddTrack = () => [...v.textTracks].forEach(addTextTrack);

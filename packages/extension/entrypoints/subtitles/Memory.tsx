@@ -120,7 +120,7 @@ export function Cleanup() {
     setCleanup(next);
     void saveCleanup(next);
   };
-  const options = ['hearingImpaired', 'speakers', 'music'] as const;
+  const options = ['hearingImpaired', 'speakers', 'music', 'joinBroken', 'splitLong', 'cjkSpaces'] as const; // W53 (SUB-73): the last three tidy lines
   return (
     <>
       {(['subtitles', 'translation'] as const).map((role) => (

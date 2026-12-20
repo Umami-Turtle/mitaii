@@ -1,7 +1,8 @@
 /**
  * Background messages for subtitles that just work (W34), listed in lib/modules/index.ts:
  *
- * - `subs:cleanup` (SUB-72): cues with sound notes, speaker names or music symbols left out.
+ * - `subs:cleanup` (SUB-72): cues with sound notes, speaker names or music symbols left out, then (W53,
+ *   SUB-73) broken lines joined, long ones split and phrase spaces tidied, as the options say.
  * - `subs:split` (ACQ-29): a bilingual file split by script, or null.
  * - `subs:recall` (ACQ-21): the files remembered for an episode, and its title's sources.
  * - `subs:remember`: keep the file the learner chose for an episode (and, from an online source,
@@ -10,9 +11,12 @@
  * - `subs:forgetRole`, `subs:forget`: forget one line's file for an episode, or a whole title.
  * - `subs:list`: everything remembered, without the lines (subtitle manager, "Your data").
  * - `subs:prefetch`: fetch the next episode's file now, and say what happened.
+ * - `subs:momentTake` (W53, PLAT-24): the moment this tab was opened for, when it is this page's (taken once).
  */
-import { cleanupCues, splitBilingual, type BilingualSplit, type CleanupOptions } from '@mitaii/engine';
+import { cleanupCues, normaliseCues, splitBilingual, type BilingualSplit, type CleanupOptions, type NormaliseOptions } from '@mitaii/engine';
 import type { Cue } from '@mitaii/engine/view';
+import { browser } from 'wxt/browser';
+import { MOMENT_PREFIX, momentFor, type PendingMoment } from '../adapters/moment.ts';
 import { engineReady } from '../languages.ts';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
 import type { SourceOrigin, SubtitleRole } from '../protocol.ts';
@@ -39,7 +43,7 @@ export interface RememberRequest {
 }
 
 export type SubsMessage =
-  | { type: 'subs:cleanup'; cues: Cue[]; options: CleanupOptions }
+  | { type: 'subs:cleanup'; cues: Cue[]; options: CleanupOptions & NormaliseOptions }
   | { type: 'subs:split'; cues: Cue[] }
   | { type: 'subs:recall'; ids: TitleIds }
   | ({ type: 'subs:remember' } & RememberRequest)
@@ -47,7 +51,8 @@ export type SubsMessage =
   | { type: 'subs:forgetRole'; episodeId: string; role: SubtitleRole }
   | { type: 'subs:forget'; titleId: string }
   | { type: 'subs:list' }
-  | { type: 'subs:prefetch'; ids: TitleIds; role?: SubtitleRole };
+  | { type: 'subs:prefetch'; ids: TitleIds; role?: SubtitleRole }
+  | { type: 'subs:momentTake'; url: string };
 
 export interface SubsReplies {
   'subs:cleanup': Cue[];
@@ -59,6 +64,18 @@ export interface SubsReplies {
   'subs:forget': number;
   'subs:list': Awaited<ReturnType<typeof listMemory>>;
   'subs:prefetch': PrefetchOutcome | undefined;
+  'subs:momentTake': number | null;
+}
+
+/** W53 (PLAT-24): the moment kept for the asking tab by the moment page, if it is for this page; forgotten once taken. */
+async function takeMoment(tabId: number | undefined, url: string): Promise<number | null> {
+  if (tabId === undefined) return null;
+  const key = `${MOMENT_PREFIX}${tabId}`;
+  const pending = (await browser.storage.session.get(key))[key] as PendingMoment | undefined;
+  const seconds = momentFor(pending, url);
+  if (seconds === undefined) return null;
+  await browser.storage.session.remove(key);
+  return seconds;
 }
 
 const prefetchDeps = {
@@ -131,11 +148,17 @@ async function used(ids: TitleIds, role: SubtitleRole): Promise<null> {
   return null;
 }
 
-export const subtitleMemoryHandler: ModuleHandler = (message: ModuleMessage) => {
+/** SUB-72 and SUB-73 (W53): the cleanup first, then the line normalisation, each only when one of its options is on. */
+export function cleanView(cues: Cue[], o: CleanupOptions & NormaliseOptions): Cue[] {
+  const cleaned = o.hearingImpaired || o.speakers || o.music ? cleanupCues(cues, { hearingImpaired: o.hearingImpaired, speakers: o.speakers, music: o.music }) : cues;
+  return o.joinBroken || o.splitLong || o.cjkSpaces ? normaliseCues(cleaned, { joinBroken: o.joinBroken, splitLong: o.splitLong, cjkSpaces: o.cjkSpaces }) : cleaned;
+}
+
+export const subtitleMemoryHandler: ModuleHandler = (message: ModuleMessage, sender) => {
   const m = message as unknown as SubsMessage;
   switch (m.type) {
     case 'subs:cleanup':
-      return engineReady().then(() => cleanupCues(m.cues, m.options));
+      return engineReady().then(() => cleanView(m.cues, m.options));
     case 'subs:split':
       return engineReady().then(() => splitBilingual(m.cues));
     case 'subs:recall':
@@ -152,6 +175,8 @@ export const subtitleMemoryHandler: ModuleHandler = (message: ModuleMessage) => 
       return listMemory();
     case 'subs:prefetch':
       return prefetch(m.ids, m.role ?? 'subtitles', true);
+    case 'subs:momentTake':
+      return takeMoment(sender?.tab?.id, m.url);
     default:
       return undefined;
   }

@@ -106,6 +106,15 @@ fn parse_card(card: Option<String>) -> Result<Option<CardMemory>, JsError> {
     card.map(|json| from_json(&json)).transpose()
 }
 
+/// SRS-29: the review day at `now` for a clock `offsetMinutes` ahead of UTC and a
+/// day turning over at `cutoffHour`, given the day remembered from before (JSON).
+#[wasm_bindgen(js_name = reviewDay)]
+pub fn review_day(now: f64, offset_minutes: i32, cutoff_hour: u32, last: Option<String>) -> Result<String, JsError> {
+    use mitaii_core::srs::day;
+    let last: Option<day::ReviewDay> = last.map(|json| from_json(&json)).transpose()?;
+    to_json(&day::review_day(now as i64, offset_minutes, cutoff_hour, last.as_ref()))
+}
+
 // ------------------------------------------------------------------ language
 
 /// Collects a language's files before it is loaded.
@@ -725,6 +734,16 @@ pub fn cleanup_cues(cues: &str, options: &str) -> Result<String, JsError> {
     let cues: Vec<subtitles::Cue> = from_json(cues)?;
     let options: subtitles::cleanup::CleanupOptions = from_json(options)?;
     to_json(&subtitles::cleanup::cleanup_cues(&cues, &options))
+}
+
+/// Cues (JSON) with broken lines joined, over-long ones split and spaces
+/// between Japanese or Chinese phrases tidied, as `options` (JSON
+/// `NormaliseOptions`) says (SUB-73, W53), as JSON.
+#[wasm_bindgen(js_name = normaliseCues)]
+pub fn normalise_cues(cues: &str, options: &str) -> Result<String, JsError> {
+    let cues: Vec<subtitles::Cue> = from_json(cues)?;
+    let options: subtitles::normalise::NormaliseOptions = from_json(options)?;
+    to_json(&subtitles::normalise::normalise_cues(&cues, &options))
 }
 
 /// A bilingual file's cues (JSON) split by script into two tracks (ACQ-29),

@@ -255,6 +255,18 @@ try {
       const first = [...document.querySelectorAll('.rblock')].find((b) => b.getBoundingClientRect().bottom > view.top + 1);
       return { first: Number(first?.dataset.b), progress: document.querySelector('.reader-progress')?.textContent, read: document.querySelector('.read-count')?.textContent ?? '' };
     });
+    // The place is written once the scrolling has stopped; in a background tab (Chromium, after the
+    // welcome tab closed) timers and scroll events run about once a second, so wait for it to be stored.
+    const STORED = (doc) => new Promise((resolve) => {
+      const open = indexedDB.open('mitaii-reader');
+      open.onerror = () => resolve(null);
+      open.onsuccess = () => {
+        const get = open.result.transaction('reading').objectStore('reading').get(doc);
+        get.onsuccess = () => { resolve(get.result?.position?.block ?? null); open.result.close(); };
+        get.onerror = () => { resolve(null); open.result.close(); };
+      };
+    });
+    await h.until(async () => ((await h.inExtension(STORED, id)) === where.first ? 1 : null), `the place (paragraph ${where.first}) was not stored`);
     await h.open(`${origin}${PAGE}?doc=${id}`);
     // Read once the position has stayed the same for a second (the text above is drawn lazily).
     let previous = null;

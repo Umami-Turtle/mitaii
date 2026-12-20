@@ -154,3 +154,25 @@ header .to-settings + .progress { margin-left: 0; }
 .leech-form { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .leech-form [data-slot="field"] { display: flex; flex-direction: column; gap: 4px; width: 100%; }
 .mnemonic strong { font-weight: 600; }
+
+/* W50: question kinds (SRS-05, 06, 07, 27), typed answers (SRS-18), the paragraph (READ-22), notes (SRS-02, 22). */
+.question-frame { width: min(420px, 100%); border-radius: var(--ui-radius); }
+.pattern-name { font-size: clamp(24px, 4vw, 34px); }
+.typed-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.typed-form [data-slot="field"] { display: flex; flex-direction: column; gap: 4px; flex: 1 1 260px; }
+.typed-input { font-size: 20px; }
+.typed-feedback { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-left: 3px solid var(--ui-border); }
+.typed-feedback[data-verdict="right"] { border-left-color: color-mix(in srgb, green 60%, var(--ui-border)); }
+.typed-feedback[data-verdict="close"] { border-left-color: color-mix(in srgb, orange 70%, var(--ui-border)); }
+.typed-feedback[data-verdict="wrong"] { border-left-color: var(--ui-destructive, #b42318); }
+.typed-diff { font-size: 20px; }
+.typed-diff ins { text-decoration: none; background: color-mix(in srgb, green 22%, transparent); border-radius: 3px; }
+.typed-diff del { background: color-mix(in srgb, var(--ui-destructive, #b42318) 22%, transparent); border-radius: 3px; }
+.answers [data-proposed] { outline: 2px dashed var(--accent-card, #2f6fd6); outline-offset: 2px; }
+.context { margin: 0; padding: 8px 12px; border-left: 3px solid var(--ui-border); }
+.context p { margin: 4px 0 0; line-height: 1.6; }
+.context p:lang(ja), .context p:lang(zh) { line-height: 1.8; }
+.context mark { background: color-mix(in srgb, var(--accent-card, #2f6fd6) 18%, transparent); color: inherit; }
+.voice-credit { font-size: 12px; }
+.fit-note, .retire-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fit-note p { flex: 1 1 320px; margin: 0; }

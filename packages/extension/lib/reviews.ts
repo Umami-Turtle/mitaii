@@ -5,7 +5,7 @@
  */
 import { createScheduler, type Entry, type KnowledgeRecord, type KnowledgeState, type Rating, type Scheduler } from '@mitaii/engine';
 import { browser } from 'wxt/browser';
-import { buryUntil, dayStart, DAY_MS, isAvailable, MATURE_DAYS, remark, type Card, type CardFlag, type CardView, type MineRequest } from './cards.ts';
+import { buryUntil, DAY_MS, isAvailable, MATURE_DAYS, remark, type Card, type CardFlag, type CardView, type MineRequest } from './cards.ts';
 import { addMined, answersSince, cardsOf, framesFor, getCard, putCards, removeScene, saveAnswer, setSuspended, undoAnswer as undoAnswerInDb, updateCard } from './cards-db.ts';
 import { knowledgeFor, recordEvents, restoreKnowledge } from './db.ts';
 import { engineReady, entriesById } from './languages.ts';
@@ -19,19 +19,34 @@ import { afterAnswer, handleLeech, markLeech, unpark, type LeechAction } from '.
 import { spreadSiblings, type SiblingCandidate } from './review/siblings.ts';
 import { recentPace, simulateGood, summarize, WORKLOAD_DAYS, type Workload, type WorkloadPlan } from './review/workload.ts';
 import { FLAG_ORDER } from './review/flags.ts';
+import { currentDay, offsetMinutes, shownFrom, dueToday } from './review/day.ts';
+import { parametersFor } from './review/parameters.ts';
+import type { KindOptions } from './review/kinds.ts';
+import { addToPatterns } from './review/pattern-cards.ts';
+import { hasGoodVoice } from './review/starter.ts';
 
 const EXTRA_KEY = 'reviewExtra';
 /** Senses kept on a card, for picking another one later. */
 const MAX_SENSES = 8;
 
-const schedulers = new Map<number, Scheduler>();
+const schedulers = new Map<string, Scheduler>();
 
-async function scheduler(): Promise<Scheduler> {
+/**
+ * The scheduler for a language: the learner's own memory curve when one was fitted and is in use
+ * (SRS-02), the default one otherwise, at the learner's target retention.
+ */
+async function scheduler(lang?: string): Promise<Scheduler> {
   await engineReady();
-  const { retention } = await loadReviewSettings();
-  let s = schedulers.get(retention);
-  if (!s) schedulers.set(retention, (s = createScheduler(retention)));
+  const [{ retention }, parameters] = await Promise.all([loadReviewSettings(), lang ? parametersFor(lang) : Promise.resolve([] as number[])]);
+  const key = `${retention}|${parameters.join(',')}`;
+  let s = schedulers.get(key);
+  if (!s) schedulers.set(key, (s = createScheduler(retention, parameters)));
   return s;
+}
+
+/** What the review page may ask of a language's cards (SRS-05, 06, 07, 18). */
+function kindOptions(settings: Awaited<ReturnType<typeof loadReviewSettings>>, lang: string, voice: boolean): KindOptions {
+  return { listening: settings.listening, audioCloze: settings.audioCloze, production: settings.production, typed: settings.typedLangs.includes(lang), voice };
 }
 
 /** A word's state follows its card: learning until the card matures, then known. */
@@ -78,6 +93,9 @@ export async function mine(request: MineRequest): Promise<MineResult> {
     state = await cardEvent(card, at, false);
   }
   cardsChanged(card.lang);
+  // SRS-27: a line with a grammar pattern the learner made a card of joins that card, later.
+  const scene = card.scenes.find((s) => s.id === saved.sceneId);
+  if (scene && card.kind !== 'pattern') void addToPatterns(card.lang, scene).catch(() => []);
   return { outcome: saved.outcome, card, state, undo };
 }
 
@@ -133,8 +151,10 @@ async function exposuresOf(lang: string, cards: Card[]): Promise<Map<string, num
 
 async function session(lang: string, add: { newCards?: number; reviews?: number } = {}): Promise<SessionPlan> {
   const now = Date.now();
-  const day = dayStart(now);
-  const [settings, stored, log, s] = await Promise.all([loadReviewSettings(), cardsOf(lang), answersSince(lang, now - TIMING_WINDOW_MS), scheduler()]);
+  // SRS-29: the learner's review day, which starts at the hour they chose and survives travel.
+  const reviewDay = await currentDay(now);
+  const day = reviewDay.start;
+  const [settings, stored, log, s] = await Promise.all([loadReviewSettings(), cardsOf(lang), answersSince(lang, now - TIMING_WINDOW_MS), scheduler(lang)]);
   // Parked leeches whose time is up come back (SRS-13).
   const unparked = stored.flatMap((c) => unpark(c, now) ?? []);
   if (unparked.length) await putCards(unparked);
@@ -151,13 +171,14 @@ async function session(lang: string, add: { newCards?: number; reviews?: number 
 
   const available = cards.filter((c) => isAvailable(c, now));
   const reviewing = available.filter((c) => c.status === 'review' && c.memory);
-  const due = reviewing.filter((c) => c.due <= now).map((c) => ({ id: c.id, due: c.due, retrievability: s.retrievability(c.memory!, now) }));
+  // A card from an earlier day falling due today is due from the day's start (SRS-29).
+  const due = reviewing.filter((c) => dueToday(c, reviewDay, now)).map((c) => ({ id: c.id, due: Math.min(c.due, now), retrievability: s.retrievability(c.memory!, now) }));
   const plan = planReviews(due, day, dailySeconds - spent, seconds.review, extra.reviews);
 
   const shown = new Set(plan.shown.map((c) => c.id));
   const step: Step = (memory, at) => s.review(memory, 'good', at);
   const ahead = forecast(
-    reviewing.filter((c) => !(c.due <= now && !shown.has(c.id))).map((c) => ({ memory: c.memory!, due: c.due })),
+    reviewing.filter((c) => !(dueToday(c, reviewDay, now) && !shown.has(c.id))).map((c) => ({ memory: c.memory!, due: c.due })),
     day,
     FORECAST_DAYS,
     step,
@@ -203,7 +224,8 @@ async function session(lang: string, add: { newCards?: number; reviews?: number 
 
   const capacity = Number.isFinite(dailySeconds) ? Math.floor(dailySeconds / seconds.review) : Infinity;
   const days = plan.heldBack ? catchUpDays(plan.heldBack, capacity, ahead.slice(1)) : 0;
-  const future = reviewing.filter((c) => c.due > now).reduce((min, c) => Math.min(min, c.due), Infinity);
+  const offset = offsetMinutes(now);
+  const future = reviewing.filter((c) => !dueToday(c, reviewDay, now)).reduce((min, c) => Math.min(min, shownFrom(c, reviewDay, offset, settings.dayStartsAt)), Infinity);
   const minutes = (shownToday.length * seconds.review + introduced.length * freshCost(seconds)) / 60;
 
   return {
@@ -224,6 +246,8 @@ async function session(lang: string, add: { newCards?: number; reviews?: number 
     simpleMode: settings.simpleMode,
     siblingsHeld,
     leeches: cards.filter((c) => c.status !== 'suspended' && c.flags?.includes('leech')).length,
+    kinds: kindOptions(settings, lang, await hasGoodVoice(lang)),
+    dayEnds: reviewDay.end,
   };
 }
 
@@ -253,7 +277,7 @@ export async function cardView(id: string): Promise<CardView> {
   const stored = await getCard(id);
   if (!stored) throw new Error('the card no longer exists');
   const card = await withEntry(stored);
-  const [s, frames] = await Promise.all([scheduler(), framesFor(card)]);
+  const [s, frames] = await Promise.all([scheduler(card.lang), framesFor(card)]);
   return { card, outcomes: s.outcomes(card.memory, Date.now()), frames };
 }
 
@@ -261,7 +285,9 @@ export async function answer(id: string, rating: Rating, ms?: number): Promise<R
   const card = await getCard(id);
   if (!card) throw new Error('the card no longer exists');
   const now = Date.now();
-  const after = (await scheduler()).review(card.memory, rating, now);
+  // The answer belongs to the review day (SRS-29): it is remembered as seen now.
+  await currentDay(now);
+  const after = (await scheduler(card.lang)).review(card.memory, rating, now);
   const saved = await saveAnswer(card, rating, after, now, ms);
   // SRS-13: forgotten once too often, the card is a leech and goes to the inbox; a pinned scene
   // was shown, so the usual rotation resumes.
@@ -290,7 +316,9 @@ export async function suspendCard(id: string, suspended: boolean): Promise<{ car
 
 /** Hide a card until the next review day. */
 export async function buryCard(id: string): Promise<{ card: Card }> {
-  const card = await updateCard(id, (c) => ({ ...c, buriedUntil: buryUntil(Date.now()) }));
+  // Until the next review day starts (SRS-29), wherever the learner is.
+  const until = (await currentDay().catch(() => undefined))?.end ?? buryUntil(Date.now());
+  const card = await updateCard(id, (c) => ({ ...c, buriedUntil: until }));
   cardsChanged(card.lang);
   return { card };
 }
@@ -301,6 +329,11 @@ export async function restoreCard(id: string): Promise<{ card: Card }> {
     const next: Card = { ...c, status: c.status === 'suspended' ? (c.memory ? 'review' : 'new') : c.status };
     delete next.buriedUntil;
     delete next.parkedUntil;
+    // SRS-22: a retired card comes back, and is not suggested for retiring again for a while.
+    if (c.retired) {
+      delete next.retired;
+      next.retireIgnored = Date.now();
+    }
     return next;
   });
   cardsChanged(card.lang);
@@ -413,8 +446,8 @@ export async function leechAction(id: string, action: LeechAction, mnemonic?: st
  */
 export async function workload(lang: string, newPerDay?: number): Promise<Workload> {
   const now = Date.now();
-  const day = dayStart(now);
-  const [settings, cards, log, s] = await Promise.all([loadReviewSettings(), cardsOf(lang), answersSince(lang, now - TIMING_WINDOW_MS), scheduler()]);
+  const day = (await currentDay(now)).start;
+  const [settings, cards, log, s] = await Promise.all([loadReviewSettings(), cardsOf(lang), answersSince(lang, now - TIMING_WINDOW_MS), scheduler(lang)]);
   const seconds = estimateSeconds(log.map((e) => ({ at: e.at, ms: e.ms, first: !e.before.memory, again: e.rating === 'again' })));
   const pace = recentPace(log.filter((e) => !e.before.memory).map((e) => e.at), day);
   const reviewing = cards.filter((c) => c.status === 'review' && c.memory);

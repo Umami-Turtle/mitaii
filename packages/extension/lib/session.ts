@@ -28,7 +28,8 @@ import type { BilingualSplit } from '@mitaii/engine';
 import { guessLanguage } from './language-guess.ts';
 import { callModule } from './modules/types.ts';
 import type { Appearance } from './overlay-appearance.ts';
-import { CLEANUP_KEY, cleansAnything, DEFAULT_CLEANUP, loadCleanup, normalizeCleanup, type CleanupSettings } from './sources/cleanup-settings.ts';
+import { CLEANUP_KEY, cleansAnything, DEFAULT_CLEANUP, loadCleanup, normalises, normalizeCleanup, type CleanupSettings } from './sources/cleanup-settings.ts'; // W53: normalises
+import { noteSource } from './overlay/source-lines.ts'; // W53 (SUB-72)
 import { chooseTrack, kindOf, type ChoiceReason } from './sources/track-choice.ts';
 import { keeper, sameAddress, sameLines } from './sources/track-merge.ts';
 import type { SubtitleQuery, SubtitleResult } from './sources/types.ts';
@@ -224,6 +225,7 @@ export class VideoSession {
       onPosition: (position) => void updateSite(location.hostname, (site) => ({ ...site, position })),
       onToggleMode: () => this.toggleMode(),
       watchStartedAt: this.startedAt,
+      fixesKey: options.titleKey, // W53 (SUB-70)
     });
     this.overlay.setAppearance(options.settings.appearance);
     this.startW34(); // W34
@@ -419,6 +421,7 @@ export class VideoSession {
       const shown = await this.cleanView(role, parsed.cues); // W34 (SUB-72)
       if (!this.alive || this.selected[role] !== id) return;
       if (role === 'subtitles') {
+        this.overlay.setTrack(source.info); // W53 (ACQ-08)
         this.overlay.setCues(shown);
         this.hider.setOn(parsed.cues.length > 0);
         this.setMessage(parsed.cues.length ? '' : t('session.empty'));
@@ -464,6 +467,15 @@ export class VideoSession {
         // The adapter replaces this session; answer with the state as it was.
         setTimeout(() => this.options.switchVideo!(), 0);
         break;
+      case 'session:export': {
+        // W53 (SUB-71)
+        const file = this.overlay.exportTrack(command.format);
+        if (!file) throw new Error(t('subTools.export.none'));
+        return { ...this.state(), exported: file };
+      }
+      case 'session:fixes': // W53 (SUB-70)
+        this.overlay.fixesCommand(command.action);
+        break;
       case 'session:hideSiteCaptions': {
         if (command.clear) {
           await updateSite(location.hostname, (site) => ({ ...site, hideSelector: undefined }));
@@ -507,6 +519,7 @@ export class VideoSession {
       hidesSiteCaptions: Boolean(siteMemory(this.watching, location.hostname).hideSelector),
       otherVideos: this.options.otherVideos?.() || undefined,
       ...this.w34State(), // W34
+      fixes: this.overlay.fixes, // W53 (SUB-70)
     };
   }
 
@@ -549,6 +562,7 @@ export class VideoSession {
       if (!this.alive || this.selected[role] !== id) return;
       source.parsed = { cues, format: source.info.origin };
       source.info = { ...source.info, lines: cues.length };
+      if (role === 'subtitles') this.overlay.setTrack(source.info); // W53 (ACQ-08)
       if (role === 'subtitles') this.overlay.setCues(cues);
       else this.overlay.setTranslation(cues);
       this.announce();
@@ -638,13 +652,16 @@ export class VideoSession {
   /** SUB-72: the lines as this line shows them (the track's own lines are never changed). */
   private cleanView(role: SubtitleRole, cues: Cue[]): Promise<Cue[]> {
     const options = this.cleanup[role];
-    if (!cleansAnything(options) || !cues.some((c) => MAY_CLEAN.test(c.text))) return Promise.resolve(cues);
+    // W53 (SUB-73): tidying (joining, splitting, CJK spaces) may change any track, not only one with notes.
+    if (!cleansAnything(options) || (!normalises(options) && !cues.some((c) => MAY_CLEAN.test(c.text)))) return Promise.resolve(cues);
     const key = JSON.stringify(options);
     let views = this.cleaned.get(cues);
     if (!views) this.cleaned.set(cues, (views = new Map()));
     let view = views.get(key);
     if (!view) {
-      view = callModule<Cue[]>({ type: 'subs:cleanup', cues, options }).catch(() => cues);
+      view = callModule<Cue[]>({ type: 'subs:cleanup', cues, options })
+        .then((shown) => (noteSource(shown, cues), shown)) // W53 (SUB-72): the transcript's notes
+        .catch(() => cues);
       views.set(key, view);
     }
     return view;

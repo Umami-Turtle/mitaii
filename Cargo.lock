@@ -677,6 +677,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mitaii-optimise"
+version = "0.0.1"
+dependencies = [
+ "getrandom",
+ "mitaii-core",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "mitaii-pack"
 version = "0.0.1"
 dependencies = [

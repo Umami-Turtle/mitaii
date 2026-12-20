@@ -13,7 +13,8 @@ export interface Cue {
   endMs: number;
   text: string;
   /** Start time of each word when the source provides it (YouTube auto-captions do). */
-  words?: { text: string; startMs: number }[];
+  /** W53 (ACQ-08): `conf`, how sure speech recognition was of the word (0–1), where the source says. */
+  words?: { text: string; startMs: number; conf?: number }[];
   /** The style the line is drawn in, for formats that name one (ASS/SSA): tells signs and songs from dialogue. */
   style?: string;
   /** Who says the line, for formats that name one (the ASS/SSA `Name` field). */

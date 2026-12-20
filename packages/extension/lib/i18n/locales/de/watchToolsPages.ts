@@ -13,7 +13,7 @@ export const watchToolsPages: Translation<typeof en> = {
   'watchToolsPages.fontHint': '„Leichter lesbar“ nimmt OpenDyslexic oder Atkinson Hyperlegible, wenn sie installiert sind, sonst Verdana oder eine ähnlich breite Schrift, mit mehr Abstand zwischen Buchstaben und Wörtern, in der Zeile und im Wortfenster.',
   'watchToolsPages.tab': 'Gemerkte Zeilen',
   'watchToolsPages.empty': 'Noch keine gemerkten Zeilen. Drücke beim Schauen <kbd>{key}</kbd>, um die Zeile auf dem Bildschirm zu merken.',
-  'watchToolsPages.note': 'Öffne die Stelle und drücke <kbd>{key}</kbd> auf einem Wort, um eine Karte mit Bild und Ton zu speichern. Eine Karte von hier hat nur die Zeile.',
+  'watchToolsPages.note': 'Öffne die Stelle und drücke <kbd>{key}</kbd> auf einem Wort, um eine Karte mit Bild und Ton zu speichern. Eine Karte von hier bekommt Bild und Ton, die mit der Zeile gespeichert sind, sonst nur die Zeile.',
   'watchToolsPages.when': '{title}, bei {time}',
   'watchToolsPages.open': 'Stelle öffnen',
   'watchToolsPages.openName': 'Die Stelle von „{text}“ öffnen',

@@ -25,7 +25,9 @@ import { coach } from './coach.ts'; // W47 (ONB-09)
 import { seedReasons } from './seedReasons.ts'; // W47 (ONB-08, ONB-11)
 import { watchTools } from './watchTools.ts'; // W44
 import { dictPanel } from './dictPanel.ts'; // W45
+import { miningContent } from './miningContent.ts'; // W51
+import { subTools } from './subTools.ts'; // W53
 
-export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix, know, subs, mined, langDetails, watchTools, coach, seedReasons, dictPanel } as const;
+export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix, know, subs, mined, langDetails, watchTools, coach, seedReasons, dictPanel, miningContent, subTools } as const;
 
-export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix, ...know, ...subs, ...mined, ...langDetails, ...watchTools, ...coach, ...seedReasons, ...dictPanel } as const;
+export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix, ...know, ...subs, ...mined, ...langDetails, ...watchTools, ...coach, ...seedReasons, ...dictPanel, ...miningContent, ...subTools } as const;

@@ -41,7 +41,13 @@ export type ShortcutAction =
   | 'openReviews'
   // W44
   | 'missedLine'
-  | 'bookmarkLine';
+  | 'bookmarkLine'
+  // W53: the subtitle toolbox
+  | 'fixLine'
+  | 'skipSilences'
+  | 'coverBar'
+  | 'verticalLine'
+  | 'ownFullscreen';
 
 /** When an action may take its key: never steal a site's key for nothing. */
 export type ShortcutScope =
@@ -96,6 +102,8 @@ export const SHORTCUTS: readonly ShortcutInfo[] = [
   shortcut('revealLine', 'Q', 'Playback', 'line'),
   // W44 (SUB-16): H as in "huh?". Works without subtitles too (a few seconds back), so always.
   shortcut('missedLine', 'H', 'Playback', 'always'),
+  // W53 (SUB-24): G as in "gap".
+  shortcut('skipSilences', 'G', 'Playback', 'line'),
   shortcut('prevWord', '[', 'Words', 'line'),
   shortcut('nextWord', ']', 'Words', 'line'),
   shortcut('pinWord', 'Enter', 'Words', 'word'),
@@ -116,12 +124,18 @@ export const SHORTCUTS: readonly ShortcutInfo[] = [
   shortcut('lineStartsNow', 'Shift+A', 'Timing', 'line'),
   shortcut('nextLineStartsNow', 'Shift+D', 'Timing', 'line'),
   shortcut('syncPoint', 'Shift+F', 'Timing', 'line'),
+  // W53 (SUB-70): fix the line showing, in the transcript.
+  shortcut('fixLine', 'Shift+L', 'Timing', 'line'),
   shortcut('explainLine', 'Shift+W', 'Panels', 'line'),
   shortcut('transcript', 'Shift+T', 'Panels', 'line'),
   shortcut('cheatSheet', 'Shift+?', 'Panels', 'always'),
   shortcut('toggleMode', 'Shift+M', 'Panels', 'always'),
   shortcut('openManager', 'Shift+S', 'Panels', 'always'),
   shortcut('openReviews', 'Shift+R', 'Panels', 'always'),
+  // W53: a bar over the picture's own subtitles (SUB-14), lines top to bottom (SUB-26), mitaii's fullscreen (SUB-74).
+  shortcut('coverBar', 'Shift+C', 'Panels', 'always'),
+  shortcut('verticalLine', 'Shift+V', 'Panels', 'line'),
+  shortcut('ownFullscreen', 'Shift+Enter', 'Panels', 'always'),
 ];
 
 export const SHORTCUT_INFO = Object.fromEntries(SHORTCUTS.map((s) => [s.action, s])) as Record<ShortcutAction, ShortcutInfo>;

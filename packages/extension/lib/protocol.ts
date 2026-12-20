@@ -174,6 +174,10 @@ export interface SessionState {
   durationMs?: number;
   /** The page's host, for settings kept per site (SUB-68). */
   host?: string;
+  /** W53 (SUB-70): the learner's fixes to this title's lines, and how many no longer match the track showing. */
+  fixes?: { count: number; missing: number };
+  /** W53 (SUB-71): the track asked for with `session:export`, as a file. */
+  exported?: { name: string; text: string };
 }
 
 /** Commands from the subtitle manager to the content script of one frame. */
@@ -186,7 +190,11 @@ export type SessionCommand =
   /** Let the learner point at the site's own captions to hide them on this site; `clear` shows them again. */
   | { type: 'session:hideSiteCaptions'; clear?: boolean }
   /** Move the subtitles to the next video in the same frame. */
-  | { type: 'session:nextVideo' };
+  | { type: 'session:nextVideo' }
+  /** W53 (SUB-71): the lines shown, fixes in and timed to this video, as an SRT or WebVTT file. */
+  | { type: 'session:export'; format: 'srt' | 'vtt' }
+  /** W53 (SUB-70): undo the last fix, or remove them all. */
+  | { type: 'session:fixes'; action: 'undo' | 'clear' };
 
 export interface Responses {
   analyze: AnalyzeResult;

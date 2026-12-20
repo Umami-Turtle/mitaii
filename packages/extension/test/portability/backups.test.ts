@@ -150,7 +150,7 @@ describe('exporting everything', () => {
     const out = await buildExport(snapshot);
     expect(out.fileName).toBe('mitaii-export-2026-12-06.zip');
     const files = unzipSync(out.bytes);
-    expect(Object.keys(files).sort()).toEqual(['README.txt', 'anki/de.apkg', 'cards.csv', 'history.csv', 'media/index.json', 'media/w_de_Haus_noun_1.jpg', 'mitaii-backup.json', 'notes.csv', 'reviews.csv', 'words.csv']);
+    expect(Object.keys(files).sort()).toEqual(['README.txt', 'anki/de.apkg', 'cards.csv', 'history.csv', 'media/index.json', 'media/w_de_Haus_noun_1.jpg', 'mitaii-backup.json', 'notes.csv', 'reviews.csv', 'saved-lines.csv', 'words.csv']);
     const csv = (name: string) => parseCsv(new TextDecoder().decode(files[name]));
     expect(csv('words.csv')[1]).toEqual(['de', 'Haus|noun', 'learning', 'false', '3', '0', '1', '0', '2026-12-01T10:00:00.000Z', '2026-12-01T10:00:00.000Z', '2026-12-01T10:00:00.000Z', 'das Haus, die Häuser', 'A1']);
     expect(csv('history.csv').map((r) => r[4])).toEqual(['event', 'lookup', 'card']);

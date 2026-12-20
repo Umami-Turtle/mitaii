@@ -124,7 +124,7 @@ function copyChildren(from: Node, to: Element, out: Document, options: SanitizeO
       continue;
     }
     if (name === 'IMG') {
-      const img = picture(el.getAttribute('src') ?? '', el.getAttribute('alt') ?? '', out, options, state);
+      const img = el.hasAttribute('src') ? picture(el.getAttribute('src') ?? '', el.getAttribute('alt') ?? '', out, options, state) : keptPicture(el, out, options, state);
       if (img) to.append(img);
       continue;
     }
@@ -174,6 +174,26 @@ function picture(src: string, alt: string, out: Document, options: SanitizeOptio
 }
 
 /** A picture that is not shown: its description, if it has one, in its place. */
+/**
+ * A picture cleaned before (a stored chapter, cleaned again when it is shown): kept as it was, by the
+ * same rules. Without this, every stored picture was dropped when its chapter was drawn.
+ */
+function keptPicture(el: Element, out: Document, options: SanitizeOptions, state: { remoteImages: number }): HTMLElement | null {
+  const alt = el.getAttribute('alt') ?? '';
+  const res = el.getAttribute('data-res');
+  if (res) {
+    if (!options.hasResource?.(res)) return missing(alt, out);
+    const img = out.createElement('img');
+    img.setAttribute('alt', alt.slice(0, 500));
+    img.setAttribute('data-res', res);
+    return img;
+  }
+  const remote = el.getAttribute('data-remote');
+  if (remote) return /^https?:\/\//i.test(remote) ? picture(remote, alt, out, options, state) : missing(alt, out);
+  const inline = el.getAttribute('data-inline');
+  return inline ? picture(inline, alt, out, options, state) : missing(alt, out);
+}
+
 function missing(alt: string, out: Document): HTMLElement | null {
   if (!alt.trim()) return null;
   const span = out.createElement('span');

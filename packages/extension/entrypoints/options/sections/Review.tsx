@@ -16,6 +16,7 @@ import { useLocale, useT } from '../../../lib/i18n/react.tsx';
 import { LANGUAGES, loadSettings } from '../../../lib/protocol.ts';
 import { callReviews } from '../../../lib/review/messages.ts';
 import { LIMITS, loadReviewSettings, saveReviewSettings, type ReviewSettings } from '../../../lib/review/settings.ts';
+import { ReviewKinds } from './ReviewKinds.tsx'; // W50 (SRS-05, 06, 07, 18, 29)
 
 function NumberSetting({ label, description, value, limits, format, onCommit }: { label: string; description: string; value: number; limits: { min: number; max: number; step: number }; format?: Intl.NumberFormatOptions; onCommit: (value: number) => void }) {
   const locale = useLocale();
@@ -166,6 +167,7 @@ export function ReviewSection() {
             <SwitchThumb />
           </Switch>
         </Field>
+        <ReviewKinds settings={settings} save={(patch) => void save(patch)} />
       </div>
       <HeldCards />
     </div>

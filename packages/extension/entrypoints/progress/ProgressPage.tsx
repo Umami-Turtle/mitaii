@@ -14,6 +14,7 @@ import type { Progress, ProgressWeek } from '../../lib/knowledge/progress.ts';
 import { wordOf, type WatchSummary } from '../../lib/knowledge/watch.ts';
 import { loadSettings } from '../../lib/protocol.ts';
 import { SweepSection } from './SweepSection.tsx';
+import { EpisodeLink } from '../../lib/mining/EpisodeLink.tsx'; // W51 (MINE-13)
 
 /** "2 h 5 min", or "25 minutes" under an hour. */
 export function formatWatched(ms: number): string {
@@ -96,6 +97,7 @@ function SessionItem({ session, open }: { session: WatchSummary; open: boolean }
         </CollapsibleTrigger>
         <CollapsiblePanel>
           <div className="session-body">
+            <EpisodeLink id={session.id} />
             {session.newWords.length > 0 && <p lang={session.lang}>{t('progress.sessions.newWords', { words: words(session.newWords) })}</p>}
             {session.nowKnown.length > 0 && <p lang={session.lang}>{t('progress.sessions.nowKnownWords', { words: words(session.nowKnown) })}</p>}
             {session.mined.length > 0 && <p lang={session.lang}>{t('progress.sessions.minedWords', { words: formatList(session.mined.slice(0, 30)) })}</p>}

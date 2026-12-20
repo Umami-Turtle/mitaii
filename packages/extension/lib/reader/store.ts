@@ -5,13 +5,17 @@
  * - `docs`: what the start screen lists (`ReaderDoc`);
  * - `chapters`: each chapter's clean HTML, by `[doc, index]`;
  * - `files`: a book's pictures, as Blobs, by `[doc, path]`;
- * - `reading`: where the learner is, the look, what was read and marked (`ReadingState`).
+ * - `reading`: where the learner is, the look, what was read and marked, bookmarks, highlights and
+ *   notes (`ReadingState`);
+ * - `analysis` (version 2, W52): what the whole-book analysis found (READ-08, READ-09), by doc id.
  */
 import type { ReaderDoc, ReadingState } from './types.ts';
 import { emptyReadingState } from './types.ts';
 
 export const READER_DB = 'mitaii-reader';
-const VERSION = 1;
+const VERSION = 2;
+/** Every store, for transactions that touch a whole text. */
+export const READER_STORES = ['docs', 'chapters', 'files', 'reading', 'analysis'] as const;
 
 export interface StoredChapter {
   doc: string;
@@ -27,6 +31,11 @@ export interface StoredFile {
 
 let opened: Promise<IDBDatabase> | undefined;
 
+/** The reader's database (also read by backups, lib/reader/backup.ts). */
+export function readerDb(): Promise<IDBDatabase> {
+  return db();
+}
+
 function db(): Promise<IDBDatabase> {
   opened ??= new Promise((resolve, reject) => {
     const req = indexedDB.open(READER_DB, VERSION);
@@ -36,6 +45,7 @@ function db(): Promise<IDBDatabase> {
       if (!d.objectStoreNames.contains('chapters')) d.createObjectStore('chapters', { keyPath: ['doc', 'index'] });
       if (!d.objectStoreNames.contains('files')) d.createObjectStore('files', { keyPath: ['doc', 'path'] });
       if (!d.objectStoreNames.contains('reading')) d.createObjectStore('reading', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('analysis')) d.createObjectStore('analysis', { keyPath: 'id' });
     };
     req.onsuccess = () => {
       req.result.onversionchange = () => {
@@ -56,14 +66,14 @@ export function closeReaderDb(): void {
   void closing?.then((d) => d.close()).catch(() => {});
 }
 
-const done = (tx: IDBTransaction) =>
+export const done = (tx: IDBTransaction) =>
   new Promise<void>((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error ?? new Error('transaction aborted'));
   });
 
-const result = <T>(req: IDBRequest<T>) =>
+export const result = <T>(req: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -125,11 +135,31 @@ export async function getFiles(id: string): Promise<Map<string, Blob>> {
 /** Removes a text or book and everything kept for it. */
 export async function removeDoc(id: string): Promise<void> {
   const d = await db();
-  const tx = d.transaction(['docs', 'chapters', 'files', 'reading'], 'readwrite');
+  const tx = d.transaction([...READER_STORES], 'readwrite');
   tx.objectStore('docs').delete(id);
   tx.objectStore('chapters').delete(IDBKeyRange.bound([id, -Infinity], [id, Infinity]));
   tx.objectStore('files').delete(IDBKeyRange.bound([id, ''], [id, '￿']));
   tx.objectStore('reading').delete(id);
+  tx.objectStore('analysis').delete(id);
+  await done(tx);
+}
+
+/** Every reading state (for the totals on the start screen). */
+export async function listReading(): Promise<ReadingState[]> {
+  const d = await db();
+  return result(d.transaction('reading').objectStore('reading').getAll() as IDBRequest<ReadingState[]>);
+}
+
+/** READ-08: the stored analysis of a text, if any. */
+export async function getAnalysis<T extends { id: string }>(id: string): Promise<T | undefined> {
+  const d = await db();
+  return result(d.transaction('analysis').objectStore('analysis').get(id) as IDBRequest<T | undefined>);
+}
+
+export async function putAnalysis<T extends { id: string }>(value: T): Promise<void> {
+  const d = await db();
+  const tx = d.transaction('analysis', 'readwrite');
+  tx.objectStore('analysis').put(value);
   await done(tx);
 }
 

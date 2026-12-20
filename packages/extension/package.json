@@ -17,11 +17,13 @@
   },
   "dependencies": {
     "@mitaii/engine": "workspace:*",
+    "@mozilla/readability": "0.6.0",
     "@ui-sdk/core": "^0.1.0-beta.25",
     "@ui-sdk/react": "^0.1.0-beta.25",
     "fflate": "^0.8.4",
     "fzstd": "^0.1.1",
     "onnxruntime-web": "1.31.1",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sql.js": "^1.17.0"

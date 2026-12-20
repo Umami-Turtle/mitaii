@@ -159,8 +159,8 @@ describe('the reader page', () => {
     render(<Reader search="" />);
     const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
     const user2 = userEvent.setup({ pointerEventsCheck: 0, applyAccept: false });
-    await user2.upload(input, new File(['%PDF'], 'buch.pdf', { type: 'application/pdf' }));
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('mitaii cannot read this kind of file. Choose a .txt, .md, .html or .epub file.'));
+    await user2.upload(input, new File(['PK'], 'brief.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/^mitaii cannot read this kind of file\. Choose a \.txt, \.md, \.html, \.epub or \.pdf file\.$/));
   });
 
   it('a removed text says so, with a way back', async () => {

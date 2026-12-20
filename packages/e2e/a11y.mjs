@@ -197,6 +197,11 @@ try {
       ['/reader.html', 'reader page'],
       ['/dictionary.html?lang=de&q=Hund', 'dictionary page'], // W45 (DICT-18)
       ['/dictionary.html?lang=de#history', 'dictionary history'], // W45 (DICT-16)
+      ['/manga.html', 'manga page'], // W48 (MANGA-01)
+      ['/options.html#mining', 'settings mining'], // W51 (MINE-21, ONB-06)
+      ['/episode.html', 'after-watching page'], // W51 (MINE-13): with no episode it says so
+      ['/cards.html', 'cards page'], // W50: the card browser (SRS-25)
+      ['/cards.html#memory', 'cards memory'], // W50 (SRS-02, 22, 28)
     ];
     for (const [path, name] of pages) {
       await h.open(`${origin}${path}`);
@@ -206,6 +211,21 @@ try {
       await sleep(900);
       await check(part, `${name} (${theme})`);
       await h.shot(part, `${name.replace(/\s+/g, '-')}-${theme}`);
+    }
+    // W52 (READ-05/07/08/11/19): the reader's reading screen, a pasted text with its three panels open.
+    {
+      const READER = '/reader.html';
+      await h.open(`${origin}${READER}`);
+      await setTheme(READER, theme);
+      await h.until(() => h.evaluate(READER, () => (document.querySelector('textarea') ? 1 : null)), 'the reader start screen did not draw');
+      await h.evaluate(READER, (text) => { const a = document.querySelector('textarea'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(a, text); a.dispatchEvent(new Event('input', { bubbles: true })); return 1; }, 'Am Morgen sitzt die Katze auf dem Dach. Der Hund schläft noch im Garten.\n\nSpäter kommt der Briefträger und bringt einen Brief.');
+      await sleep(200);
+      await h.evaluate(READER, () => { [...document.querySelectorAll('[data-slot="button"]')].find((x) => x.textContent.trim() === 'Read this text').click(); return 1; });
+      await h.until(() => h.evaluate(READER, () => (document.querySelectorAll('.reader-content span.w').length > 5 ? 1 : null)), 'the reader did not show the text');
+      await h.evaluate(READER, () => { for (const t of document.querySelectorAll('.reader-tools [data-slot="collapsible-trigger"]')) if (t.getAttribute('aria-expanded') !== 'true') t.click(); return 1; });
+      await sleep(1500);
+      await check(READER, `reader reading screen (${theme})`, { expectLang: 'de' });
+      await h.shot(READER, `reader-reading-${theme}`);
     }
   }
 

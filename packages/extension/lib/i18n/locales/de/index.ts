@@ -47,6 +47,15 @@ import { watchToolsPages } from './watchToolsPages.ts'; // W44
 import { reader } from './reader.ts'; // W46
 import { dictPanel } from './dictPanel.ts'; // W45
 import { dictPage } from './dictPage.ts'; // W45
+import { mining } from './mining.ts'; // W51
+import { miningContent } from './miningContent.ts'; // W51
+import { subTools } from './subTools.ts'; // W53
+import { subToolsPages } from './subToolsPages.ts'; // W53
+import { moment } from './moment.ts'; // W53 (PLAT-24)
+import { scheduling } from './scheduling.ts'; // W50
+import { manga } from './manga.ts'; // W48
+import { readerTools } from './readerTools.ts'; // W52
+import { mangaOcr } from './mangaOcr.ts'; // W49
 
 // One line per area.
 const de: LocaleTexts = {
@@ -95,5 +104,14 @@ const de: LocaleTexts = {
   ...reader, // W46
   ...dictPanel, // W45
   ...dictPage, // W45
+  ...mining, // W51
+  ...miningContent, // W51
+  ...subTools, // W53
+  ...subToolsPages, // W53
+  ...moment, // W53
+  ...scheduling, // W50
+  ...manga, // W48
+  ...readerTools, // W52
+  ...mangaOcr, // W49
 };
 export default de;

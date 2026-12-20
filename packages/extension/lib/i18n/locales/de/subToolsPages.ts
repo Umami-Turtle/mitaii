@@ -1,0 +1,35 @@
+import type { subToolsPages as en } from '../../en/subToolsPages.ts';
+import type { Translation } from '../../types.ts';
+
+export const subToolsPages: Translation<typeof en> = {
+  'subToolsPages.heading': 'Deine Berichtigungen und Werkzeuge',
+  'subToolsPages.fixes': { one: 'Du hast {count} Zeile dieses Videos berichtigt.', other: 'Du hast {count} Zeilen dieses Videos berichtigt.' },
+  'subToolsPages.noFixes': 'Keine Zeile in diesem Video berichtigt. Berichtige eine im Transkript (✎) oder mit {key}, während sie zu sehen ist.',
+  'subToolsPages.missing': { one: '{count} Berichtigung passt nicht mehr zur gezeigten Spur.', other: '{count} Berichtigungen passen nicht mehr zur gezeigten Spur.' },
+  'subToolsPages.undo': 'Letzte Berichtigung zurücknehmen',
+  'subToolsPages.clear': 'Alle Berichtigungen entfernen',
+  'subToolsPages.save': 'Die Zeilen speichern',
+  'subToolsPages.saveNote': 'Mit deinen Berichtigungen und um die hier eingestellte Zeit verschoben, damit die Datei passend zu diesem Video läuft.',
+  'subToolsPages.srt': 'SRT',
+  'subToolsPages.vtt': 'WebVTT',
+  'subToolsPages.saved': 'Gespeichert als {name}',
+  'subToolsPages.machine': 'Maschinell',
+
+  'subToolsPages.silences': 'Stille Stellen zwischen Zeilen überspringen',
+  'subToolsPages.silences.off': 'Nur mit der Taste',
+  'subToolsPages.silences.rewatch': 'Beim nochmaligen Ansehen',
+  'subToolsPages.silences.always': 'Immer',
+  'subToolsPages.silences.how': 'Wie',
+  'subToolsPages.silences.skip': 'Zur nächsten Zeile springen',
+  'subToolsPages.silences.fast': 'Schnell abspielen',
+  'subToolsPages.silences.gap': 'Still für mindestens',
+  'subToolsPages.silences.note': 'Musik und Zeilen, die nur ein Geräusch sind, zählen als still. {key} schaltet es für das laufende Video um.',
+  'subToolsPages.seconds': 'Sekunden',
+  'subToolsPages.silences.shorter': 'Eine Sekunde weniger',
+  'subToolsPages.silences.longer': 'Eine Sekunde mehr',
+  'subToolsPages.map': 'Zeigen, wo die schweren Stellen sind (ein schmaler Streifen über der Zeile und im Transkript)',
+  'subToolsPages.doubtful': 'Wörter schattieren, bei denen die Spracherkennung unsicher war',
+  'subToolsPages.notes': 'Transkript kann die Hinweise zeigen, die die Zeile weglässt',
+  'subToolsPages.vertical': 'Japanische und chinesische Zeilen von oben nach unten',
+  'subToolsPages.verticalNote': '{key} schaltet es beim Ansehen um.',
+};

@@ -11,7 +11,7 @@ import { parseMarkup, sanitizeNode } from './sanitize.ts';
 import type { DocKind, ReaderDoc } from './types.ts';
 import { newDocId } from './store.ts';
 
-export type ImportProblem = 'empty' | 'unsupported' | 'notZip' | 'noPackage' | 'noChapters' | 'tooBig';
+export type ImportProblem = 'empty' | 'unsupported' | 'notZip' | 'noPackage' | 'noChapters' | 'tooBig' | 'noTextLayer' | 'locked' | 'damaged';
 
 export class ReaderImportError extends Error {
   constructor(readonly reason: ImportProblem) {
@@ -26,11 +26,12 @@ export interface Opened {
 }
 
 /** File types the reader opens, for the file chooser. */
-export const READER_ACCEPT = ['.txt', '.text', '.md', '.markdown', '.html', '.htm', '.xhtml', '.epub'];
+export const READER_ACCEPT = ['.txt', '.text', '.md', '.markdown', '.html', '.htm', '.xhtml', '.epub', '.pdf'];
 
 export function kindOfName(name: string): DocKind | undefined {
   const ext = name.toLowerCase().split('.').pop() ?? '';
   if (ext === 'epub') return 'epub';
+  if (ext === 'pdf') return 'pdf';
   if (ext === 'md' || ext === 'markdown') return 'markdown';
   if (ext === 'html' || ext === 'htm' || ext === 'xhtml') return 'html';
   if (ext === 'txt' || ext === 'text') return 'text';
@@ -77,7 +78,8 @@ export function languageFor(sample: string, stated: string | undefined, learning
   return normalizeLanguage(stated) ?? guessLanguage(sample) ?? learning;
 }
 
-function single(kind: DocKind, title: string, html: string, learning: string, stated?: string): Opened {
+/** One clean chapter from HTML (pasted text, a file, an article); `extra` adds to the doc (its source). */
+export function openSingle(kind: DocKind, title: string, html: string, learning: string, stated?: string, extra: Partial<ReaderDoc> = {}): Opened {
   const doc = parseMarkup(html);
   const clean = sanitizeNode(doc.body, { remoteImages: true });
   const blocks = leafBlocks(clean.root);
@@ -87,7 +89,7 @@ function single(kind: DocKind, title: string, html: string, learning: string, st
   const now = Date.now();
   const lang = languageFor(texts.join('\n').slice(0, 20000), stated ?? doc.documentElement.getAttribute('lang') ?? undefined, learning);
   return {
-    doc: { id: newDocId(), kind, title: title || titleFromText(texts.join('\n')), lang, created: now, opened: now, chapters: [{ title: '', chars }], toc: [], chars, remoteImages: clean.remoteImages, bytes: html.length * 2 },
+    doc: { id: newDocId(), kind, title: title || titleFromText(texts.join('\n')), lang, created: now, opened: now, chapters: [{ title: '', chars }], toc: [], chars, remoteImages: clean.remoteImages, bytes: html.length * 2, ...extra },
     chapters: [clean.root.innerHTML],
     files: [],
   };
@@ -96,18 +98,18 @@ function single(kind: DocKind, title: string, html: string, learning: string, st
 /** Pasted text, or a plain text file's contents. */
 export function fromText(text: string, learning: string, title?: string): Opened {
   if (!text.trim()) throw new ReaderImportError('empty');
-  return single('text', title ?? titleFromText(text), textToHtml(text), learning);
+  return openSingle('text', title ?? titleFromText(text), textToHtml(text), learning);
 }
 
 export function fromMarkdown(text: string, learning: string, title?: string): Opened {
   if (!text.trim()) throw new ReaderImportError('empty');
   const heading = /^#\s+(.+)$/m.exec(text)?.[1]?.trim();
-  return single('markdown', heading ?? title ?? titleFromText(text), markdownToHtml(text), learning);
+  return openSingle('markdown', heading ?? title ?? titleFromText(text), markdownToHtml(text), learning);
 }
 
 export function fromHtml(markup: string, learning: string, title?: string): Opened {
   const own = parseMarkup(markup).querySelector('title')?.textContent?.trim();
-  return single('html', own || title || '', markup, learning);
+  return openSingle('html', own || title || '', markup, learning);
 }
 
 export function fromEpub(bytes: Uint8Array, learning: string, name?: string): Opened {
@@ -147,10 +149,12 @@ export function fromEpub(bytes: Uint8Array, learning: string, name?: string): Op
 
 /** A chosen or dropped file. */
 export async function fromFile(file: File, learning: string): Promise<Opened> {
-  const kind = kindOfName(file.name) ?? (file.type === 'text/plain' ? 'text' : file.type === 'text/html' ? 'html' : file.type === 'text/markdown' ? 'markdown' : file.type === 'application/epub+zip' ? 'epub' : undefined);
+  const kind = kindOfName(file.name) ?? (file.type === 'text/plain' ? 'text' : file.type === 'text/html' ? 'html' : file.type === 'text/markdown' ? 'markdown' : file.type === 'application/epub+zip' ? 'epub' : file.type === 'application/pdf' ? 'pdf' : undefined);
   if (!kind) throw new ReaderImportError('unsupported');
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (kind === 'epub') return fromEpub(bytes, learning, file.name);
+  // READ-04: pdf.js is loaded only for a PDF.
+  if (kind === 'pdf') return (await import('./pdf.ts')).fromPdf(bytes, learning, file.name);
   const text = decodeText(bytes);
   const title = titleFromName(file.name);
   if (kind === 'markdown') return fromMarkdown(text, learning, title);
