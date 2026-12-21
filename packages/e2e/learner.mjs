@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { launchChromium, launchFirefox } from './lib/browsers.mjs';
+import { buildExtension } from './lib/build.mjs';
 import { startSite } from './lib/site.mjs';
 
 const args = process.argv.slice(2);
@@ -22,7 +23,7 @@ const EXTENSION = fileURLToPath(new URL('../extension/', import.meta.url));
 let step = 'start';
 const say = (name, detail = '') => { step = name; console.log(`✓ ${name}${detail ? `: ${detail}` : ''}`); };
 
-execFileSync('bunx', ['wxt', 'build', ...(browserName === 'firefox' ? ['-b', 'firefox'] : [])], { cwd: EXTENSION, stdio: 'ignore', env: { ...process.env, WXT_DEFAULT_TARGET: 'de', WXT_E2E_HOSTS: '1' } });
+buildExtension(browserName);
 const site = await startSite();
 const b = await (browserName === 'firefox' ? launchFirefox : launchChromium)({ hidden: !args.includes('--visible') });
 console.log(`${b.version}, local site ${site.origin}`);

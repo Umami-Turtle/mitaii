@@ -21,10 +21,31 @@
  * - `knowledge:openProgress` `{session?}` → null: opens the progress page (at a session's summary).
  * - Test builds only: `knowledge:testClock` `{offsetMs}` moves the module's clock, and
  *   `knowledge:testEvents` `{lang, key, events}` records events with times in the past.
+ *
+ * W54 (knowing words, wave 11), see compact.ts, listening.ts, inference.ts, family.ts and due.ts:
+ * - `knowledge:compact` `{lang?, before?}` → `CompactionResult`: folds old exposures now (KNOW-26);
+ *   `knowledge:compaction` → the last result, or null.
+ * - `knowledge:history` `{lang, key, limit?}` → the item's logged events, newest first.
+ * - `knowledge:heard` `{lang, keys}` → count: a line heard before its text was shown (KNOW-19).
+ * - `knowledge:channels` `{lang, key}` → `EarChannels | null`: read and by ear (KNOW-19).
+ * - `knowledge:missedByEar` `{lang, limit?}` → `MissedWord[]` (KNOW-27, for the progress page).
+ * - `knowledge:titleScores` `{lang, lines}` → `TitleScores`: reading and listening (LISTEN-02).
+ * - `knowledge:inferences` `{lang?, limit?}` → `Inference[]`; `knowledge:withdrawInference`
+ *   `{id?, lang?}` → words taken back (KNOW-08; all when no id).
+ * - `knowledge:family` `{lang, key, parts?}` → `FamilyHint` (KNOW-20).
+ * - `knowledge:due` `{lang, keys}` → the keys whose card is due today (SRS-15).
+ * - `knowledge:gotIt` `{lang, keys}` → `WildAnswer & {key}`, null (no due word) or `{off: true}`: the
+ *   got-it key on a due word (SRS-16).
  */
 import { browser } from 'wxt/browser';
 import { explainState, explainStateAt, linesComprehension, type AutoIgnore, type Comprehension, type Explanation, type KnowledgeEvent, type KnowledgeRecord } from '@mitaii/engine';
-import { knowledgeFor, recordEvents } from '../db.ts';
+import { done, knowledgeFor, main, recordEvents } from '../db.ts';
+import { lastCompaction, runCompaction } from './compact.ts'; // W54 (KNOW-26)
+import { dueKeysIn, wildAnswer } from './due.ts'; // W54 (SRS-15, SRS-16)
+import { familyHint } from './family.ts'; // W54 (KNOW-20)
+import { loadKnowingSettings } from './settings.ts'; // W54
+import { recentInferences, withdrawInferences } from './inference.ts'; // W54 (KNOW-08)
+import { channelsOf, missedWords, recordHeard, titleScoresOf } from './listening.ts'; // W54 (KNOW-19, KNOW-27, LISTEN-02)
 import { rebuildKnowledge, type RebuildResult } from '../knowledge-rebuild.ts';
 import { analyzeLines, engineReady } from '../languages.ts';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
@@ -41,6 +62,20 @@ const AUTO_IGNORE: readonly AutoIgnore[] = ['name', 'number', 'interjection', 'j
 function str(value: unknown, field: string): string {
   if (typeof value !== 'string' || !value) throw new Error(`knowledge: "${field}" must be a non-empty string`);
   return value;
+}
+
+function strings(value: unknown, field: string): string[] {
+  if (!Array.isArray(value) || !value.every((v) => typeof v === 'string')) throw new Error(`knowledge: "${field}" must be a list of strings`);
+  return value as string[];
+}
+
+/** W54: an item's logged events, newest first (to inspect what changed it, KNOW-08 and KNOW-14). */
+async function itemHistory(lang: string, key: string, limit: number): Promise<KnowledgeEvent[]> {
+  const db = await main();
+  const tx = db.transaction('events');
+  const req = tx.objectStore('events').index('item').getAll([lang, key]);
+  await done(tx);
+  return (req.result as KnowledgeEvent[]).sort((a, b) => b.at - a.at).slice(0, Math.max(1, Math.min(1000, limit)));
 }
 
 function time(value: unknown, field: string): number {
@@ -127,6 +162,41 @@ async function handle(message: ModuleMessage): Promise<unknown> {
       for (const event of message.events as KnowledgeEvent[]) [record] = await recordEvents(lang, [key], event);
       return record ?? null;
     }
+    // W54
+    case 'knowledge:compact':
+      return runCompaction({ lang: typeof message.lang === 'string' ? message.lang : undefined, before: typeof message.before === 'number' ? message.before : undefined });
+    case 'knowledge:compaction':
+      return lastCompaction();
+    case 'knowledge:history':
+      return itemHistory(str(message.lang, 'lang'), str(message.key, 'key'), typeof message.limit === 'number' ? message.limit : 100);
+    case 'knowledge:heard':
+      return recordHeard(str(message.lang, 'lang'), strings(message.keys, 'keys'));
+    case 'knowledge:channels':
+      return channelsOf(str(message.lang, 'lang'), str(message.key, 'key'));
+    case 'knowledge:missedByEar':
+      return missedWords(str(message.lang, 'lang'), typeof message.limit === 'number' ? message.limit : 50);
+    case 'knowledge:titleScores':
+      return titleScoresOf(str(message.lang, 'lang'), strings(message.lines, 'lines'));
+    case 'knowledge:inferences':
+      return recentInferences(typeof message.lang === 'string' ? message.lang : undefined, typeof message.limit === 'number' ? message.limit : 50);
+    case 'knowledge:withdrawInference':
+      return withdrawInferences(typeof message.id === 'string' ? message.id : undefined, typeof message.lang === 'string' ? message.lang : undefined);
+    case 'knowledge:family': {
+      const parts = Array.isArray(message.parts) ? (message.parts as unknown[]).filter((p): p is { key: string; lemma: string } => Boolean(p && typeof (p as { key?: unknown }).key === 'string' && typeof (p as { lemma?: unknown }).lemma === 'string')) : [];
+      return familyHint(str(message.lang, 'lang'), str(message.key, 'key'), parts);
+    }
+    case 'knowledge:due':
+      return dueKeysIn(str(message.lang, 'lang'), strings(message.keys, 'keys'));
+    case 'knowledge:gotIt': {
+      // The first due word of those on screen; `{off: true}` when the setting is off.
+      const lang = str(message.lang, 'lang');
+      if (!(await loadKnowingSettings()).wildReview) return { off: true };
+      for (const key of await dueKeysIn(lang, strings(message.keys, 'keys'))) {
+        const answered = await wildAnswer(lang, key, true);
+        if (answered) return { ...answered, key };
+      }
+      return null;
+    }
     default:
       throw new Error(`knowledge: unknown message ${message.type}`);
   }
@@ -148,6 +218,19 @@ const MESSAGES = new Set([
   'knowledge:openProgress',
   'knowledge:testClock',
   'knowledge:testEvents',
+  // W54
+  'knowledge:compact',
+  'knowledge:compaction',
+  'knowledge:history',
+  'knowledge:heard',
+  'knowledge:channels',
+  'knowledge:missedByEar',
+  'knowledge:titleScores',
+  'knowledge:inferences',
+  'knowledge:withdrawInference',
+  'knowledge:family',
+  'knowledge:due',
+  'knowledge:gotIt',
 ]);
 
 export const knowledgeHandler: ModuleHandler = (message: ModuleMessage) => (MESSAGES.has(message?.type) ? handle(message) : undefined);

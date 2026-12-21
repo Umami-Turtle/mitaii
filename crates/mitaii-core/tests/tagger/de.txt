@@ -1,0 +1,52 @@
+# German words with more than one part of speech (LANG-27, LANG-61), checked by hand.
+# Format: see tests/tagger.rs. The first three lines are the e2e video's captions.
+> Das Wetter ist schön, aber kalt.
+Das:article
+> Kannst du mir bitte das Buch geben?
+das:article
+> Das Essen war sehr gut, danke schön.
+Das:article
+> Das stimmt.
+Das:pron
+> Das ist mein Bruder.
+Das:pron
+> Ich weiß das nicht.
+das:pron
+> Das kann sein.
+Das:pron sein:verb
+> Er hat sein Handy vergessen.
+sein:det
+> Das muss sein.
+sein:verb
+> Sie liebt das Meer.
+das:article
+> Hast du das gesehen?
+das:pron
+> Das neue Auto ist teuer.
+Das:article
+> Es könnte schlimmer sein.
+sein:verb
+> Er ruft sein Kind an.
+sein:det
+> Das ist ganz einfach.
+Das:pron ganz:adv
+> Das weiß ich gar nicht.
+gar:adv
+> Das Fleisch ist gar.
+Das:article gar:adj
+> Das Haus, das wir gekauft haben, ist alt.
+Das:article das:pron
+> Ich glaube, das reicht.
+das:pron
+> Gib mir das!
+das:pron
+> Wir müssen pünktlich sein.
+sein:verb
+> Wo ist sein Zimmer?
+sein:det
+> Das kleine Mädchen lacht.
+Das:article
+> Wird das Sie stören?
+das:pron
+> Sein Bruder wohnt in Berlin.
+Sein:det

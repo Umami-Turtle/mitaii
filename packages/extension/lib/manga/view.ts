@@ -22,16 +22,20 @@ import { h } from '../dom.ts';
 import { t } from '../i18n/index.ts';
 import { isEditable } from '../dictionaries/page-text.ts';
 import { mineTarget } from '../overlay/words.ts';
+import { entryForScanReading, sameButSmallKana } from './kana.ts';
 import { send, type AnalyzeResult, type MineUndo } from '../protocol.ts';
 import type { MineRequest } from '../cards.ts';
 import { actionFor, keyName, type ShortcutAction } from '../shortcuts.ts';
 import { defaultKeyHints, WORD_POPUP_CSS, WordPopup } from '../word-popup.ts';
 import type { RubySpan } from '../reader/dom-text.ts';
-import { entryForReading, exposureKeys, NOT_VOCABULARY, piecesOf, rubyReading, UNKNOWN, withRubyReading } from '../reader/words.ts';
+import { exposureKeys, NOT_VOCABULARY, piecesOf, rubyReading, UNKNOWN, withRubyReading } from '../reader/words.ts';
 import { readingOrder, type Direction } from './order.ts';
 import { bubblePicture } from './picture.ts';
 import { fitFontSize, joinBlock, lineRects, rubySpansOf, type JoinedText } from './text.ts';
 import { blockLines, type MangaPageText } from './types.ts';
+import { wordMarks } from '../knowledge/marks.ts'; // W54
+import { applySpacing, knownShare, spacingGap, type SpacingMode } from '../lang-details/spacing.ts'; // W57 (LANG-54)
+import { loadOverlayWords } from '../overlay/settings.ts'; // W57 (LANG-54)
 
 const LINGER_MS = 300;
 const UNDO_KEY = 'Z';
@@ -62,6 +66,11 @@ export interface MangaViewOptions {
   /** Pages in the volume. */
   pages: number;
   analyze?: (lang: string, lines: string[]) => Promise<AnalyzeResult>;
+  /**
+   * W59 (MANGA-12): sound effects and side notes (blocks marked `side`) are drawn, marked as unsure;
+   * otherwise they are left out of the page (not drawn, not analysed, skipped by the bubble keys).
+   */
+  sideText?: boolean;
 }
 
 interface BlockState {
@@ -102,6 +111,8 @@ export class MangaView {
   private readonly popup: WordPopup;
   private readonly pages = new Map<number, PageLayer>();
   private readonly states = new Map<string, KnowledgeState>();
+  /** W54 (SRS-15): words whose card is due today, drawn with a small dot. */
+  private readonly due = new Set<string>();
   private readonly lookedUp = new Set<string>();
   private active: Active | null = null;
   private cursor: { page: number; block: number; word?: number } | null = null;
@@ -113,8 +124,12 @@ export class MangaView {
   private options: MangaViewOptions;
   private readonly analyze: NonNullable<MangaViewOptions['analyze']>;
 
+  /** W57 (LANG-54) */
+  private wordSpacing: SpacingMode = 'auto';
+
   constructor(options: MangaViewOptions) {
     this.options = options;
+    void loadOverlayWords().then((w) => { this.wordSpacing = w.wordSpacing; }, () => {}); // W57 (LANG-54)
     this.analyze = options.analyze ?? ((lang, lines) => send({ type: 'analyze', lang, lines }));
     this.host.dataset.mitaii = 'manga-popup';
     this.host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646;';
@@ -158,11 +173,22 @@ export class MangaView {
     this.pages.clear();
   }
 
-  update(patch: Partial<Pick<MangaViewOptions, 'hoverDelayMs' | 'popupTheme' | 'keys' | 'direction' | 'title'>>): void {
+  update(patch: Partial<Pick<MangaViewOptions, 'hoverDelayMs' | 'popupTheme' | 'keys' | 'direction' | 'title' | 'sideText'>>): void {
     const reorder = patch.direction !== undefined && patch.direction !== this.options.direction;
+    const side = patch.sideText !== undefined && Boolean(patch.sideText) !== Boolean(this.options.sideText);
     this.options = { ...this.options, ...patch };
     if (patch.popupTheme) this.host.dataset.theme = patch.popupTheme;
-    if (reorder) for (const p of this.pages.values()) p.order = p.text ? readingOrder(p.text.blocks, this.options.direction) : [];
+    if (side) {
+      // W59: side text shown or hidden: every page's layer is drawn again
+      for (const p of [...this.pages.values()]) this.attach(p.page, p.el, p.img, p.text, true);
+    } else if (reorder) for (const p of this.pages.values()) p.order = this.orderOf(p.text);
+  }
+
+  /** The blocks drawn, in reading order: side text only while it is shown (W59). */
+  private orderOf(text: MangaPageText | undefined): number[] {
+    if (!text) return [];
+    const order = readingOrder(text.blocks, this.options.direction);
+    return this.options.sideText ? order : order.filter((i) => !text.blocks[i]!.side);
   }
 
   // ---------------------------------------------------------------- pages
@@ -171,9 +197,9 @@ export class MangaView {
    * Draws the text layer of a page shown in `el` (its picture `img`), and analyses its words. Called
    * again with the same page (a new element, or new text), it draws it again.
    */
-  attach(page: number, el: HTMLElement, img: HTMLImageElement | undefined, text: MangaPageText | undefined): void {
+  attach(page: number, el: HTMLElement, img: HTMLImageElement | undefined, text: MangaPageText | undefined, again = false): void {
     const old = this.pages.get(page);
-    if (old && old.el === el && old.text === text) {
+    if (old && old.el === el && old.text === text && !again) {
       // Only the picture arrived (or changed): the layer and its words stay as they are.
       old.img = img;
       return;
@@ -184,10 +210,10 @@ export class MangaView {
       layer = h('div', 'mlayer');
       el.append(layer);
     }
-    const state: PageLayer = { page, el, layer, img, text, order: text ? readingOrder(text.blocks, this.options.direction) : [], blocks: new Map(), generation: (old?.generation ?? 0) + 1 };
+    const state: PageLayer = { page, el, layer, img, text, order: this.orderOf(text), blocks: new Map(), generation: (old?.generation ?? 0) + 1 };
     this.pages.set(page, state);
     this.draw(state);
-    if (text?.blocks.length) state.analysed = this.analysePage(state);
+    if (state.order.length) state.analysed = this.analysePage(state);
     if (this.pendingFocus?.page === page) {
       const at = this.pendingFocus.at;
       this.pendingFocus = null;
@@ -229,6 +255,11 @@ export class MangaView {
       el.lang = this.options.lang;
       el.tabIndex = -1;
       if (block.confidence !== undefined && block.confidence < 0.5) el.classList.add('doubtful');
+      if (block.side) {
+        // W59 (MANGA-12): a sound effect or a side note, read with little certainty
+        el.classList.add('side');
+        el.title = t('mangaMore.side.title');
+      }
       Object.assign(el.style, { left: pct(x1 / W), top: pct(y1 / H), width: pct((x2 - x1) / W), height: pct((y2 - y1) / H) });
       const lines = blockLines(block);
       const rects = lineRects(block);
@@ -272,6 +303,7 @@ export class MangaView {
     }
     if (this.pages.get(p.page) !== p || p.generation !== generation) return false;
     for (const [key, state] of Object.entries(result.states)) this.states.set(key, state);
+    for (const key of result.due ?? []) this.due.add(key); // W54 (SRS-15)
     const fixes: Promise<void>[] = [];
     text.blocks.forEach((block, index) => {
       const el = p.layer.querySelector<HTMLElement>(`.mblock[data-b="${index}"]`);
@@ -292,7 +324,7 @@ export class MangaView {
     entry.tokens.forEach((token, index) => {
       if (!token.isWord) return;
       const reading = rubyReading(token, entry.rubies);
-      if (reading && reading !== token.reading) changes.push({ index, reading });
+      if (reading && reading !== token.reading && !(token.reading && sameButSmallKana(reading, token.reading))) changes.push({ index, reading });
     });
     if (!changes.length) return;
     const ids = [...new Set(changes.flatMap((c) => entry.tokens[c.index]!.entryIds ?? []))];
@@ -307,7 +339,8 @@ export class MangaView {
     for (const { index, reading } of changes) {
       const token = entry.tokens[index]!;
       const own = (token.entryIds ?? []).map((id) => byId.get(id)).filter((e): e is Entry => Boolean(e));
-      const fixed = withRubyReading(token, reading, entryForReading(token, reading, own));
+      const scan = entryForScanReading(token, reading, own);
+      const fixed = withRubyReading(token, scan.reading, scan.entry);
       entry.tokens[index] = fixed;
       if (fixed.itemKey && fixed.itemKey !== token.itemKey && !this.states.has(fixed.itemKey)) newKeys.push(fixed.itemKey);
     }
@@ -370,6 +403,7 @@ export class MangaView {
       const auto = (state === 'new' || state === 'seen') && this.notVocabulary(entry, i);
       const classes = ['w', auto ? 'auto' : state];
       if (token.expression) classes.push('expr');
+      classes.push(...wordMarks(entry.tokens, i, (k) => this.states.get(k), this.due)); // W54: expression bracket (KNOW-16), due dot (SRS-15)
       const a = this.active;
       if (a && a.token === i && a.block === entry.index && entry.el.closest('.mpage') === this.pages.get(a.page)?.el) classes.push('on');
       span.className = classes.join(' ');
@@ -379,7 +413,13 @@ export class MangaView {
       }
     }
     if (unknown) entry.el.dataset.new = String(unknown);
-    else delete entry.el.dataset.new;
+    else delete entry.el.dataset.new;    // W57 (LANG-54): thin spaces between words, shown while the text layer is shown (manga.css).
+    const known = knownShare(
+      entry.tokens.length,
+      (i) => Boolean(entry.tokens[i]?.isWord) && !this.notVocabulary(entry, i),
+      (i) => { const st = this.stateOf(entry.tokens[i]!); return st === 'known' || st === 'ignored'; },
+    );
+    applySpacing(entry.el, spacingGap(this.wordSpacing, this.options.lang, known));
   }
 
   /** New states from the background: recolour the blocks they concern. */
@@ -535,7 +575,10 @@ export class MangaView {
     const key = token.itemKey;
     if (!key) return;
     this.lookedUp.add(key);
-    void send({ type: 'event', lang: this.options.lang, key, event: { type, at: Date.now() } }).then(
+    // W54 (KNOW-08): a lookup sends the bubble's words, for sentence inference.
+    const bubble = this.active ? this.entryOf(this.active) : undefined;
+    const line = type === 'lookup' && bubble ? [...new Set(bubble.tokens.filter((t, i) => t.isWord && t.itemKey && !this.notVocabulary(bubble, i)).map((t) => t.itemKey!))] : undefined;
+    void send({ type: 'event', lang: this.options.lang, key, event: { type, at: Date.now() }, ...(line && { line }) }).then(
       (record) => this.setStates({ [key]: record.state }),
       () => {},
     );

@@ -73,3 +73,6 @@
 .paste-field textarea { width: 100%; box-sizing: border-box; }
 .paste-preview { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
 .paste-sample { font-size: 16px; margin: 0; }
+/* W56: the tier shows in the open language list; the closed choice keeps just the name. */
+[data-slot="select-trigger"] .tier-label { display: none; }
+.tier-label { color: var(--ui-muted-foreground); font-size: 0.9em; }

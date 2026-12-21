@@ -240,3 +240,8 @@
 .aloud-bar .look-slider { min-width: 180px; }
 .stats { font-size: 12px; }
 .source-link { color: inherit; font-size: 12px; }
+/* W54: the expression bracket and the due dot (lib/knowledge/marks.css) in the reader's colours. */
+.reader-content { --expr-plain: color-mix(in srgb, currentColor 40%, transparent); --expr-unknown: var(--r-fresh); --expr-learning: var(--r-learning); }
+
+/* W57 (LANG-54): a thin space between Japanese and Chinese words, fading as the text is known. */
+.reader-content .mt-spaced .w + .w { margin-inline-start: var(--mt-word-gap, 0.3em); }

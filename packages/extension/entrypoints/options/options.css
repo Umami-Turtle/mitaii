@@ -76,3 +76,8 @@
 .paste-field textarea { width: 100%; box-sizing: border-box; }
 .paste-preview { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius, 8px); }
 .paste-sample { font-size: 15px; }
+/* W54: Settings → Knowing words, the list of guesses from lines (KNOW-08). */
+.knowing-guess-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; max-width: 560px; }
+.knowing-guess-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.knowing-guess-list small { color: var(--ui-muted-foreground); margin-inline-start: 0.5em; white-space: nowrap; }
+.knowing-guess-list li[data-withdrawn] > span { color: var(--ui-muted-foreground); }

@@ -5,30 +5,44 @@
  * - `choices`: the sense chosen for a word in a sentence, per (word, sentence).
  * - `glosses`: a dictionary gloss translated into the learner's language, per (word, sense).
  * - `explanations`: "explain this line", per line text.
+ * - W58: `threads`: follow-up questions and answers (AI-06), per line text and what they are about; the
+ *   learner's own conversations, so "forget saved answers" leaves them and backups carry them.
+ * - W58: `translations`: lines translated by the AI service (AI-07), per title and line text.
+ * - W58: `literals`: literal translations and whether the official one departs (AI-08), per line text
+ *   and official translation.
  *
  * Each store holds at most `LIMITS[store]` records; past that the least recently used tenth goes.
  */
-import type { Explanation } from './types.ts';
+import type { ChatTurn, Explanation, ProviderId } from './types.ts';
 
 const DB_NAME = 'mitaii-ai';
-const DB_VERSION = 1;
+// W58: version 2 adds threads, translations and literals.
+const DB_VERSION = 2;
 
-export type CacheStore = 'choices' | 'glosses' | 'explanations';
-const STORES: CacheStore[] = ['choices', 'glosses', 'explanations'];
+export type CacheStore = 'choices' | 'glosses' | 'explanations' | 'threads' | 'translations' | 'literals';
+const STORES: CacheStore[] = ['choices', 'glosses', 'explanations', 'threads', 'translations', 'literals'];
+/** W58: the answers "forget saved answers" clears; the learner's conversations stay. */
+const ANSWER_STORES: CacheStore[] = ['choices', 'glosses', 'explanations', 'translations', 'literals'];
 
-/** Most records per store; roughly 20 MB, 5 MB and 5 MB at typical sizes. */
-export const LIMITS: Record<CacheStore, number> = { choices: 100_000, glosses: 50_000, explanations: 5_000 };
+/** Most records per store; roughly 20 MB, 5 MB and 5 MB at typical sizes (W58: 5, 15 and 10 MB more). */
+export const LIMITS: Record<CacheStore, number> = { choices: 100_000, glosses: 50_000, explanations: 5_000, threads: 5_000, translations: 100_000, literals: 50_000 };
 
 export interface CachedChoice {
   entryId: number;
   sense: number;
   gloss: string;
+  /** W58 (AI-10): who chose it, for counting corrections per service and model. */
+  provider?: ProviderId;
+  model?: string;
 }
 
 export interface CacheValues {
   choices: CachedChoice;
   glosses: { gloss: string };
   explanations: Explanation;
+  threads: { turns: ChatTurn[] };
+  translations: { text: string };
+  literals: { literal: string; departs: boolean; note?: string };
 }
 
 interface CacheRecord<T> {
@@ -137,14 +151,24 @@ export async function cacheCounts(): Promise<Record<CacheStore, number>> {
   const tx = db.transaction(STORES, 'readonly');
   const counts = await Promise.all(STORES.map((s) => result(tx.objectStore(s).count())));
   await done(tx);
-  return { choices: counts[0]!, glosses: counts[1]!, explanations: counts[2]! };
+  return Object.fromEntries(STORES.map((s, i) => [s, counts[i]!])) as Record<CacheStore, number>;
 }
 
+/** Forget the saved answers (not the learner's conversations, W58). */
 export async function cacheClear(): Promise<void> {
   const db = await openDb();
-  const tx = db.transaction(STORES, 'readwrite');
-  for (const s of STORES) tx.objectStore(s).clear();
+  const tx = db.transaction(ANSWER_STORES, 'readwrite');
+  for (const s of ANSWER_STORES) tx.objectStore(s).clear();
   await done(tx);
+}
+
+/** W58: every record of a store, for backups (the conversations). */
+export async function cacheAll<S extends CacheStore>(store: S): Promise<[string, CacheValues[S]][]> {
+  const db = await openDb();
+  const tx = db.transaction(store, 'readonly');
+  const rows = (await result(tx.objectStore(store).getAll())) as CacheRecord<CacheValues[S]>[];
+  await done(tx);
+  return rows.map((r) => [r.key, r.value]);
 }
 
 // ----- keys -----
@@ -159,3 +183,12 @@ export const glossKey = (lang: string, learnerLang: string, entryId: number, sen
 
 /** Per line text. */
 export const explanationKey = (lang: string, learnerLang: string, line: string) => key(lang, learnerLang, line.trim());
+
+/** W58 (AI-06): per line text and what the conversation is about ("line", a phrase, or a word). */
+export const threadKey = (lang: string, learnerLang: string, line: string, about: string) => key('thread', lang, learnerLang, line.trim(), about);
+
+/** W58 (AI-07): per title and line text. */
+export const translationKey = (lang: string, learnerLang: string, title: string, line: string) => key('mt', lang, learnerLang, title.trim(), line.trim());
+
+/** W58 (AI-08): per line text and the official translation shown with it. */
+export const literalKey = (lang: string, learnerLang: string, line: string, official: string) => key('literal', lang, learnerLang, line.trim(), official.trim());

@@ -14,6 +14,8 @@ lindera = { version = "7.4.2", default-features = false }
 unicode-segmentation = "1.14"
 unicode-script = "0.5"
 unicode-properties = { version = "0.1.5", default-features = false, features = ["general-category"] }
+# LANG-15: composition and compatibility forms for lookup keys (already in the tree through Lindera).
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
 lz4_flex = { version = "0.14", default-features = false, features = ["safe-decode"], optional = true }
 # Subtitle files: encoding detection, TTML, archives, alignment, voice detection.
 chardetng = "1.0"

@@ -21,7 +21,8 @@ describe('arguments', () => {
   });
 
   it('rejects unknown languages, flags and dates', () => {
-    expect(() => parseArgs(['--repo', 'a/b', 'fi'], now)).toThrow('unknown argument: fi');
+    expect(() => parseArgs(['--repo', 'a/b', 'Finnish'], now)).toThrow('unknown argument: Finnish');
+    expect(parseArgs(['--repo', 'a/b', 'es', 'th'], now).langs).toEqual(['es', 'th']);
     expect(() => parseArgs(['--repo', 'a/b', '--date', '14.12.2026'], now)).toThrow('YYYY-MM-DD');
     expect(() => parseArgs(['--repo'], now)).toThrow('needs a value');
   });

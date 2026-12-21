@@ -44,6 +44,11 @@ export interface MangaBlock {
   corrected?: string[];
   /** 0–1, when the reader gives one: low values are shown as doubtful (like ACQ-08). */
   confidence?: number;
+  /**
+   * W59 (MANGA-12): a sound effect or a side note over the art, not dialogue. Read with a low
+   * `confidence`; shown only while "Sound effects and side notes" is on, marked as unsure.
+   */
+  side?: boolean;
 }
 
 export interface MangaPageText {
@@ -57,6 +62,8 @@ export interface MangaPageText {
   engine?: string;
   /** When it was read, ms since the epoch. */
   at?: number;
+  /** W59 (MANGA-12): sound effects and side notes were looked for (blocks with `side`). */
+  sideText?: boolean;
 }
 
 /** The text of a block as the learner should see it: their correction if any, joined for tokenising. */

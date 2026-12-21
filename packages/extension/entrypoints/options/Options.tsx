@@ -26,6 +26,8 @@ import { PICTURE_SETTINGS } from './sections/Picture.search.ts';
 import { REVIEW_SETTINGS } from './sections/Review.search.ts';
 import { MiningSection } from './sections/Mining.tsx'; // W51
 import { MINING_SETTINGS } from './sections/Mining.search.ts'; // W51
+import { KnowingSection } from './sections/Knowing.tsx'; // W54
+import { KNOWING_SETTINGS } from './sections/Knowing.search.ts'; // W54
 import { jumpToLabel } from './search/jump.ts';
 import { findEntry, type SectionSettings, type SettingEntry } from './search/registry.ts';
 import { SettingsSearch } from './search/SettingsSearch.tsx';
@@ -40,6 +42,7 @@ export const SECTIONS: { id: string; title: Key; Component: ComponentType; setti
   { id: 'ai', title: 'settings.section.ai', Component: AiSection, settings: AI_SETTINGS },
   { id: 'data', title: 'settings.section.data', Component: DataSection, settings: DATA_SETTINGS },
   { id: 'level', title: 'setup.section.level', Component: LevelSection, settings: LEVEL_SETTINGS }, // W47 (ONB-08, ONB-11)
+  { id: 'knowing', title: 'knowingPages.settings.section', Component: KnowingSection, settings: KNOWING_SETTINGS }, // W54 (KNOW-08, KNOW-26, SRS-15/16/17)
   { id: 'about', title: 'settings.section.about', Component: AboutSection, settings: ABOUT_SETTINGS },
 ];
 

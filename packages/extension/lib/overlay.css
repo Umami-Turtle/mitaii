@@ -501,3 +501,13 @@ kbd { padding: 0 5px; border-radius: 4px; background: #3a424e; font: inherit; fo
 .panel button.line-editor-now { font-size: 12px; padding: 2px 6px; }
 .line-editor-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .line-editor-problem { margin: 0; color: #ff8a80; font-size: 12px; }
+
+/* W56 (LANG-07): lines in Arabic, Hebrew, Persian… run right to left; numbers and Latin words inside
+   them are placed by the browser's bidirectional rules. Parts of an Arabic word stay joined. */
+.line[dir='rtl'] { unicode-bidi: isolate; }
+.line[dir='rtl'] .cpart + .cpart { margin-left: 0; }
+/* W56 (LANG-11): the romanisation above a word not known yet: small, plain Latin letters. */
+rt.roman { font-size: 0.42em; font-family: system-ui, sans-serif; letter-spacing: 0; -webkit-text-stroke: 0; font-style: normal; }
+
+/* W57 (LANG-54): a thin space between Japanese and Chinese words, fading as the line is known. */
+.mt-spaced .word + .word { margin-inline-start: var(--mt-word-gap, 0.3em); }

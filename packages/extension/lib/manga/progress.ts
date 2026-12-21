@@ -41,7 +41,8 @@ export function clampPage(page: number, pages: number): number {
 export function pageChars(text: MangaPageText | undefined): number {
   if (!text) return 0;
   let n = 0;
-  for (const b of text.blocks) for (const line of blockLines(b)) for (const ch of line) if (!/\s/.test(ch)) n++;
+  // W59 (MANGA-12): sound effects and side notes do not count
+  for (const b of text.blocks) if (!b.side) for (const line of blockLines(b)) for (const ch of line) if (!/\s/.test(ch)) n++;
   return n;
 }
 

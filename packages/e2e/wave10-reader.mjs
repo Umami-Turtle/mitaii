@@ -722,8 +722,13 @@ try {
     facts.pdfDoc = docIdOf(state.url);
     await openStart();
     await h.evaluate(PAGE, PUT_BYTES, [makePdf([[], [], []], { scan: true }).toString('base64'), 'scan.pdf']);
-    const alert = await h.until(async () => (await h.evaluate(PAGE, STATE)).alert, 'a scan did not say it has no text', 60);
-    assert.match(alert, /no text in it/);
+    // Since READ-24 a scan goes to the manga reader (wave11-manga.mjs checks that in full); here it
+    // is enough that it says so, or that the reader tab has already moved on to the manga reader.
+    const alert = await h.until(async () => {
+      if ((await h.b.tabs()).some((u) => u.includes('/manga.html'))) return 'opened in the manga reader';
+      return (await h.evaluate(PAGE, STATE).catch(() => ({}))).alert ?? null;
+    }, 'a scan did not say it has no text', 60);
+    assert.match(alert, /no text in it|is a scan|manga reader/);
     h.say('pdf', `“${state.title}”, chapter “${state.chapter}”, “${state.text.slice(0, 80)}…”; a scan: “${alert.slice(0, 60)}…”`);
   }
 

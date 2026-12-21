@@ -16,7 +16,7 @@
  */
 import { TOP_WORDS } from './vocab-test.ts';
 
-export type LevelScale = 'jlpt' | 'hsk' | 'cefr';
+export type LevelScale = 'jlpt' | 'hsk' | 'cefr' | 'topik';
 
 export interface Level {
   /** Shown as is: "N3", "HSK 4", "B1". */
@@ -61,6 +61,27 @@ export const LEVELS: Record<string, { scale: LevelScale; levels: readonly Level[
       { name: 'C2', words: 9000 },
     ],
   },
+};
+
+/**
+ * W56: the languages with a pack built from Wiktionary that ranks words by frequency take the CEFR
+ * levels, at the German sizes (**Assumed**: the CEFR does not count words, and these are rough for
+ * every language); Korean takes TOPIK 1–6 at its commonly cited sizes (about 800, 1,500, 3,000, 4,500,
+ * 6,500, 9,000 words; **Assumed**). Languages without frequency ranks (Thai) or without a pack have
+ * no levels, and the level choice is not shown for them.
+ */
+const CEFR_ROUGH = LEVELS.de!.levels;
+for (const lang of ['es', 'fr', 'it', 'pt', 'ru', 'uk', 'pl', 'el', 'tr', 'ar', 'he', 'fa', 'nl', 'sv']) LEVELS[lang] = { scale: 'cefr', levels: CEFR_ROUGH };
+LEVELS.ko = {
+  scale: 'topik',
+  levels: [
+    { name: 'TOPIK 1', words: 800 },
+    { name: 'TOPIK 2', words: 1500 },
+    { name: 'TOPIK 3', words: 3000 },
+    { name: 'TOPIK 4', words: 4500 },
+    { name: 'TOPIK 5', words: 6500 },
+    { name: 'TOPIK 6', words: 9000 },
+  ],
 };
 
 /**

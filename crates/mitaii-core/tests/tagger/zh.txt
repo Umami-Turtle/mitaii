@@ -1,0 +1,44 @@
+# Chinese characters with more than one reading (LANG-37, LANG-61), checked by hand.
+# Format: see tests/tagger.rs. Readings in numbered pinyin, 5 for the neutral tone.
+> 这个问题我们已经讨论过很多次了。
+了:le5
+> 我得走了。
+得:dei3 了:le5
+> 他跑得很快。
+得:de5
+> 你得多吃点。
+得:dei3
+> 他慢慢地走过来。
+地:de5
+> 我还没吃饭。
+还:hai2
+> 我明天还你钱。
+还:huan2
+> 她长得很漂亮。
+长:zhang3 得:de5
+> 这条路很长。
+长:chang2
+> 我做不了。
+了:liao3
+> 他睡着了。
+着:zhao2 了:le5
+> 他看着我。
+着:zhe5
+> 我只有一个。
+只:zhi3
+> 我家有一只猫。
+只:zhi1
+> 你在干什么？
+干:gan4
+> 衣服已经干了。
+干:gan1
+> 我们走吧，还有时间。
+还:hai2
+> 这种书很好看。
+种:zhong3
+> 他在院子里种花。
+种:zhong4
+> 你数一数。
+数@0:shu3
+> 这个数很大。
+数:shu4

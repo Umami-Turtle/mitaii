@@ -10,6 +10,8 @@ import { seedChromium, seedFirefox } from './widevine.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const EXTENSION = fileURLToPath(new URL('../../extension/.output/', import.meta.url));
+/** The built extension: `.output/`, or the regression run's copy (lib/build.mjs). */
+const built = (name) => (process.env.E2E_EXTENSION_DIR ? path.join(process.env.E2E_EXTENSION_DIR, name) : `${EXTENSION}${name}`);
 const has = (cmd) => { try { execFileSync('sh', ['-c', `command -v ${cmd}`], { stdio: 'ignore' }); return true; } catch { return false; } };
 
 /**
@@ -57,14 +59,14 @@ async function portFree(port) {
  * `profile` is an existing profile folder to use and keep (netflix.mjs: one the owner logged in
  * to by hand) instead of a throwaway one.
  */
-export async function launchChromium({ hidden = true, port = 9333, drm = false, extensions = [], args = [], profile: kept } = {}) {
+export async function launchChromium({ hidden = true, port = Number(process.env.E2E_CDP_PORT || 9333), drm = false, extensions = [], args = [], profile: kept } = {}) {
   await portFree(port);
   const { default: puppeteer } = await import('puppeteer-core');
   const profile = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'mitaii-e2e-chromium-'));
   if (kept) fs.mkdirSync(kept, { recursive: true });
   const widevine = drm ? seedChromium(profile) : undefined;
   const bin = process.env.CHROMIUM ?? 'chromium';
-  const load = [`${EXTENSION}chrome-mv3`, ...extensions].join(',');
+  const load = [built('chrome-mv3'), ...extensions].join(',');
   // E2E_NO_GPU=1: hardware acceleration off, as a learner would switch it off in the settings.
   start(profile, `${bin} --user-data-dir=${profile} --remote-debugging-port=${port} --no-first-run --no-default-browser-check ${process.env.E2E_SPEAKERS ? '' : '--mute-audio '}${process.env.E2E_NO_GPU ? '--disable-gpu ' : ''}--autoplay-policy=no-user-gesture-required --lang=en-US --window-size=1280,800 --load-extension=${load} --disable-features=DisableLoadExtensionCommandLineSwitch ${args.join(' ')} about:blank`, { hidden });
   const browser = await until(() => puppeteer.connect({ browserURL: `http://127.0.0.1:${port}`, defaultViewport: null }), 'Chromium');
@@ -101,6 +103,8 @@ export async function launchChromium({ hidden = true, port = 9333, drm = false, 
     goto,
     evaluate: async (urlPart, fn, arg) => (await find(urlPart)).evaluate(body(fn, arg)),
     tabs: async () => (await browser.pages()).map((p) => p.url()),
+    /** A real mouse click at page coordinates: unlike a click from script it counts as the user's (user activation). */
+    async clickAt(urlPart, x, y) { const page = await find(urlPart); await page.bringToFront(); await page.mouse.click(x, y); },
     async screenshot(urlPart, file) {
       const page = await find(urlPart);
       await page.bringToFront();
@@ -140,7 +144,7 @@ const FIREFOX_PREFS = {
  * web-ext does it. The automation protocol (WebDriver BiDi) is no use here:
  * it marks the browser as automated, and YouTube then refuses to play.
  */
-export async function launchFirefox({ hidden = true, port = 6080, drm = false, extensions = [], profile: kept, prefs = {} } = {}) {
+export async function launchFirefox({ hidden = true, port = Number(process.env.E2E_RDP_PORT || 6080), drm = false, extensions = [], profile: kept, prefs = {} } = {}) {
   const profile = kept ?? fs.mkdtempSync(path.join(os.tmpdir(), 'mitaii-e2e-firefox-'));
   if (kept) fs.mkdirSync(kept, { recursive: true });
   const seeded = drm ? seedFirefox(profile) : { prefs: {}, version: undefined };
@@ -152,7 +156,7 @@ export async function launchFirefox({ hidden = true, port = 6080, drm = false, e
   const env = hidden && has('hyprctl') ? { MOZ_ENABLE_WAYLAND: '0', GDK_BACKEND: 'x11' } : {};
   start(profile, `${bin} --no-remote --profile ${profile} --start-debugger-server ${port} --width 1280 --height 800 about:blank`, { hidden, env });
   const rdp = await until(() => connectRdp(port), 'Firefox');
-  await rdp.installAddon(`${EXTENSION}firefox-mv3`);
+  await rdp.installAddon(built('firefox-mv3'));
   for (const extra of extensions) await rdp.installAddon(extra);
   const tab = async (urlPart) => {
     const found = (await rdp.tabs()).find((t) => t.url.includes(urlPart));

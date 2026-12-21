@@ -1,0 +1,18 @@
+/*
+ * W54: marks on words shared by the subtitle overlay, the reader and the manga page (see marks.ts):
+ * the bracket under a multi-word expression in its own state's colour (KNOW-16), and a dot over a
+ * word whose card is due today (SRS-15).
+ */
+.expr-start, .expr-end { background-repeat: no-repeat; background-size: 1.5px 0.4em; }
+.expr-start { background-image: linear-gradient(var(--expr-color, currentColor), var(--expr-color, currentColor)); background-position: left bottom; }
+.expr-end { background-image: linear-gradient(var(--expr-color, currentColor), var(--expr-color, currentColor)); background-position: right bottom; }
+.expr-start.expr-end { background-image: linear-gradient(var(--expr-color, currentColor), var(--expr-color, currentColor)), linear-gradient(var(--expr-color, currentColor), var(--expr-color, currentColor)); background-position: left bottom, right bottom; }
+.expr-new, .expr-seen { --expr-color: var(--expr-plain, rgba(255, 255, 255, 0.55)); }
+.expr-lookedUp { --expr-color: var(--expr-unknown, var(--a, rgba(255, 196, 0, 0.8))); }
+.expr-learning { --expr-color: var(--expr-learning, var(--b, rgba(120, 170, 255, 0.85))); }
+.expr.expr-lookedUp, .expr.expr-learning { box-shadow: inset 0 -1.5px 0 var(--expr-color); }
+.expr-known, .expr-ignored { --expr-color: transparent; box-shadow: none !important; background-image: none !important; }
+.due { position: relative; }
+.due::after { content: ''; position: absolute; top: -0.12em; right: -0.12em; width: 0.32em; height: 0.32em; border-radius: 50%; background: var(--due-dot, #ff8a3d); pointer-events: none; }
+/* The reader and manga pages draw words as .w and have no expression line of their own. */
+.w.expr { box-shadow: inset 0 -1.5px 0 var(--expr-color, transparent); }

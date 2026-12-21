@@ -281,3 +281,18 @@ li.wp-ai-sense { box-shadow: inset 3px 0 0 var(--wp-ai); padding-left: 4px; }
 .nested-close:focus-visible { outline: 2px solid var(--wp-accent); border-radius: 2px; }
 .nested-gloss { margin-top: 2px; }
 .nested-hint { display: block; margin-top: 3px; font-size: 11px; color: var(--wp-muted); }
+/* W54: read and by ear (KNOW-19), and known relatives (KNOW-20), under the reason. */
+.wp-knowing { margin: 0 0 4px; font-size: 12px; color: var(--wp-muted); }
+.wp-knowing-family span[lang] { color: var(--wp-text, inherit); font-weight: 600; }
+
+/* W57: the case or preposition a German meaning takes (LANG-24), the pack's pitch accent (LANG-34),
+   and each character's way to its page and whether it is known (LANG-35, LANG-36). */
+.governs { padding: 0 6px; border: 1px solid var(--wp-border); border-radius: 999px; font-size: 12px; color: var(--wp-soft); white-space: nowrap; }
+.grammar.governs-line .governs { font-size: 13px; }
+.pitch-other { margin-left: 2px; }
+.char { position: relative; }
+.char-open { margin-left: auto; align-self: flex-start; font-size: 15px; padding: 0 4px; }
+.char-known { font-size: 12px; color: var(--wp-muted); }
+.char-known.known { color: var(--wp-known); }
+.reading-choice { font-size: 0.85em; opacity: 0.8; margin-top: 2px; }
+.reading-choice .rc-reading { font-weight: 600; }

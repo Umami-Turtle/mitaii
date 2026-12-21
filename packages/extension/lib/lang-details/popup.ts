@@ -9,6 +9,8 @@
 import { pinyinMarks, type Entry, type Token } from '@mitaii/engine/view';
 import { h } from '../dom.ts';
 import { t } from '../i18n/core.ts';
+import { activeSense } from '../dictionaries/render.ts';
+import { governs, governsChip } from './depth.ts'; // W57 (LANG-24)
 
 /** Facts this module shows, so the panel's list of other facts leaves them out. */
 export const DETAIL_FACTS = ['present3', 'past', 'participle', 'auxiliary', 'conjugation', 'measure'] as const;
@@ -106,6 +108,9 @@ export function quickDetails(token: Token, best: Entry | undefined): HTMLElement
     const parts = [verb.past, perfectForm(verb)].filter(Boolean).join(' · ');
     if (parts) out.push(h('span', 'forms verb-forms', parts));
   }
+  // W57 (LANG-24): the case or preposition the meaning shown takes: "auf + acc.".
+  const gov = best ? governsChip(governs(best.senses[activeSense(token, best)]?.tags)) : null;
+  if (gov) out.push(gov);
   const [measure] = measureWords(best);
   if (measure) out.push(h('span', 'forms measure', `${measure[0]} ${measure[1]}`));
   if (token.spoken) out.push(h('span', 'forms spoken', t('langDetails.said', { reading: token.spoken })));
@@ -122,6 +127,9 @@ export function detailLines(token: Token, best: Entry | undefined): HTMLElement[
       h('div', 'grammar verb', h('span', undefined, h('small', undefined, `${t('langDetails.forms')} `), principalParts(verb)), label ? h('span', undefined, h('small', undefined, label)) : null),
     );
   }
+  // W57 (LANG-24): "takes auf + accusative", for the meaning the line uses.
+  const gov = best ? governsChip(governs(best.senses[activeSense(token, best)]?.tags), true) : null;
+  if (gov) out.push(h('div', 'grammar governs-line', h('small', undefined, `${t('depth.governsLabel')} `), gov));
   const measures = measureWords(best);
   if (measures.length) {
     out.push(

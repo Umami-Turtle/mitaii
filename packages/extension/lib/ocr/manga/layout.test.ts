@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RgbaImage } from '../types.ts';
-import { extendAlong, hasFurigana, inkMap, layoutPage, MAX_LINE_EMS, orderBlocks, rubyRuns, splitLines, valleys, verticalByDefault, weightedMedian, type Box, type Region } from './layout.ts';
+import { extendAlong, walledOff, hasFurigana, inkMap, layoutPage, MAX_LINE_EMS, orderBlocks, rubyRuns, splitLines, valleys, verticalByDefault, weightedMedian, type Box, type Region } from './layout.ts';
 
 /** A white page with black rectangles (glyphs drawn as blocks of ink). */
 function page(width: number, height: number, rects: Box[]): RgbaImage {
@@ -240,5 +240,25 @@ describe('rubyRuns', () => {
     ];
     const ink = inkMap(page(300, 200, [...col, ...dakuten]));
     expect(rubyRuns(ink, { x0: 119, y0: 44, x1: 133, y1: 142 }, true, 19.5)).toEqual([]);
+  });
+});
+
+describe('two bubbles close together (W59)', () => {
+  // two lines of German-sized words, 12 px apart: within the distance that joins the lines of a block
+  const upper = row(20, 20, 8);
+  const lower = row(20, 50, 8);
+  const regions = [region(around(upper)), region(around(lower))];
+
+  it('stay one block when only paper lies between their lines', () => {
+    const blocks = layoutPage(regions, inkMap(page(240, 120, [...upper, ...lower])), { lang: 'de' });
+    expect(blocks).toHaveLength(1);
+  });
+
+  it('are two blocks when an outline runs between them', () => {
+    const outline: Box = { x0: 10, y0: 43, x1: 200, y1: 45 };
+    const blocks = layoutPage(regions, inkMap(page(240, 120, [...upper, ...lower, outline])), { lang: 'de' });
+    expect(blocks).toHaveLength(2);
+    expect(walledOff(inkMap(page(240, 120, [outline])), around(upper), around(lower))).toBe(true);
+    expect(walledOff(inkMap(page(240, 120, [])), around(upper), around(lower))).toBe(false);
   });
 });

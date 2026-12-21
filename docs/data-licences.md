@@ -24,6 +24,11 @@ reading, not confirmed by the rights holder).
 | [CFDICT](https://chine.in/mandarin/dictionnaire/CFDICT/) (Chine Informations) | 2024-12-14 (final) | CC BY-SA 3.0 | French meanings for Chinese words | zh |
 | mecab-jieba 0.1.3, built by Lindera 7.4.2, from [jieba](https://github.com/fxsjy/jieba), CC-CEDICT and UD Chinese GSD | 0.1.3 | MIT (jieba, mecab-jieba); CC BY-SA 4.0 (CC-CEDICT, UD Chinese GSD/GSDSimp) | Splitting Chinese into words | zh |
 | [wordfreq](https://github.com/rspeer/wordfreq) `large_de`, `large_ja`, `large_zh` | v3.2 (data of 3.0, 2021) | CC BY-SA 4.0, with source credits (below) | Frequency rank of each entry | all |
+| [Wiktionary, English edition](https://en.wiktionary.org/), extracted by kaikki.org: the [Spanish](https://kaikki.org/dictionary/Spanish/), [French](https://kaikki.org/dictionary/French/), [Russian](https://kaikki.org/dictionary/Russian/), [Korean](https://kaikki.org/dictionary/Korean/), [Arabic](https://kaikki.org/dictionary/Arabic/) and [Thai](https://kaikki.org/dictionary/Thai/) words (W56, LANG-03; any other kaikki.org language builds the same way) | download date (the day the pack is built) | CC BY-SA 4.0 (Wiktionary text is CC BY-SA and GFDL) | Entries, English meanings, parts of speech, inflected forms (the index of forms), old and other spellings, IPA, Wiktionary's romanisation (Arabic, Thai), Commons recording names | es, fr, ru, ko, ar, th (built locally, not yet published) |
+| [wordfreq](https://github.com/rspeer/wordfreq) `large_es`, `large_fr`, `large_ru`, `large_ar`, `small_ko` (W56) | v3.2 | CC BY-SA 4.0, with source credits | Frequency rank (Korean: only the small list exists, so fewer words are ranked; Thai: wordfreq has no list, entries have no rank) | es, fr, ru, ar, ko |
+| [Wiktionary, English edition](https://en.wiktionary.org/): `{{ja-pron\|acc=}}` of the pages in the nakadaka and complex Tōkyō accent categories (MediaWiki API, `mitaii-pack fetch-pitch`), and the pitch-accent categories (“Japanese terms with Heiban/Atamadaka/Odaka/Nakadaka pitch accent (Tōkyō)”) of the kaikki.org Japanese extract (W57, LANG-34) | pages read 2026-12-21; download date of `kaikki-ja.jsonl.gz` | CC BY-SA 4.0 | Pitch accent of Japanese words (`accent` fact): the page's number, else heiban 0, atamadaka 1, odaka = morae, nakadaka only where it fixes the number (three morae → 2) | ja |
+| [KanjiVG](https://kanjivg.tagaini.net/) (Ulrich Apel and contributors) (W57, LANG-35/55) | release 20260714 (`kanjivg-20260714.xml.gz`) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Stroke order and parts of Japanese characters (`strokes.json`) | ja |
+| [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) (Shaunak Kishore) `graphics.txt` and `dictionary.txt` (W57, LANG-55) | master at the download date | `graphics.txt`: [Arphic Public License](https://github.com/skishore/makemeahanzi/blob/master/APL/english/ARPHICPL.TXT) (strokes from Arphic's AR PL fonts); `dictionary.txt`: [LGPL 3.0 or later](https://www.gnu.org/licenses/lgpl-3.0.html) | Stroke order (medians), parts and etymology hints of Chinese characters (`strokes.json`) | zh |
 
 ## What each licence asks, and how we meet it
 
@@ -124,6 +129,36 @@ same manifests the About screen reads, so they cannot drift apart:
   publishes JMdict daily but does not name a minimum interval.
 - **CFDICT's site mention** (chine.in) is in the credit in both the release notes and
   `LICENSES.md`.
+
+## Pitch accent, stroke order and the Arphic licence (W57)
+
+- **Pitch accent (LANG-34).** Only openly licensed data, all from the English Wiktionary (CC BY-SA
+  4.0): the accent numbers of `{{ja-pron|acc=}}` on the pages of the nakadaka and complex accent
+  categories, read by `mitaii-pack fetch-pitch` into `data/raw/wiktionary-ja-pitch.tsv` (17,555 pages
+  on 2026-12-21), and under them the accent categories of the kaikki.org extract the pack already
+  credits, where the category fixes the number. Kanjium and NHK-derived lists stay out (see LANG-34).
+  Wiktionary's editors cite published accent dictionaries for many numbers (`acc_ref`); a word's
+  accent is a fact, and the compilation used is Wiktionary's own (**Assumed**: no database right is
+  taken over). The pack's manifest names the source and the date read.
+- **KanjiVG** is CC BY-SA 3.0, compatible with shipping inside a CC BY-SA pack; credited in the
+  pack's manifest, `LICENSES.md` and on the character page under the drawing.
+- **Make Me a Hanzi** (Chinese strokes): `graphics.txt` is under the Arphic Public License, because
+  its strokes come from Arphic's fonts; `dictionary.txt` under the LGPL. The Arphic licence allows
+  redistribution with its text but is not GPL-compatible, so the strokes are kept as data in their
+  own file (`strokes.json` of the Chinese pack, downloaded with it), never compiled into the
+  AGPL code, with the licence named in the file and on the page. **Owner decision:** ship it this
+  way, or leave Chinese stroke order out of published packs. **Assumed:** a data file shipped
+  beside AGPL code under its own licence is "mere aggregation".
+
+## Romanisation schemes (W56, LANG-11)
+
+The romanisation shown over words is computed by mitaii's own code from published standards; no
+data is copied: BGN/PCGN (Russian 1947, Belarusian 1979), the Ukrainian national system (Cabinet of
+Ministers resolution 55, 2010), the Bulgarian Streamlined System (transliteration law, 2009), the
+Serbian Latin alphabet, the Macedonian official transliteration (2008), ELOT 743 / ISO 843 (Greek),
+the Revised Romanization of Korean (2000), and the Georgian national system (2002). Tables of
+letters are facts, not creative works (**Assumed**). Where the romanisation comes from the
+dictionary (Arabic, Thai, Hebrew, Persian), it is Wiktionary's, under the pack's CC BY-SA 4.0.
 
 ## Removed or not used
 

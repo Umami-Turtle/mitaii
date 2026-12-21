@@ -53,9 +53,13 @@ download sends (your IP address and the browser's standard request headers, to t
 | Searching subtitle sites | you search, after a one-time consent prompt | the video's title (and season and episode, if known) as the search; the file you pick is downloaded | the sites you search: Addic7ed through Gestdown (`api.gestdown.info`), OpenSubtitles, SubDL, Jimaku |
 | Recordings of words by native speakers | you turn on "look recordings up online" | the word you open, to find its recordings | Wikimedia Commons, and Tatoeba for example sentences |
 | AI help | you turn it on and enter your own key or local address | the subtitle lines around the word or line you ask about, the dictionary meanings to choose from, and your key | the AI service you choose: Anthropic, OpenRouter, an OpenAI-compatible service, or Ollama on your own computer |
+| AI help: questions, line translations, literal translations, preparing a whole video | AI help is on, and you ask, or turn the line or literal translations on, or press Start | the line and the lines before it (never later ones), your question and the conversation so far; for line translations the video's title is kept on your computer only; for literal translations also the translation shown with the line; when preparing a whole video, every line of it, after you have seen the estimate | the AI service you chose |
+| Translating lines in the browser (Chrome, Edge) | you turn on line translations and click the download offer | nothing: the browser translates on your computer; it downloads its language model from the browser maker once | — |
 
 What these services do with a request is governed by their own privacy policies. A key you enter
 for a subtitle site or an AI service is stored in your browser and sent only to that service.
+The AI spend meter, how often you changed the AI's meaning of a word, and your questions and their
+answers are kept on your computer only; they go into your backups, and nowhere else.
 
 ## What mitaii does not do
 

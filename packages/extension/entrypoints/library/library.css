@@ -1,0 +1,81 @@
+.library-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-sizing: border-box;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.library-page header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px; }
+.library-page h1 { font-size: 20px; }
+.library-page h2 { font-size: 16px; }
+.library-page h3 { font-size: 15px; margin: 0; }
+.library-page section { display: flex; flex-direction: column; gap: 10px; }
+.library-page [data-slot="tabs-panel"] { padding-top: 14px; }
+.lib-indexing:empty { display: none; }
+.lib-status:empty { display: none; }
+
+/* The list */
+.lib-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; }
+.lib-filter { flex: 1 1 240px; }
+.lib-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lib-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+}
+.lib-entry[data-hidden] { opacity: 0.6; }
+.lib-entry-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; }
+.lib-entry-title { overflow-wrap: anywhere; }
+.lib-entry-where, .lib-entry-figures { margin: 0; font-size: 13px; }
+.lib-entry-progress { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.lib-entry-progress [data-slot="progress"] { flex: 0 1 220px; }
+.lib-entry-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.lib-note { font-size: 12px; }
+
+/* Word lists, search, scenes */
+.lib-word-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lib-words, .lib-hits { display: flex; flex-direction: column; gap: 10px; margin: 0; padding-left: 1.6em; }
+.lib-hits { padding: 0; list-style: none; }
+.lib-word { display: flex; flex-direction: column; gap: 2px; }
+.lib-word[data-made] .lib-word-headword { text-decoration: underline 2px var(--accent-new, currentColor); }
+.lib-word-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.lib-word-pick { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.lib-word-headword { font-size: 17px; font-weight: 600; }
+.lib-word-reading { font-size: 13px; }
+.lib-word-why { margin: 0; font-size: 12px; }
+.lib-scene { display: flex; flex-direction: column; gap: 0; }
+.lib-scene p { margin: 0; }
+.lib-scene-where { font-size: 12px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.lib-search-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+.lib-search-field { flex: 1 1 300px; }
+.lib-search-form > [data-slot="button"] { margin-top: 22px; }
+.lib-search-group h3 { font-size: 14px; }
+mark { background: color-mix(in srgb, var(--accent-new, #f5c542) 35%, transparent); color: inherit; border-radius: 2px; }
+
+/* Priming */
+.prime-page { max-width: 640px; }
+.prime-keys { font-size: 12px; }
+.prime-word { padding: 18px 20px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+.prime-word h2 { font-size: clamp(26px, 4vw, 34px); font-weight: 600; margin: 0; }
+.prime-reading { font-size: 16px; font-weight: 400; }
+.prime-gloss { font-size: 16px; margin: 0; }
+.prime-line { font-size: 17px; margin: 4px 0; }
+.prime-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.prime-actions kbd { margin-left: 6px; }
+.prime-ready { font-weight: 600; }
+
+/* Drills */
+.drill { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+.drill p { margin: 0; }
+.drill-play, .drill-actions, .drill-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.drill-form [data-slot="field"] { flex: 1 1 280px; }
+.drill-line { font-size: 18px; }
+.drill-gap { border-bottom: 2px solid currentColor; padding: 0 2px; }
+.drill-word[data-verdict="right"] { color: light-dark(#1b6e2f, #8fd99f); }
+.drill-word[data-verdict="close"] { color: light-dark(#8a5a00, #ffd27f); text-decoration: underline dotted; }
+.drill-word[data-verdict="missed"] { color: light-dark(#b3261e, #ff8a80); text-decoration: underline wavy; }

@@ -18,6 +18,7 @@ export const GENERAL_SETTINGS = defineSettings('general', [
   { id: 'watching.gender', label: 'watching.gender', hint: 'watching.genderHint', synonyms: 'setup.syn.gender' },
   { id: 'langDetails.toneColours', label: 'langDetails.toneColours', hint: 'langDetails.toneColoursHint', synonyms: 'setup.syn.tones' },
   { id: 'langDetails.toneChanges', label: 'langDetails.toneChanges', hint: 'langDetails.toneChangesHint', synonyms: 'setup.syn.tones' },
+  { id: 'depth.spacing', label: 'depth.spacing', hint: 'depth.spacingHint', synonyms: 'depth.spacingSyn' }, // W57 (LANG-54)
   { id: 'watching.panels', label: 'watching.panels', hint: 'setup.hint.panels', synonyms: 'setup.syn.panels' },
   { id: 'watching.font', label: 'watching.font', hint: 'setup.hint.font', synonyms: 'setup.syn.font' },
   { id: 'watching.outline', label: 'watching.outline', hint: 'setup.hint.outline', synonyms: 'setup.syn.outline' },

@@ -56,6 +56,16 @@ import { scheduling } from './scheduling.ts'; // W50
 import { manga } from './manga.ts'; // W48
 import { readerTools } from './readerTools.ts'; // W52
 import { mangaOcr } from './mangaOcr.ts'; // W49
+import { mangaMore } from './mangaMore.ts'; // W59
+import { aiTools } from './aiTools.ts'; // W58
+import { aiToolsPages } from './aiToolsPages.ts'; // W58
+import { library } from './library.ts'; // W55
+import { libraryPanel } from './libraryPanel.ts'; // W55
+import { depth } from './depth.ts'; // W57
+import { character } from './character.ts'; // W57
+import { knowing } from './knowing.ts'; // W54
+import { knowingPages } from './knowingPages.ts'; // W54
+import { langs } from './langs.ts'; // W56
 
 // One line per area.
 const de: LocaleTexts = {
@@ -113,5 +123,15 @@ const de: LocaleTexts = {
   ...manga, // W48
   ...readerTools, // W52
   ...mangaOcr, // W49
+  ...mangaMore, // W59
+  ...aiTools, // W58
+  ...aiToolsPages, // W58
+  ...library, // W55
+  ...libraryPanel, // W55
+  ...depth, // W57
+  ...character, // W57
+  ...knowing, // W54
+  ...knowingPages, // W54
+  ...langs, // W56
 };
 export default de;

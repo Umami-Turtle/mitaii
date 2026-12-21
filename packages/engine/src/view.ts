@@ -210,6 +210,11 @@ export interface Token {
   tones?: number[];
   /** Chinese: the reading as said, when a tone change makes it differ from `reading` (你好: "ní hǎo"). */
   spoken?: string;
+  /**
+   * W56 (LANG-11): the word in Latin letters, for languages written in other scripts (Russian "privet", Korean
+   * "hangugeo", Thai "paa-sǎa"), by the script's standard scheme or the dictionary's romanisation of the exact word.
+   */
+  roman?: string;
 }
 
 export interface TokenPart {
@@ -298,7 +303,7 @@ export interface LanguageInfo {
   needsTokenizerFiles: boolean;
   /** Words get readings to show above them. */
   hasReadings: boolean;
-  readingKind?: 'kana' | 'pinyin' | 'ipa';
+  readingKind?: 'kana' | 'pinyin' | 'ipa' | 'roman';
   /** Inflected forms are traced back to their dictionary form. */
   hasLemmas: boolean;
   /** Unknown compounds are split into known parts. */
@@ -307,6 +312,10 @@ export interface LanguageInfo {
   hasExpressions: boolean;
   /** False for languages written without spaces between words. */
   spaced: boolean;
+  /** W56 (LANG-07): `rtl` for languages written right to left (absent from engines before wave 11). */
+  direction?: 'ltr' | 'rtl';
+  /** W56 (LANG-11): the romanisation scheme's name, or `dictionary` when only the pack's own is shown. */
+  romanization?: string;
 }
 
 /**
@@ -355,6 +364,15 @@ export interface KnowledgeRecord {
   undone?: number;
   /** Times a line with the item in it was not caught by ear (SUB-16); absent while none. Moves nothing else. */
   listenMisses?: number;
+  // W54 (KNOW-19, KNOW-08): listening evidence and inference; absent while zero.
+  /** Lines with the item heard before their text was shown (listen-first) or read aloud. */
+  heard?: number;
+  /** Reviews asked by ear answered right, and "again". */
+  earPasses?: number;
+  earFails?: number;
+  /** Times another word of a line it was plain in was looked up (KNOW-08), and when the last was. */
+  inferred?: number;
+  inferredAt?: number;
 }
 
 /** Whether the item has a flashcard, and how far along it is. */
@@ -487,7 +505,69 @@ export type KnowledgeEvent =
   /** The vocabulary check took the item as known (unconfirmed); new or seen items with no card only. */
   | { type: 'assumeKnown'; at: number }
   /** A line with the item in it was not caught by ear ("Didn't catch that", SUB-16); only counted. */
-  | { type: 'listenMiss'; at: number };
+  | { type: 'listenMiss'; at: number }
+  // W54
+  /** Exposures folded by compaction (KNOW-26): `count` exposures over `sessions` sessions from `at` to `last`. */
+  | { type: 'exposures'; at: number; last: number; count: number; sessions?: number }
+  /** The item was in a line heard before its text was shown, or read aloud (KNOW-19). */
+  | { type: 'heard'; at: number }
+  /** A review asked by ear was answered (KNOW-19). */
+  | { type: 'earReview'; at: number; passed: boolean }
+  /** Another word of a line it was plain in was looked up (KNOW-08): a small sign it was understood. */
+  | { type: 'inferred'; at: number }
+  /** Takes back the evidence event at `of` (an inference, a listening exposure) and nothing else. */
+  | { type: 'withdraw'; at: number; of: number };
+
+/** W54 (KNOW-19): how well a word is read and caught by ear. */
+export type KnowLevel = 'well' | 'some' | 'notYet';
+
+export interface EarChannels {
+  reading: number;
+  ear: number;
+  readingLevel: KnowLevel;
+  earLevel: KnowLevel;
+  /** The ear figure rests on listening evidence of the word's own. */
+  measured: boolean;
+  heard: number;
+  misses: number;
+  earPasses: number;
+  earFails: number;
+}
+
+/** W54 (KNOW-27): a word often missed by ear. */
+export interface MissedWord {
+  key: string;
+  state: KnowledgeState;
+  misses: number;
+  earFails: number;
+  heard: number;
+  earPasses: number;
+  /** Share of the times it was met that it was missed by ear. */
+  missRate: number;
+  ear: number;
+  lastSeen: number;
+}
+
+/** W54 (LISTEN-02): a title's reading and listening scores. */
+export interface TitleScores {
+  reading: Comprehension;
+  ear: { caught: number; total: number; ratio: number };
+}
+
+/** W54 (KNOW-20): a word the family hint may name. */
+export interface FamilyRelative {
+  key: string;
+  lemma: string;
+  link: 'part' | 'lemma' | 'derived';
+}
+
+/** W54 (KNOW-26): what compacting one item's log does to it. */
+export interface Compaction {
+  /** Positions, in the entries given, to delete. */
+  drop: number[];
+  /** Summaries to append. */
+  add: KnowledgeEvent[];
+}
 
 /** One answer to a flashcard, as the knowledge model needs it. */
 export interface CardReview {
@@ -572,7 +652,7 @@ export function pinyinMarks(numbered: string): string {
  * need the log, when it may take a glance's place: ask `eventNeedsHistory` with the record.
  */
 export function needsHistory(event: KnowledgeEvent): boolean {
-  return event.type === 'undo' || event.type === 'cardRemoved';
+  return event.type === 'undo' || event.type === 'cardRemoved' || event.type === 'withdraw';
 }
 
 /** The event that takes back the change an explanation describes, or undefined when it cannot be undone. */

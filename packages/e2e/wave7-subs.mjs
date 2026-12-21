@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchChromium, launchFirefox } from './lib/browsers.mjs';
+import { buildExtension } from './lib/build.mjs';
 import { GERMAN_LINES, startSite } from './lib/site.mjs';
 
 const args = process.argv.slice(2);
@@ -28,7 +29,7 @@ const wanted = (name) => !onlyArg || onlyArg.includes(name);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const EXTENSION = fileURLToPath(new URL('../extension/', import.meta.url));
 
-if (!args.includes('--no-build')) execFileSync('bunx', ['wxt', 'build', ...(browserName === 'firefox' ? ['-b', 'firefox'] : [])], { cwd: EXTENSION, stdio: 'ignore', env: { ...process.env, WXT_DEFAULT_TARGET: 'de', WXT_E2E_HOSTS: '1' } });
+if (!args.includes('--no-build')) buildExtension(browserName);
 const site = await startSite();
 
 // ---------------------------------------------------------------- fixtures of this test

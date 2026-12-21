@@ -1,4 +1,6 @@
 import { alignToReference, applyAlignment, classifyTokens, parseYouTubeJson3, type KnowledgeState } from '@mitaii/engine';
+import { switchToNext } from '../lib/language-switch.ts'; // W56 (LANG-12)
+import { loadDueCounts } from '../lib/review/badge.ts'; // W56
 import { browser, type Browser } from 'wxt/browser';
 import { dropLegacyDictionaries, knowledgeFor, recordEvents } from '../lib/db.ts';
 import { analyzeLines, engineReady, entriesById, packStatus } from '../lib/languages.ts';
@@ -15,21 +17,27 @@ import { startBackupSchedule } from '../lib/portability/backup-schedule.ts';
 import { startCardUpkeep } from '../lib/review/upkeep.ts';
 import { afterMined } from '../lib/mining/after-mine.ts'; // W51 (MINE-16, MINE-21)
 import { startReaderMenu } from '../lib/reader/context-menu.ts'; // W52 (READ-20)
+import { afterLookup, startKnowledgeUpkeep } from '../lib/knowledge/upkeep.ts'; // W54
+import { dueKeysIn, nudgeForExposure } from '../lib/knowledge/due.ts'; // W54 (SRS-15, SRS-17)
 
 async function analyze(lang: string, lines: string[]): Promise<AnalyzeResult> {
   const tokens = await analyzeLines(lang, lines);
 
   const keys = new Set<string>();
   for (const t of tokens.flat()) if (t.itemKey) keys.add(t.itemKey);
+  // W54 (KNOW-16): an expression is an item of its own, with its own state.
+  for (const t of tokens.flat()) if (t.expression?.itemKey) keys.add(t.expression.itemKey);
   const states: Record<string, KnowledgeState> = {};
   for (const [key, record] of await knowledgeFor(lang, [...keys])) states[key] = record.state;
+  // W54 (SRS-15): words whose card is due today get a dot.
+  const due = await dueKeysIn(lang, keys).catch(() => []);
   let classes: AnalyzeResult['classes'];
   try {
     classes = classifyTokens(tokens);
   } catch {
     // Classification is a refinement; the line works without it.
   }
-  return { lines: tokens, states, classes };
+  return { lines: tokens, states, classes, ...(due.length && { due }) };
 }
 
 async function handle(request: Request, sender: Browser.runtime.MessageSender): Promise<Responses[Request['type']]> {
@@ -39,9 +47,12 @@ async function handle(request: Request, sender: Browser.runtime.MessageSender): 
     case 'entries':
       return entriesById(request.lang, request.ids);
     case 'event':
+      // W54: a lookup lends a little evidence to the line's other plain words (KNOW-08), and fails a due card met in the wild (SRS-16).
+      if (request.event.type === 'lookup') afterLookup(request.lang, request.key, request.line, request.event.at);
       return (await recordEvents(request.lang, [request.key], request.event))[0]!;
     case 'exposures': {
       const records = await recordEvents(request.lang, request.keys, { type: 'exposure', at: Date.now() });
+      void nudgeForExposure(request.lang, request.keys).catch(() => 0); // W54 (SRS-17)
       return Object.fromEntries(records.map((r) => [r.key, r.state]));
     }
     case 'markItems': {
@@ -134,6 +145,8 @@ export default defineBackground(() => {
   startCardUpkeep();
   // W52 (READ-20): "Read selection in mitaii" and "Open this page in mitaii's reader" in the right-click menu.
   startReaderMenu();
+  // W54 (KNOW-26): old exposures in the knowledge log folded into summaries, about once a week.
+  startKnowledgeUpkeep();
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     // Feature modules first (`<module>:<action>` messages), then the core messages.
     let work: Promise<unknown> | undefined;
@@ -167,6 +180,7 @@ export default defineBackground(() => {
   void identifyToSources().catch((error) => console.warn('[mitaii] could not set the User-Agent rule', error));
   browser.commands?.onCommand.addListener((command, tab) => {
     if (command === 'open-reviews') void openReviews();
+    if (command === 'switch-language') void loadDueCounts().then(switchToNext); // W56 (LANG-12)
     if (command === 'record-tab-sound' && tab?.id != null) void toggleTabSound(tab.id);
   });
 });

@@ -74,3 +74,13 @@ body { width: 300px; }
 
 /* W24 (MINE-07): the link to the player page for video files. */
 .open-video { align-self: flex-start; }
+
+/* W56 (LANG-12): the learner's languages and the offer to switch. */
+.language-offer, .your-languages { display: flex; flex-direction: column; gap: 6px; }
+.language-offer { padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); background: var(--ui-muted); }
+.language-offer p { margin: 0; font-size: 13px; }
+.language-offer .row, .your-languages .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.your-languages > .muted { font-size: 12px; }
+/* The tier is shown in the open list, not in the closed choice. */
+[data-slot="select-trigger"] .tier-label { display: none; }
+.tier-label { color: var(--ui-muted-foreground, inherit); font-size: 0.9em; }

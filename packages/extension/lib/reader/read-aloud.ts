@@ -37,6 +37,8 @@ export interface AloudEvents {
   onError(message: string): void;
   /** The chapter's last sentence was read. */
   onEnd(): void;
+  /** W54 (KNOW-19): a sentence was read aloud to its end. */
+  onSpoken?(sentence: Sentence): void;
 }
 
 export interface AloudDeps {
@@ -295,6 +297,7 @@ export class ReadAloud {
 
   private next(generation: number): void {
     if (generation !== this.generation || this.status !== 'playing' || !this.sentence) return;
+    this.events.onSpoken?.(this.sentence);
     const next = this.text.sentenceNext(this.sentence, 1);
     if (!next) {
       this.stop();

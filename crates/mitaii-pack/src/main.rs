@@ -48,14 +48,48 @@ fn main() -> ExitCode {
                 }
             }
             "release" => releasing = true,
+            // W57 (LANG-35, LANG-55): only write the stroke-order files into the built ja and zh packs.
+            "strokes" => {
+                for lang in ["ja", "zh"] {
+                    let dir = paths.out.join(lang);
+                    if !dir.exists() {
+                        continue;
+                    }
+                    match mitaii_pack::strokes::write(lang, &paths, &dir).and_then(|source| mitaii_pack::strokes::credit(&dir, source)) {
+                        Ok(()) => println!("{lang}: {} written", mitaii_pack::strokes::FILE),
+                        Err(error) => {
+                            eprintln!("strokes {lang}: {error}");
+                            return ExitCode::FAILURE;
+                        }
+                    }
+                }
+                return ExitCode::SUCCESS;
+            }
+            // W57 (LANG-34): only read the pitch accents from Wiktionary into the raw folder.
+            "fetch-pitch" => {
+                let target = paths.raw.join(mitaii_pack::pitch::FILE);
+                return match mitaii_pack::pitch::crawl(&target) {
+                    Ok(pages) => {
+                        println!("{pages} pages with an accent, written to {}", target.display());
+                        ExitCode::SUCCESS
+                    }
+                    Err(error) => {
+                        eprintln!("fetch-pitch: {error}");
+                        ExitCode::FAILURE
+                    }
+                };
+            }
             "-h" | "--help" => {
                 println!(
-                    "usage: mitaii-pack [--raw <dir>] [--out <dir>] [{}]...\n       mitaii-pack release [--out <dir>] [--dist <dir>] [--base <url>] [lang]...",
-                    LANGUAGES.join("|")
+                    "usage: mitaii-pack [--raw <dir>] [--out <dir>] [{}]...\n       mitaii-pack release [--out <dir>] [--dist <dir>] [--base <url>] [lang]...\nfrom the English Wiktionary, when named: {}",
+                    LANGUAGES.join("|"),
+                    mitaii_pack::wiktionary::WIKI_LANGUAGES.iter().map(|l| l.code).collect::<Vec<_>>().join(" ")
                 );
                 return ExitCode::SUCCESS;
             }
             lang if LANGUAGES.contains(&lang) => wanted.push(arg),
+            // W56 (LANG-03): packs from the English Wiktionary, built only when named.
+            lang if mitaii_pack::wiktionary::find(lang).is_some() => wanted.push(arg),
             _ => {
                 eprintln!(
                     "unknown language pack: {arg} (available: {})",

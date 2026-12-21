@@ -6,7 +6,7 @@ vi.mock('wxt/browser', () => ({ browser: { permissions: { contains: async () => 
 await import('../../i18n/index.ts');
 const { createMangaOcr, mangaOcr, setMangaOcrForTests } = await import('./index.ts');
 const { MangaNotInstalledError } = await import('./protocol.ts');
-const { mangaModelSize, MANGA_MODELS } = await import('./catalog.ts');
+const { mangaModelSize, MANGA_MODELS, MANGA_OCR } = await import('./catalog.ts');
 import type { MangaPageText } from '../../manga/types.ts';
 import type { MangaWorkerReply, MangaWorkerRequest, WorkerPort } from './protocol.ts';
 
@@ -35,8 +35,16 @@ describe('mangaOcr', () => {
   it('knows the languages it reads, what is left to download and the licence', async () => {
     const ocr = createMangaOcr({ state: async () => ({ ready: false, missing: 1234 }), spawn: worker(() => ({ id: 0, page: text, ms: 1 })).spawn });
     expect(await ocr.status('ko')).toBeUndefined();
-    const status = await ocr.status('ja');
+    const status = await ocr.status('de');
     expect(status).toEqual({ ready: false, downloadBytes: 1234, licence: 'PaddleOCR PP-OCRv6 by PaddlePaddle, Apache-2.0 licence' });
+    // W59: Japanese also says manga-ocr's
+    expect((await ocr.status('ja'))!.better).toEqual({
+      id: MANGA_OCR.files.id,
+      ready: false,
+      size: mangaModelSize(MANGA_OCR),
+      downloadBytes: 1234,
+      licence: 'manga-ocr by Maciej Budyś (kha-white), Apache-2.0 licence, made with the Manga109-s, CC-100 datasets',
+    });
     const ready = createMangaOcr({ state: async () => ({ ready: true, missing: 0 }) });
     expect(await ready.status('de')).toMatchObject({ ready: true, downloadBytes: 0 });
     const unknown = createMangaOcr({ state: async () => ({ ready: false, missing: 0 }) });
@@ -71,10 +79,39 @@ describe('mangaOcr', () => {
   });
 
   it('can be replaced in tests', () => {
-    const fake = { status: async () => undefined, prepare: async () => {}, readPage: async () => text };
+    const fake = { status: async () => undefined, prepare: async () => {}, readPage: async () => text, prepareBetter: async () => {}, removeBetter: async () => {} };
     setMangaOcrForTests(fake);
     expect(mangaOcr()).toBe(fake);
     setMangaOcrForTests(undefined);
     expect(mangaOcr()).not.toBe(fake);
+  });
+
+  // ---------------------------------------------------------------- W59 (MANGA-18)
+
+  it('downloads and removes manga-ocr for Japanese only', async () => {
+    const install = vi.fn(async () => {});
+    const remove = vi.fn(async () => {});
+    const ocr = createMangaOcr({ install, remove, spawn: worker((r) => ({ id: r.id, page: text, ms: 1 })).spawn });
+    const signal = new AbortController().signal;
+    await ocr.prepareBetter('ja-JP', undefined, signal);
+    expect(install).toHaveBeenCalledWith(MANGA_OCR, { onProgress: undefined, signal });
+    await ocr.removeBetter('ja');
+    expect(remove).toHaveBeenCalledWith(MANGA_OCR);
+    await expect(ocr.prepareBetter('zh')).rejects.toThrow('cannot be read from pictures');
+  });
+
+  it('reads Japanese with manga-ocr once it is downloaded, but not scanned books nor other languages', async () => {
+    const w = worker((r) => ({ id: r.id, page: text, ms: 1 }));
+    const ocr = createMangaOcr({ spawn: w.spawn, state: async () => ({ ready: true, missing: 0 }) });
+    await ocr.readPage(new Blob([]), { lang: 'ja' });
+    await ocr.readPage(new Blob([]), { lang: 'ja', document: true });
+    await ocr.readPage(new Blob([]), { lang: 'ja', better: false });
+    await ocr.readPage(new Blob([]), { lang: 'de' });
+    const reads = w.sent.filter((m) => m.type === 'read');
+    expect(reads.map((m) => (m as { mocrId?: string }).mocrId)).toEqual([MANGA_OCR.files.id, undefined, undefined, undefined]);
+    expect(reads[1]).toMatchObject({ document: true });
+    const notYet = createMangaOcr({ spawn: w.spawn, state: async (set) => ({ ready: set.files.id !== MANGA_OCR.files.id, missing: 0 }) });
+    await notYet.readPage(new Blob([]), { lang: 'ja' });
+    expect((w.sent.at(-1) as { mocrId?: string }).mocrId).toBeUndefined();
   });
 });

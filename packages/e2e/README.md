@@ -2,6 +2,33 @@
 
 Flows in a real browser, plus a probe for real sites.
 
+## `regress.mjs`: the whole regression, side by side
+
+```sh
+node packages/e2e/regress.mjs                         # every check in DEFAULT_SCRIPTS, both browsers, 3 lanes
+node packages/e2e/regress.mjs --lanes 2 wave10-reader a11y
+node packages/e2e/regress.mjs --browsers firefox --no-retry wave11-ai
+```
+
+Run from the repository root. It needs no build lock around it: it takes the lock only to build.
+- **One build per variant.** Each variant (the browser plus build settings such as
+  `MITAII_STORE_BUILD`) is built once per run, not once per check (`lib/build.mjs`). The build is
+  kept as a hard-linked copy in `target/e2e-builds/`, so checks running side by side share it, and
+  a later build cannot change files a running browser has loaded.
+- **Lanes.** Each lane has its own ports: browser debugging 9400+n (Chromium) and 6100+n (Firefox),
+  local site 8771+n. A check that starts a server of its own puts it next to its site's port.
+- **Order.** The longest checks start first (durations kept in `target/e2e-regress/durations.json`).
+  The picture-reading checks never run two at a time. `wave10-mining`, which needs port 8765 for
+  its fake AnkiConnect, runs alone at the end.
+- **Failures.** A failed check runs once more on its own: if it passes then, it is reported as
+  *flaky*, not as passed.
+
+Logs, screenshots and `status.json` go to `target/e2e-regress/<time>/` (or `--out`). The exit code is
+0 only when nothing failed.
+
+A check run by hand behaves as before: it builds into `packages/extension/.output/` and uses ports
+8765, 9333 and 6080. Run it under the build lock if anything else may build at the same time.
+
 ## `sites.mjs`: any video site
 
 ```sh
@@ -788,6 +815,9 @@ its `lang`. It does not run a screen reader.
 Since wave 10 (W52) it also opens the reader's reading screen on a pasted German text, with its
 three panels (Text settings, Bookmarks and notes, Words in this text) open, and checks it the same
 way (German text must carry `lang="de"`).
+Since wave 11 (W59) it also imports a one-page Japanese volume with its text as a `.mokuro` file
+(the generated demo page) and checks the manga reading screen with its page settings open (Japanese
+text must carry `lang="ja"`).
 
 
 ## `wave7-review.mjs`: reviews at scale (W36)
@@ -1107,6 +1137,45 @@ into `target/wave10/w49/bench/`; see the top of the script and docs/manga-ocr.md
 group the character error rate, blocks missed and invented, furigana right, side text kept apart, and
 seconds per page with the models loaded; the results go to `target/wave10/w49/bench-<browser>-<set>.json`.
 
+## `wave11-manga.mjs`: manga-ocr, side text, reading on import, scanned PDFs (W59)
+
+```sh
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave11-manga.mjs chromium --shots target/wave11/w59/shots
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave11-manga.mjs firefox --shots target/wave11/w59/shots
+```
+
+Needs local copies of the models (nothing is downloaded from Hugging Face): the page reader's in
+`target/w27/models/` (as `ocr.mjs`) and manga-ocr's int8 export in `target/wave11/w59/models/manga-ocr/`
+(`encoder_model_int8.onnx`, `decoder_model_int8.onnx`, `vocab.txt`, from the commits pinned in
+`lib/ocr/manga/catalog.ts`), plus the synthetic bench pages `ja-v-00` and `de-h-01` in
+`target/wave10/w49/bench/synth/` (`manga-ocr/make-pages.py`). The script serves the models itself on
+port 8791 and points the test build's downloads there (`globalThis.mitaiiMangaOcrHost`).
+`--only status,install,read,library,import,side,scan,remove`.
+
+- `status` (MANGA-18): for Japanese, manga-ocr's size (116.6 MB), licence, author and training data.
+- `install`: the page reader, then manga-ocr with the connection cut in the encoder's fourth 8 MiB
+  part; the next download fetches neither the vocabulary nor the decoder again, asks for the encoder
+  from byte 25 165 824 and counts the three stored parts; then ready.
+- `read` (MANGA-18, MANGA-04): `manga-ocr/fixtures/demo-ja.png` with manga-ocr: three blocks without
+  a character wrong, the furigana kept as readings; the synthetic page `ja-v-00` with and without it
+  (CER on its bubbles, seconds a page). Screenshot `read`.
+- `library`: both downloads listed as downloaded, manga-ocr with Remove.
+- `import` (MANGA-16, MANGA-02): a two-page CBZ imported as Japanese (chosen in the list while German
+  is learned) with "Read the pages as they are imported" on: every page gets text, by manga-ocr.
+- `side` (MANGA-12): in that volume, sound effects are not drawn until "Sound effects and side notes"
+  is on; then dashed with their title; off again, gone. Screenshot `side`.
+- `scan` (READ-24): a PDF holding one scanned German page, chosen in the reader, opens in the manga
+  reader as a book volume and is read there. Screenshot `scan`.
+- `remove`: manga-ocr removed, the page reader kept.
+
+Passes in Chromium 159 and Firefox 162 (2026-12-20): the download cut and resumed, ready in 3–6 s
+from the local server; the demo page without an error (3.7–3.8 s a page alone, 7.0–7.7 s with
+manga-ocr), `ja-v-00` without an error both ways (6 s alone, 17–18 s with manga-ocr); the imported
+volume read page by page as it came in; 3 of 3 sound effects drawn by the switch; the scan read with
+9 blocks. Once in Chromium, on a machine loaded with other runs, the manga tab vanished while the
+imported volume was being read (no crash event was caught then; the script now prints the page's
+crash, errors and the open tabs if it happens again); the reruns passed.
+
 ## `wave10-reader.mjs`: the reader, finished (W52)
 
 ```sh
@@ -1202,3 +1271,150 @@ does). Steps (`--only` takes their names):
 
 Screenshots with `--shots`: `editor`, `manager-toolbox`, `cover`, `map`, `silence-skipped`, `vertical`,
 `fullscreen`, `drm`, `review-replay`.
+
+## `wave11-ai.mjs`: follow-up questions, line translations, preparing a whole video, the spending limit (W58)
+
+```sh
+cd /home/hopeful/.t3/projects/mitaii
+TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave11-ai.mjs <chromium|firefox> [--shots target/wave11/w58] [--only chat,machine,literal,depth,batch,accuracy,cap,a11y] [--no-build]
+```
+
+No key and no cost: the script starts its own stand-in for an OpenAI-compatible service on
+`127.0.0.1:8768` (Chat Completions and Models shapes, answers by the JSON schema's name, 1 000 tokens
+in and 200 out per request) and sets AI help to it, with prices entered for its two models, so the real
+client code, queue, cache and spend meter run.
+
+- `chat` (AI-06): Shift+W, “Ask a question”, two questions (the second sent with the conversation);
+  Esc closes the chat with the focus back on its button; after reopening the page the line's
+  conversation is still there.
+- `machine` (AI-07): a video without a translation track. Chromium: the Translator API is checked for
+  real in the page; when the overlay sees it, the one-click download offer must show and no line may
+  go to the AI service; the AI path is then checked with a pair the browser reports `unavailable`
+  (German to Latin), or reported as not checked. Firefox: lines come from the AI service. The line is
+  labelled “AI translation”, has the learner's `lang` and is blurred.
+- `literal` (AI-08): with an English track whose second line adds a dog, the ≠ marker shows on that
+  line only; it opens the literal translation and the note; Esc closes it, focus back on ≠.
+- `depth` (AI-09): with “plain” chosen, the explanation request asks for short everyday English words;
+  with “terse” in the language learned, for terse German notes.
+- `batch` (AI-14): a 60-line episode; “Prepare the whole video…” shows lines, requests, tokens, money
+  and this month's spending before anything is sent; Start, progress, Stop (nothing sent after); a
+  second estimate has fewer lines left; the rest runs to Done; the spend meter has the cost.
+- `accuracy` (AI-10): a word pinned with the AI's pick (from an entry with more than one meaning) has “Ask a question” under it; E makes a
+  card, counted for the service and model; V gives it another meaning, counted as changed by key.
+- `cap` (AI-15): with this month's spending at the limit, Settings → AI help shows the meter at the
+  limit; Explain this line and a question in the chat are refused with the limit's sentence and
+  nothing is sent.
+- `a11y`: axe-core on the overlay with the chat open and with the batch estimate, and on Settings.
+
+## `wave11-library.mjs`: the library, word lists, search, priming, time, goals and drills (W55)
+
+```sh
+cd /home/hopeful/.t3/projects/mitaii
+TMPDIR=$PWD/target/tmp flock target/.build.lock timeout 1500 node packages/e2e/wave11-library.mjs <chromium|firefox> --shots target/wave11/w55
+```
+
+Fixtures, made at run time: a German video page on the local site (ten lines, “Garten” and “Gärten” in
+several), watched part of the way (a word saved with its sound on line 3, “Berlin” looked up on line 9,
+left at about 36 s by leaving the page); 30 German paragraphs pasted into the reader and opened at
+paragraph 21; a five-page Japanese volume (a CBZ of grey pictures and a hand-made `.mokuro`) opened at
+page 3.
+
+- `library` (DISC-09, DISC-02): the library lists the video (“Left at 0:36 of 1:00”, its card, a
+  difficulty label with the share known) and the book; “Continue” opens the video a second before
+  where it was left (through `moment.html`), the book at its paragraph; the book is removed and put
+  back with Undo. With Japanese as the learned language the volume is listed at “Page 3 of 5” and
+  “Continue” opens it at page 3.
+- `words` (DISC-05): the video's word list, each word with its scene and “Play this moment”; one
+  click makes a card, Undo takes it back.
+- `prime` (DISC-03): `library.html#prime=<source>` shows the episode's words one at a time with a line
+  each and the share known before and after; → moves on, Esc goes back to the library.
+- `search` (DISC-08): “Garten” is found in the video and the book, “Gärten” marked as one of its
+  forms; “Play this moment” opens the video at the line.
+- `panel` (DICT-08, DICT-11): the word panel on the video says how often the word is in the library
+  and in this series, and where the learner met it.
+- `time` (DISC-13, DISC-14, DISC-10): on the progress page, 30 minutes of listening added by hand
+  (kept in `immersionLog`), a goal of 20 minutes a day (“… of 140 minutes this week”), hours listened.
+- `drill` (LISTEN-03): dictation of the saved card's line, typed in lower case without punctuation
+  and with a slip; the words are marked caught, nearly or missed.
+- `a11y`: axe-core on the library's four views and the progress page.
+
+## `wave11-know.mjs`: knowing words: due dots, got it, inference, heard, expressions, compaction (W54)
+
+```sh
+cd /home/hopeful/.t3/projects/mitaii
+TMPDIR=$PWD/target/tmp flock target/.build.lock timeout 1500 node packages/e2e/wave11-know.mjs <chromium|firefox> --shots target/wave11/w54
+```
+
+Fixtures: the local site's `plain.html` (German lines every 4 s) and `words.html` (“Auf jeden Fall bleibe
+ich zu Hause.”); a card made for “Zeit” through the `mine` message and made due by writing its memory
+in IndexedDB; words taken as known through the test-only `knowledge:testEvents`.
+
+- `due` (SRS-15): only “Zeit” on the first line has the dot (`.due::after`).
+- `gotit` (SRS-16): with the setting on, Y answers the card “good” with `source: 'wild'` in the review
+  log, and the dot goes.
+- `infer` (KNOW-08): pinning “leider” gives the line's words taken as known (“Ich”, “habe”) an
+  `inferred` event (first in `knowledge:history`), a higher estimate and the same state; Settings →
+  Knowing words lists the guess; “Take back” returns the estimate to what it was.
+- `heard` (KNOW-19): with listen-first on, the second line, held back while said, is recorded as heard
+  for “Kino”; its pinned panel says how it is read and caught by ear.
+- `expr` (KNOW-16): “Auf jeden Fall” has the bracket marks (`expr-start`, `expr-end`, `expr-new`);
+  pinning “jeden” and E: the expression item is looked up, saved, “learning”, and its bracket follows.
+- `compact` (KNOW-26): `knowledge:compact` folds everything up to a minute ahead; the log has the rows it
+  reports, a dry-run rebuild changes nothing, and the settings page says when it was tidied.
+- `ear` (KNOW-27, LISTEN-02): a word missed twice by ear is listed; a title's reading and listening scores.
+
+## `wave11-depth.mjs`: German, Japanese and Chinese in depth (W57)
+
+```sh
+cd /home/hopeful/.t3/projects/mitaii
+TMPDIR=$PWD/target/tmp flock target/.build.lock timeout 1500 node packages/e2e/wave11-depth.mjs <chromium|firefox> --shots target/wave11/w57 [--only case,pitch,kanji,spacing,reading,known,hanzi]
+```
+
+Needs the de, ja and zh packs built with W57's data (`bun run packs -- de ja zh`): the German pack's
+governed cases (`gov:` sense tags), the Japanese pack's `accent` facts and its `strokes.json`
+(KanjiVG), the Chinese pack's `strokes.json` (Make Me a Hanzi). Fixtures: the local site's `depth-de.html` (“Ich warte auf den Bus.”, “Er hilft mir
+gern.”) and `depth-ja.html` (“生の魚は苦手です。”, “生と死について考える。”, “箸を使って食べました。”).
+
+- `case` (LANG-24): warten's pinned panel has a “auf + acc.” chip with the preposition marked
+  `lang="de"`; helfen's has “+ dat.”.
+- `spacing` (LANG-54): in a fresh profile (nothing known) the Japanese line has the `mt-spaced` class
+  and a left margin before its words; with `wordSpacing: 'off'` it has neither.
+- `pitch` (LANG-34): 箸's popup or panel draws the pack's pitch accent (`.pack-accent`).
+- `reading` (LANG-37): 生 reads なま in 生の魚 and せい in 生と死 (the quick popup's reading).
+- `kanji` (LANG-35, LANG-55): 生's pinned panel has a “Open the page for 生” button per character;
+  it opens `character.html?lang=ja&c=生`, which draws 5 strokes with the KanjiVG credit and plays
+  them from the start; axe (WCAG 2.2 AA) finds nothing on the page.
+- `known` (LANG-36): K over 生 marks it known; the progress page's known-characters line then
+  counts 1 and shows 生.
+- `hanzi` (LANG-55): `character.html?lang=zh&c=学` draws 8 strokes with the Make Me a Hanzi credit,
+  gives the reading xué, and its common words leave out CC-CEDICT's capitalised titles.
+
+Screenshots are taken with the panel open (`case-warten`, `pitch-hashi`). Last run 2026-12-21: 9 of 9
+in Chromium 159 and Firefox 162.
+
+The character page is also in `a11y.mjs`'s page list.
+
+## `wave11-langs.mjs`: more languages: Wiktionary packs, right to left, Thai, romanisation, switching (W56)
+
+```sh
+cargo run --release -p mitaii-pack -- es ar th ru   # the packs it needs, into packages/extension/public/packs
+TMPDIR=$PWD/target/tmp flock target/.build.lock timeout 1800 node packages/e2e/wave11-langs.mjs <chromium|firefox> --shots target/wave11/w56 [--only spanish,arabic,thai,russian,reader,switch] [--no-build]
+```
+
+A video per language on the local site, with its subtitle track, and a Spanish page:
+
+- **spanish** (LANG-03): "Escribo" is found through the Wiktionary pack's inflection index (escribir,
+  "to write"), "Dámelo" through its attached pronouns (dar).
+- **arabic** (LANG-07): the line has `dir="rtl"` and is laid out right to left (the first word right of
+  the last), with "2024" and "Ahmed" inside it; الكتاب looks up كتاب, "book"; `[` starts the word
+  cursor at the right end and moves left, `]` moves back.
+- **thai** (LANG-08): ผมไม่เข้าใจภาษาไทย, written without spaces, is drawn as the pack's words and
+  เข้าใจ looks up "to understand".
+- **russian** (LANG-11): words not known yet carry their BGN/PCGN romanisation above them (книга,
+  "kníga"); marked known, the word loses it. Привет, an interjection, is plain text (KNOW-18).
+- **reader** (LANG-07, LANG-11): the same Arabic pasted into the reader is laid out right to left, the
+  cursor keys follow the screen, and words not known yet carry their romanisation.
+- **switch** (LANG-12): learning German on a Spanish page, the toolbar popup says "This looks like
+  Spanish. Switch?" (the browser tells a page's language a moment after loading, so the popup is
+  opened again until it does); switching makes Spanish the language learned, "Your languages" lists
+  Spanish and German, one click switches back, and the language list shows each language's tier.

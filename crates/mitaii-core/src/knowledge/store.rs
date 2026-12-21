@@ -101,6 +101,48 @@ pub trait LearnerStore {
     fn items(&self, lang: Option<&str>) -> Vec<(String, String)>;
     /// Word cards with their answers, of one language or all.
     fn word_cards(&self, lang: Option<&str>) -> Vec<CardHistory>;
+    /// Compaction (KNOW-26): removes the item's events at positions `drop`
+    /// (of [`LearnerStore::item_events`]' order) and appends `add`, in one go.
+    fn replace_events(&mut self, lang: &str, key: &str, drop: &[usize], add: &[KnowledgeEvent]);
+}
+
+/// What [`compact_store`] did.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CompactResult {
+    pub items: u32,
+    /// Logged events before and after.
+    pub events_before: u32,
+    pub events_after: u32,
+    /// Exposures folded into summaries, and the summaries written.
+    pub folded: u32,
+    pub summaries: u32,
+}
+
+/// Folds old exposures in every item's log (KNOW-26, see
+/// [`super::compact::compact`]): exposures before `before` only. Records are
+/// left as they are: replaying the compacted log gives the same ones.
+pub fn compact_store(
+    store: &mut impl LearnerStore,
+    lang: Option<&str>,
+    before: i64,
+    rules: &Rules,
+) -> CompactResult {
+    let mut out = CompactResult::default();
+    for (lang, key) in store.items(lang) {
+        let events = store.item_events(&lang, &key);
+        out.items += 1;
+        out.events_before += events.len() as u32;
+        let c = super::compact::compact(&lang, &key, &events, rules, before);
+        out.events_after += (events.len() - c.drop.len() + c.add.len()) as u32;
+        if c.drop.is_empty() {
+            continue;
+        }
+        out.folded += c.drop.len() as u32;
+        out.summaries += c.add.len() as u32;
+        store.replace_events(&lang, &key, &c.drop, &c.add);
+    }
+    out
 }
 
 /// Applies one event to each item, logs it, and returns the new records (the
@@ -276,6 +318,20 @@ impl LearnerStore for MemoryStore {
             .filter(|c| lang.is_none_or(|lang| c.lang == lang))
             .cloned()
             .collect()
+    }
+
+    fn replace_events(&mut self, lang: &str, key: &str, drop: &[usize], add: &[KnowledgeEvent]) {
+        let mut n = 0;
+        self.log.retain(|(l, k, _, _)| {
+            if l != lang || k != key {
+                return true;
+            }
+            n += 1;
+            drop.binary_search(&(n - 1)).is_err()
+        });
+        for event in add {
+            self.append_event(lang, key, *event, Some("compacted"));
+        }
     }
 }
 

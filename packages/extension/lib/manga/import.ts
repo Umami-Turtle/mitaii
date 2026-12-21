@@ -52,6 +52,15 @@ export interface ImportProgress {
 export interface ImportOptions {
   /** The learned language: the language of the volumes imported. */
   lang: string;
+  /**
+   * W59 (MANGA-16): the language the learner chose for what is imported, over the book's own and
+   * Mokuro's Japanese. Undefined: as before (the book's own, Japanese for Mokuro text, else `lang`).
+   */
+  chosenLang?: string;
+  /** W59 (READ-24): the files are scanned books, not comics (their pages are read as book pages). */
+  document?: boolean;
+  /** W59: each volume as soon as it is stored (pages are read as they are imported from here). */
+  onVolume?: (volume: MangaVolume) => void;
   signal?: AbortSignal;
   onProgress?: (progress: ImportProgress) => void;
   /** PDF pages (injectable for tests; pdf.js by default). */
@@ -295,7 +304,7 @@ async function importOne(plan: PlannedVolume, options: ImportOptions, report: (p
     const texts = mokuro ? matchMokuroPages(source.names, mokuro.pages) : new Map<number, MangaPageText>();
     const names = nameOf(plan, mokuro, source.title);
     // The book's own language (EPUB), Japanese for Mokuro's text (it reads only Japanese), else the learner's.
-    const lang = source.lang || (mokuro ? 'ja' : options.lang);
+    const lang = options.chosenLang || source.lang || (mokuro ? 'ja' : options.lang);
     const series = await seriesFor(names.series);
     // A volume restored from a backup without its pictures takes them back instead of a second copy.
     const existing = (await listVolumes()).find((v) => v.series === series.id && v.title === names.title && v.pages === source.names.length);
@@ -339,9 +348,11 @@ async function importOne(plan: PlannedVolume, options: ImportOptions, report: (p
       created: reuse?.created ?? now,
       opened: reuse?.opened ?? now,
       ...(mokuro && { mokuro: mokuro.volume || stripExtension(baseName(plan.mokuro?.path ?? plan.name)) }),
+      ...(options.document && { document: true }),
     };
     delete volume.missing;
     await putVolume(volume);
+    options.onVolume?.(volume);
     return volume;
   } finally {
     await source.close?.().catch(() => {});

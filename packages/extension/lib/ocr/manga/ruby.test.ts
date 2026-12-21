@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MangaRuby } from '../../manga/types.ts';
 import { charCentres, ctcChars } from './ctc.ts';
-import { addRuby, isReading, rubySpan, type PlacedChar } from './ruby.ts';
+import { addRuby, glyphCells, isReading, rubySpan, smallKana, type PlacedChar } from './ruby.ts';
 
 /** One-hot CTC output: `best[t]` is the class that wins step t (0 = blank). */
 function probs(best: number[], classes: number, p = 0.9): Float32Array {
@@ -116,3 +116,34 @@ describe('addRuby', () => {
     ]);
   });
 });
+
+describe('small kana told by size (W59, MANGA-04)', () => {
+  /** A line along which glyphs of the given lengths (and widths across) stand with gaps of 3. */
+  function line(glyphs: [number, number][]) {
+    const spans: ([number, number] | undefined)[] = [];
+    for (const [along, across] of glyphs) {
+      for (let i = 0; i < along; i++) spans.push([10 - across / 2, 10 + across / 2 - 1]);
+      for (let i = 0; i < 3; i++) spans.push(undefined);
+    }
+    return { length: spans.length, inked: (i: number) => spans[i] };
+  }
+
+  it('finds one cell per glyph, joining a kana’s strokes and a dakuten to it', () => {
+    const l = line([[20, 20], [8, 20], [8, 20], [12, 12], [20, 20]]);
+    // こ-like gaps: pieces of 8 are joined while they fit in one character
+    const cells = glyphCells(l.length, l.inked, 20);
+    expect(cells.map((c) => c.b - c.a)).toEqual([20, 19, 12, 20]);
+  });
+
+  it('writes a kana small when its glyph is clearly smaller than the line’s characters', () => {
+    const l = line([[20, 20], [12, 12], [20, 20]]);
+    const cells = glyphCells(l.length, l.inked, 20);
+    expect(smallKana([{ char: 'き' }, { char: 'よ' }, { char: 'う' }], cells, 20)).toEqual(['き', 'ょ', 'う']);
+    // a full-size よ stays, and characters without a small form are never changed
+    const big = glyphCells(line([[20, 20], [20, 20]]).length, line([[20, 20], [20, 20]]).inked, 20);
+    expect(smallKana([{ char: 'よ' }, { char: 'の' }], big, 20)).toEqual(['よ', 'の']);
+    // characters placed by their centres along the line
+    expect(smallKana([{ char: 'つ', at: 29 }], cells, 20)).toEqual(['っ']);
+  });
+});
+

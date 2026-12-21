@@ -297,6 +297,8 @@ fn analyze_line(line: &str, found: &Found) -> Vec<Token> {
 
     // Pass 1: every surface form, plus its lower-case spelling.
     let mut verbs: Vec<Option<String>> = vec![None; tokens.len()];
+    // W57 (LANG-27): each word's ranked entries, for the context rules.
+    let mut ranked_all: Vec<Vec<Rc<Entry>>> = vec![Vec::new(); tokens.len()];
     let mut sentence_initial = true;
     // Whether punctuation follows each token directly. A line that simply
     // stops does not count: captions break lines in the middle of sentences.
@@ -330,7 +332,15 @@ fn analyze_line(line: &str, found: &Found) -> Vec<Token> {
             .find(|e| e.first_pos() == "verb")
             .map(|e| e.headword.clone());
         apply_entries(t, &entries);
+        ranked_all[i] = entries;
         sentence_initial = false;
+    }
+    // W57 (LANG-27, LANG-61): article or pronoun, possessive or verb, adjective or adverb, by the neighbours.
+    for i in super::tagger::german(&mut tokens, &mut ranked_all) {
+        verbs[i] = ranked_all[i]
+            .iter()
+            .find(|e| e.first_pos() == "verb")
+            .map(|e| e.headword.clone());
     }
 
     // Pass 2: separable verbs and compounds. Which words are still unknown is

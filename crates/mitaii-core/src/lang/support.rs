@@ -53,6 +53,14 @@ pub struct LanguageInfo {
     pub has_expressions: bool,
     /// False for languages written without spaces between words.
     pub spaced: bool,
+    /// W56 (LANG-07): "rtl" for languages written right to left, else "ltr".
+    pub direction: &'static str,
+    /// W56 (LANG-11): how words are romanised: a scheme's name ("BGN/PCGN",
+    /// "Revised Romanization of Korean"), or "dictionary" when only the
+    /// pack's own romanisation is shown; absent for the Latin script and for
+    /// languages with readings of their own (kana, pinyin).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub romanization: Option<&'static str>,
 }
 
 /// Static facts about an analyser; [`language_info`] adds what depends on
@@ -157,8 +165,12 @@ pub(crate) trait LanguageSupport: Sync {
     }
 }
 
-/// Support for any language without an analyser of its own.
-pub(crate) struct Generic;
+/// Support for any language without an analyser of its own. W56: it knows
+/// its language's primary subtag ("" when unknown), for the normalisation,
+/// attached particles and romanisation in `generic.rs`.
+pub(crate) struct Generic {
+    pub code: &'static str,
+}
 
 impl LanguageSupport for Generic {
     fn name(&self) -> &'static str {
@@ -168,35 +180,21 @@ impl LanguageSupport for Generic {
     fn features(&self) -> Features {
         Features {
             tokenizer: "unicode-words",
-            reading_kind: None,
-            has_lemmas: false,
+            reading_kind: super::romanize::source(self.code).map(|_| "roman"),
+            // W56: packs built from Wiktionary file each inflected form from
+            // its tables under its word.
+            has_lemmas: true,
             has_compounds: false,
             spaced: true,
         }
     }
 
     fn analyze(&self, lines: &[&str], _: Option<&Tokenizer>, found: &Found) -> Vec<Vec<Token>> {
-        generic::analyze_found(lines, found)
+        generic::analyze_found_in(self.code, lines, found)
     }
 
     fn match_word(&self, text: &str, _: bool, found: &Found) -> Option<WordMatch> {
-        let mut entries = found.get(text).to_vec();
-        if entries.is_empty() {
-            entries = found.get(&text.to_lowercase()).to_vec();
-        }
-        if entries.is_empty() {
-            // Kana with no tokeniser (a Japanese pack without its files)
-            // still deserves a dictionary form.
-            if text.chars().any(|c| ('\u{3040}'..='\u{30ff}').contains(&c)) {
-                return super::ja::match_deinflected(text, found);
-            }
-            return None;
-        }
-        sort_by_frequency(&mut entries);
-        Some(WordMatch {
-            entries,
-            ..Default::default()
-        })
+        generic::match_word(self.code, text, found)
     }
 
     fn lookup_at(&self, text: &str, offset: u32, found: &Found) -> Option<lookup::LookupAt> {
@@ -223,7 +221,25 @@ static LANGUAGES: &[&(dyn LanguageSupport + Sync)] = &[
     &super::zh::Chinese,
 ];
 
-static GENERIC: Generic = Generic;
+static GENERIC: Generic = Generic { code: "" };
+
+/// W56: languages the generic analyser has rules for (normalisation,
+/// particles, romanisation); every other language uses [`GENERIC`].
+static GENERICS: &[Generic] = &[
+    Generic { code: "ar" }, Generic { code: "fa" }, Generic { code: "ur" }, Generic { code: "ps" },
+    Generic { code: "ckb" }, Generic { code: "sd" }, Generic { code: "he" }, Generic { code: "yi" },
+    Generic { code: "ru" }, Generic { code: "uk" }, Generic { code: "be" }, Generic { code: "bg" },
+    Generic { code: "sr" }, Generic { code: "mk" }, Generic { code: "el" }, Generic { code: "ko" },
+    Generic { code: "ka" }, Generic { code: "hy" }, Generic { code: "th" }, Generic { code: "lo" },
+    Generic { code: "km" }, Generic { code: "my" }, Generic { code: "bo" }, Generic { code: "tr" },
+    Generic { code: "az" }, Generic { code: "es" }, Generic { code: "it" }, Generic { code: "pt" },
+    Generic { code: "fr" }, Generic { code: "hi" }, Generic { code: "bn" }, Generic { code: "ta" },
+    Generic { code: "am" }, Generic { code: "ug" }, Generic { code: "dv" },
+];
+
+fn generic_for(code: &str) -> &'static Generic {
+    GENERICS.iter().find(|g| g.code == code).unwrap_or(&GENERIC)
+}
 
 /// The primary subtag of a BCP 47 tag: "zh-Hant-TW" → "zh".
 fn primary(lang: &str) -> String {
@@ -240,7 +256,7 @@ pub(crate) fn support_for(lang: &str, has_tokenizer: bool) -> &'static dyn Langu
     LANGUAGES
         .iter()
         .find(|s| s.name() == code && (has_tokenizer || !s.needs_tokenizer()))
-        .map_or(&GENERIC as &dyn LanguageSupport, |s| *s)
+        .map_or(generic_for(&code) as &dyn LanguageSupport, |s| *s)
 }
 
 /// What the engine offers for `lang`. `has_pack`: a dictionary pack is
@@ -266,12 +282,16 @@ pub fn language_info(lang: &str, has_pack: bool, has_tokenizer: bool) -> Languag
         needs_tokenizer_files: LANGUAGES
             .iter()
             .any(|s| s.name() == primary(lang) && s.needs_tokenizer()),
-        has_readings: has_pack && f.reading_kind.is_some(),
+        // W56: romanisation from the letters needs no pack.
+        has_readings: f.reading_kind.is_some()
+            && (has_pack || matches!(super::romanize::source(lang), Some(super::romanize::Source::Letters(_)))),
         reading_kind: f.reading_kind,
         has_lemmas: has_pack && f.has_lemmas,
         has_compounds: has_pack && f.has_compounds,
         has_expressions: has_pack,
         spaced: f.spaced,
+        direction: if generic::right_to_left(lang) { "rtl" } else { "ltr" },
+        romanization: if dedicated { None } else { super::romanize::scheme(lang) },
     }
 }
 

@@ -110,6 +110,21 @@ export async function writeOcrBlob(sha256: string, data: Uint8Array): Promise<vo
   await finished(tx);
 }
 
+/** W59: a stored blob by its key (a model file's SHA-256, or a part of one being downloaded). */
+export async function readOcrBlob(key: string): Promise<Uint8Array | undefined> {
+  const tx = (await db()).transaction('blobs');
+  const blob = (await request(tx.objectStore('blobs').get(key))) as { data: ArrayBuffer } | undefined;
+  return blob && new Uint8Array(blob.data);
+}
+
+/** W59: forgets stored blobs (the parts of a file once it is whole). */
+export async function deleteOcrBlobs(keys: readonly string[]): Promise<void> {
+  if (!keys.length) return;
+  const tx = (await db()).transaction('blobs', 'readwrite');
+  for (const key of keys) tx.objectStore('blobs').delete(key);
+  await finished(tx);
+}
+
 /** Marks a model set usable once all its files are stored. */
 export async function commitOcrModel(set: OcrModelSet, installedAt = Date.now()): Promise<void> {
   const files = set.files.map((f) => ({ role: f.role, sha256: f.sha256, size: f.size }));

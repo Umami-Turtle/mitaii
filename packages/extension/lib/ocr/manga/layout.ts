@@ -50,6 +50,11 @@ export interface LayoutOptions {
   lang: string;
   /** Pages read left to right (comics in Latin script, most manhua): blocks ordered left to right. */
   leftToRight?: boolean;
+  /**
+   * W59 (READ-24): the longest line kept, in characters (default `MAX_LINE_EMS`). A scanned book's
+   * lines are longer than any bubble's.
+   */
+  maxLineEms?: number;
 }
 
 export const width = (b: Box): number => b.x1 - b.x0;
@@ -225,6 +230,32 @@ function neighbours(a: Piece, b: Piece, maxRatio: number): boolean {
   }
   // a one-character column or line next to a longer one
   return (a.o === 'sq' || b.o === 'sq') && gapX <= 0.6 * em && gapY <= 0.6 * em;
+}
+
+/**
+ * W59: whether a line of ink runs across the gap between two pieces, along most of what they share:
+ * the outlines of two bubbles drawn close together, or the art between them (Pepper&Carrot, German,
+ * episode 4, first page: two bubbles 0.6 em apart were read as one). Lines inside one bubble have
+ * only paper between them.
+ */
+export function walledOff(ink: InkMap, a: Box, b: Box): boolean {
+  const gapX = Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1);
+  const gapY = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1);
+  const stacked = gapY >= 2 && gapX < 0;
+  if (!stacked && !(gapX >= 2 && gapY < 0)) return false;
+  const gap: Box = stacked
+    ? { x0: Math.max(a.x0, b.x0), x1: Math.min(a.x1, b.x1), y0: Math.min(a.y1, b.y1), y1: Math.max(a.y0, b.y0) }
+    : { y0: Math.max(a.y0, b.y0), y1: Math.min(a.y1, b.y1), x0: Math.min(a.x1, b.x1), x1: Math.max(a.x0, b.x0) };
+  const across = stacked ? width(gap) : height(gap);
+  if (across < 8) return false;
+  return inkProfile(ink, gap, stacked ? 'y' : 'x').some((n) => n >= 0.6 * across);
+}
+
+/** Two columns beside each other (or two lines above each other), overlapping along most of the shorter. */
+function sideBySide(p: Piece, r: Piece): boolean {
+  const em = Math.max(p.em, r.em);
+  if (p.o === 'v') return overlap(p.y0, p.y1, r.y0, r.y1) >= 0.5 * Math.min(height(p), height(r)) && Math.max(p.x0, r.x0) - Math.min(p.x1, r.x1) <= 0.75 * em;
+  return overlap(p.x0, p.x1, r.x0, r.x1) >= 0.5 * Math.min(width(p), width(r)) && Math.max(p.y0, r.y0) - Math.min(p.y1, r.y1) <= 0.85 * em;
 }
 
 /** Whether a thin piece (furigana) lies right beside a bigger one: within its own size, alongside it. */
@@ -432,9 +463,12 @@ export function layoutPage(regions: readonly Region[], ink: InkMap, options: Lay
   const thin: number[] = [];
   for (const [i, p] of pieces.entries()) {
     const big = pieces.some((q) => q !== p && q.em >= p.em * 1.7 && besideThin(p, q));
-    (big && p.o !== 'sq' ? thin : main).push(i);
+    // W59: a column (or line) of its own size beside it makes it text, not furigana: a bubble's
+    // column next to a big sound effect was read as the effect's furigana (synthetic page ja-v-00)
+    const twin = big && pieces.some((r) => r !== p && r.o === p.o && Math.max(r.em, p.em) < 1.4 * Math.min(r.em, p.em) && sideBySide(p, r));
+    (big && !twin && p.o !== 'sq' ? thin : main).push(i);
   }
-  const grouped = groups(main.length, (a, b) => neighbours(pieces[main[a]!]!, pieces[main[b]!]!, 1.8)).map((g) => g.map((i) => pieces[main[i]!]!));
+  const grouped = groups(main.length, (a, b) => neighbours(pieces[main[a]!]!, pieces[main[b]!]!, 1.8) && !walledOff(ink, pieces[main[a]!]!, pieces[main[b]!]!)).map((g) => g.map((i) => pieces[main[i]!]!));
   for (const i of thin) {
     const p = pieces[i]!;
     const home = grouped.find((g) => g.some((q) => q.em >= p.em * 1.4 && besideThin(p, q)));
@@ -483,7 +517,7 @@ function buildBlock(members: Piece[], pageInk: InkMap, options: LayoutOptions): 
   // Characters under 7 px are not read (screentone and hatching come out as rows of them), nor a
   // line longer than 32 characters (a row of dots, a speed line): no bubble holds one.
   if (em < MIN_EM) return undefined;
-  lines = lines.filter((l) => (vertical ? height(l) : width(l)) <= MAX_LINE_EMS * em);
+  lines = lines.filter((l) => (vertical ? height(l) : width(l)) <= (options.maxLineEms ?? MAX_LINE_EMS) * em);
   lines = vertical ? lines.sort((a, b) => b.x0 + b.x1 - (a.x0 + a.x1)) : lines.sort((a, b) => a.y0 + a.y1 - (b.y0 + b.y1));
   if (!lines.length) return undefined;
   const found: LayoutLine[] = [];

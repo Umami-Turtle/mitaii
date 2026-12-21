@@ -13,6 +13,7 @@ import { parseCharacterDict, type OrtLike } from '../paddle.ts';
 import { readOcrFile } from '../store.ts';
 import type { RgbaImage } from '../types.ts';
 import { MangaNotInstalledError, MangaWorkerHost, type MangaWorkerRequest } from './protocol.ts';
+import { MangaOcrRecogniser, parseVocab, type MocrOrt } from './mocr.ts';
 import { MangaPageReader } from './reader.ts';
 
 function ort(): OrtLike {
@@ -24,10 +25,17 @@ function ort(): OrtLike {
   return ortWasm as unknown as OrtLike;
 }
 
-async function load(modelId: string) {
+async function load(modelId: string, mocrId?: string) {
   const [det, rec, config] = await Promise.all([readOcrFile(modelId, 'det'), readOcrFile(modelId, 'rec'), readOcrFile(modelId, 'recConfig')]);
   if (!det || !rec || !config) throw new MangaNotInstalledError(`${modelId} is not downloaded`);
-  return MangaPageReader.load(ort(), { det, rec, dict: parseCharacterDict(new TextDecoder().decode(config)) });
+  const reader = await MangaPageReader.load(ort(), { det, rec, dict: parseCharacterDict(new TextDecoder().decode(config)) });
+  // W59 (MANGA-18): manga-ocr reads Japanese blocks when it is downloaded; when its files went
+  // missing, pages are read without it.
+  if (mocrId) {
+    const [encoder, decoder, vocab] = await Promise.all([readOcrFile(mocrId, 'encoder'), readOcrFile(mocrId, 'decoder'), readOcrFile(mocrId, 'vocab')]);
+    if (encoder && decoder && vocab) reader.mocr = await MangaOcrRecogniser.load(ortWasm as unknown as MocrOrt, { encoder, decoder, vocab: parseVocab(new TextDecoder().decode(vocab)) });
+  }
+  return reader;
 }
 
 async function decode(image: ImageBitmap | Blob | RgbaImage): Promise<RgbaImage> {

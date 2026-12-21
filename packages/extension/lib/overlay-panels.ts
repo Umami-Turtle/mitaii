@@ -414,6 +414,8 @@ export class ExplainPanel {
   readonly el = h('aside', 'panel explain');
   /** What is shown, to draw it again in another language. */
   private redraw: (() => void) | null = null;
+  /** W58 (AI-06, AI-14): the follow-up chat and "prepare the whole video", kept under whatever is shown. */
+  private tail: Node | null = null;
 
   constructor(private readonly onClose: () => void) {
     this.el.setAttribute('aria-label', t('overlay.explain.label'));
@@ -455,8 +457,13 @@ export class ExplainPanel {
     this.el.hidden = true;
   }
 
+  /** W58: what goes under the explanation (the follow-up chat, "prepare the whole video"). */
+  setTail(node: Node | null): void {
+    this.tail = node;
+  }
+
   private fill(line: string, body: (Node | null)[]): void {
-    this.el.replaceChildren(h('header', 'panel-head', h('b', undefined, h('span', 'ai-label', t('ai.label')), ' ', line), closeButton(t('overlay.explain.close'), this.onClose)), ...body.filter((n): n is Node => Boolean(n)));
+    this.el.replaceChildren(h('header', 'panel-head', h('b', undefined, h('span', 'ai-label', t('ai.label')), ' ', line), closeButton(t('overlay.explain.close'), this.onClose)), ...body.filter((n): n is Node => Boolean(n)), ...(this.tail ? [this.tail] : []));
     this.el.hidden = false;
   }
 }

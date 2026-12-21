@@ -20,6 +20,8 @@ import { miningHandler } from '../mining/handler.ts'; // W51
 import { ankiHandler } from '../anki-connect/handler.ts'; // W51 (MINE-21, ONB-06)
 import { mangaHandler } from '../manga/handler.ts'; // W48
 import { readerMenuHandler } from '../reader/context-menu.ts'; // W52 (READ-20, test build only)
+import { libraryHandler } from '../library/handler.ts'; // W55
+import { depthHandler } from '../lang-details/handler.ts'; // W57
 import type { ModuleHandler } from './types.ts';
 
-export const MODULE_HANDLERS: ModuleHandler[] = [reviewsHandler, aiHandler, portabilityHandler, dictionariesHandler, audioHandler, knowledgeHandler, packsHandler, captureHandler, overlayHandler, onboardingHandler, ttsHandler, ocrHandler, subtitleMemoryHandler, miningHandler, ankiHandler, mangaHandler, readerMenuHandler, e2eHandler];
+export const MODULE_HANDLERS: ModuleHandler[] = [reviewsHandler, aiHandler, portabilityHandler, dictionariesHandler, audioHandler, knowledgeHandler, packsHandler, captureHandler, overlayHandler, onboardingHandler, ttsHandler, ocrHandler, subtitleMemoryHandler, miningHandler, ankiHandler, mangaHandler, readerMenuHandler, libraryHandler, depthHandler, e2eHandler];

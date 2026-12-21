@@ -8,6 +8,7 @@
  * a few times a minute at most, and needs no upgrade of the database other modules share.
  */
 import { browser } from 'wxt/browser';
+import { cleanPlace, type PlacedSummary } from '../library/place.ts'; // W55 (DISC-09)
 import { MAX_HARD, MAX_WORDS, type WatchSummary } from './watch.ts';
 
 export const HISTORY_KEY = 'watchHistory';
@@ -16,8 +17,8 @@ export const SWEEP_KEY = 'knowledgeSweep';
 export const MAX_SESSIONS = 300;
 
 export interface WatchHistory {
-  /** Newest first. */
-  sessions: WatchSummary[];
+  /** Newest first. W55: with the video and the moment it was left at, when the overlay sent them. */
+  sessions: PlacedSummary[];
   /** Milliseconds watched per language and local day (`YYYY-MM-DD`). */
   days: Record<string, Record<string, number>>;
 }
@@ -25,6 +26,14 @@ export interface WatchHistory {
 export interface SweepState {
   /** When the learner last went through the sweep to the end. */
   lastAt?: number;
+}
+
+/** Monday 00:00 (local time) of the week a time falls in. W55: here, so pages can use it without the engine. */
+export function weekStart(at: number): number {
+  const d = new Date(at);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.getTime();
 }
 
 /** The local day of a time, as `YYYY-MM-DD`. */
@@ -38,7 +47,7 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >=
 const strings = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, max).map((x) => x.slice(0, 200)) : []);
 
 /** A summary as sent by a content script, checked and trimmed; undefined when it is not one. */
-export function cleanSummary(value: unknown): WatchSummary | undefined {
+export function cleanSummary(value: unknown): PlacedSummary | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const v = value as Record<string, unknown>;
   const id = str(v.id, 64);
@@ -62,7 +71,14 @@ export function cleanSummary(value: unknown): WatchSummary | undefined {
       .filter((l): l is Record<string, unknown> => Boolean(l) && typeof l === 'object')
       .slice(0, MAX_HARD)
       .map((l) => ({ text: str(l.text, 500), atMs: num(l.atMs), lookups: num(l.lookups), replays: num(l.replays) })),
-  };
+    // W55 (DISC-09): the video and where it was left, for the library's way back in.
+    ...placeOf(v.place),
+  } satisfies PlacedSummary;
+}
+
+function placeOf(value: unknown): { place?: PlacedSummary['place'] } {
+  const place = cleanPlace(value);
+  return place ? { place } : {};
 }
 
 export async function loadHistory(): Promise<WatchHistory> {

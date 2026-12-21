@@ -20,6 +20,7 @@ import { useT } from '../../lib/i18n/react.tsx';
 import { comprehensionAdvice, percentOf } from '../../lib/onboarding/strings.ts';
 import { sessionsKey, type FrameSession } from '../../lib/session-registry.ts';
 import type { TrackLines } from '../../lib/session.ts';
+import { labelFor } from '../../lib/library/difficulty.ts'; // W55 (DISC-02)
 
 export type Estimate =
   | { state: 'none' }
@@ -74,7 +75,8 @@ export function VideoEstimateView({ estimate }: { estimate: Estimate }) {
       <>
         <strong>{t('popup.estimate.known', { percent: percent(now) })}</strong>
         {before !== now && <span className="estimate-change">{t('popup.estimate.change', { from: percent(before), to: percent(now) })}</span>}
-        <span className="muted">{comprehensionAdvice(estimate.now.ratio)}</span>
+        {/* W55 (DISC-02): the advice names the same label as the library's chip, with the same thresholds. */}
+        <span className="muted" data-difficulty={labelFor(estimate.now, 1)}>{comprehensionAdvice(estimate.now.ratio)}</span>
       </>
     );
   }

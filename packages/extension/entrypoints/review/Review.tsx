@@ -32,6 +32,7 @@ import { ContextParagraph, KindQuestion, OpenScene, openerFor, OWN_KINDS, TypedF
 import { PatternDialog } from './PatternDialog.tsx';
 import { FitNote, RetireNote } from './Notes.tsx';
 import { SceneClip, SceneMore, shownSentence } from '../../lib/mining/SceneMore.tsx'; // W51
+import { CardDepth } from '../../lib/lang-details/CardDepth.tsx'; // W57 (LANG-24, LANG-34)
 
 const ARTICLE: Record<string, string> = { m: 'der', f: 'die', n: 'das' };
 const RATING_INDEX: Record<Rating, number> = { again: 0, hard: 1, good: 2, easy: 3 };
@@ -147,6 +148,7 @@ function Answer({ view, scene, stage, onPickSense, clip, onPlay, onAdjustClip, c
       {card.kind === 'word' && (
         <div className="meaning">
           <Headword card={card} withReading />
+          <CardDepth card={card} />
           {stage === 'reading' && card.reading && <p className="reading-answer" lang={card.lang}>{card.reading}</p>}
           <p className="gloss">{card.gloss ?? t('review.noGloss')}</p>
           {hasPicker && <SensePicker card={card} label={t('review.senseHere')} onPick={onPickSense} />}

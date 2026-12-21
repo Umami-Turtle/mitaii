@@ -1,0 +1,33 @@
+import type { knowingPages as en } from '../../en/knowingPages.ts';
+import type { Translation } from '../../types.ts';
+
+export const knowingPages: Translation<typeof en> = {
+  'knowingPages.settings.section': 'Wörter kennen',
+  'knowingPages.settings.intro': 'Wie mitaii über Nachschlagen und Karten hinaus lernt, was du kennst. Alles hier lässt sich ausschalten.',
+  'knowingPages.settings.inference': 'Aus dem Rest der Zeile lernen',
+  'knowingPages.settings.inferenceHint': 'Schlägst du ein Wort nach, zählen die anderen unmarkierten Wörter der Zeile ein wenig als verstanden. Kein Wort wird dadurch bekannt, und du kannst es unten zurücknehmen. Ein Versuch.',
+  'knowingPages.settings.guesses': 'Letzte Schlüsse aus Zeilen',
+  'knowingPages.settings.noGuesses': 'Noch keine Schlüsse.',
+  'knowingPages.settings.guess': { one: 'Du hast „{word}“ nachgeschlagen: {words} zählte als verstanden.', other: 'Du hast „{word}“ nachgeschlagen: {count} Wörter zählten als verstanden: {words}.' },
+  'knowingPages.settings.takeBack': 'Zurücknehmen',
+  'knowingPages.settings.takeBackNamed': 'Den Schluss aus „{word}“ zurücknehmen',
+  'knowingPages.settings.takeAllBack': 'Alle zurücknehmen',
+  'knowingPages.settings.takenBack': 'Zurückgenommen',
+  'knowingPages.settings.dueDots': 'Fällige Wörter markieren',
+  'knowingPages.settings.dueDotsHint': 'Ein kleiner Punkt über einem Wort, dessen Karte heute fällig ist, in Videos, Büchern und Manga.',
+  'knowingPages.settings.wildReview': 'Fällige Wörter dort wiederholen, wo du sie triffst',
+  'knowingPages.settings.wildReviewHint': 'Ist ein heute fälliges Wort zu sehen, drücke Y, wenn du es weißt: Seine Karte gilt als bestanden. Nachschlagen zählt als nicht gewusst. Beides steht im Verlauf der Karte. Ein Versuch.',
+  'knowingPages.settings.nudge': 'Ein gesehenes Wort wird etwas später wiederholt',
+  'knowingPages.settings.nudgeHint': 'Ein Wort, das du triffst, ohne es nachzuschlagen, kommt etwas später dran: höchstens einen Tag, einmal am Tag. Nie bei neuen Karten. Ein Versuch.',
+  'knowingPages.settings.history': 'Verlauf der Wörter',
+  'knowingPages.settings.historyHint': 'mitaii merkt sich jedes Mal, wenn du ein Wort triffst. Ältere Einträge werden einmal pro Woche zu kurzen Zusammenfassungen gefaltet. Das hält den Verlauf klein, ohne zu ändern, was er sagt.',
+  'knowingPages.settings.tidied': 'Zuletzt aufgeräumt {date}: aus {before} Einträgen wurden {after}.',
+  'knowingPages.settings.notTidied': 'Noch nicht aufgeräumt.',
+  'knowingPages.settings.tidyNow': 'Jetzt aufräumen',
+  'knowingPages.settings.tidying': 'Wird aufgeräumt…',
+  'knowingPages.syn.inference': 'Satz, Kontext, Schluss, Hinweis',
+  'knowingPages.syn.dueDots': 'fälliger Punkt, Karteikarten, Wiederholung, Markierung',
+  'knowingPages.syn.wildReview': 'gewusst, unterwegs, beim Schauen wiederholen',
+  'knowingPages.syn.nudge': 'gesehen, verschieben, Fälligkeit',
+  'knowingPages.syn.history': 'verdichten, Ereignisprotokoll, Datenbankgröße, aufräumen',
+};

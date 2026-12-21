@@ -102,7 +102,7 @@ const CLICK_PROGRESS = () => {
 /** The progress page's sections as text. */
 const PAGE = () => {
   const text = (sel) => document.querySelector(sel)?.innerText.replace(/\n+/g, ' | ') ?? null;
-  return { sweep: text('.sweep'), totals: text('.totals'), chart: text('.chart'), sessions: text('.sessions'), bars: document.querySelectorAll('.bars-list li').length, word: text('.sweep-word'), open: [...document.querySelectorAll('.session [aria-expanded="true"]')].map((t) => t.textContent) };
+  return { sweep: text('.sweep'), totals: text('.totals'), chart: text('.chart'), sessions: text('.sessions'), bars: document.querySelectorAll('.chart .bars-list li').length, word: text('.sweep-word'), open: [...document.querySelectorAll('.session [aria-expanded="true"]')].map((t) => t.textContent) };
 };
 
 // ------------------------------------------------------------------ background helpers

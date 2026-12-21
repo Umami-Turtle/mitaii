@@ -83,22 +83,23 @@ export class AiLookahead {
     return lines;
   }
 
-  private async ask(indexes: number[], cues: Cue[], tokens: (Token[] | undefined)[], urgent: boolean): Promise<void> {
-    const todo = indexes.filter((i) => !this.asked.has(i) && tokens[i]);
-    if (!todo.length) return;
-    todo.forEach((i) => this.asked.add(i));
+  /**
+   * The words of these lines worth asking about, with their dictionary meanings (W58: also for preparing
+   * a whole video, AI-14). Undefined when the dictionary could not be read.
+   */
+  async targetsFor(indexes: number[], tokens: (Token[] | undefined)[]): Promise<SenseTarget[] | undefined> {
     const ids = new Set<number>();
-    for (const i of todo) for (const t of tokens[i]!) if (t.isWord) for (const id of t.entryIds?.slice(0, 4) ?? []) if (!this.entries.has(id)) ids.add(id);
+    for (const i of indexes) for (const t of tokens[i] ?? []) if (t.isWord) for (const id of t.entryIds?.slice(0, 4) ?? []) if (!this.entries.has(id)) ids.add(id);
     if (ids.size) {
       try {
         for (const e of await send({ type: 'entries', lang: this.lang, ids: [...ids] })) this.entries.set(e.id, e);
       } catch {
-        todo.forEach((i) => this.asked.delete(i));
-        return;
+        return undefined;
       }
     }
     const targets: SenseTarget[] = [];
-    for (const i of todo) {
+    for (const i of indexes) {
+      if (!tokens[i]) continue;
       const words = tokens[i]!.flatMap((t, token) => {
         if (!t.isWord) return [];
         const candidates = (t.entryIds?.slice(0, 4) ?? []).flatMap((id) => {
@@ -108,6 +109,23 @@ export class AiLookahead {
         return candidates.length >= ASK_MIN_SENSES ? [{ token, text: t.text, lemma: t.lemma, candidates }] : [];
       });
       if (words.length) targets.push({ line: i, words });
+    }
+    return targets;
+  }
+
+  /** W58 (AI-06): the line and the few before it, as sent with a question about it. */
+  linesFor(index: number, cues: Cue[]): AiLine[] {
+    return this.context(index, index, cues);
+  }
+
+  private async ask(indexes: number[], cues: Cue[], tokens: (Token[] | undefined)[], urgent: boolean): Promise<void> {
+    const todo = indexes.filter((i) => !this.asked.has(i) && tokens[i]);
+    if (!todo.length) return;
+    todo.forEach((i) => this.asked.add(i));
+    const targets = await this.targetsFor(todo, tokens);
+    if (!targets) {
+      todo.forEach((i) => this.asked.delete(i));
+      return;
     }
     if (!targets.length) return;
     const answer = await callAi({ type: 'ai:senses', lang: this.lang, lines: this.context(Math.min(...todo), Math.max(...todo), cues), targets, urgent }).catch(() => undefined);

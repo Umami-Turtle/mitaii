@@ -12,7 +12,8 @@ import type { TitleGuess } from './title-guess.ts';
 export type Request =
   | { type: 'analyze'; lang: string; lines: string[] }
   | { type: 'entries'; lang: string; ids: number[] }
-  | { type: 'event'; lang: string; key: string; event: KnowledgeEvent }
+  /** W54: `line`, the item keys of the line a lookup was made in (KNOW-08 sentence inference, SRS-16). */
+  | { type: 'event'; lang: string; key: string; event: KnowledgeEvent; line?: string[] }
   | { type: 'exposures'; lang: string; keys: string[] }
   /** Marks many items at once (the end-of-episode sweep). */
   | { type: 'markItems'; lang: string; keys: string[]; state: 'known' | 'ignored' | 'new' }
@@ -59,6 +60,8 @@ export interface AnalyzeResult {
   classes?: (string | null)[][];
   /** State of every item that appears in `lines`; absent means never met. */
   states: Record<string, KnowledgeState>;
+  /** W54 (SRS-15): item keys in `lines` whose flashcard is due today, for a small dot; absent when none or turned off. */
+  due?: string[];
 }
 
 export interface PackStatus {
@@ -257,6 +260,27 @@ export const LANGUAGES: { code: string; name: string }[] = [
   { code: 'de', name: 'German' },
   { code: 'ja', name: 'Japanese' },
   { code: 'zh', name: 'Chinese' },
+  // W56 (LANG-03): languages with a pack built from Wiktionary ("Good" once downloaded) or none yet ("Basic").
+  { code: 'es', name: 'Spanish' },
+  { code: 'fr', name: 'French' },
+  { code: 'it', name: 'Italian' },
+  { code: 'pt', name: 'Portuguese' },
+  { code: 'ru', name: 'Russian' },
+  { code: 'uk', name: 'Ukrainian' },
+  { code: 'pl', name: 'Polish' },
+  { code: 'el', name: 'Greek' },
+  { code: 'tr', name: 'Turkish' },
+  { code: 'ar', name: 'Arabic' },
+  { code: 'he', name: 'Hebrew' },
+  { code: 'fa', name: 'Persian' },
+  { code: 'ko', name: 'Korean' },
+  { code: 'th', name: 'Thai' },
+  { code: 'vi', name: 'Vietnamese' },
+  { code: 'nl', name: 'Dutch' },
+  { code: 'sv', name: 'Swedish' },
+  { code: 'hi', name: 'Hindi' },
+  { code: 'id', name: 'Indonesian' },
+  { code: 'ur', name: 'Urdu' },
 ];
 
 export async function send<T extends Request>(request: T): Promise<Responses[T['type']]> {

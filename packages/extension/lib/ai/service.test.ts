@@ -85,13 +85,13 @@ describe('meanings for this sentence (AI-01)', () => {
     turnOn();
     const { calls } = stubFetch(() => anthropicReply({ lines: [{ line: 2, words: [{ token: 4, choice: 1, gloss: 'bank' }] }] }));
     const first = await call(sensesRequest(2));
-    expect(first).toEqual({ state: 'ok', lines: [{ line: 2, choices: [{ token: 4, entryId: 11, sense: 0, gloss: 'bank' }] }] });
+    expect(first).toEqual({ state: 'ok', lines: [{ line: 2, choices: [{ token: 4, entryId: 11, sense: 0, gloss: 'bank', provider: 'anthropic', model: 'claude-haiku-5-5' }] }] });
     expect(calls).toHaveLength(1);
     expect(calls[0]!.body.model).toBe('claude-haiku-5-5');
 
     // The same line again, here or in another video: from the cache, no request.
     const again = await call({ ...sensesRequest(2), lines: [{ index: 57, text: 'Danach gehe ich zur Bank.' }], targets: [{ line: 57, words: [bank(4)] }] });
-    expect(again).toEqual({ state: 'ok', lines: [{ line: 57, choices: [{ token: 4, entryId: 11, sense: 0, gloss: 'bank', cached: true }] }] });
+    expect(again).toEqual({ state: 'ok', lines: [{ line: 57, choices: [{ token: 4, entryId: 11, sense: 0, gloss: 'bank', cached: true, provider: 'anthropic', model: 'claude-haiku-5-5' }] }] });
     expect(calls).toHaveLength(1);
     expect(fake.current.store.get('aiUsage')).toMatchObject({ requests: 1, inputTokens: 100, outputTokens: 20 });
   });
@@ -119,8 +119,8 @@ describe('meanings for this sentence (AI-01)', () => {
     expect(answer).toEqual({
       state: 'ok',
       lines: [
-        { line: 1, choices: [{ token: 4, entryId: 10, sense: 0, gloss: 'bench' }] },
-        { line: 2, choices: [{ token: 4, entryId: 11, sense: 0, gloss: 'bank' }] },
+        { line: 1, choices: [{ token: 4, entryId: 10, sense: 0, gloss: 'bench', provider: 'anthropic', model: 'claude-haiku-5-5' }] },
+        { line: 2, choices: [{ token: 4, entryId: 11, sense: 0, gloss: 'bank', provider: 'anthropic', model: 'claude-haiku-5-5' }] },
       ],
     });
   });
@@ -156,7 +156,7 @@ describe('meanings for this sentence (AI-01)', () => {
     const onScreen = call(sensesRequest(2, { urgent: true }));
     const [, now] = await Promise.all([ahead, onScreen]);
     expect(calls).toHaveLength(1);
-    expect(now).toEqual({ state: 'ok', lines: [{ line: 2, choices: [{ token: 4, entryId: 11, sense: 0, gloss: 'bank' }] }] });
+    expect(now).toEqual({ state: 'ok', lines: [{ line: 2, choices: [{ token: 4, entryId: 11, sense: 0, gloss: 'bank', provider: 'anthropic', model: 'claude-haiku-5-5' }] }] });
   });
 
   it('remembers a word the model left out, so the line never costs twice', async () => {
@@ -185,7 +185,7 @@ describe('meanings for this sentence (AI-01)', () => {
     turnOn({ dailyLimit: 1 });
     const { calls } = stubFetch(() => anthropicReply({ lines: [] }));
     await call(sensesRequest(1));
-    expect(await call(sensesRequest(2))).toEqual({ state: 'limit' });
+    expect(await call(sensesRequest(2))).toEqual({ state: 'limit', which: 'day' });
     expect(calls).toHaveLength(1);
   });
 });
@@ -195,7 +195,7 @@ describe('explain this line (AI-02)', () => {
     turnOn();
     const { calls } = stubFetch(() => anthropicReply({ meaning: 'Then I go to the bank.', notes: [{ phrase: 'zur', note: 'zu + der' }] }));
     const answer = await call({ type: 'ai:explain', lang: 'de', lines, line: 2, learnerLang: 'en' });
-    expect(answer).toEqual({ state: 'ok', cached: false, explanation: { meaning: 'Then I go to the bank.', notes: [{ phrase: 'zur', note: 'zu + der' }] } });
+    expect(answer).toEqual({ state: 'ok', cached: false, depth: 'standard', explanation: { meaning: 'Then I go to the bank.', notes: [{ phrase: 'zur', note: 'zu + der' }] } });
     expect(calls[0]!.body.model).toBe('claude-sonnet-5-5');
     expect(calls[0]!.body.messages[0].content).toContain('Ich sitze auf der Bank.');
     expect(calls[0]!.body.messages[0].content).not.toContain('Gärtner');

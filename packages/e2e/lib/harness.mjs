@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { launchChromium, launchFirefox } from './browsers.mjs';
+import { buildExtension } from './build.mjs';
 import { startSite } from './site.mjs';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -22,10 +23,9 @@ export async function setUp(script, { env = {}, launch = {}, sitePort } = {}) {
   if (!['chromium', 'firefox'].includes(browserName)) { console.error(`usage: node ${script} <chromium|firefox> [--shots dir] [--visible] [--only step,step] [--no-build]`); process.exit(2); }
   if (!args.includes('--no-build')) {
     try {
-      execFileSync('bunx', ['wxt', 'build', ...(browserName === 'firefox' ? ['-b', 'firefox'] : [])], { cwd: EXTENSION, stdio: 'pipe', env: { ...process.env, WXT_DEFAULT_TARGET: 'de', WXT_E2E_HOSTS: '1', ...env } });
+      buildExtension(browserName, env);
     } catch (error) {
-      const out = `${error.stdout ?? ''}${error.stderr ?? ''}`.split('\n').filter((l) => !/^\s*[├└]/.test(l));
-      console.error(`The test build failed:\n${out.slice(-30).join('\n')}`);
+      console.error(error.message);
       process.exit(1);
     }
   }

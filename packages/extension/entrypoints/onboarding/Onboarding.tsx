@@ -22,6 +22,7 @@ import { TierNote } from '../../lib/onboarding/tier-note.tsx';
 import { AdaptiveTest, type Estimate, type TestItem, type TestPool } from '../../lib/onboarding/vocab-test.ts';
 import { LANGUAGES, loadSettings, saveSettings, send } from '../../lib/protocol.ts';
 import { PackDownload } from './PackDownload.tsx';
+import { LanguageOption, languageItems, useLanguageTiers } from '../../lib/language-choice.tsx'; // W56 (LANG-02)
 import { Primer } from './Primer.tsx';
 import { Setup } from './Setup.tsx';
 import { StepTitle, titleFocus } from './StepTitle.tsx';
@@ -54,6 +55,7 @@ function StepHeader({ step }: { step: Step }) {
 
 function Languages({ lang, onLang, onNext }: { lang: string; onLang: (lang: string) => void; onNext: () => void }) {
   useT();
+  const tiers = useLanguageTiers(LANGUAGES.map((l) => l.code)); // W56: each language with its tier
   return (
     <section className="panel" aria-labelledby="languages-title">
       <StepTitle id="languages-title">{t('onboarding.pageTitle')}</StepTitle>
@@ -61,14 +63,14 @@ function Languages({ lang, onLang, onNext }: { lang: string; onLang: (lang: stri
       <div className="setting-list">
         <Field className="setting-row target-language">
           <FieldLabel>{t('onboarding.targetLabel')}</FieldLabel>
-          <Select value={lang} onValueChange={(v) => v && onLang(String(v))}>
+          <Select value={lang} items={languageItems()} onValueChange={(v) => v && onLang(String(v))}>
             <SelectTrigger aria-label={t('onboarding.targetLabel')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {LANGUAGES.map((l) => (
-                <SelectItem key={l.code} value={l.code}>
-                  {languageName(l.code)}
+                <SelectItem key={l.code} value={l.code} label={languageName(l.code)}>
+                  <LanguageOption code={l.code} support={tiers[l.code]} />
                 </SelectItem>
               ))}
             </SelectContent>

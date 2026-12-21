@@ -9,8 +9,11 @@ pub mod japanese;
 pub mod kanjidic;
 pub mod licenses;
 pub mod names;
+pub mod pitch;
+pub mod strokes; // W57 (LANG-35, LANG-55)
 pub mod release;
 pub mod sources;
+pub mod wiktionary; // W56 (LANG-03): any language from the English Wiktionary
 pub mod write;
 
 use mitaii_core::dict::{Entry, GlossFile, PackManifest, Sense, Source};
@@ -64,6 +67,8 @@ pub fn load(lang: &str, paths: &Paths) -> Result<Built> {
         "de" => german::build(paths),
         "ja" => japanese::build(paths),
         "zh" => chinese::build(paths),
+        // W56 (LANG-03)
+        other if wiktionary::find(other).is_some() => wiktionary::build(other, paths),
         _ => Err(format!("unknown language pack: {lang}").into()),
     }
 }
@@ -130,6 +135,11 @@ pub fn build(lang: &str, paths: &Paths, options: PackOptions) -> Result<Report> 
             entry_count: count as u32,
             sources: g.sources,
         });
+    }
+
+    // W57 (LANG-35, LANG-55): stroke order beside the Japanese and Chinese packs, with its credit.
+    if let Some(source) = strokes::write(lang, paths, &dir)? {
+        manifest.sources.push(source);
     }
 
     manifest.entries = PACK_FILE.to_owned();

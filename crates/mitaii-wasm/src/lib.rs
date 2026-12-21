@@ -185,6 +185,16 @@ impl Language {
         to_json(&self.0.analyze(&lines))
     }
 
+    /// W57 (LANG-37): `analyze` with the furigana the source gives: a JSON
+    /// array, one array per line of `{start, end, reading}` (UTF-16 offsets).
+    #[wasm_bindgen(js_name = analyzeWithReadings)]
+    pub fn analyze_with_readings(&self, lines: &str, readings: &str) -> Result<String, JsError> {
+        let lines: Vec<String> = from_json(lines)?;
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        let readings: Vec<Vec<mitaii_core::lang::tagger::ReadingHint>> = from_json(readings)?;
+        to_json(&self.0.analyze_with_readings(&lines, &readings))
+    }
+
     /// The entries with these ids, as a JSON array. Unknown ids are skipped.
     pub fn entries(&self, ids: &[u32]) -> Result<String, JsError> {
         to_json(&self.0.entries(ids))
@@ -272,6 +282,19 @@ pub fn split_words(lines: &str) -> Result<String, JsError> {
     let lines: Vec<String> = from_json(lines)?;
     let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
     to_json(&mitaii_core::lang::generic::analyze(
+        &lines,
+        &mitaii_core::dict::MemoryDictionary::default(),
+    ))
+}
+
+/// W56: [`split_words`] for a known language without a pack: its normalised
+/// item keys and the romanisation of its script (LANG-11, LANG-15).
+#[wasm_bindgen(js_name = splitWordsIn)]
+pub fn split_words_in(lang: &str, lines: &str) -> Result<String, JsError> {
+    let lines: Vec<String> = from_json(lines)?;
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    to_json(&mitaii_core::lang::generic::analyze_in(
+        lang,
         &lines,
         &mitaii_core::dict::MemoryDictionary::default(),
     ))
@@ -753,4 +776,83 @@ pub fn normalise_cues(cues: &str, options: &str) -> Result<String, JsError> {
 pub fn split_bilingual(cues: &str) -> Result<String, JsError> {
     let cues: Vec<subtitles::Cue> = from_json(cues)?;
     to_json(&subtitles::bilingual::split_bilingual(&cues))
+}
+
+// ------------------------------------------------- W54: knowing words, wave 11
+
+/// Compaction of one item's log (KNOW-26): `events` is a JSON array of its
+/// stored entries in recorded order (entries of unknown kinds are kept and
+/// never folded), `before` the cut-off in ms. Returns JSON `{ drop, add }`:
+/// positions (in `events`) to delete and summary events to append.
+#[wasm_bindgen(js_name = compactEvents)]
+pub fn compact_events(
+    lang: &str,
+    key: &str,
+    events: &str,
+    rules: Option<String>,
+    before: f64,
+) -> Result<String, JsError> {
+    let values: Vec<serde_json::Value> = from_json(events)?;
+    // Positions of the entries this engine reads, so `drop` points into `events`.
+    let mut positions = Vec::with_capacity(values.len());
+    let mut parsed = Vec::with_capacity(values.len());
+    for (i, v) in values.iter().enumerate() {
+        if let Ok(event) = <KnowledgeEvent as serde::Deserialize>::deserialize(v) {
+            positions.push(i);
+            parsed.push(event);
+        }
+    }
+    let mut c = knowledge::compact::compact(lang, key, &parsed, &knowledge_rules(rules)?, before as i64);
+    for d in &mut c.drop {
+        *d = positions[*d];
+    }
+    to_json(&c)
+}
+
+/// Reading and listening knowledge of a record (JSON), as JSON `Channels`
+/// (KNOW-19).
+#[wasm_bindgen(js_name = earChannels)]
+pub fn ear_channels(record: &str) -> Result<String, JsError> {
+    to_json(&knowledge::listening::channels(&from_json::<KnowledgeRecord>(record)?))
+}
+
+/// Words often missed by ear (KNOW-27) among `records` (JSON array), at most
+/// `limit`, as JSON `MissedWord[]`.
+#[wasm_bindgen(js_name = missedByEar)]
+pub fn missed_by_ear(records: &str, limit: u32) -> Result<String, JsError> {
+    let records: Vec<KnowledgeRecord> = from_json(records)?;
+    to_json(&knowledge::listening::missed_by_ear(&records, limit as usize))
+}
+
+/// Reading and listening scores of analysed lines (LISTEN-02): `lines` as
+/// `linesComprehension` takes them, `records` a JSON object of records by
+/// item key. Returns JSON `TitleScores`.
+#[wasm_bindgen(js_name = titleScores)]
+pub fn title_scores(lines: &str, records: &str) -> Result<String, JsError> {
+    let lines: Vec<Vec<lang::Token>> = from_json(lines)?;
+    let records: BTreeMap<String, KnowledgeRecord> = from_json(records)?;
+    to_json(&knowledge::listening::title_scores(&lines, &|key| records.get(key).cloned()))
+}
+
+/// The keys of a line (JSON array of item keys) that get an `inferred` event
+/// when `looked_up` is looked up at `at` (KNOW-08); `records` a JSON object of
+/// records by item key.
+#[wasm_bindgen(js_name = inferenceTargets)]
+pub fn inference_targets(looked_up: &str, line: &str, records: &str, at: f64) -> Result<String, JsError> {
+    let line: Vec<String> = from_json(line)?;
+    let records: BTreeMap<String, KnowledgeRecord> = from_json(records)?;
+    to_json(&knowledge::infer::inference_targets(looked_up, &line, &|key| records.get(key).cloned(), at as i64))
+}
+
+/// The items a word's family hint may name (KNOW-20), as JSON `Relative[]`.
+#[wasm_bindgen(js_name = familyRelatives)]
+pub fn family_relatives(lang: &str, key: &str) -> Result<String, JsError> {
+    to_json(&knowledge::family::relatives(lang, key))
+}
+
+/// A word's estimate lifted by its relatives' estimates (JSON array), never
+/// to "known" (KNOW-20).
+#[wasm_bindgen(js_name = familyEstimate)]
+pub fn family_estimate(own: f64, relatives: &str) -> Result<f64, JsError> {
+    Ok(knowledge::family::family_estimate(own, &from_json::<Vec<f64>>(relatives)?))
 }

@@ -6,8 +6,9 @@
  */
 import { browser } from 'wxt/browser';
 import { t } from '../i18n/core.ts';
+import { LIST_PRICES } from './pricing.ts';
 import { AI_TEXT } from './strings.ts';
-import type { AiSettings, AiUsage, ProviderId, ProviderSettings } from './types.ts';
+import type { AiSettings, AiUsage, DepthSetting, LiteralMode, ProviderId, ProviderSettings } from './types.ts';
 
 export const SETTINGS_KEY = 'ai';
 
@@ -32,7 +33,32 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   providers: DEFAULT_PROVIDERS,
   precompute: true,
   dailyLimit: 1000,
+  // W58 (AI-15): a safety net in money, next to the request limit; the learner can raise it or set 0.
+  monthlyCapUsd: 10,
+  // W58 (AI-09)
+  depth: 'auto',
+  explainInTarget: false,
+  // W58 (AI-07, AI-08): off until the learner turns them on.
+  lineTranslation: false,
+  lineTranslationAi: true,
+  literal: 'off',
+  prices: {},
 };
+
+const DEPTHS: readonly DepthSetting[] = ['auto', 'plain', 'standard', 'terse'];
+const LITERAL_MODES: readonly LiteralMode[] = ['off', 'flags', 'always'];
+
+/** W58: the learner's prices, kept only where both are numbers of 0 or more. */
+function cleanPrices(raw: unknown): AiSettings['prices'] {
+  if (!raw || typeof raw !== 'object') return {};
+  const out: AiSettings['prices'] = {};
+  for (const [model, p] of Object.entries(raw as Record<string, { input?: unknown; output?: unknown }>)) {
+    const input = Number(p?.input);
+    const output = Number(p?.output);
+    if (model.trim() && Number.isFinite(input) && Number.isFinite(output) && input >= 0 && output >= 0) out[model.trim()] = { input, output };
+  }
+  return out;
+}
 
 /** Providers' names in the interface language. */
 export const PROVIDER_NAMES: Readonly<Record<ProviderId, string>> = {
@@ -58,7 +84,19 @@ export async function loadAiSettings(): Promise<AiSettings> {
   providers.anthropic.baseUrl = DEFAULT_PROVIDERS.anthropic.baseUrl;
   // So is OpenRouter's.
   providers.openrouter.baseUrl = DEFAULT_PROVIDERS.openrouter.baseUrl;
-  return { ...DEFAULT_AI_SETTINGS, ...stored, providers };
+  const merged = { ...DEFAULT_AI_SETTINGS, ...stored, providers };
+  // W58: settings added later, checked, since anything may be stored.
+  const cap = Number(merged.monthlyCapUsd);
+  return {
+    ...merged,
+    monthlyCapUsd: Number.isFinite(cap) && cap >= 0 ? cap : DEFAULT_AI_SETTINGS.monthlyCapUsd,
+    depth: DEPTHS.includes(merged.depth) ? merged.depth : 'auto',
+    explainInTarget: merged.explainInTarget === true,
+    lineTranslation: merged.lineTranslation === true,
+    lineTranslationAi: merged.lineTranslationAi !== false,
+    literal: LITERAL_MODES.includes(merged.literal) ? merged.literal : 'off',
+    prices: cleanPrices(merged.prices),
+  };
 }
 
 let writing: Promise<unknown> = Promise.resolve();
@@ -113,12 +151,8 @@ export async function providerPermitted(settings: AiSettings): Promise<boolean> 
 
 // ----- usage -----
 
-/** Prices in US dollars per million tokens (input, output), for the cost estimate shown in settings. */
-const PRICES: Record<string, [number, number]> = {
-  'claude-haiku-5-5': [0.1, 0.5],
-  'claude-sonnet-5-5': [2, 10],
-  'claude-opus-5-5': [4, 20],
-};
+/** Prices in US dollars per million tokens (input, output), for the cost estimate shown in settings (W58: the list in pricing.ts). */
+const PRICES: Readonly<Record<string, readonly [number, number]>> = LIST_PRICES;
 
 export function today(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;

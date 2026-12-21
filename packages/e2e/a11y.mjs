@@ -183,6 +183,33 @@ async function setTheme(page, theme) {
   await sleep(150);
 }
 
+// W59: a one-page Japanese volume (the generated demo page) with its text as a .mokuro file.
+let mangaVolume;
+async function importMangaVolume(page) {
+  const fixture = new URL('./manga-ocr/fixtures/', import.meta.url);
+  const truth = JSON.parse(fs.readFileSync(new URL('demo-ja.json', fixture), 'utf8'));
+  const { zipSync } = await import(createRequire(new URL('../extension/package.json', import.meta.url)).resolve('fflate'));
+  const dir = fs.mkdtempSync(`${site.dir}/a11y-manga-`);
+  const name = dir.slice(dir.lastIndexOf('/') + 1);
+  fs.writeFileSync(`${dir}/v.cbz`, zipSync({ '001.png': [new Uint8Array(fs.readFileSync(new URL('demo-ja.png', fixture))), { level: 0 }] }));
+  const mokuro = { version: '0.2.5', title: 'アクセス', title_uuid: '00000000-0000-4000-8000-0000000000a1', volume: 'アクセス 1', volume_uuid: '00000000-0000-4000-8000-0000000000a2', pages: [{ version: '0.2.5', img_width: truth.width, img_height: truth.height, img_path: '001.png', blocks: truth.blocks.map((b) => ({ box: b.box, vertical: b.vertical, font_size: b.fontSize, lines_coords: b.linesCoords, lines: b.lines })) }] };
+  fs.writeFileSync(`${dir}/v.mokuro`, JSON.stringify(mokuro));
+  await h.evaluate(page, async (list) => {
+    const input = document.querySelector('.import input[type="file"]:not([webkitdirectory])');
+    const dt = new DataTransfer();
+    for (const [url, file] of list) dt.items.add(new File([await (await fetch(url)).blob()], file));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return 1;
+  }, [[`${site.origin}/${name}/v.cbz`, 'アクセス 1.cbz'], [`${site.origin}/${name}/v.mokuro`, 'アクセス 1.mokuro']]);
+  return h.until(() => h.evaluate(page, async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('mitaii-manga'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const all = await new Promise((res) => { const r = db.transaction('volumes').objectStore('volumes').getAll(); r.onsuccess = () => res(r.result); });
+    db.close();
+    return all.find((v) => v.title.startsWith('アクセス'))?.id ?? null;
+  }), 'the manga volume was not imported');
+}
+
 try {
   const origin = await h.extensionOrigin();
   for (const theme of THEMES) {
@@ -202,6 +229,11 @@ try {
       ['/episode.html', 'after-watching page'], // W51 (MINE-13): with no episode it says so
       ['/cards.html', 'cards page'], // W50: the card browser (SRS-25)
       ['/cards.html#memory', 'cards memory'], // W50 (SRS-02, 22, 28)
+      ['/library.html', 'library page'], // W55 (DISC-09)
+      ['/library.html#search=Hund', 'library search'], // W55 (DISC-08)
+      ['/library.html#drills', 'library drills'], // W55 (LISTEN-03)
+      ['/progress.html', 'progress page'], // W55: shows over time, time log, goals (DISC-10, 13, 14)
+      ['/character.html?lang=ja&c=%E7%94%9F', 'character page'], // W57 (LANG-35, LANG-55): stroke order, parts, words
     ];
     for (const [path, name] of pages) {
       await h.open(`${origin}${path}`);
@@ -226,6 +258,21 @@ try {
       await sleep(1500);
       await check(READER, `reader reading screen (${theme})`, { expectLang: 'de' });
       await h.shot(READER, `reader-reading-${theme}`);
+    }
+    // W59: the manga reading screen, a Japanese page with Mokuro text, page settings open.
+    {
+      const MANGA = '/manga.html';
+      await h.open(`${origin}${MANGA}`);
+      await setTheme(MANGA, theme);
+      await h.until(() => h.evaluate(MANGA, () => document.querySelector('input[type="file"]') && 1), 'the manga library did not draw');
+      mangaVolume ??= await importMangaVolume(MANGA);
+      await h.open(`${origin}${MANGA}?v=${encodeURIComponent(mangaVolume)}&p=1`);
+      await setTheme(MANGA, theme);
+      await h.until(() => h.evaluate(MANGA, () => (document.querySelectorAll('.mpage .mblock').length >= 3 ? 1 : null)), 'the manga page did not show its text');
+      await h.evaluate(MANGA, () => { const t = document.querySelector('.manga-tools [data-slot="collapsible-trigger"]'); if (t && t.getAttribute('aria-expanded') !== 'true') t.click(); return 1; });
+      await sleep(1200);
+      await check(MANGA, `manga reading screen (${theme})`, { expectLang: 'ja' });
+      await h.shot(MANGA, `manga-reading-${theme}`);
     }
   }
 

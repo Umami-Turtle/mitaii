@@ -10,7 +10,7 @@ describe('AI cache (AI-04)', () => {
     const key = choiceKey('de', 'en', 'Ich gehe zur Bank.', 3, 'Bank');
     await cachePut('choices', [[key, { entryId: 11, sense: 0, gloss: 'bank' }]]);
     expect((await cacheGet('choices', [key, 'other'])).get(key)).toEqual({ entryId: 11, sense: 0, gloss: 'bank' });
-    expect(await cacheCounts()).toEqual({ choices: 1, glosses: 0, explanations: 0 });
+    expect(await cacheCounts()).toEqual({ choices: 1, glosses: 0, explanations: 0, threads: 0, translations: 0, literals: 0 });
     const names = (await indexedDB.databases()).map((d) => d.name);
     expect(names).toContain('mitaii-ai');
   });

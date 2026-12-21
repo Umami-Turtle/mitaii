@@ -26,7 +26,9 @@ import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
 export const INDEX_TAG = 'packs-index';
+/** The full packs, then the basic tier built from Wiktionary (W56, LANG-03); any other code is taken as a basic one. */
 const LANGUAGES = ['de', 'ja', 'zh'];
+const isLanguage = (arg: string) => LANGUAGES.includes(arg) || /^[a-z]{2,3}$/.test(arg);
 const ROOT = resolve(import.meta.dir, '..');
 
 export interface Options {
@@ -56,7 +58,7 @@ export interface Index {
   languages: { lang: string; version: string; size: number; unpackedSize?: number; files: IndexFile[] }[];
 }
 
-const USAGE = 'usage: bun run packs:publish -- --repo <owner/name> [--dry-run] [--skip-build] [--date YYYY-MM-DD] [--dist <dir>] [de|ja|zh]...';
+const USAGE = 'usage: bun run packs:publish -- --repo <owner/name> [--dry-run] [--skip-build] [--date YYYY-MM-DD] [--dist <dir>] [de|ja|zh|es|fr|ru|ko|ar|th|…]...';
 
 export function today(now = new Date()): string {
   return now.toISOString().slice(0, 10);
@@ -77,7 +79,7 @@ export function parseArgs(argv: string[], now = new Date()): Options {
     else if (arg === '--date') options.date = value();
     else if (arg === '--dist') options.dist = resolve(value());
     else if (arg === '-h' || arg === '--help') throw new Error(USAGE);
-    else if (LANGUAGES.includes(arg)) options.langs.push(arg);
+    else if (isLanguage(arg)) options.langs.push(arg);
     else throw new Error(`unknown argument: ${arg}\n${USAGE}`);
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(options.date)) throw new Error(`--date must be YYYY-MM-DD, not ${options.date}`);
@@ -267,6 +269,12 @@ export async function publish(options: Options): Promise<void> {
   } else {
     gh(['release', 'create', INDEX_TAG, '--repo', repo, '--latest=false', '--title', 'Language pack index', '--notes-file', notesFile, join(dist, 'packs.json')]);
   }
+
+  // The release event starts the packs repository's Pages mirror, but the github-pages environment
+  // only deploys from the default branch, so that run is refused (December 2026); a run started by
+  // hand on main mirrors what packs-index names, which is now this release.
+  log('Mirroring it to GitHub Pages');
+  gh(['workflow', 'run', 'pages.yml', '--repo', repo, '--ref', 'main'], { mayFail: true });
 
   if (!dryRun) {
     log('Checking the published index');

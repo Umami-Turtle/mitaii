@@ -44,7 +44,12 @@ impl LanguageSupport for Japanese {
         };
         lines
             .iter()
-            .map(|line| analyze_line(line, tokenizer.morphemes(line), found))
+            .map(|line| {
+                let mut tokens = analyze_line(line, tokenizer.morphemes(line), found);
+                // W57 (LANG-37): homographs read by the words around them.
+                super::tagger::japanese(&mut tokens, found);
+                tokens
+            })
             .collect()
     }
 
@@ -422,7 +427,12 @@ pub fn analyze(
     let found = Found::new(dict);
     lines
         .iter()
-        .map(|line| analyze_line(line, morph(line), &found))
+        .map(|line| {
+            let mut tokens = analyze_line(line, morph(line), &found);
+            // W57 (LANG-37): homographs read by the words around them.
+            super::tagger::japanese(&mut tokens, &found);
+            tokens
+        })
         .collect()
 }
 

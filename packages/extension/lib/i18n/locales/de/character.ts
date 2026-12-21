@@ -1,0 +1,33 @@
+import type { character as en } from '../../en/character.ts';
+import type { Translation } from '../../types.ts';
+
+export const character: Translation<typeof en> = {
+  'character.title': 'Zeichen',
+  'character.pageTitle': '{char}: Zeichen',
+  'character.search': 'Zeichen',
+  'character.show': 'Zeigen',
+  'character.strokeOrder': 'Strichfolge',
+  'character.strokes': { one: '{count} Strich', other: '{count} Striche' },
+  'character.play': 'Abspielen',
+  'character.pause': 'Anhalten',
+  'character.next': 'Nächster Strich',
+  'character.restart': 'Von vorn',
+  'character.noStrokes': 'Das geladene Wörterbuch hat keine Strichfolge für dieses Zeichen.',
+  'character.parts': 'Bestandteile',
+  'character.readings': 'Lesungen',
+  'character.on': 'On',
+  'character.kun': 'Kun',
+  'character.pinyin': 'Pinyin',
+  'character.meanings': 'Bedeutungen',
+  'character.knownWords': 'Wörter damit, die du kennst',
+  'character.noKnownWords': 'Noch keine.',
+  'character.otherWords': 'Häufige Wörter damit',
+  'character.knownFrom': { one: 'Du kennst dieses Zeichen aus {count} Wort.', other: 'Du kennst dieses Zeichen aus {count} Wörtern.' },
+  'character.notKnown': 'Noch in keinem Wort, das du kennst.',
+  'character.notFound': 'Zu {char} wurde nichts gefunden.',
+  'character.noPack': 'Lade zuerst das Wörterbuch für diese Sprache herunter.',
+  'character.source': 'Strichfolge aus {source}',
+  'character.openPage': 'Zeichen einzeln ansehen',
+  'character.knownCount': { one: '{count} Kanji aus deinen Wörtern bekannt', other: '{count} Kanji aus deinen Wörtern bekannt' },
+  'character.knownCountZh': { one: '{count} Zeichen aus deinen Wörtern bekannt', other: '{count} Zeichen aus deinen Wörtern bekannt' },
+};

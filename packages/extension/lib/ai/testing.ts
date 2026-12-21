@@ -60,3 +60,60 @@ export const json = (data: unknown, status = 200) => new Response(JSON.stringify
 /** An Anthropic Messages API reply whose text is `answer` as JSON. */
 export const anthropicReply = (answer: unknown, usage = { input_tokens: 100, output_tokens: 20 }) =>
   json({ type: 'message', role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(answer) }], usage });
+
+// ----- W58: fakes answering by task, with errors, rate limits and costs -----
+
+/** Which task a request body asks for: the JSON schema's name (OpenAI shape) or its properties (Anthropic shape). */
+export function taskOf(body: any): 'senses' | 'explain' | 'gloss' | 'ask' | 'translate' | 'literal' | 'unknown' {
+  const name = body?.response_format?.json_schema?.name;
+  if (name === 'follow_up_answer') return 'ask';
+  if (name === 'line_translation') return 'translate';
+  if (name === 'literal_translation') return 'literal';
+  const schema = body?.output_config?.format?.schema ?? body?.response_format?.json_schema?.schema ?? body?.format;
+  const props = schema?.properties ?? {};
+  if ('answer' in props) return 'ask';
+  if ('gloss' in props) return 'gloss';
+  if ('meaning' in props) return 'explain';
+  const item = props.lines?.items?.properties ?? {};
+  if ('words' in item) return 'senses';
+  if ('literal' in item) return 'literal';
+  if ('text' in item) return 'translate';
+  return 'unknown';
+}
+
+/** The numbers of the lines a request asks about (not those marked as context). */
+export function askedLines(body: any): number[] {
+  const text: string = body?.messages?.find((m: any) => m.role === 'user')?.content ?? '';
+  const content = typeof text === 'string' ? text : JSON.stringify(text);
+  return [...content.matchAll(/Line (\d+): "(?:[^"\\]|\\.)*"(?! \(context\))/g)].map((m) => Number(m[1]));
+}
+
+export interface FakeAnthropic {
+  calls: Call[];
+  fetchMock: ReturnType<typeof stubFetch>['fetchMock'];
+  /** Answer the next requests with this HTTP status instead (429: rate limited). */
+  failNext(status: number, times?: number): void;
+}
+
+/**
+ * An Anthropic Messages API stand-in that answers each task with `answers[task](body)`, counts
+ * `usage` tokens per request, and can fail the next requests (rate limits, overload).
+ */
+export function fakeAnthropic(answers: Partial<Record<ReturnType<typeof taskOf>, (body: any) => unknown>>, usage = { input_tokens: 1000, output_tokens: 200 }): FakeAnthropic {
+  let failures: number[] = [];
+  const { calls, fetchMock } = stubFetch((call) => {
+    const status = failures.shift();
+    if (status) return json({ type: 'error', error: { type: status === 429 ? 'rate_limit_error' : 'overloaded_error', message: 'busy' } }, status);
+    const task = taskOf(call.body);
+    const answer = answers[task];
+    if (!answer) return json({ type: 'error', error: { type: 'invalid_request_error', message: `no fake for ${task}` } }, 400);
+    return anthropicReply(answer(call.body), usage);
+  });
+  return {
+    calls,
+    fetchMock,
+    failNext(status, times = 1) {
+      failures = [...failures, ...Array.from({ length: times }, () => status)];
+    },
+  };
+}

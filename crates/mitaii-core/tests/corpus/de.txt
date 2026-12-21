@@ -50,8 +50,9 @@ Er ist{sein} gestern Abend spät nach Hause{Haus} gekommen{kommen}
 > Wo warst du denn die ganze Zeit?
 Wo{wo} warst{sein} du denn die{der} ganze{ganz} Zeit
 
+# W57 (LANG-27): "Das" before a noun is the article, which the pack keeps under "der" (as "die{der}" above).
 > Das Wetter ist heute schön.
-Das{das} Wetter ist{sein} heute schön
+Das{der} Wetter ist{sein} heute schön
 
 > Ich habe keine Lust, ins Kino zu gehen.
 Ich{ich} habe{haben} keine{kein} Lust ins Kino zu gehen
@@ -98,7 +99,7 @@ Bist{sein} du sicher
 Na{na} ja das ist{sein} eben so
 
 > Das Fleisch ist gar.
-Das{das} Fleisch ist{sein} gar
+Das{der} Fleisch ist{sein} gar
 
 > Sie zieht sich warm an.
 Sie zieht{anziehen} sich warm an{anziehen}
@@ -107,7 +108,7 @@ Sie zieht{anziehen} sich warm an{anziehen}
 Ich{ich} schaue{anschauen} mir{ich} den Film heute an{anschauen}
 
 > Das Mädchen läuft schnell nach Hause.
-Das{das} Mädchen läuft{laufen} schnell nach Hause{Haus}
+Das{der} Mädchen läuft{laufen} schnell nach Hause{Haus}
 ? Das Mädchen [läuft] schnell nach Hause. => laufen
 
 > Ohne dich hätte ich das nie geschafft.

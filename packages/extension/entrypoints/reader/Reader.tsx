@@ -14,6 +14,7 @@
  * `?doc=<id>&ch=<chapter>&b=<paragraph>` opens a text at a place (a card's "where it was read");
  * `?inbox=<id>` takes a selection or a page handed over by the right-click menu (lib/reader/inbox.ts).
  */
+import { textDirection } from '../../lib/overlay/direction.ts'; // W56 (LANG-07)
 import type { KnowledgeState } from '@mitaii/engine/view';
 import { Button } from '@ui-sdk/react/button';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
@@ -28,6 +29,7 @@ import { browser } from 'wxt/browser';
 import type { MineRequest } from '../../lib/cards.ts';
 import { formatPercent, languageName } from '../../lib/i18n/format.ts';
 import { KBD, Rich, useT } from '../../lib/i18n/react.tsx';
+import { recordHeardWords } from '../../lib/knowledge/messages.ts'; // W54 (KNOW-19)
 import { loadOverlayWords, OVERLAY_WORDS_DEFAULTS, type OverlayWordSettings } from '../../lib/overlay/settings.ts';
 import { DEFAULT_SETTINGS, LANGUAGES, loadSettings, send, type Settings } from '../../lib/protocol.ts';
 import { analysedKeys, analyseText, emptyAnalysis, estimate, usable, type BookAnalysis, type ListedWord } from '../../lib/reader/analysis.ts';
@@ -35,6 +37,7 @@ import { fromArticle, fromSelection } from '../../lib/reader/article.ts';
 import { fromFile, fromText, READER_ACCEPT, ReaderImportError, type Opened } from '../../lib/reader/import.ts';
 import { sweepInbox, takeInbox } from '../../lib/reader/inbox.ts';
 import { canBeVertical, LOOK_LIMITS, lookVars, normalizeLook, startingLook } from '../../lib/reader/look.ts';
+import { library } from '../../lib/library/client.ts'; // W55 (DISC-13)
 import { addMark, addReadingTime, bookmarkAt, marksOf, newMarkId, quote, readingTimeToAdd, readingTotals, removeMark, updateMark } from '../../lib/reader/marks.ts';
 import { addRead, markOnce, progressOf, startPosition } from '../../lib/reader/progress.ts';
 import { ReadAloud, type AloudStatus } from '../../lib/reader/read-aloud.ts';
@@ -196,7 +199,7 @@ function StartScreen({ learning, onOpen }: { learning: string; onOpen: (id: stri
     void refresh().catch(() => setDocs([]));
   }, [refresh, t]);
 
-  const keep = async (make: () => Opened | Promise<Opened>) => {
+  const keep = async (make: () => Opened | Promise<Opened>, file?: File) => {
     setBusy(true);
     setProblem('');
     try {
@@ -204,6 +207,18 @@ function StartScreen({ learning, onOpen }: { learning: string; onOpen: (id: stri
       await keepOpened(opened);
       onOpen(opened.doc.id);
     } catch (error) {
+      // W59 (READ-24): a scanned PDF opens in the manga reader, which reads pages from their pictures
+      if (file && error instanceof ReaderImportError && error.reason === 'noTextLayer') {
+        setProblem(t('mangaMore.scan.opening'));
+        try {
+          const { openScannedPdf } = await import('../../lib/manga/scanned.ts'); // only for a scan
+          const volume = await openScannedPdf(file, learning);
+          location.assign(`${url('/manga.html')}?v=${encodeURIComponent(volume.id)}`);
+        } catch (scanError) {
+          setProblem(t('mangaMore.scan.failed', { error: scanError instanceof Error ? scanError.message : String(scanError) }));
+        }
+        return;
+      }
       setProblem(problemText(error, t));
     } finally {
       setBusy(false);
@@ -251,7 +266,7 @@ function StartScreen({ learning, onOpen }: { learning: string; onOpen: (id: stri
             <FileInput
               accept={READER_ACCEPT}
               value={[]}
-              onValueChange={(_, details) => details.added[0] && void keep(() => fromFile(details.added[0] as File, learning))}
+              onValueChange={(_, details) => details.added[0] && void keep(() => fromFile(details.added[0] as File, learning), details.added[0] as File)}
               onReject={() => setProblem(t('reader.problem.unsupported'))}
             >
               <FileInputTrigger>{t('reader.file.choose')}</FileInputTrigger>
@@ -585,6 +600,8 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
       onStatus: (status, voice) => setAloud({ status, voice }),
       onError: (message) => showToast({ text: aloudProblem(message, lang, t) }),
       onEnd: () => showToast({ text: t('readerTools.aloud.end') }),
+      // W54 (KNOW-19): a sentence read aloud counts as heard for its words.
+      onSpoken: (sentence) => void view.keysIn(sentence).then((keys) => (keys.length > 0 ? recordHeardWords(lang, keys) : 0)).catch(() => 0),
     });
     setViewReady((n) => n + 1);
     return () => {
@@ -681,6 +698,7 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
       const add = readingTimeToAdd(now - last, now - activity.current, document.visibilityState === 'visible', aloudRef.current?.status === 'playing');
       last = now;
       if (add > 0) void updateReading(doc.id, (s) => addReadingTime(s, add)).then(setReading);
+      if (add > 0) void library.logTime('read', doc.lang, add, `reader:${doc.id}`).catch(() => {}); // W55 (DISC-13): the immersion time log
     };
     const timer = window.setInterval(tick, 15_000);
     const onHide = () => document.visibilityState === 'hidden' && tick();
@@ -890,7 +908,7 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
         <Button data-variant="ghost" aria-label={t('reader.backName')} onClick={onBack}>
           ← {t('reader.back')}
         </Button>
-        <h1 className="reader-title" lang={doc?.lang}>
+        <h1 className="reader-title" lang={doc?.lang} dir="auto" /* W56 (LANG-07): an Arabic or Hebrew title reads right to left */>
           {doc?.title || (doc ? t('reader.library.untitled') : t('reader.loading'))}
         </h1>
         {doc?.source && (
@@ -1066,7 +1084,7 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
           aria-label={t('reader.text')}
           tabIndex={0}
         >
-          <div ref={contentRef} className="reader-content" lang={doc?.lang} />
+          <div ref={contentRef} className="reader-content" lang={doc?.lang} dir={doc ? textDirection(doc.lang) : undefined} />
         </div>
         {paged && (
           <Button className="page-edge right" data-variant="ghost" aria-label={edgeDirection('right') > 0 ? t('readerTools.page.next') : t('readerTools.page.previous')} onClick={() => viewRef.current?.turn(edgeDirection('right'))}>

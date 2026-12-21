@@ -243,3 +243,52 @@ et al. (Cai & Brysbaert 2010, PLoS ONE 5(6): e10729; Brysbaert et al. 2011, Expe
 mitaii keeps only each word's rank.",
     )
 }
+
+// ------------------------------------------------------------------- W57
+
+/// Japanese pitch accents read from the English Wiktionary's pronunciation
+/// sections (LANG-34, `pitch.rs`).
+pub fn wiktionary_pitch(version: Option<String>) -> Source {
+    with(
+        source(
+            "Wiktionary (English edition), Japanese pronunciation sections",
+            "CC BY-SA 4.0",
+            CC_BY_SA_4,
+            "https://en.wiktionary.org/wiki/Category:Japanese_terms_by_their_pitch_accent_(T%C5%8Dky%C5%8D)",
+            "Japanese words: pitch accent (Tōkyō)",
+        ),
+        version,
+        "Wiktionary contributors, https://en.wiktionary.org/. Read from the pages' ja-pron templates through the MediaWiki API.",
+    )
+}
+
+/// KanjiVG: stroke order and parts of kanji, in the Japanese pack's `strokes.json` (LANG-35).
+pub fn kanjivg(version: Option<String>) -> Source {
+    with(
+        source(
+            "KanjiVG, by Ulrich Apel and contributors",
+            "CC BY-SA 3.0",
+            CC_BY_SA_3,
+            "https://kanjivg.tagaini.net/",
+            "Kanji: stroke order and the parts each is built from",
+        ),
+        version,
+        "KanjiVG, Copyright (C) 2009-2026 Ulrich Apel, https://kanjivg.tagaini.net/, under the Creative Commons Attribution-Share Alike 3.0 licence. Stroke paths rounded to one decimal.",
+    )
+}
+
+/// Make Me a Hanzi: stroke order (Arphic Public License) and parts and hints
+/// (LGPL 3.0 or later), in the Chinese pack's `strokes.json` (LANG-55).
+pub fn makemeahanzi() -> Source {
+    with(
+        source(
+            "Make Me a Hanzi, by Shaunak Kishore, from Arphic Technology's fonts, Unihan and CJKlib",
+            "Arphic Public License (stroke order); LGPL 3.0 or later (parts, hints)",
+            "http://ftp.gnu.org/non-gnu/chinese-fonts-truetype/LICENSE",
+            "https://github.com/skishore/makemeahanzi",
+            "Chinese characters: stroke order, the parts each is built from, and how it came to be",
+        ),
+        None,
+        "Stroke data derived from Arphic PL KaitiM GB and Arphic PL UKai, (c) Arphic Technology Co., Ltd., under the Arphic Public License; decompositions and hints derived from Unihan and CJKlib under the GNU LGPL 3.0 or later. Make Me a Hanzi, https://github.com/skishore/makemeahanzi. Kept in its own file, strokes.json; only the stroke centre lines are used.",
+    )
+}

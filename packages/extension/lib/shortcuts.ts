@@ -42,6 +42,8 @@ export type ShortcutAction =
   // W44
   | 'missedLine'
   | 'bookmarkLine'
+  // W54 (SRS-16)
+  | 'gotIt'
   // W53: the subtitle toolbox
   | 'fixLine'
   | 'skipSilences'
@@ -117,6 +119,8 @@ export const SHORTCUTS: readonly ShortcutInfo[] = [
   shortcut('undo', 'Z', 'Cards', 'line'),
   // W44 (SUB-18)
   shortcut('bookmarkLine', 'B', 'Cards', 'line'),
+  // W54 (SRS-16): Y as in "yes, I know this one": passes the card of a word due today on screen.
+  shortcut('gotIt', 'Y', 'Cards', 'line'),
   shortcut('delayEarlier', 'Shift+ArrowLeft', 'Timing', 'line'),
   shortcut('delayLater', 'Shift+ArrowRight', 'Timing', 'line'),
   shortcut('delayEarlierLarge', 'Shift+ArrowDown', 'Timing', 'line'),

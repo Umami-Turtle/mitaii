@@ -236,6 +236,26 @@ pub fn build(paths: &Paths) -> Result<Built> {
     let ranks = frequency::ranks(paths, "ja")?;
     frequency::rank_japanese(&mut entries, &ranks);
 
+    // W57 (LANG-34): the Tōkyō pitch accent from the English Wiktionary, as an `accent` fact.
+    let accents = crate::pitch::load(paths)?;
+    let with_accent = crate::pitch::apply(&mut entries, &accents);
+    println!(
+        "  pitch accent for {with_accent} of {} words ({:.0}%), from {} Wiktionary pages",
+        entries.len(),
+        with_accent as f64 * 100.0 / entries.len().max(1) as f64,
+        accents.len()
+    );
+    let has_accent = |e: &Entry| e.info.as_ref().is_some_and(|i| i.get("accent").is_some());
+    let common: Vec<&Entry> = entries.iter().filter(|e| e.freq.is_some_and(|f| f <= 5000)).collect();
+    println!(
+        "  pitch accent for {} of the {} entries among the 5,000 most frequent words ({:.0}%)",
+        common.iter().filter(|e| has_accent(e)).count(),
+        common.len(),
+        common.iter().filter(|e| has_accent(e)).count() as f64 * 100.0 / common.len().max(1) as f64
+    );
+    drop(accents);
+    let pitch_version = crate::pitch::version(paths);
+
     let mut glosses = Vec::new();
     for (code, lang) in OTHER_GLOSSES {
         let other = edition(paths, code)?;
@@ -295,6 +315,7 @@ pub fn build(paths: &Paths) -> Result<Built> {
             ),
             licenses::kanjidic(Some(kanjidic_version)),
             licenses::jmnedict(Some(names_version)),
+            licenses::wiktionary_pitch(pitch_version),
             licenses::ipadic(),
             frequency::source(),
         ],

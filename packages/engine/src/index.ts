@@ -33,6 +33,7 @@ import type {
   SweepItem, // W35
   Token,
 } from './view.ts';
+import type { Compaction, EarChannels, FamilyRelative, MissedWord, TitleScores } from './view.ts'; // W54
 import { needsHistory } from './view.ts';
 
 export * from './view.ts';
@@ -272,6 +273,11 @@ export interface Language {
   readonly analyzer: 'de' | 'ja' | 'zh' | 'generic';
   /** Splits each line into tokens and attaches dictionary entries. */
   analyze(lines: string[]): Token[][];
+  /**
+   * W57 (LANG-37): `analyze`, with the furigana the source gives deciding the reading of the words under it:
+   * one list per line of `{ start, end, reading }` (UTF-16 offsets into the line, reading in kana).
+   */
+  analyzeWithReadings?(lines: string[], readings: ReadingHint[][]): Token[][];
   /** The entries with these ids; unknown ids are skipped. */
   entries(ids: number[]): Entry[];
   /** Entries listed under each written form; forms with no entry are absent. */
@@ -345,6 +351,7 @@ export function loadLanguage(pack: Uint8Array, tokenizer?: Record<string, Uint8A
       }
       return out;
     },
+    analyzeWithReadings: (lines, readings) => JSON.parse(guarded(() => inner().analyzeWithReadings(JSON.stringify(lines), JSON.stringify(readings)))) as Token[][], // W57
     entries: (ids) => JSON.parse(guarded(() => inner().entries(new Uint32Array(ids)))) as Entry[],
     lookup: (keys) => new Map(Object.entries(JSON.parse(guarded(() => inner().lookup(JSON.stringify(keys)))) as Record<string, Entry[]>)),
     has: (key) => guarded(() => inner().has(key)),
@@ -381,6 +388,17 @@ export function languageInfo(lang: string, hasPack: boolean, hasTokenizer = hasP
 /** Word splitting alone, for a language that has no dictionary pack yet. */
 export function splitWords(lines: string[]): Token[][] {
   return JSON.parse(guarded(() => wasm.splitWords(JSON.stringify(lines)))) as Token[][];
+}
+
+/**
+ * W56: word splitting for a language that has no pack yet, with what the engine knows of the language without
+ * a dictionary: normalised item keys (LANG-15) and the romanisation of its script (LANG-11). Engines before wave 11
+ * split as `splitWords` does.
+ */
+export function splitWordsIn(lang: string, lines: string[]): Token[][] {
+  const fn = (wasm as unknown as { splitWordsIn?: (lang: string, lines: string) => string }).splitWordsIn;
+  if (!fn) return splitWords(lines);
+  return JSON.parse(guarded(() => fn(lang, JSON.stringify(lines)))) as Token[][];
 }
 
 /** A meaning short enough for the quick popup. */
@@ -692,4 +710,54 @@ export interface NormaliseOptions {
 /** Cues with the chosen normalisation rules applied (SUB-73). The input is not changed. */
 export function normaliseCues(cues: Cue[], options: NormaliseOptions): Cue[] {
   return JSON.parse(guarded(() => wasm.normaliseCues(JSON.stringify(cues), JSON.stringify(options)))) as Cue[];
+}
+
+// ------------------------------------------------- W54: knowing words, wave 11
+
+/**
+ * Compaction of one item's log (KNOW-26): which of its stored entries (in recorded order) to delete,
+ * and the summaries to append instead. Exposures before `before` only; nothing else is touched.
+ */
+export function compactEvents(lang: string, key: string, events: readonly object[], before: number, rules?: KnowledgeRules): Compaction {
+  return JSON.parse(guarded(() => wasm.compactEvents(lang, key, JSON.stringify(events), rules && JSON.stringify(rules), before))) as Compaction;
+}
+
+/** How well a word is read and caught by ear (KNOW-19). */
+export function earChannels(record: KnowledgeRecord): EarChannels {
+  return JSON.parse(guarded(() => wasm.earChannels(JSON.stringify(record)))) as EarChannels;
+}
+
+/** Words often missed by ear, most missed first (KNOW-27). */
+export function missedByEar(records: readonly KnowledgeRecord[], limit = 50): MissedWord[] {
+  return JSON.parse(guarded(() => wasm.missedByEar(JSON.stringify(records), limit))) as MissedWord[];
+}
+
+/** Reading and listening scores of analysed lines (LISTEN-02). */
+export function titleScores(lines: Token[][], records: ReadonlyMap<string, KnowledgeRecord> | Readonly<Record<string, KnowledgeRecord>>): TitleScores {
+  const byKey = records instanceof Map ? Object.fromEntries(records) : records;
+  return JSON.parse(guarded(() => wasm.titleScores(JSON.stringify(lines), JSON.stringify(byKey)))) as TitleScores;
+}
+
+/** The keys of a line that get an `inferred` event when `lookedUp` is looked up (KNOW-08). */
+export function inferenceTargets(lookedUp: string, line: readonly string[], records: ReadonlyMap<string, KnowledgeRecord>, at: number): string[] {
+  return JSON.parse(guarded(() => wasm.inferenceTargets(lookedUp, JSON.stringify(line), JSON.stringify(Object.fromEntries(records)), at))) as string[];
+}
+
+/** The words a word's family hint may name, by rule (KNOW-20); compound parts are the caller's. */
+export function familyRelatives(lang: string, key: string): FamilyRelative[] {
+  return JSON.parse(guarded(() => wasm.familyRelatives(lang, key))) as FamilyRelative[];
+}
+
+/** A word's estimate lifted by its relatives', never to known (KNOW-20). */
+export function familyEstimate(own: number, relatives: readonly number[]): number {
+  return guarded(() => wasm.familyEstimate(own, JSON.stringify(relatives)));
+}
+
+// ------------------------------------------- W57: Japanese, Chinese and German in depth
+
+/** A reading the source gives over part of a line (furigana), in UTF-16 offsets of the line (LANG-37). */
+export interface ReadingHint {
+  start: number;
+  end: number;
+  reading: string;
 }

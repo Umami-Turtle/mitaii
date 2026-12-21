@@ -33,6 +33,7 @@ vi.mock('@mitaii/engine', () => {
     initEngine: async () => {},
     onEngineReset: (l: () => void) => resets.add(l),
     splitWords: (lines: string[]) => lines.map((l) => [{ text: l, start: 0, end: l.length, isWord: true }]),
+    splitWordsIn: (_lang: string, lines: string[]) => lines.map((l) => [{ text: l, start: 0, end: l.length, isWord: true }]), // W56
     shortGloss: (e: Entry) => e.senses[0]!.glosses.join('; '),
     loadLanguage: (bytes: Uint8Array) => {
       const pack = JSON.parse(new TextDecoder().decode(bytes)) as FakePack;

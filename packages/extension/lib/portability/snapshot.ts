@@ -18,6 +18,9 @@ import { framesWritten, portableMediaRows } from '../frames.ts';
 import { dumpManga, restoreManga, type MangaBackup } from '../manga/store.ts'; // W48
 import { dumpReader, READER_PART, restoreReader } from '../reader/backup.ts'; // W52 (READ-21)
 import { dumpFixes, restoreFixes } from '../subtitle-memory/fixes.ts'; // W53 (SUB-70)
+import { dumpLibrary, LIBRARY_PART, restoreLibrary } from '../library/backup.ts'; // W55 (DISC-13, DISC-14)
+import { AI_PART, dumpAi, restoreAi } from '../ai/backup.ts'; // W58 (AI-06, AI-10, AI-15)
+import { dumpKnowing, KNOWING_PART, restoreKnowing } from '../knowledge/backup.ts'; // W54
 
 export const SNAPSHOT_FORMAT = 'mitaii-backup';
 
@@ -59,6 +62,12 @@ export const SNAPSHOT_EXTRAS: SnapshotExtra[] = [
   { name: READER_PART, dump: () => dumpReader(), restore: (data) => restoreReader(data) },
   // W53 (SUB-70): the learner's fixes to subtitle lines, per title, as `storage.local` keeps them.
   { name: 'subtitleFixes', dump: () => dumpFixes(), restore: (data) => restoreFixes(data) },
+  // W55 (DISC-13, DISC-14, DISC-09): the time log with manual entries, goals, and entries removed from the library.
+  { name: LIBRARY_PART, dump: () => dumpLibrary(), restore: (data) => restoreLibrary(data) },
+  // W58 (AI-15, AI-10, AI-06): the spend meter, the counts of changed AI meanings, and follow-up conversations.
+  { name: AI_PART, dump: () => dumpAi(), restore: (data) => restoreAi(data) },
+  // W54 (KNOW-08, SRS-15/16): Settings → Knowing words and the list of guesses from lines.
+  { name: KNOWING_PART, dump: () => dumpKnowing(), restore: (data) => restoreKnowing(data) },
 ];
 
 async function dumpExtras(): Promise<Record<string, unknown>> {

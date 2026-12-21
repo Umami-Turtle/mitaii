@@ -4,6 +4,7 @@
  */
 import { browser } from 'wxt/browser';
 import type { ChineseReading } from './words.ts';
+import { normalizeSpacing, type SpacingMode } from '../lang-details/spacing.ts'; // W57 (LANG-54)
 
 export interface OverlayWordSettings {
   /** The reading shown over Chinese words the learner does not know yet (LANG-52). */
@@ -15,16 +16,19 @@ export interface OverlayWordSettings {
    * and tone colours of the line (LANG-53). On by default; the popup always shows both.
    */
   toneChanges: boolean;
+  /** W57 (LANG-54): thin spaces between Japanese and Chinese words; "auto" fades them as the line is known. */
+  wordSpacing: SpacingMode;
 }
 
 export const OVERLAY_WORDS_KEY = 'overlayWords';
-export const OVERLAY_WORDS_DEFAULTS: OverlayWordSettings = { chineseReading: 'pinyin', toneColours: false, toneChanges: true };
+export const OVERLAY_WORDS_DEFAULTS: OverlayWordSettings = { chineseReading: 'pinyin', toneColours: false, toneChanges: true, wordSpacing: 'auto' };
 
 export function normalizeOverlayWords(saved: Partial<OverlayWordSettings> | undefined): OverlayWordSettings {
   return {
     chineseReading: saved?.chineseReading === 'zhuyin' ? 'zhuyin' : 'pinyin',
     toneColours: saved?.toneColours === true,
     toneChanges: saved?.toneChanges !== false,
+    wordSpacing: normalizeSpacing(saved?.wordSpacing),
   };
 }
 

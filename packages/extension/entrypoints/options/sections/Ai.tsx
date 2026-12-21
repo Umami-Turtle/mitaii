@@ -17,6 +17,7 @@ import type { AiSettings, AiStatus, AiTestResult, ProviderId, ProviderSettings }
 import { formatNumber } from '../../../lib/i18n/format.ts';
 import { t } from '../../../lib/i18n/index.ts';
 import { useLocale } from '../../../lib/i18n/react.tsx';
+import { AiMore } from './AiMore.tsx'; // W58
 
 /** Today's use: requests, the estimated cost when the provider reports prices, and saved answers. */
 function usageText(s: AiStatus): string {
@@ -236,6 +237,9 @@ export function AiSection() {
         </NumberInput>
         <FieldDescription className="section-note">{t('settings.ai.dailyLimitHint')}</FieldDescription>
       </Field>
+
+      {/* W58: depth, line translations, literal translations, the monthly limit and spending, prices, accuracy. */}
+      <AiMore settings={settings} locale={locale} save={save} />
 
       {settings.enabled && access === false && (
         <div className="setting-row">

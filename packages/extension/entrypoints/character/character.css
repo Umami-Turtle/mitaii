@@ -1,0 +1,54 @@
+.character-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.character-page header { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px 18px; }
+.character-page h1 { font-size: 20px; margin-right: auto; }
+.character-page h2 { font-size: 14px; margin: 0 0 4px; }
+.character-search { display: flex; align-items: flex-end; gap: 8px; }
+.character-search input { width: 6em; font-size: 18px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.muted { color: var(--ui-muted-foreground); }
+
+.character-body { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); gap: 28px; align-items: start; }
+@media (max-width: 720px) { .character-body { grid-template-columns: 1fr; } }
+
+.stroke-order { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.stroke-svg {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background:
+    linear-gradient(to right, transparent calc(50% - 0.5px), color-mix(in srgb, var(--ui-border) 70%, transparent) calc(50% - 0.5px), color-mix(in srgb, var(--ui-border) 70%, transparent) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), color-mix(in srgb, var(--ui-border) 70%, transparent) calc(50% - 0.5px), color-mix(in srgb, var(--ui-border) 70%, transparent) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+.stroke-svg g { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.stroke-svg .guide { stroke: color-mix(in srgb, var(--ui-foreground, currentColor) 14%, transparent); }
+.stroke-svg .ink { stroke: var(--ui-foreground, currentColor); }
+.stroke-svg .ink path.drawing { stroke: var(--accent-new, #2a6fdb); stroke-dasharray: 1; stroke-dashoffset: 1; animation-name: draw-stroke; animation-timing-function: ease-in-out; animation-fill-mode: forwards; }
+@keyframes draw-stroke { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .stroke-svg .ink path.drawing { animation: none; stroke-dashoffset: 0; }
+}
+.stroke-order figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.stroke-count { font-variant-numeric: tabular-nums; }
+.stroke-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.credit { font-size: 12px; margin: 0; }
+
+.facts-column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.big-glyph { font-size: 96px; line-height: 1; margin: 0; }
+.fact p { margin: 2px 0; }
+.parts { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.parts .part { font-size: 22px; min-width: 2.2em; }
+.hint { font-size: 13px; }
+.word-list { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 4px 0 0; padding: 0; }
+.word-list a { font-size: 17px; }
+.word-list.other { flex-direction: column; }
+.word-list .gloss { font-size: 13px; }

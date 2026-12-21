@@ -1,6 +1,8 @@
 /**
  * The progress page (W35): the weekly known-word sweep (KNOW-11), progress over time as words
- * known and time watched (DISC-10), and what happened in recent video sessions (DISC-04). Opened
+ * known and time watched (DISC-10), and what happened in recent video sessions (DISC-04). W55: how much
+ * of each show and book is understood week by week, hours listened and pages read (DISC-10), the
+ * immersion time log with manual entries (DISC-13) and the learner's goals (DISC-14). Opened
  * from the toolbar popup, and from the end card of a video at that session's summary
  * (`#session-<id>`).
  */
@@ -15,6 +17,8 @@ import { wordOf, type WatchSummary } from '../../lib/knowledge/watch.ts';
 import { loadSettings } from '../../lib/protocol.ts';
 import { SweepSection } from './SweepSection.tsx';
 import { EpisodeLink } from '../../lib/mining/EpisodeLink.tsx'; // W51 (MINE-13)
+import { GoalsSection, ShowsSection, TimeSection } from './LibrarySections.tsx'; // W55
+import { KnownCharsLine } from '../../lib/lang-details/KnownCharsLine.tsx'; // W57 (LANG-36)
 
 /** "2 h 5 min", or "25 minutes" under an hour. */
 export function formatWatched(ms: number): string {
@@ -151,6 +155,7 @@ export function ProgressPage() {
   const [lang, setLang] = useState<string>();
   const [progress, setProgress] = useState<Progress>();
   const [problem, setProblem] = useState('');
+  const [timeChanged, setTimeChanged] = useState(0);
 
   useEffect(() => {
     void loadSettings().then((s) => setLang(s.targetLang));
@@ -174,7 +179,12 @@ export function ProgressPage() {
       {progress && (
         <>
           <Totals progress={progress} />
+          {lang && <KnownCharsLine lang={lang} />}
           <Chart weeks={progress.weeks} />
+          {/* W55: shows and books over time (DISC-10), the time log (DISC-13) and goals (DISC-14). */}
+          {lang && <ShowsSection lang={lang} refresh={timeChanged} />}
+          {lang && <TimeSection lang={lang} onChange={() => setTimeChanged((n) => n + 1)} />}
+          {lang && <GoalsSection lang={lang} refresh={timeChanged} />}
           <Sessions sessions={progress.sessions} focus={focusedSession()} />
         </>
       )}

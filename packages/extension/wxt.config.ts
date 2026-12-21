@@ -71,6 +71,11 @@ export default defineConfig({
         suggested_key: { default: 'Alt+Shift+R' },
         description: 'Open flashcard reviews',
       },
+      // W56 (LANG-12): the next of the learner's languages.
+      'switch-language': {
+        suggested_key: { default: 'Alt+Shift+L' },
+        description: 'Switch to the next of your languages',
+      },
       // Chromium: recording a tab's sound may start from a shortcut as well as the toolbar (not from
       // a click in the page). Firefox cannot record a tab's sound at all.
       ...(browser !== 'firefox' && {

@@ -1,0 +1,6 @@
+/* W57: governed case and pitch accent on a card's answer. */
+.card-depth { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 2px 0 6px; }
+.card-pitch .mora { display: inline-block; padding-top: 2px; border-top: 2px solid transparent; }
+.card-pitch .mora.hi { border-top-color: currentColor; }
+.card-pitch .mora.drop { border-right: 2px solid currentColor; }
+.card-governs { white-space: nowrap; }

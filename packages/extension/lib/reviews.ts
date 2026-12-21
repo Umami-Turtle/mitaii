@@ -24,6 +24,9 @@ import { parametersFor } from './review/parameters.ts';
 import type { KindOptions } from './review/kinds.ts';
 import { addToPatterns } from './review/pattern-cards.ts';
 import { hasGoodVoice } from './review/starter.ts';
+import { markChange, noteCardWithPick, noteChange, pickForCard } from './ai/accuracy.ts'; // W58 (AI-10)
+import { askedByEar, recordEarReview } from './knowledge/listening.ts'; // W54 (KNOW-19)
+import { cardDepth } from './lang-details/facts.ts'; // W57 (LANG-24, LANG-34)
 
 const EXTRA_KEY = 'reviewExtra';
 /** Senses kept on a card, for picking another one later. */
@@ -58,7 +61,12 @@ async function cardEvent(card: Card, at: number, mature: boolean): Promise<Knowl
 const isMature = (card: Card) => (card.memory?.stability ?? 0) >= MATURE_DAYS;
 
 function entryOf(found: Entry): NonNullable<Card['entry']> {
-  return { senses: found.senses.slice(0, MAX_SENSES).map((s) => s.glosses.join('; ')), gender: found.info?.gender as string | undefined };
+  const out: NonNullable<Card['entry']> = { senses: found.senses.slice(0, MAX_SENSES).map((s) => s.glosses.join('; ')), gender: found.info?.gender as string | undefined };
+  // W57 (LANG-24, LANG-34): governed cases per sense, and the pitch accent.
+  const depth = cardDepth({ ...found, senses: found.senses.slice(0, MAX_SENSES) });
+  if (depth.governs) out.governs = depth.governs;
+  if (depth.accent) out.accent = depth.accent;
+  return out;
 }
 
 export async function mine(request: MineRequest): Promise<MineResult> {
@@ -81,8 +89,12 @@ export async function mine(request: MineRequest): Promise<MineResult> {
       }
     }
   }
+  // W58 (AI-10): the AI's meaning goes with a new card, so a later change of meaning can be counted.
+  const aiPick = pickForCard(request.aiPick, { entryId: extra.entryId ?? request.entryId, sense: extra.senseConfirmed ? extra.sense : request.aiPick?.sense });
+  if (aiPick) extra.aiPick = aiPick;
   const saved = await addMined(request, entry, at, extra);
   if (saved.outcome === 'duplicate' || !saved.sceneId) return { outcome: 'duplicate', card: saved.card };
+  if (saved.outcome === 'created' && saved.card.aiPick) await noteCardWithPick(saved.card.lang, saved.card.aiPick).catch(() => {});
   const card = await reflag(saved.card);
 
   const undo: MineUndo = { cardId: card.id, sceneId: saved.sceneId };
@@ -281,10 +293,12 @@ export async function cardView(id: string): Promise<CardView> {
   return { card, outcomes: s.outcomes(card.memory, Date.now()), frames };
 }
 
-export async function answer(id: string, rating: Rating, ms?: number): Promise<ReviewAnswer> {
+export async function answer(id: string, rating: Rating, ms?: number, context?: { wild?: boolean }): Promise<ReviewAnswer> {
   const card = await getCard(id);
   if (!card) throw new Error('the card no longer exists');
   const now = Date.now();
+  // W54 (KNOW-19): a question asked by ear (SRS-05, SRS-06) counts for listening; not one answered in the wild (SRS-16).
+  const byEar = Boolean(card.itemKey) && !context?.wild && askedByEar(card, kindOptions(await loadReviewSettings(), card.lang, await hasGoodVoice(card.lang).catch(() => false)));
   // The answer belongs to the review day (SRS-29): it is remembered as seen now.
   await currentDay(now);
   const after = (await scheduler(card.lang)).review(card.memory, rating, now);
@@ -297,6 +311,7 @@ export async function answer(id: string, rating: Rating, ms?: number): Promise<R
   if (leech) next = { ...next, flags: FLAG_ORDER.filter((f) => f === 'leech' || next.flags?.includes(f)) };
   if (next !== saved.card) await putCards([next]);
   const state = await cardEvent(next, now, rating !== 'again' && isMature(next));
+  if (byEar) await recordEarReview(next, rating !== 'again', now).catch(() => {}); // W54 (KNOW-19)
   cardsChanged(card.lang);
   return { ...saved, card: next, state, ...(leech && { leech: true }) };
 }
@@ -354,6 +369,7 @@ async function reflag(card: Card): Promise<Card> {
 }
 
 export async function editCard(id: string, changes: CardChanges): Promise<{ card: Card }> {
+  const before = await getCard(id); // W58 (AI-10)
   const edited = await updateCard(id, (c) => {
     const next: Card = { ...c };
     if (changes.gloss !== undefined) {
@@ -362,6 +378,7 @@ export async function editCard(id: string, changes: CardChanges): Promise<{ card
       else delete next.gloss;
       // A meaning the learner wrote is the one meant.
       next.senseConfirmed = true;
+      if (gloss !== (c.gloss ?? '')) Object.assign(next, markChange(c, undefined, 'edit')); // W58 (AI-10)
     }
     if (changes.notes !== undefined) {
       const notes = changes.notes.trim();
@@ -387,6 +404,7 @@ export async function editCard(id: string, changes: CardChanges): Promise<{ card
     }
     return next;
   });
+  void noteChange(edited.lang, before ?? {}, edited).catch(() => {}); // W58 (AI-10)
   return { card: await reflag(edited) };
 }
 
@@ -394,11 +412,12 @@ export async function editCard(id: string, changes: CardChanges): Promise<{ card
  * Make the card use another meaning of its word (MINE-23): `sense` indexes the senses stored on the
  * card. Also behind `reviews:setSense`, for the overlay's mining key to cycle meanings after saving.
  */
-export async function setCardSense(id: string, sense: number): Promise<{ card: Card }> {
+export async function setCardSense(id: string, sense: number, via: 'key' | 'picker' = 'picker'): Promise<{ card: Card }> {
   const card = await withEntry((await getCard(id)) ?? missing());
   const senses = card.entry?.senses ?? [];
   if (!Number.isInteger(sense) || sense < 0 || sense >= senses.length) throw new Error('that meaning is not in the dictionary entry');
-  const next = await updateCard(id, (c) => ({ ...c, sense, gloss: senses[sense], senseConfirmed: true }));
+  const next = await updateCard(id, (c) => ({ ...c, sense, gloss: senses[sense], senseConfirmed: true, ...markChange(c, sense, via) })); // W58 (AI-10): markChange
+  await noteChange(next.lang, card, next).catch(() => {});
   return { card: await reflag(next) };
 }
 

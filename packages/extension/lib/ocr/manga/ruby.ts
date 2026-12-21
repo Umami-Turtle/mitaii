@@ -63,3 +63,83 @@ export function addRuby(list: MangaRuby[], ruby: MangaRuby): void {
   list.push(ruby);
   list.sort((a, b) => a.line - b.line || a.start - b.start);
 }
+
+// ------------------------------------------------------------------ small kana (W59)
+
+/** Kana with a small form, and that form (ゃ in きょう, っ in ちょっと). */
+export const SMALL_KANA: Readonly<Record<string, string>> = {
+  あ: 'ぁ', い: 'ぃ', う: 'ぅ', え: 'ぇ', お: 'ぉ', つ: 'っ', や: 'ゃ', ゆ: 'ゅ', よ: 'ょ',
+  ア: 'ァ', イ: 'ィ', ウ: 'ゥ', エ: 'ェ', オ: 'ォ', ツ: 'ッ', ヤ: 'ャ', ユ: 'ュ', ヨ: 'ョ',
+};
+
+/** One glyph along a line: `[a, b)` along its axis, and its ink's extent across. */
+export interface GlyphCell {
+  a: number;
+  b: number;
+  across: number;
+}
+
+/**
+ * The glyphs along a line of `length` pixels, from where its ink is: `inked(i)` gives the ink's extent
+ * across at position `i` (`[lo, hi]`, or undefined when the position holds no ink). Pieces are joined
+ * back while they fit in about one square glyph of size `em` (こ, ニ and ミ have gaps between their
+ * strokes); a small mark (a dakuten beside its kana, not a stroke across it) goes with the nearer
+ * neighbour. W49's `stackUpright` cut furigana the same way.
+ */
+export function glyphCells(length: number, inked: (i: number) => [number, number] | undefined, em: number): GlyphCell[] {
+  const pieces: { a: number; b: number; lo: number; hi: number }[] = [];
+  for (let i = 0; i < length; i++) {
+    const span = inked(i);
+    if (!span) continue;
+    const last = pieces.at(-1);
+    if (last && last.b === i) {
+      last.b = i + 1;
+      last.lo = Math.min(last.lo, span[0]);
+      last.hi = Math.max(last.hi, span[1]);
+    } else pieces.push({ a: i, b: i + 1, lo: span[0], hi: span[1] });
+  }
+  for (let i = 0; i < pieces.length && pieces.length > 1; i++) {
+    const p = pieces[i]!;
+    if (p.b - p.a >= em * 0.35 || p.hi - p.lo + 1 >= em * 0.5) continue;
+    const before = i > 0 ? p.a - pieces[i - 1]!.b : Infinity;
+    const after = i < pieces.length - 1 ? pieces[i + 1]!.a - p.b : Infinity;
+    const into = after < before ? pieces[i + 1]! : pieces[i - 1]!;
+    into.a = Math.min(into.a, p.a);
+    into.b = Math.max(into.b, p.b);
+    into.lo = Math.min(into.lo, p.lo);
+    into.hi = Math.max(into.hi, p.hi);
+    pieces.splice(i--, 1);
+  }
+  const cells: { a: number; b: number; lo: number; hi: number }[] = [];
+  for (const p of pieces) {
+    const last = cells.at(-1);
+    if (last && p.b - last.a <= em * 1.15) {
+      last.b = p.b;
+      last.lo = Math.min(last.lo, p.lo);
+      last.hi = Math.max(last.hi, p.hi);
+    } else cells.push({ ...p });
+  }
+  return cells.map((c) => ({ a: c.a, b: c.b, across: c.hi - c.lo + 1 }));
+}
+
+/**
+ * Small kana told by their size (MANGA-04, W59): the recogniser reads ょ as よ and っ as つ, which
+ * changes the word (きよう is not きょう). A kana that has a small form and whose glyph is clearly
+ * smaller than the line's characters (`small` of `em` or less, both ways) is written small. `at` is each
+ * character's centre along the line, or undefined to pair characters and glyphs in order (when they
+ * are as many). Characters already small, and every other character, are kept.
+ */
+export function smallKana(chars: readonly { char: string; at?: number }[], cells: readonly GlyphCell[], em: number, small = 0.7): string[] {
+  const inOrder = chars.length === cells.length;
+  return chars.map((c, i) => {
+    const smallForm = SMALL_KANA[c.char];
+    if (!smallForm) return c.char;
+    let cell: GlyphCell | undefined;
+    if (c.at !== undefined) {
+      cell = cells.find((g) => c.at! >= g.a - em * 0.1 && c.at! < g.b + em * 0.1);
+      if (!cell && inOrder) cell = cells[i];
+    } else if (inOrder) cell = cells[i];
+    if (!cell) return c.char;
+    return cell.b - cell.a <= em * small && cell.across <= em * small ? smallForm : c.char;
+  });
+}

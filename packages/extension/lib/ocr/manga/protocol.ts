@@ -12,7 +12,7 @@ import type { RgbaImage } from '../types.ts';
 import type { MangaReadOptions } from './reader.ts';
 
 export type MangaWorkerRequest =
-  | { type: 'read'; id: number; modelId: string; image: ImageBitmap | Blob | RgbaImage; lang: string; sideText?: boolean; leftToRight?: boolean }
+  | { type: 'read'; id: number; modelId: string; image: ImageBitmap | Blob | RgbaImage; lang: string; sideText?: boolean; leftToRight?: boolean; mocrId?: string; document?: boolean }
   | { type: 'cancel'; id: number };
 
 export type MangaWorkerReply =
@@ -26,8 +26,11 @@ export interface PageReaderLike {
 }
 
 export interface MangaWorkerDeps {
-  /** Loads the models of a set from the store and builds a reader (throws `NotInstalled` when they are missing). */
-  load(modelId: string): Promise<PageReaderLike>;
+  /**
+   * Loads the models of a set from the store and builds a reader (throws `NotInstalled` when they are
+   * missing); W59: with manga-ocr (`mocrId`) reading Japanese blocks when given.
+   */
+  load(modelId: string, mocrId?: string): Promise<PageReaderLike>;
   /** A picture to pixels. */
   decode(image: ImageBitmap | Blob | RgbaImage): Promise<RgbaImage>;
 }
@@ -41,6 +44,7 @@ const isAbort = (error: unknown) => error instanceof Error && error.name === 'Ab
 
 /** The worker's side: reads one page at a time, keeps the loaded reader, honours cancels. */
 export class MangaWorkerHost {
+  /** The loaded reader, by `modelId` and manga-ocr's id (`ppocr-v6-small|manga-ocr-int8`). */
   private reader: { modelId: string; reader: Promise<PageReaderLike> } | undefined;
   private queue: Promise<unknown> = Promise.resolve();
   private readonly running = new Map<number, AbortController>();
@@ -61,9 +65,9 @@ export class MangaWorkerHost {
       const t0 = performance.now();
       try {
         if (controller.signal.aborted) throw new DOMException('cancelled', 'AbortError');
-        const reader = await this.readerFor(message.modelId);
+        const reader = await this.readerFor(message.modelId, message.mocrId);
         const image = await this.deps.decode(message.image);
-        const page = await reader.read(image, { lang: message.lang, signal: controller.signal, sideText: message.sideText, leftToRight: message.leftToRight });
+        const page = await reader.read(image, { lang: message.lang, signal: controller.signal, sideText: message.sideText, leftToRight: message.leftToRight, document: message.document });
         this.post({ id: message.id, page, ms: Math.round(performance.now() - t0) });
       } catch (error) {
         this.post({ id: message.id, error: error instanceof Error ? error.message : String(error), name: isAbort(error) ? 'AbortError' : error instanceof Error ? error.name : undefined });
@@ -74,12 +78,13 @@ export class MangaWorkerHost {
     this.queue = work.catch(() => {});
   }
 
-  private readerFor(modelId: string): Promise<PageReaderLike> {
-    if (this.reader?.modelId !== modelId) {
+  private readerFor(modelId: string, mocrId?: string): Promise<PageReaderLike> {
+    const key = mocrId ? `${modelId}|${mocrId}` : modelId;
+    if (this.reader?.modelId !== key) {
       const old = this.reader;
       void old?.reader.then((r) => r.release?.()).catch(() => {});
-      const reader = this.deps.load(modelId);
-      this.reader = { modelId, reader };
+      const reader = mocrId ? this.deps.load(modelId, mocrId) : this.deps.load(modelId);
+      this.reader = { modelId: key, reader };
       // a failed load (not installed yet) is tried again on the next read
       reader.catch(() => {
         if (this.reader?.reader === reader) this.reader = undefined;
@@ -129,7 +134,7 @@ export class MangaWorkerClient {
     return this.port !== undefined;
   }
 
-  read(image: ImageBitmap | Blob | RgbaImage, request: { modelId: string; lang: string; signal?: AbortSignal; sideText?: boolean; leftToRight?: boolean }): Promise<MangaPageText> {
+  read(image: ImageBitmap | Blob | RgbaImage, request: { modelId: string; lang: string; signal?: AbortSignal; sideText?: boolean; leftToRight?: boolean; mocrId?: string; document?: boolean }): Promise<MangaPageText> {
     const { signal } = request;
     if (signal?.aborted) return Promise.reject(abortError(signal));
     this.stopTimer();
@@ -155,7 +160,20 @@ export class MangaWorkerClient {
       signal?.addEventListener('abort', onAbort, { once: true });
       // an ImageBitmap is handed over, not copied
       const transfer = typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap ? [image] : [];
-      port.postMessage({ type: 'read', id, modelId: request.modelId, image, lang: request.lang, sideText: request.sideText, leftToRight: request.leftToRight }, transfer);
+      port.postMessage(
+        {
+          type: 'read',
+          id,
+          modelId: request.modelId,
+          image,
+          lang: request.lang,
+          sideText: request.sideText,
+          leftToRight: request.leftToRight,
+          ...(request.mocrId && { mocrId: request.mocrId }),
+          ...(request.document && { document: true }),
+        },
+        transfer,
+      );
     });
   }
 

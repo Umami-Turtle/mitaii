@@ -7,9 +7,10 @@
  */
 import type { Entry, Token } from '@mitaii/engine/view';
 import { send, type AnalyzeResult } from '../protocol.ts';
-import { entryForReading, rubyReading, withRubyReading } from '../reader/words.ts';
+import { rubyReading, withRubyReading } from '../reader/words.ts';
 import type { MangaVolume } from './library.ts';
 import { readingOrder } from './order.ts';
+import { entryForScanReading, sameButSmallKana } from './kana.ts';
 import { getWordList, putWordList, textsOf } from './store.ts';
 import { joinBlock, rubySpansOf } from './text.ts';
 import type { MangaPageText } from './types.ts';
@@ -41,6 +42,8 @@ export function bubblesOf(texts: ReadonlyMap<number, MangaPageText>, lang: strin
     const text = texts.get(page)!;
     for (const block of readingOrder(text.blocks, direction)) {
       const b = text.blocks[block]!;
+      // W59 (MANGA-12): sound effects and side notes are unsure: not in word lists
+      if (b.side) continue;
       const joined = joinBlock(b, lang);
       if (!joined.text.trim()) continue;
       out.push({ page, block, text: joined.text, rubies: rubySpansOf(b, joined) });
@@ -58,7 +61,7 @@ export async function applyRubies(tokens: Token[][], bubbles: readonly Pending[]
     tokens[bubble]?.forEach((token, index) => {
       if (!token.isWord) return;
       const reading = rubyReading(token, b.rubies);
-      if (reading && reading !== token.reading) changes.push({ bubble, index, reading });
+      if (reading && reading !== token.reading && !(token.reading && sameButSmallKana(reading, token.reading))) changes.push({ bubble, index, reading });
     });
   });
   if (!changes.length) return;
@@ -73,7 +76,8 @@ export async function applyRubies(tokens: Token[][], bubbles: readonly Pending[]
   for (const { bubble, index, reading } of changes) {
     const token = tokens[bubble]![index]!;
     const own = (token.entryIds ?? []).map((id) => byId.get(id)).filter((e): e is Entry => Boolean(e));
-    tokens[bubble]![index] = withRubyReading(token, reading, entryForReading(token, reading, own));
+    const scan = entryForScanReading(token, reading, own);
+    tokens[bubble]![index] = withRubyReading(token, scan.reading, scan.entry);
   }
 }
 

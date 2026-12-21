@@ -11,9 +11,13 @@
 //! the learner knows the item ([`estimate`]), and what caused its current
 //! state ([`Change`]), which [`explain`] turns into plain words.
 
+pub mod compact;
 pub mod decay;
 pub mod explain;
+pub mod family;
 pub mod ignore;
+pub mod infer;
+pub mod listening;
 pub mod store;
 pub mod sweep;
 
@@ -156,10 +160,58 @@ pub struct KnowledgeRecord {
     /// estimate, as the miss does not say which word of the line was missed.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub listen_misses: u32,
+    // W54 (KNOW-19, KNOW-08): listening evidence and inference, counted apart
+    // from the reading evidence above. Absent while zero, so records without
+    // them are stored as before.
+    /// Lines with the item heard before their text was shown (listen-first,
+    /// SUB-08) or read aloud: listening exposures.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub heard: u32,
+    /// Reviews asked by ear (SRS-05/06) answered right.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub ear_passes: u32,
+    /// Reviews asked by ear answered "again".
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub ear_fails: u32,
+    /// Times another word of a line it was plain in was looked up, and not
+    /// this one (KNOW-08): a small sign it was understood.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub inferred: u32,
+    /// When the last of those was, to count at most one a day (KNOW-08).
+    #[serde(default, skip_serializing_if = "is_zero_ms")]
+    pub inferred_at: i64,
+}
+
+fn is_zero_ms(n: &i64) -> bool {
+    *n == 0
 }
 
 fn is_zero(n: &u32) -> bool {
     *n == 0
+}
+
+fn one() -> u32 {
+    1
+}
+
+fn is_one(n: &u32) -> bool {
+    *n == 1
+}
+
+/// The times a folded run of exposures replays at (see
+/// [`KnowledgeEvent::Exposures`]).
+fn spread(at: i64, last: i64, count: u32, sessions: u32) -> impl Iterator<Item = i64> {
+    let n = i64::from(count.max(1));
+    let s = i64::from(sessions.clamp(1, count.max(1)));
+    (0..n).map(move |i| {
+        if s == 1 {
+            if n == 1 { at } else { at + (last - at) * i / (n - 1) }
+        } else if i < s {
+            at + (last - at) * i / (s - 1)
+        } else {
+            last
+        }
+    })
 }
 
 /// A state the learner can set by hand.
@@ -232,6 +284,51 @@ pub enum KnowledgeEvent {
         #[serde(deserialize_with = "ms")]
         at: i64,
     },
+    /// Exposures folded together by [`compact`] (KNOW-26): `count` exposures
+    /// over `sessions` viewing sessions, the first at `at` and the last at
+    /// `last`, none of which changed the item's state. Replays through the same
+    /// fold as `count` exposures: in one session spread evenly from `at` to
+    /// `last`; over several, one at the start of each session (spread evenly,
+    /// so each starts a new one) and the rest at `last`. That gives the same
+    /// record.
+    Exposures {
+        #[serde(deserialize_with = "ms")]
+        at: i64,
+        #[serde(deserialize_with = "ms")]
+        last: i64,
+        count: u32,
+        #[serde(default = "one", skip_serializing_if = "is_one")]
+        sessions: u32,
+    },
+    /// The item was in a line heard before its text was shown (listen-first,
+    /// SUB-08), or read aloud (KNOW-19): a listening exposure. Counted in
+    /// [`KnowledgeRecord::heard`]; the reading evidence is left as it is.
+    Heard {
+        #[serde(deserialize_with = "ms")]
+        at: i64,
+    },
+    /// A review asked by ear (SRS-05 audio-first, SRS-06 audio cloze) was
+    /// answered: `passed` unless "again" (KNOW-19).
+    EarReview {
+        #[serde(deserialize_with = "ms")]
+        at: i64,
+        passed: bool,
+    },
+    /// Another word of a line the item was plain in was looked up, and not
+    /// this one (KNOW-08, a bet): a small positive sign. Never moves the state.
+    Inferred {
+        #[serde(deserialize_with = "ms")]
+        at: i64,
+    },
+    /// Takes back the evidence event at `of` (an inference, a listening
+    /// exposure) and nothing else: unlike [`KnowledgeEvent::Undo`] it leaves
+    /// the quiet streak alone, as no conclusion was drawn from that evidence.
+    Withdraw {
+        #[serde(deserialize_with = "ms")]
+        at: i64,
+        #[serde(deserialize_with = "ms")]
+        of: i64,
+    },
 }
 
 impl KnowledgeEvent {
@@ -245,7 +342,12 @@ impl KnowledgeEvent {
             | Self::Undo { at, .. }
             | Self::CardRemoved { at }
             | Self::AssumeKnown { at }
-            | Self::ListenMiss { at } => at,
+            | Self::ListenMiss { at }
+            | Self::Exposures { at, .. }
+            | Self::Heard { at }
+            | Self::EarReview { at, .. }
+            | Self::Inferred { at }
+            | Self::Withdraw { at, .. } => at,
         }
     }
 
@@ -254,12 +356,28 @@ impl KnowledgeEvent {
     /// glance just before it (see [`Rules::visit_ms`]); [`needs_history`]
     /// says, for a given record, whether this one might.
     pub fn needs_history(&self) -> bool {
-        matches!(self, Self::Undo { .. } | Self::CardRemoved { .. })
+        matches!(
+            self,
+            Self::Undo { .. } | Self::CardRemoved { .. } | Self::Withdraw { .. }
+        )
     }
 
     /// Evidence an undo cancels outright: a popup opened by mistake.
     fn cancellable(&self) -> bool {
         matches!(self, Self::Glance { .. } | Self::Lookup { .. })
+    }
+
+    /// Evidence a [`KnowledgeEvent::Withdraw`] takes back.
+    fn withdrawable(&self) -> bool {
+        matches!(self, Self::Inferred { .. } | Self::Heard { .. })
+    }
+
+    /// Passive evidence: it neither starts nor ends a visit (see [`Rules::visit_ms`]).
+    fn passive(&self) -> bool {
+        matches!(
+            self,
+            Self::Exposure { .. } | Self::Exposures { .. } | Self::Heard { .. } | Self::Inferred { .. }
+        )
     }
 }
 
@@ -354,6 +472,11 @@ pub fn empty_record(lang: &str, key: &str, at: i64) -> KnowledgeRecord {
         change: None,
         undone: 0,
         listen_misses: 0,
+        heard: 0,
+        ear_passes: 0,
+        ear_fails: 0,
+        inferred: 0,
+        inferred_at: 0,
     };
     record.p_known = estimate(&record);
     record
@@ -420,7 +543,7 @@ fn cancelled(events: &[KnowledgeEvent], rules: &Rules) -> Vec<bool> {
     let mut visit: Option<usize> = None;
     for (i, event) in events.iter().enumerate() {
         match *event {
-            KnowledgeEvent::Exposure { .. } => {}
+            e if e.passive() => {}
             KnowledgeEvent::Glance { .. } => visit = Some(i),
             KnowledgeEvent::Lookup { at } => {
                 if let Some(j) = visit.take()
@@ -437,6 +560,14 @@ fn cancelled(events: &[KnowledgeEvent], rules: &Rules) -> Vec<bool> {
                 let target = (0..i)
                     .rev()
                     .find(|&j| !cancelled[j] && events[j].cancellable() && events[j].at() == of);
+                if let Some(j) = target {
+                    cancelled[j] = true;
+                }
+            }
+            KnowledgeEvent::Withdraw { of, .. } => {
+                let target = (0..i)
+                    .rev()
+                    .find(|&j| !cancelled[j] && events[j].withdrawable() && events[j].at() == of);
                 if let Some(j) = target {
                     cancelled[j] = true;
                 }
@@ -470,28 +601,50 @@ fn step(record: &KnowledgeRecord, event: KnowledgeEvent, rules: &Rules) -> Knowl
     r.updated = at;
     match event {
         KnowledgeEvent::Exposure { at } => {
-            let new_session = r.exposures == 0 || at - r.last_seen > rules.session_gap_ms;
-            r.exposures += 1;
-            r.sessions += u32::from(new_session);
-            r.streak += 1;
-            if new_session || r.streak == 1 {
-                r.streak_sessions += 1;
+            if let Some(c) = expose(&mut r, at, rules) {
+                cause = Some(c);
             }
-            r.last_seen = at;
-            if r.state == New {
-                r.state = Seen;
-                cause = Some(Cause::Exposure);
+        }
+        KnowledgeEvent::Exposures {
+            at,
+            last,
+            count,
+            sessions,
+        } => {
+            // Folded exposures (KNOW-26): the same fold, one exposure at a time.
+            // The change, if any, is dated by the exposure that made it.
+            let mut changed: Option<(Cause, i64, (KnowledgeState, bool))> = None;
+            for t in spread(at, last, count, sessions) {
+                let was = (r.state, r.confirmed);
+                if let Some(c) = expose(&mut r, t, rules)
+                    && was != (r.state, r.confirmed)
+                {
+                    changed = Some((c, t, was));
+                }
             }
-            if rules.assume_known
-                && matches!(r.state, Seen | LookedUp)
-                && !r.confirmed
-                && r.card == CardStatus::None
-                && r.streak >= rules.assume_known_exposures
-                && r.streak_sessions >= rules.assume_known_sessions
-            {
-                r.state = Known;
-                cause = Some(Cause::SeenOften);
+            r.updated = last.max(at);
+            if let Some((c, t, from)) = changed {
+                r.change = Some(Change {
+                    cause: c,
+                    at: t,
+                    from: from.0,
+                });
             }
+        }
+        KnowledgeEvent::Heard { .. } => r.heard += 1,
+        KnowledgeEvent::EarReview { passed, .. } => {
+            if passed {
+                r.ear_passes += 1;
+            } else {
+                r.ear_fails += 1;
+            }
+        }
+        KnowledgeEvent::Inferred { at } => {
+            r.inferred += 1;
+            r.inferred_at = at;
+        }
+        KnowledgeEvent::Withdraw { .. } => {
+            // The evidence it names is already gone from the replay.
         }
         KnowledgeEvent::Glance { at } | KnowledgeEvent::Lookup { at } => {
             let lookup = matches!(event, KnowledgeEvent::Lookup { .. });
@@ -604,6 +757,36 @@ fn step(record: &KnowledgeRecord, event: KnowledgeEvent, rules: &Rules) -> Knowl
     r
 }
 
+/// One exposure's effect (KNOW-09/10), shared by single and folded exposures.
+/// Returns the cause when the exposure moved the item's state.
+fn expose(r: &mut KnowledgeRecord, at: i64, rules: &Rules) -> Option<Cause> {
+    use KnowledgeState::*;
+    let mut cause = None;
+    let new_session = r.exposures == 0 || at - r.last_seen > rules.session_gap_ms;
+    r.exposures += 1;
+    r.sessions += u32::from(new_session);
+    r.streak += 1;
+    if new_session || r.streak == 1 {
+        r.streak_sessions += 1;
+    }
+    r.last_seen = at;
+    if r.state == New {
+        r.state = Seen;
+        cause = Some(Cause::Exposure);
+    }
+    if rules.assume_known
+        && matches!(r.state, Seen | LookedUp)
+        && !r.confirmed
+        && r.card == CardStatus::None
+        && r.streak >= rules.assume_known_exposures
+        && r.streak_sessions >= rules.assume_known_sessions
+    {
+        r.state = Known;
+        cause = Some(Cause::SeenOften);
+    }
+    cause
+}
+
 /// The estimated probability, from 0 to 1, that the learner knows the item.
 ///
 /// A small logistic model with hand-set weights (**Assumed**, to be fitted to
@@ -631,7 +814,9 @@ pub fn estimate(r: &KnowledgeRecord) -> f64 {
         {
             logit = logit.max(2.2);
         }
-        logit
+        // KNOW-08 (a bet): understood in context while another word of the
+        // line was looked up. Small and capped (**Assumed** weights).
+        logit + 0.25 * f64::from(r.inferred.min(4))
     };
     let p = 1.0 / (1.0 + (-logit).exp());
     // Two decimals are plenty, and keep stored records readable.

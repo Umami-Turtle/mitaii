@@ -29,7 +29,9 @@ export type AiErrorKind =
   | 'truncated'
   | 'answer'
   | 'server'
-  | 'timeout';
+  | 'timeout'
+  /** W58 (AI-15): this month's spending limit is reached. */
+  | 'cap';
 
 export class AiError extends Error {
   constructor(
@@ -248,6 +250,9 @@ export interface OpenrouterModel {
   contextLength: number;
   /** Answers a chat with text only, and takes a token limit (not a music or a tool-call-only model). */
   chat: boolean;
+  /** W58 (AI-14, AI-15): dollars per input and output token as listed ("0.000001"). */
+  pricePrompt?: string;
+  priceCompletion?: string;
 }
 
 const isZero = (price: unknown) => typeof price === 'string' && price.trim() !== '' && Number(price) === 0;
@@ -277,6 +282,8 @@ export function readOpenrouterModels(data: Record<string, unknown>): OpenrouterM
         jsonMode: params.includes('response_format') || params.includes('structured_outputs'),
         contextLength: num(m.context_length),
         chat: textOnly(m.architecture) && params.includes('max_tokens'),
+        ...(typeof pricing.prompt === 'string' && { pricePrompt: pricing.prompt }),
+        ...(typeof pricing.completion === 'string' && { priceCompletion: pricing.completion }),
       };
     });
 }

@@ -118,3 +118,19 @@
 .manga-table .sentence mark { background: var(--mark, light-dark(#ffe2a8, #6b4a12)); color: inherit; border-radius: 2px; }
 .manga-table .where { font-size: 12px; }
 .manga-table .actions { white-space: nowrap; text-align: end; }
+
+/* W59 (MANGA-12): sound effects and side notes, shown only by the switch, marked as unsure. */
+.mblock.side:not(.cursor):not(:focus-visible) { outline: 1px dashed #e8590c; outline-offset: 2px; }
+.show-text .mblock.side { box-shadow: 0 0 0 2px #e8590c; background: rgb(255 244 230 / 0.92); }
+
+/* W59: the page readers' downloads (library) and reading on import. */
+.models { display: flex; flex-direction: column; gap: 8px; }
+.model-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.model-row .model-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 320px; }
+.import-options { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin: 8px 0; }
+.volume-job { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* W54: the expression bracket and the due dot (lib/knowledge/marks.css) in the manga page's colours. */
+.mblock { --expr-plain: color-mix(in srgb, currentColor 40%, transparent); --expr-unknown: var(--m-fresh); --expr-learning: var(--m-learning); }
+
+/* W57 (LANG-54): a thin space between Japanese and Chinese words, fading as the text is known. */
+.show-text .mblock.mt-spaced .w + .w { margin-inline-start: var(--mt-word-gap, 0.3em); }

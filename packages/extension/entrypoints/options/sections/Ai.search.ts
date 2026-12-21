@@ -10,4 +10,13 @@ export const AI_SETTINGS = defineSettings('ai', [
   { id: 'ai.explainModel', label: 'settings.ai.explainModel', hint: 'settings.ai.explainModelHint', synonyms: 'setup.syn.aiModel', parent: 'ai.enable' },
   { id: 'ai.precompute', label: 'settings.ai.precompute', hint: 'settings.ai.precomputeHint', synonyms: 'setup.syn.aiPrecompute', parent: 'ai.enable' },
   { id: 'ai.dailyLimit', label: 'settings.ai.dailyLimit', hint: 'settings.ai.dailyLimitHint', synonyms: 'setup.syn.aiLimit', parent: 'ai.enable' },
+  // W58
+  { id: 'ai.depth', label: 'aiToolsPages.depth', hint: 'aiToolsPages.depth.autoHint', synonyms: 'aiToolsPages.syn.depth', parent: 'ai.enable' },
+  { id: 'ai.inTarget', label: 'aiToolsPages.inTarget', hint: 'aiToolsPages.inTargetHint', synonyms: 'aiToolsPages.syn.inTarget', parent: 'ai.depth' },
+  { id: 'ai.machine', label: 'aiToolsPages.machine', hint: 'aiToolsPages.machineHint', synonyms: 'aiToolsPages.syn.machine', parent: 'ai.enable' },
+  { id: 'ai.machineAi', label: 'aiToolsPages.machineAi', hint: 'aiToolsPages.machineHint', synonyms: 'aiToolsPages.syn.machine', parent: 'ai.machine' },
+  { id: 'ai.literal', label: 'aiToolsPages.literal', hint: 'aiToolsPages.literalHint', synonyms: 'aiToolsPages.syn.literal', parent: 'ai.enable' },
+  { id: 'ai.monthlyCap', label: 'aiToolsPages.cap', hint: 'aiToolsPages.capHint', synonyms: 'aiToolsPages.syn.cap', parent: 'ai.enable' },
+  { id: 'ai.spend', label: 'aiToolsPages.spend', hint: 'aiToolsPages.capHint', synonyms: 'aiToolsPages.syn.cap', parent: 'ai.monthlyCap' },
+  { id: 'ai.accuracy', label: 'aiToolsPages.accuracy', hint: 'aiToolsPages.accuracyHint', synonyms: 'aiToolsPages.syn.accuracy', parent: 'ai.enable' },
 ]);

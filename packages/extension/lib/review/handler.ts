@@ -27,7 +27,7 @@ export const reviewsHandler: ModuleHandler = (message) => {
     case 'reviews:edit':
       return editCard(m.id, m.changes);
     case 'reviews:setSense':
-      return setCardSense(m.id, m.sense);
+      return setCardSense(m.id, m.sense, m.via === 'key' ? 'key' : 'picker'); // W58 (AI-10)
     case 'reviews:inbox':
       return inbox(m.lang);
     case 'reviews:dismiss':

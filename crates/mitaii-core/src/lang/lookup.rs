@@ -43,6 +43,12 @@ const WINDOW_AFTER: usize = 768;
 /// At most this many entries come back.
 const MAX_ENTRIES: usize = 32;
 
+/// W56: a combining mark (vowel signs, tone marks, Arabic harakat).
+pub(crate) fn is_mark(c: char) -> bool {
+    use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
+    c.general_category_group() == GeneralCategoryGroup::Mark
+}
+
 /// Scripts written without spaces between words.
 pub(crate) fn unspaced_script(c: char) -> bool {
     matches!(
@@ -103,20 +109,34 @@ pub(crate) fn unspaced<S: LanguageSupport + ?Sized>(
     found: &Found,
 ) -> Option<LookupAt> {
     let at = byte_at(text, offset)?;
+    // W56 (LANG-08): Thai, Lao and Khmer vowel and tone marks are part of
+    // their letters, and a piece never ends inside a grapheme cluster.
     let run: Vec<(usize, char)> = text[at..]
         .char_indices()
-        .take_while(|(_, c)| is_letter(*c))
+        .take_while(|(_, c)| is_letter(*c) || is_mark(*c))
         .take(MAX_UNSPACED)
         .collect();
-    if run.is_empty() {
+    if run.is_empty() || !is_letter(run[0].1) {
         return None;
     }
     let start16 = utf16_len(&text[..at]);
+    let run_end = at + run[run.len() - 1].0 + run[run.len() - 1].1.len_utf8();
+    let boundaries: std::collections::HashSet<usize> = {
+        use unicode_segmentation::UnicodeSegmentation;
+        text[at..run_end]
+            .grapheme_indices(true)
+            .map(|(i, _)| at + i)
+            .chain(std::iter::once(run_end))
+            .collect()
+    };
     for len in (1..=run.len()).rev() {
         let end = run.get(len).map_or_else(
             || at + run[len - 1].0 + run[len - 1].1.len_utf8(),
             |(i, _)| at + i,
         );
+        if !boundaries.contains(&end) {
+            continue;
+        }
         let piece = &text[at..end];
         if let Some(m) = support.match_word(piece, false, found) {
             return Some(LookupAt {
@@ -176,7 +196,12 @@ pub(crate) fn spaced<S: LanguageSupport + ?Sized>(
     offset: u32,
     found: &Found,
 ) -> Option<LookupAt> {
-    let at = byte_at(text, offset)?;
+    let mut at = byte_at(text, offset)?;
+    // W56: on an Arabic or Hebrew vowel mark, the letter it sits on.
+    while text[at..].chars().next().is_some_and(is_mark) && at > 0 {
+        at = text[..at].char_indices().next_back().map_or(0, |(i, _)| i);
+    }
+    let offset = utf16_len(&text[..at]);
     if !text[at..].chars().next().is_some_and(is_letter) {
         return None;
     }

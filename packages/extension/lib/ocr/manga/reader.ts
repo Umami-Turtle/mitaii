@@ -12,11 +12,13 @@ import { clampRect, crop, resize } from '../image.ts';
 import { boxesFromMap, detTensorData, recTensor, REC_HEIGHT, type OrtLike, type OrtSession } from '../paddle.ts';
 import type { RgbaImage } from '../types.ts';
 import { charCentres, ctcChars, type CtcRead } from './ctc.ts';
-import { height, inkIn, inkMap, layoutPage, width, type Box, type InkMap, type LayoutBlock, type Region } from './layout.ts';
-import { addRuby, isReading, rubySpan, type PlacedChar } from './ruby.ts';
+import { hasFurigana, height, inkIn, inkMap, layoutPage, width, type Box, type InkMap, type LayoutBlock, type Region } from './layout.ts';
+import { mocrLimit, splitIntoLines, useMocrText, type MangaOcrRecogniser } from './mocr.ts';
+import { addRuby, glyphCells, isReading, rubySpan, smallKana, type PlacedChar } from './ruby.ts';
 
-/** What `engine` says on pages this reader read: the models and this layout's version. */
-export const MANGA_ENGINE = 'ppocr-v6-small+manga-1';
+import { MANGA_ENGINE, MANGA_ENGINE_MOCR } from './engine.ts';
+
+export { MANGA_ENGINE, MANGA_ENGINE_MOCR };
 
 export interface MangaModels {
   det: Uint8Array;
@@ -35,7 +37,17 @@ export interface MangaReadOptions {
   sideText?: boolean;
   /** Blocks ordered left to right (comics in Latin script); default from the language. */
   leftToRight?: boolean;
+  /**
+   * W59 (READ-24): a scanned book page rather than a comic: lines as long as a page is wide are
+   * kept, and manga-ocr (made for bubbles) is not used.
+   */
+  document?: boolean;
 }
+
+/** W59 (READ-24): the longest line kept on a scanned book page, in characters. */
+export const DOCUMENT_LINE_EMS = 160;
+/** manga-ocr reads one block at 224 × 224: blocks longer than this (in characters) keep PaddleOCR's reading. */
+export const MOCR_MAX_CHARS = 90;
 
 /** Detection settings measured on the benchmark (docs/manga-ocr.md). */
 export const MANGA_DET = { thresh: 0.2, boxThresh: 0.45, unclipRatio: 1.5 } as const;
@@ -140,6 +152,80 @@ export function stackUpright(img: RgbaImage, threshold = 170): RgbaImage {
   return { width: outW, height: outH, data: out };
 }
 
+/** For `glyphCells`: the ink's extent across a crop at each position along it (rows of a column, columns of a line). */
+export function inkAcross(img: RgbaImage, vertical: boolean, threshold = 170): (i: number) => [number, number] | undefined {
+  const { width: w, height: h, data } = img;
+  const dark = (x: number, y: number) => {
+    const p = (y * w + x) * 4;
+    return (data[p]! * 77 + data[p + 1]! * 150 + data[p + 2]! * 29) >> 8 < threshold;
+  };
+  return (i) => {
+    let lo = -1;
+    let hi = -1;
+    const across = vertical ? w : h;
+    for (let k = 0; k < across; k++) {
+      if (vertical ? dark(k, i) : dark(i, k)) {
+        if (lo < 0) lo = k;
+        hi = k;
+      }
+    }
+    return lo < 0 ? undefined : [lo, hi];
+  };
+}
+
+/**
+ * W59 (MANGA-18): a block as manga-ocr is given it: cut out with a margin around its columns (which
+ * may reach past the block's box, grown over a last `！`), and everything but its columns painted
+ * white: the neighbouring bubble's last character, the furigana beside the columns and screentone in
+ * the margin were read into the text otherwise (`いい。あ`, `笑顔…えがお`, `......`).
+ */
+export function mocrCrop(page: RgbaImage, block: LayoutBlock, em: number): RgbaImage {
+  const lines = block.lines.length ? block.lines : [block];
+  const all = lines.reduce<Box>((a, b) => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }), block);
+  const m = Math.max(4, em * 0.3);
+  const rect = clampRect({ x: all.x0 - m, y: all.y0 - m, width: width(all) + 2 * m, height: height(all) + 2 * m }, page.width, page.height);
+  const cut = crop(page, rect);
+  // each column (line) and a little around it, in the crop's pixels
+  const across = em * 0.12;
+  const along = em * 0.25;
+  const keep = lines.map((l) => ({
+    x0: Math.floor(l.x0 - rect.x - (block.vertical ? across : along)),
+    x1: Math.ceil(l.x1 - rect.x + (block.vertical ? across : along)),
+    y0: Math.floor(l.y0 - rect.y - (block.vertical ? along : across)),
+    y1: Math.ceil(l.y1 - rect.y + (block.vertical ? along : across)),
+  }));
+  const { width: w, height: h, data } = cut;
+  const kept = (x: number, y: number) => keep.some((k) => x >= k.x0 && x < k.x1 && y >= k.y0 && y < k.y1);
+  // When much of the block's ink lies outside its lines, the layout missed columns (or lines): then
+  // the whole box is read, as the mask would erase them. Furigana and specks are little ink.
+  let ink = 0;
+  let outside = 0;
+  const bx0 = Math.max(0, Math.floor(block.x0 - rect.x));
+  const bx1 = Math.min(w, Math.ceil(block.x1 - rect.x));
+  const by0 = Math.max(0, Math.floor(block.y0 - rect.y));
+  const by1 = Math.min(h, Math.ceil(block.y1 - rect.y));
+  for (let y = by0; y < by1; y++) {
+    for (let x = bx0; x < bx1; x++) {
+      const p = (y * w + x) * 4;
+      if (data[p]! + data[p + 1]! + data[p + 2]! >= 384) continue;
+      ink++;
+      if (!kept(x, y)) outside++;
+    }
+  }
+  if (ink > 0 && outside > MOCR_MASK_MAX_OUTSIDE * ink) return cut;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (kept(x, y)) continue;
+      const p = (y * w + x) * 4;
+      data[p] = data[p + 1] = data[p + 2] = 255;
+    }
+  }
+  return cut;
+}
+
+/** Share of a block's ink outside its lines past which `mocrCrop` does not mask (columns were missed). */
+export const MOCR_MASK_MAX_OUTSIDE = 0.25;
+
 export const quad = (b: Box): MangaQuad => [
   [b.x0, b.y0],
   [b.x1, b.y0],
@@ -168,14 +254,17 @@ export class MangaPageReader {
   private readonly det: OrtSession;
   private readonly rec: OrtSession;
   private readonly dict: readonly string[];
+  /** W59 (MANGA-18): manga-ocr, when downloaded, reads Japanese blocks' text. */
+  mocr: MangaOcrRecogniser | undefined;
   /** Milliseconds spent, for measurements. */
-  readonly timing = { det: 0, layout: 0, rec: 0, pages: 0, lines: 0 };
+  readonly timing = { det: 0, layout: 0, rec: 0, mocr: 0, pages: 0, lines: 0 };
 
-  constructor(ort: OrtLike, det: OrtSession, rec: OrtSession, dict: readonly string[]) {
+  constructor(ort: OrtLike, det: OrtSession, rec: OrtSession, dict: readonly string[], mocr?: MangaOcrRecogniser) {
     this.ort = ort;
     this.det = det;
     this.rec = rec;
     this.dict = dict;
+    this.mocr = mocr;
   }
 
   static async load(ort: OrtLike, models: MangaModels, sessionOptions: Record<string, unknown> = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }): Promise<MangaPageReader> {
@@ -208,7 +297,7 @@ export class MangaPageReader {
    * Reads one column or line (`vertical`: turned to the left first, or with `upright` its glyphs set
    * side by side); character centres in page pixels along its axis (not for `upright`).
    */
-  async readLine(page: RgbaImage, box: Box, vertical: boolean, em: number, upright = false): Promise<ReadLine> {
+  async readLine(page: RgbaImage, box: Box, vertical: boolean, em: number, upright = false, kanaEm = 0): Promise<ReadLine> {
     const pad = vertical ? { x: em * 0.06, y: em * 0.12 } : { x: em * 0.12, y: em * 0.06 };
     const rect = clampRect({ x: box.x0 - pad.x, y: box.y0 - pad.y, width: width(box) + 2 * pad.x, height: height(box) + 2 * pad.y }, page.width, page.height);
     if (rect.width < 2 || rect.height < 2) return { read: { text: '', chars: [], score: 0, steps: 0 }, placed: [] };
@@ -224,6 +313,13 @@ export class MangaPageReader {
     const read = ctcChars(probs.data as Float32Array, steps, classes, this.dict);
     const scaledWidth = Math.min(3200, Math.max(1, Math.ceil((REC_HEIGHT * img.width) / Math.max(1, img.height))));
     const centres = charCentres(read, inputWidth, scaledWidth, img.width);
+    // W59: small kana told by the size of their glyph (きょう, not きよう)
+    if (kanaEm > 0 && read.chars.length) {
+      const cells = glyphCells(vertical ? cut.height : cut.width, inkAcross(cut, vertical), kanaEm);
+      const fixed = smallKana(read.chars.map((c, i) => ({ char: c.char, at: upright ? undefined : centres[i] })), cells, kanaEm);
+      fixed.forEach((c, i) => (read.chars[i]!.char = c));
+      read.text = fixed.join('');
+    }
     const start = vertical ? rect.y : rect.x;
     return { read, placed: read.chars.map((c, i) => ({ char: c.char, at: start + centres[i]! })) };
   }
@@ -236,7 +332,7 @@ export class MangaPageReader {
     aborted(signal);
     const t0 = performance.now();
     const ink = inkMap(page);
-    const layout = layoutPage(regions, ink, { lang: options.lang, leftToRight: options.leftToRight });
+    const layout = layoutPage(regions, ink, { lang: options.lang, leftToRight: options.leftToRight, ...(options.document && { maxLineEms: DOCUMENT_LINE_EMS }) });
     this.timing.layout += performance.now() - t0;
     const blocks: { block: MangaBlock; em: number; chars: number; layout: LayoutBlock }[] = [];
     for (const lb of layout) {
@@ -245,8 +341,9 @@ export class MangaPageReader {
       const coords: MangaQuad[] = [];
       const scores: number[] = [];
       const kept: (ReadLine | undefined)[] = [];
+      const kana = hasFurigana(options.lang);
       for (const line of lb.lines) {
-        const r = await this.readLine(page, line, lb.vertical, lb.em);
+        const r = await this.readLine(page, line, lb.vertical, lb.em, false, kana ? lb.em : 0);
         const text = r.read.text.trim();
         if (!text || r.read.score < MIN_LINE_SCORE) {
           kept.push(undefined);
@@ -267,6 +364,8 @@ export class MangaPageReader {
         aborted(signal);
         // read turned sideways, as columns are; when that is no reading (a kana or two alone turned
         // sideways reads as digits or letters), upright glyph by glyph
+        // (small kana are not told by size here: furigana glyphs are too small to measure, W59 found;
+        // the manga page matches such readings to the dictionary's, lib/manga/kana.ts)
         let r = await this.readLine(page, run, lb.vertical, lb.em * 0.5);
         const good = (x: ReadLine) => x.read.score >= MIN_LINE_SCORE && isReading(x.read.text.trim());
         if (lb.vertical && !good(r)) {
@@ -292,19 +391,50 @@ export class MangaPageReader {
       });
     }
     const kept = markSideText(blocks, ink);
+    const shown = kept.filter((b) => options.sideText || !b.side);
+    const mocr = this.mocr && hasFurigana(options.lang) && !options.document ? this.mocr : undefined;
+    // sound effects and side notes keep PaddleOCR's reading (they stay unsure; a page reads faster)
+    const forMocr = shown.filter((b) => b.chars <= MOCR_MAX_CHARS && !b.side);
+    if (mocr && forMocr.length) await this.readWithMocr(mocr, page, forMocr, signal);
     return {
       width: page.width,
       height: page.height,
-      blocks: kept.filter((b) => options.sideText || !b.side).map((b) => b.block),
+      blocks: shown.map((b) => (b.side ? { ...b.block, side: true } : b.block)),
+      ...(options.sideText && { sideText: true }),
       source: 'ocr',
-      engine: MANGA_ENGINE,
+      engine: mocr ? MANGA_ENGINE_MOCR : MANGA_ENGINE,
       at: Date.now(),
     };
+  }
+
+  /**
+   * MANGA-18: each block cut out of the page (with a little margin) and read by manga-ocr; its text
+   * replaces PaddleOCR's, cut back into the block's columns by aligning the two readings, with the
+   * furigana moved along.
+   */
+  private async readWithMocr(mocr: MangaOcrRecogniser, page: RgbaImage, blocks: readonly { block: MangaBlock; em: number; chars: number; layout: LayoutBlock }[], signal?: AbortSignal): Promise<void> {
+    const t0 = performance.now();
+    const crops = blocks.map(({ layout, em }) => mocrCrop(page, layout, em));
+    const reads = await mocr.read(crops, signal, blocks.map((b) => mocrLimit(b.chars)));
+    for (const [i, { block }] of blocks.entries()) {
+      const read = reads[i];
+      if (!read || !useMocrText(block.lines, read.text)) continue;
+      const split = splitIntoLines(block.lines, read.text, block.ruby ?? []);
+      if (!split.lines.length) continue;
+      block.lines = split.lines;
+      block.linesCoords = split.kept.map((k) => block.linesCoords[k]!);
+      if (split.ruby.length) block.ruby = split.ruby;
+      else delete block.ruby;
+      // a sound effect or side note keeps its low confidence
+      block.confidence = Math.min(block.confidence ?? 1, Math.round(read.score * 1000) / 1000);
+    }
+    this.timing.mocr += performance.now() - t0;
   }
 
   async release(): Promise<void> {
     await this.det.release?.();
     await this.rec.release?.();
+    await this.mocr?.release();
   }
 }
 

@@ -39,6 +39,8 @@ export interface MangaVolume {
   mokuro?: string;
   /** Restored from a backup in a browser without its pictures: the files are to be added again. */
   missing?: boolean;
+  /** W59 (READ-24): a scanned book (a PDF without text) rather than a comic: read as book pages. */
+  document?: boolean;
 }
 
 export interface MangaPage {
@@ -81,10 +83,20 @@ export interface MangaReading {
 
 export const emptyMangaReading = (id: string): MangaReading => ({ id, page: 0, view: 'single', fit: 'height', coverAlone: true, read: [], readChars: 0, marked: [], markedWords: 0 });
 
+/**
+ * Which pages a job reads (W59): those without text (`missing`, the default), those read from their
+ * pictures before manga-ocr was downloaded (`better`), or every page read from its picture (`all`:
+ * after the volume's language changed). Pages imported from Mokuro and pages with a correction are
+ * never read again.
+ */
+export type ReadJobMode = 'missing' | 'better' | 'all';
+
 /** Reading a whole volume's pictures in the background (MANGA-02 through lib/ocr/manga). */
 export interface ReadJob {
   volume: string;
   state: 'running' | 'paused' | 'done' | 'failed';
+  /** W59: which pages (default `missing`). */
+  mode?: ReadJobMode;
   /** Pages read so far, and pages with no text when the job started. */
   done: number;
   total: number;
@@ -99,6 +111,8 @@ export interface MangaPrefs {
   view: PageView;
   fit: PageFit;
   showText: boolean;
+  /** W59 (MANGA-12): sound effects and side notes shown (marked as unsure). */
+  sideText?: boolean;
 }
 
-export const DEFAULT_MANGA_PREFS: MangaPrefs = { view: 'single', fit: 'height', showText: false };
+export const DEFAULT_MANGA_PREFS: MangaPrefs = { view: 'single', fit: 'height', showText: false, sideText: false };

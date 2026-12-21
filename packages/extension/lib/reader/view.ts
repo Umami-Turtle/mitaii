@@ -39,7 +39,11 @@ import type { MineRequest } from '../cards.ts';
 import { defaultKeyHints, WORD_POPUP_CSS, WordPopup } from '../word-popup.ts';
 import { blockText, countChars, countWords, leafBlocks, offsetIn, rangeOf, rubySpans, type BlockText, type RubySpan } from './dom-text.ts';
 import { MARK_COLOURS, type ReaderMark } from './types.ts';
+import { cursorStep, romanOver } from '../overlay/direction.ts'; // W56 (LANG-07, LANG-11)
 import { sanitizeNode, parseMarkup } from './sanitize.ts';
+import { wordMarks } from '../knowledge/marks.ts'; // W54
+import { applySpacing, knownShare, spacingGap, type SpacingMode } from '../lang-details/spacing.ts'; // W57 (LANG-54)
+import { loadOverlayWords } from '../overlay/settings.ts'; // W57 (LANG-54)
 import { entryForReading, exposureKeys, NOT_VOCABULARY, piecesOf, rubyReading, sentenceAround, UNKNOWN, withRubyReading } from './words.ts';
 
 /** Paragraphs this close to the screen are analysed before they come into view. */
@@ -176,6 +180,8 @@ export class ReaderView {
   private lastPlace: Place | undefined;
   private resizer: ResizeObserver | undefined;
   private readonly states = new Map<string, KnowledgeState>();
+  /** W54 (SRS-15): words whose card is due today, drawn with a small dot. */
+  private readonly due = new Set<string>();
   /** Words glanced at or looked up while reading: "Mark page as read" leaves them out. */
   private readonly lookedUp = new Set<string>();
   private near: IntersectionObserver | undefined;
@@ -204,9 +210,16 @@ export class ReaderView {
   private turnedAt = 0;
   private lastPage = -1;
   private lastPages = -1;
+  /** W57 (LANG-54) */
+  private wordSpacing: SpacingMode = 'auto';
 
   constructor(options: ReaderViewOptions) {
     this.options = options;
+    // W57 (LANG-54): the word spacing setting (Settings → General), shared with the subtitle line.
+    void loadOverlayWords().then((w) => {
+      this.wordSpacing = w.wordSpacing;
+      for (const index of this.analysed.keys()) if (this.blocks[index]?.dataset.wrapped) this.paintBlock(index);
+    }, () => {});
     this.analyze = options.analyze ?? ((lang, lines) => send({ type: 'analyze', lang, lines }));
     this.host.dataset.mitaii = 'reader-popup';
     this.host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646;';
@@ -667,6 +680,7 @@ export class ReaderView {
     if (generation !== this.generation) return;
     if (result) {
       for (const [key, state] of Object.entries(result.states)) this.states.set(key, state);
+      for (const key of result.due ?? []) this.due.add(key); // W54 (SRS-15)
       const rubyFixes: Promise<void>[] = [];
       batch.forEach((index, k) => {
         const bt = texts[k]!;
@@ -788,7 +802,17 @@ export class ReaderView {
     const block = this.blocks[index];
     if (!entry || !block) return;
     for (const span of block.querySelectorAll<HTMLElement>('span.w')) this.paint(span, entry);
-    this.paintRuby(block, entry);
+    this.paintRuby(block, entry);    this.paintSpacing(block, entry); // W57 (LANG-54)
+  }
+
+  /** W57 (LANG-54): thin spaces between Japanese and Chinese words, fading as the paragraph is known. */
+  private paintSpacing(block: HTMLElement, entry: Analysed): void {
+    const known = knownShare(
+      entry.tokens.length,
+      (i) => Boolean(entry.tokens[i]?.isWord) && !this.notVocabulary(entry, i),
+      (i) => { const st = this.stateOf(entry.tokens[i]!); return st === 'known' || st === 'ignored'; },
+    );
+    applySpacing(block, spacingGap(this.wordSpacing, this.options.lang, known));
   }
 
   private paint(span: HTMLElement, entry: Analysed): void {
@@ -799,6 +823,7 @@ export class ReaderView {
     const auto = (state === 'new' || state === 'seen') && this.notVocabulary(entry, i);
     const classes = ['w', auto ? 'auto' : state];
     if (token.expression) classes.push('expr');
+    classes.push(...wordMarks(entry.tokens, i, (k) => this.states.get(k), this.due)); // W54: expression bracket (KNOW-16), due dot (SRS-15)
     const block = Number(span.closest<HTMLElement>('[data-b]')?.dataset.b);
     if (this.active && this.active.token === i && block === this.active.block) classes.push('on');
     if (this.cursor && this.cursor.token === i && block === this.cursor.block) classes.push('cursor');
@@ -807,7 +832,7 @@ export class ReaderView {
     if (span.dataset.whole) {
       const want = this.options.readings && !auto && UNKNOWN.has(state) && token.reading && /\p{Script=Han}/u.test(token.text) && !span.closest('ruby') && /^(ja|zh|yue)(-|$)/i.test(this.options.lang)
         ? readingText(token.reading, this.options.lang, this.options.chineseReading)
-        : undefined;
+        : !auto && !span.closest('ruby:not([data-gen])') ? romanOver(token, state, this.options.readings && UNKNOWN.has(state)) : undefined; // W56 (LANG-11)
       const has = span.querySelector('ruby[data-gen]');
       if (want && has?.querySelector('rt')?.textContent !== want) {
         const ruby = h('ruby', undefined, token.text, h('rt', undefined, want));
@@ -1005,10 +1030,22 @@ export class ReaderView {
     const key = token.itemKey;
     if (!key) return;
     this.lookedUp.add(key);
-    void send({ type: 'event', lang: this.options.lang, key, event: { type, at: Date.now() } }).then(
+    void send({ type: 'event', lang: this.options.lang, key, event: { type, at: Date.now() }, ...(type === 'lookup' && { line: this.sentenceKeys(token) }) }).then( // W54 (KNOW-08): the sentence's words
       (record) => this.setStates({ [key]: record.state }),
       () => {},
     );
+  }
+
+  /** W54 (KNOW-08): the item keys of the vocabulary words in the sentence around `token` (of the open word's paragraph). */
+  private sentenceKeys(token: Token): string[] {
+    const entry = this.active ? this.analysed.get(this.active.block) : undefined;
+    if (!entry || !entry.tokens.includes(token)) return [];
+    const [start, end] = sentenceAround(entry.bt.text, token.start, token.end);
+    const keys = new Set<string>();
+    entry.tokens.forEach((t, i) => {
+      if (t.isWord && t.itemKey && t.start >= start && t.end <= end && !this.notVocabulary(entry, i)) keys.add(t.itemKey);
+    });
+    return [...keys];
   }
 
   /** Keys that belong to a control (a button, a list, a field), not to the text. */
@@ -1048,7 +1085,7 @@ export class ReaderView {
     if (key === 'escape') {
       if (!this.active) return;
       this.close();
-    } else if (action === 'nextWord' || action === 'prevWord') void this.moveWord(action === 'nextWord' ? 1 : -1);
+    } else if (action === 'nextWord' || action === 'prevWord') void this.moveWord(cursorStep(action === 'nextWord' ? 1 : -1, this.options.content.closest('[dir]')?.getAttribute('dir') ?? undefined)); // W56: follows the reading direction
     else if (action === 'nextLine' || action === 'prevLine') void this.moveSentence(action === 'nextLine' ? 1 : -1);
     else if (action === 'bookmarkLine' && this.options.onBookmarkKey) this.options.onBookmarkKey();
     else if (!this.active) return;
@@ -1468,6 +1505,17 @@ export class ReaderView {
     if (entry) return entry.tokens.filter((t) => t.isWord && t.start >= sentence.start && t.end <= sentence.end).map((t): [number, number] => [t.start, t.end]);
     const text = blockText(this.blocks[sentence.block]!).text;
     return [...text.slice(sentence.start, sentence.end).matchAll(/[\p{L}\p{N}]+/gu)].map((m): [number, number] => [sentence.start + m.index!, sentence.start + m.index! + m[0].length]);
+  }
+
+  /** W54 (KNOW-19): the item keys of the vocabulary words of a sentence, for reading aloud's "heard". */
+  async keysIn(sentence: Pick<Sentence, 'block' | 'start' | 'end'>): Promise<string[]> {
+    const entry = (await this.ensure([sentence.block])) ? this.analysed.get(sentence.block) : undefined;
+    if (!entry) return [];
+    const keys = new Set<string>();
+    entry.tokens.forEach((t, i) => {
+      if (t.isWord && t.itemKey && t.start >= sentence.start && t.end <= sentence.end && !this.notVocabulary(entry, i)) keys.add(t.itemKey);
+    });
+    return [...keys];
   }
 
   /** Draws the sentence and the word being read aloud (word offsets in the paragraph), or nothing. */

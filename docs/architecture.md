@@ -1467,6 +1467,212 @@ Tracks without sentence punctuation (speech recognition) are left alone, since n
 - Unit tests: `test/w53-subtitle-tools.test.ts` (fixes, export with offsets, the editor's times, cover bar memory, difficulty and spots, gaps, vertical placement, fullscreen wrap and unwrap, protection, machine-made lines, Replay the moment, backups) and `test/w53-overlay-tools.test.ts` (the toolbox inside the overlay, in jsdom).
 - Browsers: `packages/e2e/wave10-subs.mjs` in Chromium 159 and Firefox 162 (see its section in `packages/e2e/README.md`), with axe-core on the overlay with the editor and both maps open, and on the manager's Tools section. Line colouring stayed at a 95th percentile under 1 ms there (`lib/perf.ts`, budget 16 ms).
 
+### 63. AI help, wave 11: follow-up questions, line translations, depth, accuracy, preparing a whole video, the spending limit (W58)
+
+All of it goes through the existing background service (`lib/ai/service.ts`, messages `ai:*`), its queue, its daily request limit and its cache; nothing runs while AI help is off, except reading what the learner already has (their conversations, the spend meter, the accuracy counts).
+
+**Follow-up questions (AI-06).** `ai:ask` sends the line, the four lines before it (the spoiler rule of `visibleLines` holds), what the question is about (the whole line, picked words, or a word with the AI's meaning), the explanation already shown (from the cache, at the depth in use) and the last six questions and answers. The answer is kept with the line in a new IndexedDB store `threads` (per language, learner language, line text and subject; at most 20 turns), which "Forget saved answers" leaves alone and backups carry. `lib/ai/chat-view.ts` draws it, framework-free: under the explanation panel (`ExplainPanel.setTail`) and under the AI's pick in the pinned word panel (`WordView.aiChat`). "Ask a question" puts the cursor in the box; Enter asks; Esc closes it and returns the focus; keys typed there never reach the page (stopped at the input; the overlay's own key handler already skips inputs). The explanation model answers, at most 120 words (60 for terse).
+
+**Line translations by machine (AI-07).** `lib/ai/line-tools.ts` (`AiLineTools`) sits under the translation line. When the setting is on and the video has no translation track: (1) the browser's own translator if it has one (`lib/ai/browser-translator.ts`). **Documented** (developer.chrome.com, Translator API): Chromium 138+ on desktop exposes `Translator` in windows and their frames, not in workers; `availability()` answers per pair, and reports every pair as `downloadable` until a site created a translator for it; `create()` downloads a model and needs a user gesture. So the overlay offers the download as one button and translates nothing by AI meanwhile (the learner's free, local option comes first). **Documented** (Firefox source docs): Firefox has no `Translator`, and its local translations are not open to extensions (`browser.trial.ml` has no translation task), so there the AI service is used if the learner allowed it. (2) Otherwise `ai:translateLines` asks the word model for up to 6 lines (12 in a batch run), cached per title and line text (store `translations`). Lines are translated a few ahead. The translation line gets `data-machine` and a label drawn by CSS `::before` ("Machine translation" / "AI translation"), so copying it or saving it to a card takes the text only; it is blurred and revealed like any translation.
+
+**Literal translations (AI-08).** Opt-in (`literal`: off, mark only, or always shown), AI service only. `ai:literal` sends the lines with the official translation of each and gets back a close translation, `departs` and a short note; `departs` is kept only where an official line was given, whatever the model says. A departing line gets a quiet ≠ button next to the translation; it opens a small panel (Esc closes it, focus back on ≠). With "always" the literal translation shows under every line, blurred and revealed with the translation line (its classes follow by a `MutationObserver`). In mark-only mode nothing is asked without a translation track.
+
+**Depth (AI-09).** `lib/ai/depth.ts`: "match my level" counts the language's known words (the knowledge model, read at most every ten minutes) against bands from the level presets (German plain under 1 300, terse from 4 000; Japanese 1 500 / 6 000; Chinese 1 272 / 4 316; others 1 500 / 5 000; **Assumed** as rough as the presets). No known words recorded means the usual explanations. The learner can choose plain, usual or terse, and can have explanations and answers written in the language learned. Each depth is its own cache entry; the usual depth in the learner's language keeps the old key, so earlier saved explanations still count.
+
+**Accuracy (AI-10).** A card made with the AI's meaning keeps it (`Card.aiPick`: entry, sense, service, model; `MineRequest.aiPick` from the overlay). `lib/ai/accuracy.ts` counts, in `storage.local` `aiAccuracy`, per language, service and model: cards made with an AI meaning, and cards whose meaning the learner changed, once per card, by way: the meaning key before saving (N) or after (V, `reviews:setSense` with `via: 'key'`), the meaning picker on the review page or inbox, or editing the card's meaning. Counts are running totals, so deleting cards does not rewrite them. Shown in Settings → AI help, saved as CSV, carried by backups; nothing leaves the computer.
+
+**Preparing a whole video (AI-14).** `lib/ai/batch.ts` cuts the video into jobs of 16 lines (meanings from the dictionary through `AiLookahead.targetsFor`, plus line or literal translations when those are on) marked `batch`, which the background asks about 8 lines (80 words) or 12 translated lines per request instead of 4 or 6, so instructions and context are paid for less often. `ai:estimate` builds the same prompts without sending them, leaves out lines already cached, and estimates tokens (prompt text at about 3.5 characters a token, one per character for Japanese and Chinese, plus 300 for instructions and schema; answers from the number of words or lines), then money at the model's price. Jobs run one at a time after the line on screen; Stop sends nothing more and keeps what is done; a passing failure is tried once more. `lib/ai/batch-view.ts` puts it at the foot of the explanation panel ("Prepare the whole video…").
+
+**Spending (AI-15).** Every request is counted per calendar month, service and model in `storage.local` `aiSpend` (13 months kept) with its tokens and cost: the cost the provider reported (OpenRouter), else tokens times the price from `lib/ai/pricing.ts`: the learner's own price for the model, free for Ollama, Anthropic's list (**Documented**, Anthropic's pricing table), or OpenRouter's model list. Unknown prices count tokens, not cost, and the meter says how many such requests there were. The monthly limit (default $10, 0 for none) warns from 80 % (in the chat's status line, the batch estimate and settings) and stops requests at 100 %, checked before a request is queued and again when it leaves the queue; one request already allowed may pass the limit by its own cost. `ai:limit` answers say which limit (`which: 'day' | 'month'`).
+
+**Backups.** Snapshot part `ai` (`lib/ai/backup.ts`): the spend meter, the accuracy counts and the conversations; not the saved answers, which can be asked for again.
+
+**Tested.** Unit tests: `lib/ai/w58-service.test.ts` (the real service and request code against a fake Anthropic API in `lib/ai/testing.ts`, which now answers by task and fails on demand), `lib/ai/w58-logic.test.ts` (prices and cost maths, the meter, depth bands, accuracy counts, the browser translator), `lib/ai/w58-views.test.ts` (chat, line tools, batch panel in jsdom), `test/w58-accuracy-cards.test.ts` (cards remember the pick; key, picker and edit counted once). Browsers: `packages/e2e/wave11-ai.mjs` (see `packages/e2e/README.md`). No real AI service was run for this wave's features: the lead runs `packages/e2e/ai.mjs` when a key is provided. On 2026-12-21 every step (chat, machine, literal, depth, batch, accuracy, cap, axe) passed in Chromium 159 and Firefox 162. Not run: the Chromium translator's model download and an on-device translation (its availability and the offer were checked for real; the translating is unit-tested with a fake `Translator`). Preparing a whole reader chapter or manga volume is not wired (AI-17). In the word panel the chat takes the panel's own theme variables (`--wp-*`), which can differ from the overlay's.
+
+### 64. The library: everything watched and read, its words, search, time and goals (W55)
+
+**One index of the learner's own corpus.** `lib/library/` joins what other modules keep, read through their own functions, and writes only its own data. The background indexes every source once into a `SourceIndex` (`corpus.ts`, database `mitaii-library`, store `index`): each word's count (by knowledge key, separated verb prefixes not counted twice), up to 40 places per word, the words the engine classes as names or numbers (left out of shares unless the learner marked them, KNOW-18), dictionary forms, and the text of each unit. Sources (`sources.ts`): the after-watching records (W51) one per video, subtitle files kept per episode and the next episode's file fetched ahead (W34), manga volumes in reading order (W48), and books (W46), whose paragraphs only a page can read out of their HTML: `library:index` lists them and the library page sends them (`books.ts`, numbered as the reader numbers them, so a found paragraph opens at `reader.html?doc=…&ch=…&b=…`). A source is indexed again when its fingerprint changes; an index whose source is gone is dropped. The index is not in backups: it is made again from the sources.
+
+**The way back in (DISC-09).** The overlay now sends the video and the moment with each watch summary (`place.ts` `withPlace`, one additive line in `overlay.ts`; `history.ts` keeps it through `cleanSummary`). `catalog.ts` groups sessions by video and adds books (the reader's position and reading time) and manga volumes (page reached, pages read). Each entry carries progress, time, words met (for a video, the sessions' count; when they counted none, as a short session in Firefox may, the distinct words of the lines up to where it was left, as for books), words learned from it (met, looked up or carded there and known now), cards, and `open`: the video a second before where it was left (per site, through `moment.html` for other sites), the book at its remembered place, the volume at its page. Removing an entry only hides it (`storage.local` `libraryHidden`).
+
+**Difficulty labels (DISC-02).** `difficulty.ts`: comfortable at 98 % of running words known, a stretch from 90 %, hard below (Hu & Nation 2000; Schmitt, Jiang & Grabe 2011; Webb & Rodgers 2009 for television), the same marks as the toolbar popup's advice and the reader's labels so a title is never named two ways. Under 20 running words there is no label. The chip says the share and how many more words reach the next band; it is on every library entry, in the word lists, in priming, on the progress page and next to the toolbar popup's estimate.
+
+**Word lists, priming, search, the word panel.** `words.ts` `unknownWords` ranks the words not known by the running words each makes up (DISC-05); a series is its episodes (a watched episode wins over its subtitle file). Cards in one click go through W51's bulk mining for episode lines (a saved moment gives picture and sound) and `mine` for book and manga lines, with one Undo. Priming (DISC-03) ranks an episode's words with W51's value score (`suggestWords`) and shows eight, one at a time, each with its easiest line, and the share known before and after; Esc leaves at once. Search (DISC-08, `searchIndexes`) finds a word in every form (by knowledge key), a phrase as typed, or a pattern with `*` and `?`, folding case, accents and full-width forms. The word panel (W57's `word-popup.ts`, three additive lines) loads `library:wordUses` with the other pinned-panel data and draws "Appears 37 times in your library · 12 times in Dark" and up to three of the learner's own lines ("You heard this in episode 4 of Dark · 1:05"), the current series first, before the dictionaries (DICT-08, DICT-11).
+
+**Time and goals (DISC-13, DISC-14, DISC-10).** Watching minutes stay where the overlay already keeps them (`watchHistory.days`), so nothing is counted twice; the reader (its own idle rule, READ-07) and the manga page (`useTime.ts`, the same rule) add reading time through `library:logTime` to `storage.local` `immersionLog`, one writer (the background) and one change at a time; manual entries (a podcast, a class) live there too. Goals (`immersionGoals`): minutes a day counted by the week (seven days' worth, so a missed day is made up on any other), a book or volume by a date (pages a day to reach it; a passed date offers a new one), new cards a week; "met in N of the last weeks", no streak to lose. The progress page shows them, the shows over time ("you now understand X % of this show" at the end of each of 12 weeks, each word's state then taken from its last change), hours listened and pages read. Backups: snapshot part `library` (`backup.ts`): the log, goals and removed entries.
+
+**Listening drills (LISTEN-03).** Lines already heard with their sound kept: cards' scenes with sound and saved lines with their moment (W51). Dictation is compared word by word as forgivingly as typed answers (SRS-18: case, accents typed plainly, a slip in five letters; kana or romaji, characters or pinyin); fill the gap blanks the least known real word; the speed ladder plays 0.75×, 1×, 1.25× with the pitch kept and the text hidden until asked. Words caught give W54's `heard` event, words missed its `listenMiss` (`library:drillResult`); an engine without them records nothing and the drill still works.
+
+**Tested.** Unit tests: `test/w55-library-logic.test.ts` (labels, time log, goals, word lists and shares over time, the index and its search, dictation) and `test/w55-library-wiring.test.ts` (the place a summary carries, the catalog with its ways back in, filters, the page's addresses, the word panel's lines, the backup part, drill events). Browser: `packages/e2e/wave11-library.mjs` in Chromium and Firefox; the library and progress pages in `a11y.mjs`.
+
+### 65. Knowing words, wave 11: a compact log, listening apart, inference, families, expressions, due words (W54)
+
+**Compacting the log (KNOW-26).** Every word of every watched line is an `exposure` event. The rules only need, per item, how many exposures fell in each viewing session and when something changed, so `knowledge/compact.rs` folds a run of an item's exposures (no other event of the item between them, all older than a cut-off) into one `exposures` summary `{at, last, count, sessions}`. An exposure that changed the state (new → seen, or taken as known) is never folded, so its time stays exact and an `undo` naming it still finds it; a run must be strictly apart in time from the events around it, because the summary is appended after everything else and replay sorts by time. A summary replays as its exposures through the same fold (one at the start of each session, spread evenly, the rest at `last`), so the records rebuilt from a compacted log equal those from the full log field for field: tested in Rust on a generated year (300 episodes of 350 lines, lookups, glances, undos, marks, cards and answers, card removals, listening and inferences) under both rule sets, and in vitest through IndexedDB (wipe the records, rebuild, compare every record). Measured on that year (debug build): 8,000 words, 653,953 log rows (39.4 MB as JSON) become 106,859 (8.3 MB) with the default rules and 92,567 (7.2 MB) without assumed knowledge, compacted in about 0.3 s and rebuilt in about 0.1 s. With other rules (another session gap or threshold) the counts stay exact but a change that would now fall inside a run is dated at the spread time. The extension runs it in the background (`lib/knowledge/compact.ts`: an alarm every 6 hours, a run when the last is a week old, exposures older than 30 days, 400 items per transaction, summaries added after each batch's walk so the cursor never meets them); the review log is never touched. Settings → Knowing words shows the last run and can start one.
+
+**Reading and listening apart (KNOW-19).** Records count listening evidence in their own fields, absent while zero: `heard` (a line held back by listen-first and shown only once it was said, SUB-08; and each sentence the reader reads aloud to its end, through `ReadAloud`'s `onSpoken` and the view's `keysIn`), `listenMisses` (H, SUB-16, from wave 10) and `earPasses`/`earFails` (an answer to a question asked by ear: `answer()` asks `chooseQuestion` which question the card was showing, and `listen` or `audioCloze` records `earReview`). None of them moves the state or the reading estimate. `ear_estimate` (`knowledge/listening.rs`, a bet, **Assumed** weights) starts from the reading estimate one log-odds step lower (a word is usually read before it is caught in fast speech) and moves with the listening evidence: heard +0.3 each (up to 8), a miss −0.4 (up to 6; weak, the line may have been missed for another word), a review by ear +1.0 / −1.5 (up to 3). The word panel shows both ("You read it well; by ear, not yet.") and says the ear part is a guess while the word has no listening evidence of its own; without such evidence the ear level is at best "fairly well".
+
+**Missed by ear and the title score (KNOW-27, LISTEN-02).** `knowledge:missedByEar` lists words with at least two misses (H once, a failed review by ear twice), ranked by the share of meetings missed, so words in every line do not fill the list. `knowledge:titleScores` gives a title's reading figure (the comprehension count of KNOW-18) next to its listening figure: each known word counts its `ear_estimate`, a word not known by reading counts as not caught. The progress page (W55) draws them; this wave provides the data.
+
+**Sentence inference (KNOW-08, a bet).** A lookup from the overlay now carries its line's item keys (`line` on the `event` message). The background gives the line's plain words (taken as known, not confirmed; never new, ignored or the word looked up; at most 8, each at most once in 20 hours) an `inferred` event: it never moves a state and adds 0.25 log-odds per inference to the estimate, capped at four. Each inference is listed with every word's estimate before and after (`knowledgeInferences`, the last 200); Settings → Knowing words shows them and takes one or all back with a `withdraw` event, which the replay drops (unlike `undo`, it leaves the quiet streak alone, as no conclusion was drawn). On by default, switchable.
+
+**Senses (KNOW-15).** Item keys already carry the part of speech (German) and the reading (Japanese), so meanings the dictionary keeps as different words of another part of speech or reading are already apart; ordinary meanings of one entry stay one item. For words that share a key but are separate entries (German homographs of one part of speech), `lib/knowledge/senses.ts` `splitItem` moves the history to new keys without losing any: a card goes with the entry it was made from, together with its card events when it is the item's only card; every other event goes to the main (first) item, notes too; records are replayed. The analyser does not key such homographs apart yet (that needs the dictionary's entry in the key, in `lang/`).
+
+**Expressions as items (KNOW-16).** The analysis reports the states of expressions too (`background.ts` adds `expression.itemKey`), the overlay counts an expression on a watched line as an exposure of its own, and a lookup of a word inside one is also a lookup of the expression. `lib/knowledge/marks.ts` gives the words of the span `expr-start`, `expr-end` and `expr-<state>`, and `marks.css` draws a bracket (the thin line with short upturned ends) in that state's colour, none once the expression is known. Cards made from expressions (MINE-12) were already keyed by the expression's item and count as before. The reader and manga page draw the same bracket.
+
+**Word families (KNOW-20).** `knowledge/family.rs` links an item to relatives only where a link exists: compound parts the analyser split (from the token), the same lemma in another part of speech (*Laufen*/*laufen*), and regular derivations (**Assumed** rules: German -ung, -heit, -keit, -er, -in, -schaft, -lich, -bar, un-; Japanese する verbs, -さ nouns, -的). A relative names an item only the learner has a record of, so a rule that over-generates shows nothing. The panel says "You know entscheiden." for a word not known itself; `familyEstimate` lifts the estimate to at most 60 % of the best relative's and never above 0.6, and nothing is recorded, so a word is never taken as known for its family.
+
+**Due words in the wild (SRS-15/16/17).** The analysis reports which of its words have a card due on this review day (`due`); the overlay, reader and manga page draw a small dot. With "Review due words where you meet them" on (a bet, off by default), Y while a due word is in the line answers its card "good" and a lookup answers it "again": ordinary answers through `answer()` (so undo, leeches and the knowledge events work as for any answer) with `source: 'wild'` on the review-log entry. SRS-17 (a bet, off by default, the `exposureNudge` review setting W50 reserved): a word met without a lookup moves its card's due time 5 % of the interval later, at most a day, once a review day per card, at most 20 % of the interval before the next review, never for new cards, cards in their first steps or cards already due.
+
+### 65. Manga, wave 11: manga-ocr, side text, reading on import, a volume's language, scanned PDFs (W59)
+
+The manga page reader of section 61, with an optional second recogniser and the reading moved into
+one queue. Numbers and choices: docs/manga-ocr.md section 9.
+
+- **manga-ocr** (`lib/ocr/manga/mocr.ts`): `MangaOcrRecogniser` holds the ViT encoder and the BERT
+  decoder sessions (onnx-community int8 export, no key-value cache), turns a crop into the model's
+  224 × 224 grey input (PIL's bilinear weights, `mocrPixels`), decodes greedily with only the
+  unfinished rows sent to the decoder at each step and a length cap per block (`mocrLimit`), and
+  post-processes as manga-ocr does (`mocrPostProcess`). `splitIntoLines` aligns its text with our
+  columns and moves the furigana with it; `useMocrText` keeps our reading when its text left out a
+  line. `reader.ts` calls it for Japanese blocks (`readWithMocr`, `mocrCrop`: the block's columns on
+  white); the page's `engine` says which reader read it (`lib/ocr/manga/engine.ts`).
+- **Its files** (`catalog.ts` `MANGA_OCR`, roles `encoder`, `decoder`, `vocab` added to
+  `OcrFileRole`) are stored in `mitaii-ocr` like the page reader's. `install.ts` fetches files over
+  8 MiB in ranges (`fetch-parts.ts`), each part kept as a blob `part:<sha>:<i>` until the whole file
+  is checked, so a download goes on after an interruption; `removeMangaModels` forgets the set and its
+  parts. The worker loads it with the page reader (`load(modelId, mocrId)`, keyed by both) when
+  `mangaOcr().readPage` finds it downloaded; `prepareBetter` and `removeBetter` belong to the library's
+  "Reading pages from their pictures" (`entrypoints/manga/Models.tsx`).
+- **Side text**: pages are always read with `sideText`, blocks marked `side`; `MangaView` leaves them
+  out of the drawing and the reading order unless the reading screen's switch (`MangaPrefs.sideText`)
+  is on, and word lists and progress never count them.
+- **Furigana**: `lib/manga/kana.ts` matches a reading to the dictionary entry whose reading differs
+  only by small kana, in the view and the word lists.
+- **One reading queue** (`lib/manga/jobs.ts`, `volumeJobs`): volumes to read (on import, a language
+  changed in Edit, "read again with manga-ocr") wait in order; one page at a time through
+  `runVolumeJob`, which reads only the pages its mode wants (`missing`, `better`, `all`; corrected
+  pages and Mokuro text are never read again). Pause and resume from the library; a running job is
+  picked up when the page opens again (`resumeStored`). A volume's language is chosen at import
+  (`ImportOptions.chosenLang`) and in Edit.
+- **Scanned PDFs** (`lib/manga/scanned.ts`): the reader's `noTextLayer` refusal hands the file to
+  `openScannedPdf`, which imports it as a book volume (`document: true`: lines up to 160 characters,
+  no manga-ocr), starts its reading job and opens the manga page on it.
+- **Test build hook**: with `WXT_E2E_HOSTS`, `globalThis.mitaiiMangaOcrHost(base)` sends the model
+  downloads through a local server (`packages/e2e/wave11-manga.mjs`).
+
+**Tested.** Unit tests: `lib/ocr/manga/mocr.test.ts`, `fetch-parts.test.ts`, additions to
+`layout.test.ts`, `ruby.test.ts`, `protocol.test.ts`, `index.test.ts`; `test/manga-w59.test.ts`
+(small kana, side text, the queue, import options, scans, Mokuro's corner order). Browsers:
+`packages/e2e/wave11-manga.mjs` and the manga reading screen in `a11y.mjs`.
+
+### 66. German, Japanese and Chinese in depth: governed cases, pitch accent, characters, readings in context, spaces between words (W57)
+
+**Governed cases (LANG-24).** `mitaii-pack/src/german.rs` reads what a German verb or adjective
+takes from the notes in the English Wiktionary's sense text as kaikki gives it ("to wait (for)
+[with auf (+ accusative)]", "[with dative ‘someone’ and bei (+ dative) ‘with’]", reflexive tags;
+items marked rare left out; a fixed-case preposition such as *zu* gets its case from a table) and adds codes to the sense's tags with
+the prefix `gov:` (`gov:auf+acc`, `gov:dat`, `gov:refl`, `gov:refl-dat`). The codes ride in the pack
+like any tag, so old engines ignore them. `lib/lang-details/facts.ts` (no DOM, usable in the
+background) turns them into words in the learner's language; `depth.ts` draws a chip with the
+preposition marked `lang="de"`: short in the quick popup for the meaning in use (`activeSense`), long
+in the panel ("takes auf + accusative"), and per meaning in the entry. Cards keep them
+(`CardEntry.governs`, from `cardDepth`) and the review page shows them on the answer (`CardDepth`).
+
+**Part of speech and readings from context (LANG-27, LANG-61, LANG-37).**
+`mitaii-core/src/lang/tagger.rs` is a small rule tagger run inside each language's analysis, after
+the dictionary ranking and before item keys are final. German: an article/determiner reading
+(*das*, *sein*) wins before a noun (a capitalised word, through up to two adjectives or numbers; not
+*Sie*, *Ihnen*, *Ich*), the verb at the end of a clause, the pronoun otherwise; a bare
+adjective-or-adverb is the adverb before a lower-case adjective and the adjective after a copula
+when punctuation closes the clause (a caption cut mid-sentence is not closed). Japanese: rules for
+the common homographs (何 なに/なん by the sound after it, 生 なま/せい, 一日, 人気, 市場, 最中, and
+fixed readings for 大人, 今日, 明日, 上手, 下手) reorder the token's entries and change its reading and
+item key (`lemma|reading`). Chinese: rules for 得, 地, 还, 长, 了, 着, 只, 种, 干, 行, 数 put the entry
+with the reading meant first, keeping the item key (Chinese keys have no reading). A thread-local
+switch (`without_tagger`) gives the analysis without it, for measuring.
+
+Furigana decide first where the source has them: `Language::analyze_with_readings` (wasm
+`analyzeWithReadings`, engine `Language.analyzeWithReadings`) takes reading hints in UTF-16 offsets
+and makes each word under one take the entry whose reading starts with the hinted kana. The reader
+already applies its ruby text in TypeScript (`withRubyReading`, READ-18); the engine call is there
+for sources that carry ruby without a DOM (subtitles), not yet wired by any of them.
+
+In the word panel a Japanese word written the same and read otherwise says "read なま here · also
+read せい、しょう" (`readingChoice`). The sense key (MINE-23) steps through the meanings of the
+entry in use and then on to the next entry that reads the word differently (`nextSenseStep`): the
+token takes that entry, reading and item key (`withRubyReading`), and a card then saves that
+reading.
+
+Measured on hand-checked lines (`mitaii-core/tests/tagger/{de,ja,zh}.txt`, the first German lines
+from the e2e video, the rest written for the ambiguous words; `cargo test --test tagger --
+--nocapture`), with the packs of 2026-12-21. A word the tokeniser joined with its neighbour (生ビール,
+还有) is checked inside the longer word where its reading can be told apart: the Chinese syllable at
+its place, the start of a Japanese reading when the rest is kana.
+
+| language | lines | words checked | tagger off | tagger on | analysis, off | analysis, on |
+| --- | --- | --- | --- | --- | --- | --- |
+| German | 25 | 29 | 17 (59 %) | 29 (100 %) | 0.04 ms a line | 0.02 ms a line |
+| Japanese | 23 | 25 | 17 (68 %) | 23 (92 %) | 0.03 ms | 0.05 ms |
+| Chinese | 21 | 24 | 14 (58 %) | 24 (100 %) | 0.02 ms | 0.02 ms |
+
+(Release build without LTO, 20 runs; the times are the same within noise.) The lines were written
+while the rules were, so the "on" column is not a held-out measure: it shows the rules do what they
+say on real sentences, not how often they are right on unseen text. German "Das" before a noun is now
+the article, which the pack keeps under *der*: the corpus says `Das{der}`, as it already said
+`die{der}`. The two Japanese misses are 一日 inside 一日中 and 四月一日, which the tokeniser joins
+into one word whose reading the tagger does not change. The tagger adds hundredths of a millisecond a
+line to analysis, which happens ahead of the line; drawing the line (the 16 ms budget of
+`lib/perf.ts`) is not touched.
+
+**Pitch accent (LANG-34).** `mitaii-pack/src/pitch.rs`: the Japanese pack's `accent` fact (one or
+several downstep positions, 0 = heiban) comes only from Wiktionary, in two layers.
+`mitaii-pack fetch-pitch` reads `{{ja-pron|acc=}}` from the pages of the nakadaka and "complex"
+accent categories (MediaWiki API, fifty pages a request, `maxlag`, a generic client name, backing
+off; about 350 requests and 40 minutes, because Wikimedia throttles) into
+`data/raw/wiktionary-ja-pitch.tsv`; the partial table is saved after every request with where to go
+on, so a stopped crawl resumes. Under it, the Tōkyō pattern categories of the kaikki.org extract give
+the number where the pattern fixes it: heiban → 0, atamadaka → 1, odaka → the number of morae,
+nakadaka only for three-mora words (→ 2). kaikki.org splits a page into one entry per part of speech
+and the category and the reading do not always land on the same one (箸: the category on the
+character entry, はし on the noun), so both are gathered per page and etymology; its readings are
+pronunciations (せー for せい), so both sides are compared by a sound key (`sound_key`: ー takes the
+vowel before it, えい and おう are long vowels). A group with two readings or two patterns gets none.
+Read on 2026-12-21 (17,555 pages): 32,927 of the pack's 219,426 Japanese entries have an accent
+(15 %), and 3,074 of the 5,243 entries among the 5,000 most frequent words (59 %). The popup draws
+the pack's accent with the existing pitch drawing (`pitchView`) when no imported dictionary gives
+one; the panel names other accents as numbers; cards draw high and low morae with the downstep
+(`CardDepth`, `accentMorae`).
+
+**Characters (LANG-35, LANG-55, LANG-36).** `mitaii-pack/src/strokes.rs` writes `strokes.json` into
+the pack folder: for Japanese from KanjiVG (stroke paths rounded to 0.1, the outermost named
+groups as parts; variant drawings skipped), for Chinese from Make Me a Hanzi (stroke medians turned
+into paths on its 1024 grid, parts from the decomposition, the etymology hint). The file is listed
+in the release (`release.rs`) and credited in the manifest (`strokes::credit`). A new page,
+`character.html?lang=ja&c=生` (`entrypoints/character`), shows the drawing played stroke by stroke
+(SVG `pathLength` dash animation; Play/Pause, Next stroke, From the start; reduced motion draws
+without animating), the parts (each opens its own page), KANJIDIC readings and meanings or the
+pack's Chinese entry, the learner's known words with the character and common words not known yet
+(by frequency; CC-CEDICT's capitalised names and titles, such as 大学 *Dà xué* "the Great Learning", left out).
+It opens from the ↗ button on each line of the panel's character list (popup, reader, manga and the
+dictionary page, which all use the same panel), through `depth:openCharacter`.
+
+The known-character set is every Han character of words in state `known` (`knownCharacters`, from
+the knowledge records; 60 s cache in the background). The panel says per character "you know it
+from N words" or "new to you"; the progress page has one line with the count
+(`KnownCharsLine`). `learnability(word, known)` (0–1, the share of a word's characters already
+known) is exported for word lists and card value (`depth:learnability` from pages).
+
+**Spaces between words (LANG-54).** `lib/lang-details/spacing.ts`: in Japanese and Chinese a thin
+gap (a CSS margin, `--mt-word-gap`, on `.mt-spaced` lines; the text is unchanged) between adjacent
+words of the subtitle line, a reader paragraph and a manga bubble (with the text layer shown).
+"Fade as you learn" (the default) measures each line on its own: full gap (0.3 em) up to 60 % of
+its counted words known, none from 90 %, linear between; "Always" and "Never". The setting is in the
+`overlayWords` storage key with the other line settings (Settings → General, per language).
+
+**UniDic (LANG-42)** stays a desktop option (decided 2026-12-21): its size (hundreds of MB) does not fit a browser
+download, and the gain is in readings and word boundaries the tagger and the IPADIC rules partly
+cover.
+
 ## Known limits of the current slice
 
 - Reading ahead of playback (section 51, W41) shares the one recogniser with live reading, first come
@@ -1546,8 +1752,8 @@ Tracks without sentence punctuation (speech recognition) are left alone, since n
 - In Firefox, the hidden test browser was seen to drop the background helper tab during a pack download (`packages/e2e/lib/harness.mjs` now reopens it and says so); not seen in Chromium, and not looked into further.
 - Computer voices (section 40): two downloads of voices that share files, started at the same time for two languages, each fetch the shared files (stored once); a version 1 voices database is upgraded by unit test only, not yet with a real installed voice in a browser; files of a download abandoned midway stay until the next removal of any voice.
 - Subtitles that just work (section 45, W34): the memory is keyed by the page's own title guess and host, so a player in another site's frame (embed hosters whose domain changes on every load) remembers per frame host, and a site that names episodes differently on two pages splits one title in two. The next episode is the number plus one in the same season: the first episode of the next season is not fetched ahead. The transcript and cards use the cleaned lines too: a transcript that keeps the notes while the line hides them is not built. Which video was chosen on a page with several is not remembered across reloads. Keyed sources (OpenSubtitles, SubDL, Jimaku) were ranked only on recorded shapes; `sources.mjs` checks the ranking live with the owner's keys.
-- Knowing words over time (section 46): every word of every watched line is now an exposure event, a few thousand per episode, so the `events` store grows several times faster than before; there is no compaction yet. In a cross-origin frame, focus cannot be seen, so a player in a frame counts while the tab is visible even if another window has focus. The forgetting stabilities, the 0.85 threshold, the 8/3 promotion thresholds and the sweep size are **Assumed** and not fitted to anyone's data. The weekly chart counts words known now by the week their latest change happened, so a word known, forgotten and known again moves to the later week. The reason after a quick look on a word seen often uses the engine's default threshold (8) to tell whether the quiet count restarted. The hidden test windows have no focus of their own (Firefox reports `document.hasFocus()` false), so `wave7-know.mjs` gives the video's tab the focus (Firefox through its parent process); that an everyday window in the foreground counts and a background window does not is taken from the standard, not watched. A word met in one session forgets more slowly than one never met (stability ×1.5), so the e2e moves the clock 400 days, not 200, to see a vocabulary-check word fade.
-- Language details (section 47): tone sandhi is applied only to tokens that line up one syllable per character, and a third tone before a third tone across two longer words is left as written (the rule depends on phrasing the engine cannot see). 不是 resolves to CC-CEDICT's “bu4 shi5” entry, so its second syllable shows neutral. Japanese names are found in subtitle lines only, not in page lookups (Shift on a web page), and name-like pieces JMnedict lacks as a whole stay separate; given names written in kana are found only before a name suffix. “Film” still starts with “thin layer”: no openly licensed sense frequencies exist to reorder untagged senses. Pitch accent (LANG-34) is not built: Kanjium's accent data has no clear provenance. The tone colours are ΔE 20 apart, not 40.
+- Knowing words over time (section 46): every word of every watched line is now an exposure event, a few thousand per episode, so the `events` store grows several times faster than before; since wave 11 old exposures are folded into summaries in the background (section 65). In a cross-origin frame, focus cannot be seen, so a player in a frame counts while the tab is visible even if another window has focus. The forgetting stabilities, the 0.85 threshold, the 8/3 promotion thresholds and the sweep size are **Assumed** and not fitted to anyone's data. The weekly chart counts words known now by the week their latest change happened, so a word known, forgotten and known again moves to the later week. The reason after a quick look on a word seen often uses the engine's default threshold (8) to tell whether the quiet count restarted. The hidden test windows have no focus of their own (Firefox reports `document.hasFocus()` false), so `wave7-know.mjs` gives the video's tab the focus (Firefox through its parent process); that an everyday window in the foreground counts and a background window does not is taken from the standard, not watched. A word met in one session forgets more slowly than one never met (stability ×1.5), so the e2e moves the clock 400 days, not 200, to see a vocabulary-check word fade.
+- Language details (section 47): tone sandhi is applied only to tokens that line up one syllable per character, and a third tone before a third tone across two longer words is left as written (the rule depends on phrasing the engine cannot see). 不是 resolves to CC-CEDICT's “bu4 shi5” entry, so its second syllable shows neutral. Japanese names are found in subtitle lines only, not in page lookups (Shift on a web page), and name-like pieces JMnedict lacks as a whole stay separate; given names written in kana are found only before a name suffix. “Film” still starts with “thin layer”: no openly licensed sense frequencies exist to reorder untagged senses. Pitch accent (LANG-34) is not built from Kanjium (no clear provenance); it came in section 66 from Wiktionary. The tone colours are ΔE 20 apart, not 40.
 - Reviews at scale (section 48, W36):
   - Audio clips are still data URLs inside the database; only frames moved to files.
   - After the frame move, Firefox's reported storage went up (23.8 → 33.4 MB for 600 frames). The
@@ -1575,3 +1781,137 @@ Tracks without sentence punctuation (speech recognition) are left alone, since n
 - Reviews, wave 10 (section 59, W50): the optimiser's thresholds (400 reviews, monthly) and every threshold for listening (14 days), gaps by ear and production (21 days) and retiring (180 days, 12 meetings in 3 sessions) are **Assumed**. Typed answers are browser-checked in German only. The voice fallback for book and manga cards is not browser-checked (no voice in the test profile). Pattern cards depend on the engine's words: 他把门关了 reads 把门 as one word, so 把 is not found there. Retiring, pattern cards and the level starter deck are unit-tested but not yet browser-checked. Starter cards have no example sentences (SRS-32). The silent exposure nudge (SRS-17) is not built; its setting is reserved in `ReviewSettings` but not shown.
 - Reading manga pages (section 61, W49): Japanese text comes out at 6.2 % character errors on the synthetic vertical pages; manga-ocr read the same bubbles at 0.1 % given their boxes but is 117 MB more and is not used (owner decision, docs/manga-ocr.md). About half of the furigana readings are found, small kana in them are often read as large ones. On real lettering (Pepper&Carrot) hand-drawn sound effects, signs and notes are mostly not found, and two bubbles side by side can be joined into one block. One thread only (extension pages are not cross-origin isolated); WebGPU not tried; the worker's memory was not measured.
 - The subtitle toolbox (section 62, W53): a fix is found again by its line's start time and text, so it does not carry to another file of the same episode whose times differ by more than 20 ms (the manager counts it as missing). A split falls at the playhead only when the video is paused inside the line; otherwise the time is shared by characters. The difficulty map counts the words the overlay shows as unknown, so it is empty until the lines are analysed and changes as words are learned. Skipping silences goes by the subtitle lines: speech without subtitles is skipped as quiet. In mitaii's fullscreen of a bare video, a site's own controls drawn outside the video are left behind. The protected-video note was tried with ClearKey on a local page, not on a real Widevine site; the address time formats of Vimeo, Dailymotion, Twitch, Niconico and the Internet Archive were not tried on those sites; the machine-made tag and shading were not checked in a browser on a real automatic YouTube track.
+- Manga, wave 11 (section 65, W59): manga-ocr reads one block at a time on one thread, about 1.2 s a bubble on top of the page reader; its decoder has no key-value cache (MANGA-21). Furigana right next to a bubble's outline are read as a column (MANGA-22). A scanned PDF takes the learned language. Pictures are still not in backups (MANGA-17, MANGA-20).
+- German, Japanese and Chinese in depth (section 66, W57): pitch accent covers 15 % of the Japanese
+  pack and 59 % of the 5,000 most frequent words (what Wiktionary has; reading it again needs
+  `mitaii-pack fetch-pitch`, about 40 minutes). The tagger is rules, measured on lines written with
+  them (not a held-out set); it cannot split what the tokeniser joins (一日中, 四月一日) and covers
+  only the homographs and polyphonic characters it names. Furigana decide a reading in the reader;
+  the engine's `analyzeWithReadings` is not used by any subtitle source yet (LANG-64). Chinese stroke
+  order is under the Arphic Public License (owner decision pending, docs/data-licences.md). Word
+  spacing is measured per line, so two lines next to each other can have different gaps; its 60 % and
+  90 % thresholds are Assumed. `learnability` is exported but not yet used by W51's value score or
+  W55's lists.
+
+
+### 67. More languages: packs from Wiktionary, normalisation, scripts without spaces, right to left, romanisation, switching (W56)
+
+**Packs for any language (LANG-03).** `crates/mitaii-pack/src/wiktionary.rs` builds a pack in the
+existing format from the English Wiktionary as kaikki.org extracts it, for any language kaikki.org
+has; `WIKI_LANGUAGES` lists the ones built and checked (Spanish, French, Russian, Korean, Arabic,
+Thai) and others ready to build with one command (Italian, Portuguese, Ukrainian, Polish, Hebrew,
+Persian, Greek, Turkish, Vietnamese). `mitaii-pack es fr ru ko ar th` builds them; they are not in
+the default build (`mitaii-pack` alone still builds German, Japanese and Chinese). The gzipped
+kaikki.org file is read while it downloads, straight from `curl`, so nothing is written to disk
+(a copy in `data/raw/kaikki-<lang>.jsonl.gz` is read instead when present). From each entry:
+
+- senses (the last, most specific gloss of each, with usage tags), everyday senses first;
+- the **inflection index**: every table form with a grammatical tag (case, number, person, tense,
+  mood, definiteness, comparison) is a key of its word. Forms that are other words (diminutives,
+  relational adjectives, the other aspect of a Russian verb, a feminine noun, hanja) are not.
+  Pronouns and articles keep only forms with a page of their own, since their tables list a whole
+  paradigm. Pages that only say "inflection of X" or "alternative/obsolete spelling of X" become keys
+  of X; old and alternative spellings listed among the forms too;
+- the written form with its marks (Russian stress, Arabic vowels) as another written form, the IPA
+  as the reading, Wiktionary's romanisation (Arabic, Thai, Persian, Hebrew) as the `roman` fact,
+  and the Commons recordings;
+- a frequency rank from wordfreq: the large list for Spanish, French, Russian, Arabic; only the
+  small list exists for Korean (fewer words ranked); none for Thai, whose entries have no rank.
+
+Every key is stored under the language's normalised form (`normalize::key`), which is what the
+analyser looks text up under. The tier these packs give is **Good**: the engine's single source of
+truth (`language_info`) says so for any generic-analyser language with a pack.
+
+**Normalisation (LANG-15).** `crates/mitaii-core/src/lang/normalize.rs`, used by the pack builder
+and by the generic analyser alike (exact text, then lower case, then this key). It folds case
+(Turkish and Azerbaijani dotted and dotless i), width forms, ligatures and presentation forms
+(NFKC on those characters only: on the whole text it would break Thai ำ apart), composes accents
+typed separately and Korean letters typed one by one into syllables, drops Arabic short vowels,
+shadda, tanween and tatweel, Hebrew points, Russian stress marks, folds Russian ё to е and the
+hamza seats of alif, and gives Persian, Urdu and Arabic each their own yeh and kaf. It keeps what
+changes a word: Latin, Greek and Vietnamese accents, Thai tone marks. Offsets never change: the key
+is only used to look up.
+
+**Attached particles.** The generic analyser knows a little about where a word's attached pieces
+end: Korean particles, Arabic and Hebrew prefixes and pronoun endings (ة written ت before a
+pronoun), Persian plural and indefinite endings, Spanish and Italian pronouns after a verb
+("dámelo" → dar, with the accent the pronoun added taken off). A piece comes off only when what is
+left is a word the dictionary has; the panel shows the word and what was attached.
+
+**Scripts without spaces (LANG-08).** With a pack, a run of Thai, Lao, Khmer, Burmese or Tibetan is
+split by the pack's words: of all the ways to cut the run into dictionary words and unknown
+letters, the one with the fewest unknown letters, then the fewest words (maximal matching), never
+cutting a grapheme cluster, never ending a word on a Thai or Lao vowel written before its
+consonant, nor starting one on a sign that belongs to the syllable before; Tibetan cuts only at a
+tsheg. Without a pack, the background splits with the browser's own `Intl.Segmenter`, since
+Unicode's rules alone cut Thai between every letter. Measured on 20 hand-split Thai sentences
+(scripts kept in `target/wave11/w56/thai-*`, not in the repository): the browser's segmenter (ICU 78,
+Node 26) finds boundaries with precision 0.875 and recall 0.986 (F1 0.927, 9 of 20 sentences exactly
+right) in 9.7 µs per line; the pack's words with precision 0.942 and recall 0.915 (F1 0.929, 10 of 20)
+in 249 µs per line for the whole analysis (split, lookup, keys, romanisation; the split alone is not
+timed apart). The segmenter cuts words the dictionary has whole (ภาษา|ไทย, พรุ่ง|นี้, น้อง|สาว); the
+pack keeps phrases Wiktionary lists as one word (ไปเที่ยว, ทำอาหาร, รถติด), each of which then has
+its own entry. Chosen: the pack's words when there is a pack (every
+piece is then a word the dictionary explains, and compounds the dictionary lists stay whole), the
+browser's segmenter when there is none.
+
+**Right to left (LANG-07).** The overlay's line and the reader's text get `dir="rtl"` for Arabic,
+Hebrew, Persian, Urdu, Pashto, Sindhi, Uyghur, Kurdish (Sorani), Yiddish and Dhivehi
+(`lib/overlay/direction.ts`, mirroring `right_to_left` in `generic.rs`; a script subtag decides
+first). The browser's bidirectional algorithm then places numbers and Latin words inside the line.
+The word cursor keys follow the screen: `[` moves left and `]` right, so in a right-to-left line
+`]` goes to the previous word in reading order (`cursorStep`). The popup is centred on the word,
+which needs no change for either direction. Parts of an Arabic word are drawn without a gap, so
+its letters stay joined.
+
+**Romanisation (LANG-11).** `crates/mitaii-core/src/lang/romanize.rs` gives each word of a line in
+a non-Latin script its romanisation (`Token.roman`). Scripts that spell their sounds are romanised
+from the letters, each by its country's standard: BGN/PCGN for Russian and Belarusian, the 2010
+national system for Ukrainian, the 2009 Streamlined System for Bulgarian, Serbian's own Latin
+alphabet, Macedonia's 2008 system, ELOT 743 for Greek, the Revised Romanization of Korean (with
+its main sound changes: 한국어 hangugeo, 신라 silla, 좋다 jota), Georgia's 2002 system. Russian
+takes the stress from the dictionary's marked form when the word is its headword (Сло́во → Slóvo).
+Scripts whose spelling does not say how a word sounds (Arabic and Hebrew without vowels, Thai, the
+scripts of India) take Wiktionary's romanisation of the word, only for the word itself: an
+inflected form sounds different, and nothing is better than something wrong. It is drawn like
+furigana, over words not known yet while readings are on (`romanOver`), so it fades as the
+learner learns; in the overlay and in the reader. Without a pack, romanisation from letters still
+works (`splitWordsIn`).
+
+**Several languages (LANG-12).** Knowledge, cards and stats were already per language. New:
+`lib/language-switch.ts` keeps "your languages" (switched to before, or with cards due), most
+recent first. The toolbar popup shows them as one-click buttons with what is due in each, and
+`Alt+Shift+L` (`switch-language` command) moves to the next. The popup also looks at what is on
+screen (the shown subtitle track's language, or its lines guessed, else the browser's
+`tabs.detectLanguage` of the page) and, when it is another language mitaii offers and not the
+learner's own, says "This looks like Spanish. Switch?"; "Not now" is remembered for that tab.
+`language-guess.ts` now tells Thai, Lao, Khmer, Burmese, Tibetan, Greek, Georgian, Armenian,
+Hebrew and Korean by script, Arabic from Persian and Urdu by their own letters, Ukrainian, Serbian,
+Macedonian and Belarusian by theirs, Russian from Bulgarian by common words, and more
+Latin-script languages by common words.
+
+**Twenty more languages in the choice.** `LANGUAGES` (protocol.ts) lists 23; the welcome page and
+the popup show each with its tier ("Spanish · Good support once downloaded"). Places that assumed
+three languages degrade: level presets exist for the Wiktionary languages with a frequency list
+(CEFR at German's rough sizes, TOPIK for Korean, both Assumed) and are hidden for the others;
+per-language settings offer everything to a language they know nothing about.
+
+**Packs built (2026-12-20, this machine, sources streamed, inside the build lock).** Entries, size of
+the pack folder, share with a frequency rank, build time: Spanish 100 054, 8.2 MB, 63 %, 7.5 s;
+French 80 875, 9.9 MB, 64 %, 8.4 s; Russian 54 311, 9.1 MB, 82 %, 11.1 s; Korean 33 459, 3.5 MB,
+38 %, 3.1 s; Arabic 22 418, 4.2 MB, 89 %, 11.2 s; Thai 19 123, 2.6 MB, none, 0.4 s (build times
+after the download, which took up to 40 s). Not published: `mitaii-pack release es fr ru ko ar th`
+prepares them.
+
+**Tested**: Rust tests for the kaikki parser on hand-written samples (senses, forms, the inflection
+index, Arabic and Thai marks, wordfreq spelling), normalisation, segmentation of Thai, Lao, Khmer and
+Tibetan, attached particles and romanisation (`cargo test -p mitaii-core -p mitaii-pack`); unit
+tests for direction, the cursor step, romanisation shown or not, language detection, the offer, the
+switch and the level presets (`test/w56-langs.test.ts`); `packages/e2e/wave11-langs.mjs` in Chromium
+159 and Firefox 162 (Spanish lookups through the inflection index and attached pronouns, an Arabic line
+right to left with a number and a Latin name, its lookup and the cursor keys, a Thai line split into
+words, Russian romanisation that goes once the word is known, the switch offer, "Your languages" and
+the tiers in the list; the same Arabic in the reader page, right to left with its cursor keys and
+romanisation, its title in the right order). **Documented**: the romanisation standards
+(docs/data-licences.md), the kaikki.org and wordfreq licences. **Assumed**: the CEFR and TOPIK level
+sizes; Hebrew, Persian and Urdu behave like Arabic (same `dir`, no packs built to try them).

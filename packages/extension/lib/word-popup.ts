@@ -44,6 +44,7 @@ import { explanationText } from './overlay/explain-text.ts';
 import { ensureOverlayI18n, languageNameOf } from './overlay/i18n.ts';
 import { keyHint } from './shortcuts.ts';
 import { DETAIL_FACTS, detailLines, quickDetails } from './lang-details/popup.ts'; // W37
+import { accentView, characterLinks, DEPTH_FACTS, governs, governsChip, otherReadings, withoutGoverns } from './lang-details/depth.ts'; // W57
 import { callModule } from './modules/types.ts';
 import { panelThemeCss, type PanelTheme } from './overlay-appearance.ts';
 import { getNote, saveNote, type Note } from './portability/notes.ts';
@@ -55,6 +56,9 @@ import { markNested, NestedLookup, nestedText } from './dictionaries/nested-look
 import { linksLine, openInDictionaryButton } from './dictionaries/panel-extras.ts'; // W45
 import { importantUsage, splitUsage, usageChips } from './dictionaries/usage-tags.ts'; // W45
 import { loadWatching } from './watching.ts'; // W45
+import { loadWordUses, wordUsesBody } from './library/panel.ts'; // W55 (DICT-08, DICT-11)
+import type { WordUses } from './library/service.ts'; // W55
+import { knowingBlock, loadKnowingPanel, type KnowingPanel } from './knowledge/panel.ts'; // W54 (KNOW-19, KNOW-20)
 
 /** The popup's stylesheet: its theme variables (both themes) and the rules that use them. */
 export const WORD_POPUP_CSS = panelThemeCss() + nestedThemeCss() + css;
@@ -151,6 +155,8 @@ export interface WordView {
    * the overlay's `AiLookahead.choice(line, token)`. Shown labelled as AI, next to the dictionary.
    */
   ai?: { entryId: number; sense: number; gloss: string };
+  /** W58 (AI-06): the follow-up chat under the AI's pick (lib/ai/chat-view.ts), owned by the overlay. */
+  aiChat?: HTMLElement;
   /** The key that undoes an automatic change while pinned, shown on the Undo button ('' or absent: none). */
   undoKey?: string;
 }
@@ -179,6 +185,8 @@ interface PanelData {
   requested?: boolean;
   hits?: DictionaryHit[];
   chars?: Record<string, Entry[]>;
+  /** W57 (LANG-36): how many known words use each of the word's characters. */
+  charsKnown?: Record<string, number>;
   /** Word audio (DICT-09): what plays, the menu of recordings. */
   audio?: WordAudio;
   /** The learner's note: undefined until loaded, null when there is none. */
@@ -195,6 +203,10 @@ interface PanelData {
   undoError?: string;
   /** AI translations asked for in this popup, per entry id (LANG-04). */
   translations?: Map<number, Translation>;
+  /** W55 (DICT-08, DICT-11): how often the word is in the learner's library, and lines they met it in. */
+  library?: WordUses;
+  /** W54: read and by ear (KNOW-19), and the word's known relatives (KNOW-20). */
+  knowing?: KnowingPanel;
 }
 
 interface Translation {
@@ -351,13 +363,15 @@ export class WordPopup {
     panel.explainSeq = seq;
     try {
       // The engine says why in English; in another language the record lets it be said there (explain-text.ts).
-      const [explanation, record] = await Promise.all([
+      const [explanation, record, knowing] = await Promise.all([
         explainWord(this.lang, key),
         getLocale() === SOURCE_LOCALE ? undefined : callModule<KnowledgeRecord | null>({ type: 'overlay:record', lang: this.lang, key }).catch(() => null),
+        this.view?.pinned ? loadKnowingPanel(this.lang, token).catch(() => undefined) : undefined, // W54
       ]);
       if (panel.explainSeq !== seq) return;
       panel.explanation = explanation;
       panel.record = record ?? undefined;
+      if (knowing) panel.knowing = knowing; // W54
     } catch {
       return;
     }
@@ -430,6 +444,26 @@ export class WordPopup {
         ? callModule<Record<string, Entry[]>>({ type: 'dict:chars', lang: this.lang, chars }).then(
             (found) => {
               panel.chars = found;
+              redraw();
+            },
+            () => {},
+          )
+        : undefined,
+      // W57 (LANG-36): which of its characters the learner knows from other words.
+      chars.length
+        ? callModule<Record<string, number>>({ type: 'depth:charsKnown', lang: this.lang, chars }).then(
+            (known) => {
+              panel.charsKnown = known;
+              redraw();
+            },
+            () => {},
+          )
+        : undefined,
+      // W55 (DICT-08, DICT-11): the learner's own library.
+      token.itemKey
+        ? loadWordUses(this.lang, token.itemKey).then(
+            (uses) => {
+              panel.library = uses;
               redraw();
             },
             () => {},
@@ -547,7 +581,9 @@ export class WordPopup {
     if (!view || !this.anchor) return;
     const { token, pinned, state } = view;
     // Redrawing while the learner writes a note would throw away the focus (and what IME is composing).
-    if (pinned && this.panels.get(token)?.editing && this.el.querySelector('.note-input')) {
+    // W58: nor while a question to AI help is being typed.
+    const typingQuestion = (this.el.getRootNode() as Document | ShadowRoot).activeElement?.classList?.contains('ai-chat-input') && this.el.contains((this.el.getRootNode() as Document | ShadowRoot).activeElement);
+    if (pinned && ((this.panels.get(token)?.editing && this.el.querySelector('.note-input')) || typingQuestion)) {
       this.place(this.anchor);
       return;
     }
@@ -580,7 +616,7 @@ export class WordPopup {
       'head',
       grammar?.article && h('span', `article ${grammar.gender}`, grammar.article),
       h('span', 'headword', token.lemma ?? token.text),
-      token.reading && token.reading !== token.lemma && h('span', 'reading', token.reading),
+      token.reading && token.reading !== token.lemma && ((this.lang === 'ja' && best?.reading && toHiragana(best.reading) === toHiragana(token.reading) && accentView(token.reading, best)) || h('span', 'reading', token.reading)),
       token.pos && h('span', 'pos', token.pos),
       grammar?.plural && h('span', 'forms', `${PANEL_TEXT.plural} ${grammar.plural}`),
       // W37: verb forms, a measure word, the reading as said.
@@ -609,13 +645,16 @@ export class WordPopup {
     const { token } = view;
     const panel = this.panelFor(token);
     const hits = panel.hits ?? [];
-    const out: Child[] = [this.panelHead(token, best, hits, panel), this.panelTools(token, best), this.stateReason(token, panel)];
+    const out: Child[] = [this.panelHead(token, best, hits, panel), this.panelTools(token, best), this.stateReason(token, panel), knowingBlock(panel.knowing, this.view?.state, this.lang)]; // W54: knowingBlock
     const grammar = grammarLine(best);
     if (grammar) out.push(grammar);
     // W37: verb forms and auxiliary, measure words, tones as said, kind of name.
     out.push(...detailLines(token, best));
     if (token.parts?.length) out.push(partsLine(token));
     if (view.ai) out.push(this.aiBlock(token, view.ai));
+    // W55 (DICT-11): the learner's own examples first, then the dictionaries'.
+    const own = wordUsesBody(panel.library, this.lang);
+    if (own.length) out.push(this.section('library', t('libraryPanel.title'), own));
 
     const order = this.sectionOrder(hits);
     for (const id of order) {
@@ -632,7 +671,7 @@ export class WordPopup {
     const chars = this.lang === 'ja' || this.lang === 'zh' ? hanCharacters(token.lemma ?? best?.headword ?? token.text) : [];
     if (chars.length && (panel.chars || hits.some((x) => x.kanji.length))) {
       const kanji = hits.flatMap((x) => x.kanji);
-      out.push(this.section('chars', PANEL_TEXT.characters, charactersBody(chars, this.lang, panel.chars ?? {}, kanji)));
+      out.push(this.section('chars', PANEL_TEXT.characters, characterLinks(charactersBody(chars, this.lang, panel.chars ?? {}, kanji), chars, this.lang, panel.charsKnown)));
     }
 
     out.push(this.noteSection(view, best, panel));
@@ -676,7 +715,7 @@ export class WordPopup {
     const at = token.entryIds?.slice(0, MAX_ENTRIES).indexOf(ai.entryId) ?? -1;
     const entry = at >= 0 ? this.entries.get(ai.entryId) : undefined;
     const where = entry && ai.sense >= 0 && ai.sense < entry.senses.length && !this.settings.disabled.includes(PACK_ID) ? POPUP_TEXT.aiPickSense(ai.sense + 1) : null;
-    return h('div', 'wp-ai-block', h('div', 'wp-ai-head', h('span', 'wp-ai-badge', POPUP_TEXT.aiLabel), POPUP_TEXT.aiPick), h('div', 'wp-ai-gloss', ai.gloss), where && h('small', 'wp-ai-where', where));
+    return h('div', 'wp-ai-block', h('div', 'wp-ai-head', h('span', 'wp-ai-badge', POPUP_TEXT.aiLabel), POPUP_TEXT.aiPick), h('div', 'wp-ai-gloss', ai.gloss), where && h('small', 'wp-ai-where', where), this.view?.aiChat ?? null); // W58: aiChat
   }
 
   /** LANG-04: the offer to translate English fallback meanings, or how it went. */
@@ -764,6 +803,7 @@ export class WordPopup {
     const readingKana = reading && this.lang === 'ja' ? toHiragana(reading) : undefined;
     // The first pitch any dictionary gives for this reading.
     const pitch = readingKana ? hits.flatMap((x) => x.pitches).find((p) => p.reading === readingKana || p.term === readingKana) : undefined;
+    const packAccent = !pitch && this.lang === 'ja' && reading !== headword ? accentView(reading, best) : null;
     const rank = best?.freq;
     const audio = this.audioFor(token, best);
     // The pinned panel is open: the built-in voice starts loading if it is what will speak.
@@ -776,17 +816,35 @@ export class WordPopup {
         'head',
         grammar?.article && h('span', `article ${grammar.gender}`, grammar.article),
         h('span', 'headword', headword),
-        reading && !pitch && reading !== headword && h('span', 'reading', this.lang === 'zh' ? pinyinMarks(reading) : reading),
+        reading && !pitch && !packAccent && reading !== headword && h('span', 'reading', this.lang === 'zh' ? pinyinMarks(reading) : reading),
         pitch && pitchView(pitch.reading, pitch.pitches[0]!),
+        // W57 (LANG-34): the pack's own accent, when no imported dictionary gives one.
+        packAccent,
         h('span', 'play-group', playButton(audio), menuButton(audio, headword)),
         bandChip(rank),
         rank != null && h('span', 'rank', rankText(rank)),
       ),
+      this.readingChoice(token, best),
       audioLine(audio),
       audioOffer(audio),
       audioMenu(audio, headword),
     );
     return head;
+  }
+
+  /**
+   * W57 (LANG-37): a word written the same and read differently (生 なま, せい): the reading chosen for
+   * this place, and the others; the sense key steps through them after the meanings.
+   */
+  private readingChoice(token: Token, best: Entry | undefined): HTMLElement | null {
+    if (this.lang !== 'ja' || !best?.reading) return null;
+    const loaded = (token.entryIds ?? []).map((id) => this.entries.get(id)).filter((e): e is Entry => Boolean(e));
+    const others = otherReadings(best, loaded);
+    if (!others.length) return null;
+    // The readings are Japanese inside the learner's sentence: each carries its own lang.
+    const ja = (text: string) => Object.assign(h('span', 'rc-reading', text), { lang: 'ja' });
+    const fill = (template: string, value: string) => template.split('\u0000').flatMap((part, i) => (i ? [ja(value), part] : [part]));
+    return h('div', 'reading-choice', ...fill(t('depth.readingHere', { reading: '\u0000' }), best.reading), ' · ', ...fill(t('depth.readingOthers', { readings: '\u0000' }), others.join('、')));
   }
 
   /**
@@ -861,7 +919,7 @@ export class WordPopup {
       const e = this.entries.get(id);
       if (!e) return;
       const facts = Object.entries(e.info ?? {})
-        .filter(([k]) => !['gender', 'usuallyKana', 'plural', 'genitive', 'audio', ...DETAIL_FACTS].includes(k))
+        .filter(([k]) => !['gender', 'usuallyKana', 'plural', 'genitive', 'audio', ...DETAIL_FACTS, ...DEPTH_FACTS].includes(k))
         .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
       const grammar = nounGrammar(e);
       const active = n === 0 ? activeSense(token, e) : -1;
@@ -878,7 +936,7 @@ export class WordPopup {
             'entry-head',
             grammar?.article && h('span', `article ${grammar.gender}`, grammar.article),
             h('b', undefined, e.headword),
-            e.reading && h('span', 'reading', this.lang === 'zh' ? pinyinMarks(e.reading) : e.reading),
+            e.reading && ((this.lang === 'ja' && accentView(e.reading, e)) || h('span', 'reading', this.lang === 'zh' ? pinyinMarks(e.reading) : e.reading)),
             h('span', 'pos', e.pos.join(', ')),
             e.forms?.length ? h('span', 'forms', e.forms.slice(0, 4).join(' · ')) : null,
             n > 0 ? bandChip(e.freq) : null,
@@ -893,7 +951,9 @@ export class WordPopup {
             ...e.senses.map((s, i) => {
               const examples = (s as typeof s & { examples?: { text: string; translation?: string }[] }).examples ?? [];
               // W45 (DICT-21): usage as translated chips; other tags (parts of speech, fields) as before.
-              const { usage, other: tags } = splitUsage((s.tags ?? []).filter((t) => t !== AI_TRANSLATION_LABEL));
+              const { usage, other: tags } = splitUsage(withoutGoverns((s.tags ?? []).filter((t) => t !== AI_TRANSLATION_LABEL)));
+              // W57 (LANG-24): the case or preposition this meaning takes.
+              const gov = governsChip(governs(s.tags));
               const translated = isAiTranslated(s);
               const fresh = asked?.senses[i];
               const cls = [i === active ? 'active' : '', i === ai ? 'wp-ai-sense' : ''].filter(Boolean).join(' ');
@@ -904,6 +964,8 @@ export class WordPopup {
                 nestedText(s.glosses.join('; '), glossLang === this.lang ? 'all' : 'script'),
                 usage.length ? ' ' : null,
                 usageChips(usage),
+                gov ? ' ' : null,
+                gov,
                 i === ai ? h('span', 'wp-ai-badge wp-inline', POPUP_TEXT.aiLabel) : null,
                 tags.length ? h('small', undefined, ` ${tags.join(', ')}`) : null,
                 translated ? aiTranslationLine(s.glosses.join('; '), s.aiSource, true) : null,

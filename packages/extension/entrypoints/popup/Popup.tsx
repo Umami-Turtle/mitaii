@@ -16,6 +16,9 @@ import { callReviews } from '../../lib/review/messages.ts';
 import { ALL_HOSTS, companionOrigins, hostTurnedOn, loadSites, originPattern } from '../../lib/sites.ts';
 import { VideoEstimate, VocabularyCheck } from './VideoEstimate.tsx';
 import { ProgressLink } from '../../lib/knowledge/ProgressLink.tsx'; // W35
+import { LanguageSwitch } from './LanguageSwitch.tsx'; // W56 (LANG-12)
+import { LanguageOption, languageItems, useLanguageTiers } from '../../lib/language-choice.tsx'; // W56 (LANG-02)
+import { switchLanguage } from '../../lib/language-switch.ts'; // W56
 import { DEFAULT_SETTINGS, LANGUAGES, loadSettings, saveSettings, send, type PackStatus, type Request, type ReviewCounts, type Settings } from '../../lib/protocol.ts';
 
 const megabytes = (bytes: number) => t('settings.about.megabytes', { n: Math.max(1, Math.round(bytes / 1e6)) });
@@ -283,6 +286,7 @@ export function Popup() {
   }, []);
 
   const lang = settings.targetLang;
+  const tiers = useLanguageTiers(LANGUAGES.map((l) => l.code)); // W56 (LANG-02): each language's tier in the list
   useEffect(() => {
     let current = true;
     setPack(undefined);
@@ -359,9 +363,19 @@ export function Popup() {
       >
         {t('dictPage.popupLink')}
       </Button>
+      {/* W55 (DISC-09): everything watched and read, word lists, search and listening drills. */}
+      <Button
+        className="open-video open-library"
+        data-variant="ghost"
+        onClick={() => void browser.tabs.create({ url: (browser.runtime.getURL as (path: string) => string)('/library.html') }).then(() => window.close())}
+      >
+        {t('library.popupLink')}
+      </Button>
 
       <VocabularyCheck lang={lang} />
       <ProgressLink lang={lang} />
+
+      <LanguageSwitch lang={lang} nativeLang={settings.nativeLang} due={due} onSwitch={(targetLang) => change({ targetLang })} />
 
       <section className="settings" aria-label={t('popup.settings.label')}>
         <Field className="setting">
@@ -372,15 +386,14 @@ export function Popup() {
         </Field>
         <Field className="setting">
           <FieldLabel>{t('popup.learning')}</FieldLabel>
-          <Select value={settings.targetLang} onValueChange={(value) => value && change({ targetLang: value })}>
+          <Select value={settings.targetLang} items={languageItems()} onValueChange={(value) => value && (void switchLanguage(String(value), settings.targetLang).catch(() => {}), change({ targetLang: String(value) }))}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {LANGUAGES.map((l) => (
-                <SelectItem key={l.code} value={l.code}>
-                  {languageName(l.code)}
-                  {due[l.code]?.due ? ` · ${t('popup.languageDue', { count: due[l.code]!.due })}` : ''}
+                <SelectItem key={l.code} value={l.code} label={languageName(l.code)}>
+                  <LanguageOption code={l.code} support={tiers[l.code]} extra={due[l.code]?.due ? ` · ${t('popup.languageDue', { count: due[l.code]!.due })}` : ''} />
                 </SelectItem>
               ))}
             </SelectContent>

@@ -111,7 +111,8 @@ in with write access to the repository, or `GH_TOKEN` set; cargo for the build; 
   (`packs.json` at the top). Publishing a dated release runs the packs repository's
   `.github/workflows/pages.yml`, which copies that release to `<tag>/` and writes `packs.json`
   with its `base` pointing there. Run that workflow by hand to mirror again what `packs-index`
-  names. Pages must be on with "GitHub Actions" as its source.
+  names. The run the release starts is refused (the `github-pages` environment deploys only from
+  `main`), so the script also starts one by hand on `main` (`gh workflow run pages.yml`). Pages must be on with "GitHub Actions" as its source.
 
 Neither is ever marked "latest", so the packs can share a repository with the app's own releases
 without either taking the other's place. The script uploads the dated release as a draft, checks

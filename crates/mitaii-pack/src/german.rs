@@ -110,6 +110,9 @@ struct Word {
 #[derive(Deserialize)]
 struct WordSense {
     glosses: Option<Vec<String>>,
+    /// The gloss with its notes ("(intransitive) to wait (for) [with auf (+ accusative)]"), for
+    /// the cases and prepositions a sense governs (LANG-24).
+    raw_glosses: Option<Vec<String>>,
     tags: Option<Vec<String>>,
     form_of: Option<Vec<Target>>,
     alt_of: Option<Vec<Target>>,
@@ -229,6 +232,121 @@ fn verb_facts(forms: &[Form], info: &mut Info) {
     }
 }
 
+/// Prepositions that always take the same case.
+const FIXED_CASE: &[(&str, &str)] = &[
+    ("aus", "dat"),
+    ("bei", "dat"),
+    ("mit", "dat"),
+    ("nach", "dat"),
+    ("seit", "dat"),
+    ("von", "dat"),
+    ("zu", "dat"),
+    ("gegenüber", "dat"),
+    ("für", "acc"),
+    ("um", "acc"),
+    ("durch", "acc"),
+    ("gegen", "acc"),
+    ("ohne", "acc"),
+    ("wegen", "gen"),
+    ("statt", "gen"),
+    ("trotz", "gen"),
+];
+/// Prepositions that take the accusative or the dative.
+const TWO_WAY: &[&str] = &["an", "auf", "in", "über", "unter", "vor", "hinter", "neben", "zwischen"];
+
+/// The tag a sense carries for each case or preposition it governs (LANG-24).
+pub const GOVERNS_TAG: &str = "gov:";
+
+fn case_code(word: &str) -> Option<&'static str> {
+    match word.trim_matches(|c: char| !c.is_alphabetic()) {
+        "accusative" => Some("acc"),
+        "dative" => Some("dat"),
+        "genitive" => Some("gen"),
+        _ => None,
+    }
+}
+
+/// What a sense governs, from Wiktionary's notes in its raw gloss
+/// ("[with dative ‘someone’ and bei (+ dative) ‘with’]") and its tags
+/// (reflexive, dative reflexive): `refl` or `refl-dat` for "sich", `acc`,
+/// `dat` or `gen` for an object's case, `auf+acc` for a preposition and its
+/// case, and the bare preposition (`auf`) when the note gives no case for
+/// one that takes either. Items marked rare are left out.
+pub fn governed(raw_gloss: &str, tags: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut add = |item: String| {
+        if !out.contains(&item) {
+            out.push(item);
+        }
+    };
+    if tags.iter().any(|t| t == "reflexive") {
+        add(if tags.iter().any(|t| t == "dative") { "refl-dat" } else { "refl" }.into());
+    }
+    let mut rest = raw_gloss;
+    while let Some(open) = rest.find('[') {
+        let Some(close) = rest[open..].find(']').map(|c| open + c) else {
+            break;
+        };
+        let note = &rest[open + 1..close];
+        rest = &rest[close + 1..];
+        if !note.contains("with ") {
+            continue;
+        }
+        // What is in quotes is English: "‘to be interested in’".
+        let mut plain = String::new();
+        let mut quoted = false;
+        for c in note.chars() {
+            match c {
+                '‘' => quoted = true,
+                '’' => {
+                    quoted = false;
+                    plain.push(' ');
+                }
+                _ if !quoted => plain.push(c),
+                _ => {}
+            }
+        }
+        let plain = plain.replace("(+", " (+ ").replace("  ", " ");
+        let words: Vec<&str> = plain.split_whitespace().collect();
+        let mut i = 0;
+        while i < words.len() {
+            let w = words[i].trim_matches(|c: char| c == ',' || c == ';');
+            let rare = i > 0 && (words[i - 1].contains("rare") || words[i - 1] == "rarely");
+            // "auf (+ accusative)"
+            if words.get(i + 1) == Some(&"(+")
+                && let Some(case) = words.get(i + 2).and_then(|c| case_code(c))
+            {
+                if !rare && w.chars().all(char::is_lowercase) {
+                    add(format!("{w}+{case}"));
+                }
+                i += 3;
+                continue;
+            }
+            if let Some(case) = case_code(w) {
+                if !rare {
+                    add(case.into());
+                }
+                i += 1;
+                continue;
+            }
+            // "with zu", "or von": a preposition named without its case.
+            let after_link = i > 0 && matches!(words[i - 1], "with" | "or" | "and");
+            let ends = words
+                .get(i + 1)
+                .is_none_or(|n| matches!(*n, "or" | "and" | "along") || words[i].ends_with(',') || words[i].ends_with(';'));
+            if after_link && ends && !rare {
+                if let Some((_, case)) = FIXED_CASE.iter().find(|(p, _)| *p == w) {
+                    add(format!("{w}+{case}"));
+                } else if TWO_WAY.contains(&w) {
+                    add(w.to_owned());
+                }
+            }
+            i += 1;
+        }
+    }
+    out
+}
+
 fn add_key(entry: &mut Entry, key: &str) {
     if !entry.keys.iter().any(|k| k == key) {
         entry.keys.push(key.to_owned());
@@ -296,6 +414,13 @@ pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
                 .filter(|t| KEEP_TAGS.contains(&t.as_str()))
                 .cloned()
                 .collect();
+            let mut tags = tags;
+            // LANG-24: the cases and prepositions verbs and adjectives govern, as `gov:` tags.
+            if matches!(pos, "verb" | "adj") {
+                let raw = s.raw_glosses.as_ref().and_then(|g| g.first()).map_or("", String::as_str);
+                let all_tags = s.tags.as_deref().unwrap_or(&[]);
+                tags.extend(governed(raw, all_tags).into_iter().map(|g| format!("{GOVERNS_TAG}{g}")));
+            }
             senses.push(Sense {
                 glosses: vec![gloss.clone()],
                 tags: (!tags.is_empty()).then_some(tags),
@@ -746,6 +871,28 @@ mod tests {
         assert_eq!(
             fact(&both, "conjugation"),
             Some(InfoValue::Many(vec!["strong".into(), "weak".into()]))
+        );
+    }
+
+    #[test]
+    fn reads_the_cases_and_prepositions_a_sense_governs() {
+        let tags = |t: &[&str]| t.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(governed("(intransitive) to wait (for) [with auf (+ accusative)]", &tags(&["intransitive"])), ["auf+acc"]);
+        assert_eq!(governed("to help (someone); to assist; to aid [with dative ‘someone’ and bei (+ dative) ‘with’]", &[]), ["dat", "bei+dat"]);
+        assert_eq!(governed("to belong to, be a part of [with zu ‘something’]", &[]), ["zu+dat"]);
+        assert_eq!(governed("(reflexive) to look forward to [with auf (+ accusative)]", &tags(&["reflexive"])), ["refl", "auf+acc"]);
+        assert_eq!(governed("(transitive, dative reflexive) to imagine", &tags(&["dative", "reflexive", "transitive"])), ["refl-dat"]);
+        assert_eq!(
+            governed("(intransitive or rarely transitive) to think [with an (+ accusative) ‘about something’ or (rare) accusative ‘something, e.g. a thought’]", &[]),
+            ["an+acc"]
+        );
+        assert_eq!(governed("(reflexive, poetical) to take delight in [with genitive]", &tags(&["reflexive"])), ["refl", "gen"]);
+        assert_eq!(governed("proud [with auf (+ accusative) ‘of someone/something’]", &[]), ["auf+acc"]);
+        assert_eq!(governed("ought to be [with past participle]", &[]), Vec::<String>::new());
+        assert_eq!(governed("to depend [with von (+ dative) ‘on something’]", &[]), ["von+dat"]);
+        assert_eq!(
+            governed("(transitive) to ask, to invite [with accusative ‘someone’, along with auf (+ accusative) ‘to something’ or zu ‘to something’]", &[]),
+            ["acc", "auf+acc", "zu+dat"]
         );
     }
 

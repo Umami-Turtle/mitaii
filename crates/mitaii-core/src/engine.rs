@@ -122,6 +122,20 @@ impl Language {
             .collect()
     }
 
+    /// W57 (LANG-37): `analyze`, with the readings the source gives
+    /// (furigana) deciding the words under them. `readings` holds each
+    /// line's hints; a line without any is analysed as usual.
+    pub fn analyze_with_readings(&self, lines: &[&str], readings: &[Vec<crate::lang::tagger::ReadingHint>]) -> Vec<Vec<Token>> {
+        let found = Found::new(&self.dict);
+        let mut out = self.analyze(lines);
+        for (tokens, hints) in out.iter_mut().zip(readings) {
+            if !hints.is_empty() && !crate::lang::tagger::apply_readings(tokens, hints, &found).is_empty() {
+                self.support.finish_line(tokens, &found);
+            }
+        }
+        out
+    }
+
     /// The tokens of `line` with the text between UTF-16 offsets `start` and
     /// `end` made one word, as when the learner drags across it.
     pub fn resplit(&self, line: &str, start: u32, end: u32) -> Vec<Token> {

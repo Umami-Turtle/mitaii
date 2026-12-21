@@ -7,7 +7,10 @@ pub mod generic;
 pub mod ja;
 pub mod ja_words;
 pub mod lookup;
+pub mod normalize; // W56 (LANG-15)
 pub mod resplit;
+pub mod tagger; // W57 (LANG-27, LANG-37, LANG-61)
+pub mod romanize; // W56 (LANG-11)
 pub mod tones;
 pub mod zh;
 pub mod zhuyin;
@@ -77,6 +80,12 @@ pub struct Token {
     /// The dictionary's reading stays in `reading`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spoken: Option<String>,
+    /// W56 (LANG-11): the word in Latin letters, for languages in other
+    /// scripts (Russian "privet", Korean "hangugeo", Thai "paa-sǎa"): by the
+    /// script's standard scheme, or the dictionary's romanisation of the
+    /// exact word. See `romanize.rs`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roman: Option<String>,
 }
 
 /// A dictionary phrase found across several tokens of a line.

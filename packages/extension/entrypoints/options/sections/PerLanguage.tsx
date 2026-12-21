@@ -14,6 +14,8 @@ import { useT } from '../../../lib/i18n/react.tsx';
 import { appliesTo, clearLanguage, languagesWithOwnValues, languageValues, setLanguageValue, valueFor, type PerLanguageKey } from '../../../lib/per-language.ts';
 import { LANGUAGES } from '../../../lib/protocol.ts';
 import type { ModeSettings, WatchSettings } from '../../../lib/watching.ts';
+import { writesWithoutSpaces } from '../../../lib/lang-details/spacing.ts'; // W57 (LANG-54)
+import { WordSpacingSetting } from './WordSpacing.tsx'; // W57 (LANG-54)
 
 const ALL = 'all';
 
@@ -89,6 +91,7 @@ export function PerLanguageSettings({ w, change, setMode, chineseReading, chines
       {row('blurTranslation', t('watching.blurTranslation'), t('setup.hint.blurTranslation'))}
       {row('gender', t('watching.gender'), t('watching.genderHint'))}
       {chinese && chineseTones}
+      {(!lang || writesWithoutSpaces(lang)) && <WordSpacingSetting />}
       {lang && own && (
         <div>
           <Button data-variant="ghost" onClick={() => change((cur) => clearLanguage(cur, lang))}>

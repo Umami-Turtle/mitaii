@@ -51,6 +51,10 @@ export const LANG_DE_LINES = ['Wir gehen morgen ins Kino.', 'Er fährt jeden Tag
 export const LANG_JA_LINES = ['翔太くんとさくらちゃんが来た。', 'ジョンさんはお茶を飲んだ。', '田中さんは経済的な理由で辞めた。'];
 /** W37: tone changes (你好, 不是, 一个, 一起), a noun with a measure word (书), a chengyu (一石二鸟). */
 export const LANG_ZH_LINES = ['你好，这不是我的书。', '我们一起买一个东西吧。', '这真是一石二鸟。'];
+/** W57 (wave11-depth.mjs): a verb with its preposition and case, a verb with the dative. */
+export const DEPTH_DE_LINES = ['Ich warte auf den Bus.', 'Er hilft mir gern.'];
+/** W57: 生 read なま and せい, a word with its pitch accent (箸), a line for the spaces between words. */
+export const DEPTH_JA_LINES = ['生の魚は苦手です。', '生と死について考える。', '箸を使って食べました。'];
 
 const stamp = (ms, sep = '.') => {
   const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
@@ -133,6 +137,11 @@ function makeFixtures(dir) {
     fs.writeFileSync(path.join(dir, `lang-${lang}.vtt`), vtt(lines));
     fs.writeFileSync(path.join(dir, `lang-${lang}.html`), page(`Language details ${lang}`, `<video id="v" src="video.mp4" controls muted autoplay playsinline><track kind="subtitles" srclang="${lang}" label="${label}" src="lang-${lang}.vtt" default></video>${REPORT}`));
   }
+  // W57 (wave11-depth.mjs): German and Japanese in depth.
+  for (const [lang, label, lines] of [['de', 'Deutsch', DEPTH_DE_LINES], ['ja', '日本語', DEPTH_JA_LINES]]) {
+    fs.writeFileSync(path.join(dir, `depth-${lang}.vtt`), vtt(lines));
+    fs.writeFileSync(path.join(dir, `depth-${lang}.html`), page(`Depth ${lang}`, `<video id="v" src="video.mp4" controls muted autoplay playsinline><track kind="subtitles" srclang="${lang}" label="${label}" src="depth-${lang}.vtt" default></video>${REPORT}`));
+  }
   // A player in the style of Vidstack: its own track list, a language loaded only once selected, captions
   // drawn by the player itself. The video's text tracks only mirror the list, without files or cues.
   const toCues = (lines) => cues(lines).map((c) => ({ startTime: c.start / 1000, endTime: c.end / 1000, text: c.text }));
@@ -191,7 +200,7 @@ h.on(Hls.Events.MANIFEST_PARSED, () => { h.subtitleTrack = 0; document.getElemen
 }
 
 /** Serves the fixtures with byte ranges (video seeking needs them). The frame page embeds the other host. */
-export function startSite(port = 8765) {
+export function startSite(port = Number(process.env.E2E_SITE_PORT || 8765)) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mitaii-site-'));
   makeFixtures(dir);
   const types = { '.html': 'text/html; charset=utf-8', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8', '.m3u8': 'application/vnd.apple.mpegurl', '.ts': 'video/mp2t', '.js': 'text/javascript', '.mpd': 'application/dash+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webvtt': 'text/vtt; charset=utf-8' };

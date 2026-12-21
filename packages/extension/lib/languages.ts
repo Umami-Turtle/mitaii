@@ -15,7 +15,7 @@
  * Meanings in the learner's own language (LANG-04, DICT-12) come from the pack's gloss files,
  * laid over the English entries here (see `gloss-language.ts`).
  */
-import { initEngine, loadLanguage, MANIFEST_FILE, PACK_FILE, shortGloss, splitWords, type Entry, type Language, type LookupResult, type PackManifest, type SearchResult, type Token } from '@mitaii/engine';
+import { initEngine, loadLanguage, MANIFEST_FILE, PACK_FILE, shortGloss, splitWordsIn, type Entry, type Language, type LookupResult, type PackManifest, type SearchResult, type Token } from '@mitaii/engine';
 import { browser } from 'wxt/browser';
 // W1b (PLAT-21): the engine restarts itself after a crash; see the reset hook below.
 import { onEngineReset } from '@mitaii/engine';
@@ -84,6 +84,17 @@ async function packFiles(lang: string): Promise<PackFiles | undefined> {
   };
   const manifest = JSON.parse(new TextDecoder().decode(await read(MANIFEST_FILE))) as PackManifest;
   return { source: 'installed', manifest, version: stored.version, glossLangs: stored.glossLangs, read };
+}
+
+/** W57 (LANG-35, LANG-55): one file of a language's pack, such as `strokes.json`; undefined when it has none. */
+export async function readPackFile(lang: string, path: string): Promise<Uint8Array | undefined> {
+  const files = await packFiles(lang).catch(() => undefined);
+  if (!files) return undefined;
+  try {
+    return await files.read(path);
+  } catch {
+    return undefined;
+  }
 }
 
 // ---------------------------------------------------------------- languages
@@ -285,12 +296,40 @@ async function tokensWithGlosses(lang: string, loaded: Loaded, tokens: Token[][]
   return tokens;
 }
 
+// ------------------------------------------------------------- W56: no pack yet (Basic)
+
+/** Languages written without spaces between words, which the engine splits by its dictionary (LANG-08). */
+const UNSPACED = new Set(['th', 'lo', 'km', 'my', 'bo']);
+
+/**
+ * W56 (LANG-08): a language written without spaces and with no pack yet is split by the browser's own
+ * word breaker (`Intl.Segmenter`, the same ICU dictionaries in Chromium and Firefox): Unicode's rules alone
+ * would cut Thai between every letter. With a pack, the engine splits by the pack's words instead, so every
+ * piece is a word the dictionary explains (measured in docs/architecture.md §65).
+ */
+export function segmentUnspaced(lang: string, line: string): Token[] | undefined {
+  const Segmenter = (Intl as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
+  if (!Segmenter) return undefined;
+  const out: Token[] = [];
+  for (const s of new Segmenter(lang, { granularity: 'word' }).segment(line)) {
+    out.push({ text: s.segment, start: s.index, end: s.index + s.segment.length, isWord: Boolean(s.isWordLike), ...(s.isWordLike ? { itemKey: s.segment.toLowerCase() } : {}) });
+  }
+  return out;
+}
+
+/** Words only, for a language with no pack: its script's romanisation and normalised keys (LANG-11, LANG-15). */
+function splitWithoutPack(lang: string, lines: string[]): Token[][] {
+  const tokens = splitWordsIn(lang, lines);
+  if (!UNSPACED.has(lang.toLowerCase().split(/[-_]/)[0]!)) return tokens;
+  return lines.map((line, i) => segmentUnspaced(lang, line) ?? tokens[i]!);
+}
+
 // ------------------------------------------------------------------ public
 
 /** Splits each line into words and attaches dictionary entries; words only, for a language with no pack. */
 export async function analyzeLines(lang: string, lines: string[]): Promise<Token[][]> {
   const loaded = await language(lang);
-  if (!loaded) return splitWords(lines);
+  if (!loaded) return splitWithoutPack(lang, lines);
   return tokensWithGlosses(lang, loaded, loaded.language.analyze(lines));
 }
 

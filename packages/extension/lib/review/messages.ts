@@ -78,7 +78,7 @@ export type ReviewMessage =
   | { type: 'reviews:restore'; id: string }
   | { type: 'reviews:held'; lang: string }
   | { type: 'reviews:edit'; id: string; changes: CardChanges }
-  | { type: 'reviews:setSense'; id: string; sense: number }
+  | { type: 'reviews:setSense'; id: string; sense: number; via?: 'key' | 'picker' } // W58 (AI-10): via
   | { type: 'reviews:inbox'; lang: string }
   | { type: 'reviews:dismiss'; id: string; flags: CardFlag[] }
   | { type: 'reviews:browse'; lang: string }

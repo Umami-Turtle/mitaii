@@ -359,7 +359,11 @@ try {
 
   const dir = fs.mkdtempSync(path.join(site.dir, 'manga-'));
   const url = (name) => `${site.origin}/${path.basename(dir)}/${name}`;
-  const reading = async (check, what, seconds = 30) => h.until(async () => check(await h.evaluate(PAGE, READING)), what, seconds);
+  // On a timeout the error shows the last state seen (view, page count, page number), not just null.
+  const reading = async (check, what, seconds = 30) => h.until(async () => {
+    const s = await h.evaluate(PAGE, READING);
+    return check(s) ?? { error: JSON.stringify({ view: s.view, pages: s.pages.map((p) => p.p), number: s.number, toast: s.toast }) };
+  }, what, seconds);
 
   // ---------------------------------------------------------------- draw and import the volume
   await h.open(`${origin}${PAGE}`);

@@ -42,7 +42,12 @@ impl LanguageSupport for Chinese {
         };
         lines
             .iter()
-            .map(|line| analyze_line(line, tokenizer.segment(line), found))
+            .map(|line| {
+                let mut tokens = analyze_line(line, tokenizer.segment(line), found);
+                // W57 (LANG-61): characters with several readings read by the words around them.
+                super::tagger::chinese(&mut tokens, found);
+                tokens
+            })
             .collect()
     }
 
@@ -449,7 +454,12 @@ pub fn analyze(
     let found = Found::new(dict);
     lines
         .iter()
-        .map(|line| analyze_line(line, segment(line), &found))
+        .map(|line| {
+            let mut tokens = analyze_line(line, segment(line), &found);
+            // W57 (LANG-61): characters with several readings read by the words around them.
+            super::tagger::chinese(&mut tokens, &found);
+            tokens
+        })
         .collect()
 }
 

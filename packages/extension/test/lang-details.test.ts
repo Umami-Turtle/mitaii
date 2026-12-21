@@ -123,7 +123,7 @@ describe('Chinese tones (LANG-53)', () => {
 
   it('keeps tone colours off and tone changes on by default, also for settings saved before', () => {
     expect(OVERLAY_WORDS_DEFAULTS).toMatchObject({ toneColours: false, toneChanges: true });
-    expect(normalizeOverlayWords({ chineseReading: 'zhuyin' })).toEqual({ chineseReading: 'zhuyin', toneColours: false, toneChanges: true });
+    expect(normalizeOverlayWords({ chineseReading: 'zhuyin' })).toEqual({ chineseReading: 'zhuyin', toneColours: false, toneChanges: true, wordSpacing: 'auto' });
     expect(normalizeOverlayWords({ toneColours: true, toneChanges: false })).toMatchObject({ toneColours: true, toneChanges: false });
     expect(normalizeOverlayWords(undefined)).toEqual(OVERLAY_WORDS_DEFAULTS);
   });

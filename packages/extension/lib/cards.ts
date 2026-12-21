@@ -3,6 +3,7 @@
  * Nothing here touches storage or the browser, so it can be unit tested.
  */
 import type { CardMemory, Outcome, Rating } from '@mitaii/engine';
+import type { AiPick } from './ai/types.ts'; // W58 (AI-10)
 
 /** Where a scene came from, with enough to return to the exact moment. */
 export interface SceneSource {
@@ -82,6 +83,10 @@ export interface Scene {
 export interface CardEntry {
   senses: string[];
   gender?: string;
+  /** W57 (LANG-24): the cases and prepositions each sense governs, parallel to `senses` (`gov:` codes). */
+  governs?: string[][];
+  /** W57 (LANG-34): the word's pitch accents (Japanese). */
+  accent?: number[];
 }
 
 export type CardStatus = 'new' | 'review' | 'suspended';
@@ -165,6 +170,8 @@ export interface Card {
   retireIgnored?: number;
   /** W50 (SRS-27): what a pattern card looks for in lines (see lib/review/patterns.ts). */
   pattern?: { text: string; units: string[] };
+  /** W58 (AI-10): the meaning AI help chose when the card was made, and whether the learner changed it. */
+  aiPick?: AiPick;
 }
 
 /** What is known about a card that became a leech (SRS-13). */
@@ -209,6 +216,8 @@ export interface MineRequest {
    * so the video need not be opened again.
    */
   savedLine?: { lang: string; id: string };
+  /** W58 (AI-10): the meaning AI help chose for the word in this line, when it had chosen one. */
+  aiPick?: Omit<AiPick, 'changed'>;
 }
 
 export interface CardView {

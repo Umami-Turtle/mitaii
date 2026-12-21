@@ -163,6 +163,10 @@ fn pack_files(dir: &Path, manifest: &PackManifest) -> Vec<(String, Option<String
             files.push((notice, None));
         }
     }
+    // W57 (LANG-35, LANG-55): stroke order, a core file of the Japanese and Chinese packs.
+    if dir.join(crate::strokes::FILE).exists() {
+        files.push((crate::strokes::FILE.to_owned(), None));
+    }
     files.extend(
         manifest
             .glosses
@@ -288,7 +292,13 @@ pub fn prepare(packs: &Path, dist: &Path, langs: &[String], base: &str) -> Resul
 
 fn language_name(code: &str) -> &str {
     match code {
+        "ar" => "Arabic",
         "cs" => "Czech",
+        "el" => "Greek",
+        "fa" => "Persian",
+        "he" => "Hebrew",
+        "th" => "Thai",
+        "vi" => "Vietnamese",
         "de" => "German",
         "en" => "English",
         "es" => "Spanish",

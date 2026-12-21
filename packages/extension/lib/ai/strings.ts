@@ -71,6 +71,13 @@ export const AI_TEXT = {
   get openrouterRateLimited() {
     return t('ai.openrouter.rateLimited');
   },
+  // W58
+  get capReached() {
+    return t('aiTools.capReached');
+  },
+  get noQuestion() {
+    return t('aiTools.noQuestion');
+  },
   testOkModels: (n: number) => t('ai.testOkModels', { count: n }),
   testModelMissing: (model: string) => t('ai.testModelMissing', { model }),
 };

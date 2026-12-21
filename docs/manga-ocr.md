@@ -1,6 +1,7 @@
 # Reading manga pages from their pictures
 
-MANGA-02, MANGA-04, MANGA-12, MANGA-13 · W49, wave 10 · 2026-12-20
+MANGA-02, MANGA-04, MANGA-12, MANGA-13 · W49, wave 10 · 2026-12-20; manga-ocr, small kana, side text,
+reading on import, scanned PDFs: W59, wave 11, section 9
 
 What the manga page reader does, which models it uses and why, what was measured, and what is left.
 The code is in `packages/extension/lib/ocr/manga/`; the manga page (W48) calls it through
@@ -232,7 +233,8 @@ scans its JMangaBench score (90.27) is below the newer models'.
 - Models downloaded: PaddleOCR PP-OCRv6 tiny detector and small recogniser, Apache-2.0
   (PaddlePaddle). Not bundled. No mirroring needed: Hugging Face serves them from PaddlePaddle's own
   repositories, pinned to commits.
-- Measured only, not shipped: manga-ocr (Apache-2.0).
+- Optional download since wave 11: manga-ocr (Apache-2.0, Maciej Budyś (kha-white); trained on
+  Manga109-s and CC-100), its licence, author and data shown before the download. Not bundled.
 - Benchmark: Noto Sans CJK and Noto Serif CJK (SIL OFL 1.1) for the synthetic pages; the one page
   kept in the repository (`packages/e2e/manga-ocr/fixtures/demo-ja.png`, 26 KB) is generated with
   them. Pepper&Carrot pages (CC BY 4.0, David Revoy and translators) are downloaded by the script into
@@ -253,10 +255,7 @@ scans its JMangaBench score (90.27) is below the newer models'.
 
 ## 8. Left, and ideas
 
-- **manga-ocr for the text of Japanese bubbles** (optional download, 117 MB, Apache-2.0): our layout
-  finds the bubbles and columns and reads the furigana; manga-ocr reads each bubble's text, split back
-  into our columns by aligning it with our own reading. Expected: Japanese CER from about 6 % towards
-  1 % on pages like these, at 1–2 s more per bubble. Owner decision (size, time).
+- ~~manga-ocr for the text of Japanese bubbles~~: built in wave 11 (section 9.1).
 - charspot-nano (6.9 MB, per-character boxes, very good scores) is non-commercial: allowed only as an
   optional download with its licence shown (owner rule); not measured.
 - A bubble detector (ogkalu's, Apache-2.0, 11 MB) would tell bubbles from text over the art better
@@ -264,6 +263,159 @@ scans its JMangaBench score (90.27) is below the newer models'.
 - Handwritten side text is not represented in the benchmark and is read poorly when it is read.
 - Furigana: about half of the readings are found; small kana in readings are often read as large
   ones.
+
+## 9. Wave 11 (W59): manga-ocr in the reader, small kana, side text, reading on import, scans
+
+MANGA-18, MANGA-04, MANGA-12, MANGA-16, MANGA-02, READ-24, MANGA-15, MANGA-17 · W59 · 2026-12-20
+
+### 9.1 manga-ocr as an optional Japanese download (MANGA-18)
+
+- **What is downloaded.** The onnx-community export of manga-ocr base, int8 (encoder 86 967 767 bytes,
+  decoder 29 627 936; commit `f9023406bb2f6b17df67bc4a327c56ecd20611f0`), and the vocabulary from
+  kha-white/manga-ocr-base (24 072 bytes, commit `aa6573bd10b0d446cbf622e29c3e084914df9741`): 116.6 MB
+  in all, each file pinned and checked by SHA-256 (`MANGA_OCR` in `lib/ocr/manga/catalog.ts`). It is
+  offered on the manga page under "Reading pages from their pictures" with its size, its licence
+  (Apache-2.0), its author (Maciej Budyś, kha-white) and its training data (Manga109-s, CC-100), and
+  can be removed there. Files over 8 MiB come in ranges of 8 MiB kept as they arrive, so a download
+  that stops goes on from the last whole part; the file is checked whole before it is stored
+  (`fetch-parts.ts`). Nothing had to be converted or hosted elsewhere: Hugging Face serves both
+  repositories. (**Tested**: unit tests; the browser check cut the connection in the encoder's fourth
+  part and the next download asked for the encoder from byte 25 165 824 on.)
+- **How it reads.** Our layout still finds the blocks, columns, furigana and reading order. For a
+  Japanese page (not a scanned book, section 9.5), each block of at most 90 characters that is not
+  side text is cut out (the block and its columns, 0.3 em around) with everything outside its columns
+  painted white, so neighbours' text and the furigana are not read; when more than a quarter of the
+  block's ink lies outside the columns found, the layout missed a column and the whole box is read
+  instead. manga-ocr reads the cut-outs one at a time, greedily, at most 1.5 tokens per character our
+  reader found plus 8. Its text replaces ours unless ours is mostly Latin letters, it wrote nothing,
+  or it left out one of our lines (less than half of that line's letters found in its text, in
+  order); it is then split back into our columns by aligning the two texts, and our furigana are
+  kept. A page read this way says so (`engine: ppocr-v6-small+manga-ocr+manga-2`).
+- **Pages read before** can be read again with it: the reading screen offers "Read N pages again with
+  manga-ocr" for pages read without it (pages the learner corrected and Mokuro text are left alone),
+  in the background with the volume's reading job.
+- **Which export** (Node 26, ONNX Runtime Web 1.31.1's wasm backend, one thread, 61 blocks of 8
+  vertical and 8 horizontal synthetic pages at their true boxes; `target/wave11/w59/dev/mo.ts`):
+
+  | Export | Download | Blocks at once | CER | ms / block | encoder / decoder ms |
+  |---|---|---|---|---|---|
+  | int8 | 116.6 MB | 1 | 0.0 % | 1 204 | 796 / 405 |
+  | int8 | 116.6 MB | 4 | 0.0 % | 1 733 | 1 215 / 513 |
+  | q4 | 92.6 MB | 1 | 0.0 % | 4 830 | 2 391 / 2 435 |
+  | q4f16 | 73.8 MB | 1 | does not load: ONNX Runtime's wasm backend refuses the decoder's float16 Cast | | |
+
+  (**Tested**, on a machine shared with other test runs.) int8, one block at a time: batching only
+  pads the shorter texts on one thread. The browsers use the same wasm kernels; the browser check
+  reads with int8. Run in the page's worker; a decoder with a key-value cache would cut decoding,
+  about a third of the time, several times, but none is published and making one needs torch
+  (MANGA-21).
+- **Accuracy and time** (Node, one thread, `ppocr-v6-small+manga-2` with and without manga-ocr):
+
+  Synthetic pages (same 36 pages as section 4.2):
+
+  | Set | Pages | Page reader alone: CER | exact blocks | with manga-ocr: CER | exact blocks |
+  |---|---|---|---|---|---|
+  | ja vertical | 14 | 6.4 % | 72/102 | 4.2 % | 88/102 |
+  | ja horizontal | 4 | 2.0 % | 25/31 | 0.3 % | 30/31 |
+  | zh-Hant vertical | 6 | 0.5 % | 58/61 | (Japanese only) | |
+  | zh-Hans horizontal | 6 | 0.0 % | 43/43 | | |
+  | de horizontal | 6 | 0.0 % | 42/42 | | |
+
+  Pepper&Carrot (section 4.3; speech found, CER on it, CER of all speech):
+
+  | Set | Page reader alone | with manga-ocr |
+  |---|---|---|
+  | ja | 36/48, 13.5 %, 32.3 % | 35/48, 12.6 %, 32.2 % |
+  | zh-Hans | 30/43, 2.8 %, 29.7 % | |
+  | de | 36/52, 0.7 %, 21.6 % (wave 10: 35/52, 4.0 %, 27.1 %) | |
+
+  (**Tested**, `target/wave11/w59/dev/run.ts`.) The page reader's own gains since section 4 come
+  from the layout fixes of section 9.8 (horizontal Japanese 4.9 → 2.0 %, traditional Chinese 2.9 →
+  0.5 %, German 1.8 → 0.0 %, German Pepper&Carrot 4.0 → 0.7 % on the speech found). With manga-ocr,
+  what is left in vertical Japanese is mostly furigana next to a bubble's outline read as a column
+  (MANGA-22) and twice a first column the layout did not find. An earlier version that read the whole
+  box got 3.9 % on vertical pages but 51 % on horizontal ones (one block decoded dots for 94 s), and
+  read neighbours' text and furigana into bubbles; one that always masked to the columns got 5.2 %
+  (it erased columns the layout missed) and dropped whole lines on Pepper&Carrot (16.1 %).
+
+  **Time.** These runs shared the machine with other workers' browser checks, so their times are
+  upper bounds: about 5–9 s a page for the page reader alone, and manga-ocr adding about 1.2 s a
+  bubble measured quietly (the export table above), 2–3 s a bubble under load (vertical pages: 35 s
+  a page, horizontal 13 s, Pepper&Carrot Japanese 7 s against 4 s). In the browsers (the browser check's
+  `read`, one thread, also under load): the demo page took 3.7 s alone and 7.0 s with manga-ocr (its
+  first read loads it) in Chromium 159, 3.8 s and 7.7 s in Firefox 162; the synthetic page `ja-v-00`
+  6.0 s and 18.4 s in Chromium, 5.7 s and 17.2 s in Firefox; both pages read without an error either
+  way, in both browsers. (**Tested**, 2026-12-20.)
+
+### 9.2 Furigana and small kana (MANGA-04)
+
+Checked against the synthetic pages' readings (151 in 18 pages): a size rule (a kana under 0.7 of the
+column's character size is small) made things worse on readings, whose characters are about 12 px:
+ほんとう became ほんとぅ and きよう stayed. It is not used for furigana. Instead, where the dictionary
+is consulted (the page view and word lists, `lib/manga/kana.ts`), a reading that differs from an
+entry's reading only by small kana (きよう, しよう) takes the entry's reading (きょう): readings
+right go from 83 to 85 of 151 on those pages, the two 今日 read きよう. 51 readings are still not
+found: most are furigana next to a bubble's outline, whose ink makes their run too wide to be taken
+for furigana, so they are read as a column (はなびきれい beside 花火、綺麗). (**Tested**.)
+
+### 9.3 Sound effects and side notes on the page (MANGA-12)
+
+Pages are read with side text kept (`sideText: true`) and marked `side`; the reading screen's page
+settings have "Sound effects and side notes" (off by default). On, they are drawn with a dashed
+outline and the title "Sound effect or side note: read with less certainty"; they are never counted
+in word lists, reading progress or cards' word counts. (**Tested**: unit tests; the browser check.)
+
+### 9.4 Reading on import, a volume's language (MANGA-02, MANGA-16)
+
+The import options say the pages' language (as the files say, else the learned language; or one
+chosen) and, when the page reader for it is downloaded, offer "Read the pages as they are imported":
+each imported volume joins one background queue on the manga page (one page at a time, paused and
+resumed from the library, carried over when the page is opened again). Edit has the language too; a
+volume whose language changes can have its pages read again (pages read from pictures only; Mokuro
+text and corrected pages stay). (**Tested**: unit tests; the browser check.)
+
+### 9.5 Scanned PDFs (READ-24)
+
+A PDF without text chosen in the reader now opens in the manga reader as a book volume
+(`document: true`) and its pages are read there in the background. Why there and not as text in the
+reader: the scan stays visible with the text over it, so a misread word can be seen against the page
+and corrected where it is; pages are read one by one while the learner already reads; word lists,
+cards and progress work per page. The reader would have to wait for the whole book, and a misread
+word could not be checked. For books the layout allows lines of up to 160 characters, and manga-ocr
+is not used (it reads one bubble at a time). (**Tested**: the browser check reads a scanned German
+page.)
+
+### 9.6 CBR (MANGA-15), measured and not added
+
+libarchive.js 2.0.2 (MIT; libarchive, BSD-2-Clause) would add 1.07 MB to the extension (0.51 MB
+compressed): `libarchive.wasm` 1 002 547 bytes, its worker 61 634, its loader 8 085. A 100 MB CBR
+(RAR 4, pictures stored, 573 pages; written by `target/wave11/w59/cbr/make-rar.mjs` and checked with
+`unrar t`) opened in 0.61 s, listed in 0.05 s, gave its first page in 3 ms and all pages in 0.54–0.69
+s, with 590–690 MB of memory (the archive is copied into wasm memory) (Node 26, one run each,
+**Tested**). Not measured: compressed RAR (only WinRAR's `rar` writes it), RAR 5, the browsers.
+
+### 9.7 Pictures in a large backup (MANGA-17): not built
+
+The backup design (W51's `extras`, W52's book copies) fits text well, and W52 copies each book once
+into the backup database. Pictures do not fit it: the export zip is built and read whole in memory
+(`zipSync`, `unzipSync`), and a downloaded backup is one JSON text with a 300 MB limit for books,
+while one volume is 50–300 MB and a library several GB. Copying the pictures into local backups would
+double the space they take, for files the learner already has. Proposed instead (MANGA-20): "Save
+the library" writing each volume as a CBZ with a `.mokuro` file beside it (text, corrections,
+readings), streamed to disk, which the import already reads back.
+
+### 9.8 Leftovers
+
+- **Mokuro's corner order**: Mokuro 0.2.5 writes `lines_coords` as comic-text-detector makes them,
+  `cv2.boxPoints` sorted into top-left, top-right, bottom-right, bottom-left (`get_mini_boxes`;
+  read in Mokuro 0.2.5's wheel), possibly a little turned. Our reader takes each line's bounding box
+  from the four points, so the order does not matter; a unit test reads such a turned line.
+- **Two bubbles joined** (Pepper&Carrot, German, episode 4, first page): the two bubbles' lines were
+  0.6 em apart, within the distance that joins lines. Lines are now kept apart when a line of ink
+  runs across most of the gap between them (the bubbles' outlines, or art). (**Tested**: unit test;
+  the page now gives two blocks.)
+- **A bubble's column taken for a sound effect's furigana** (synthetic page ja-v-00): a piece beside
+  a much bigger one is furigana only if no piece of its own size lies beside it as another column.
 
 ## Sources
 

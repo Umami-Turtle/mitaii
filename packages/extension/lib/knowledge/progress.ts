@@ -14,7 +14,7 @@ import { decayOf, sweepAnswer, sweepCandidates, type KnowledgeRecord, type Sweep
 import { done, knowledgeFor, main, recordEvents } from '../db.ts';
 import { engineReady, lookupAt } from '../languages.ts';
 import { now } from './clock.ts';
-import { loadHistory, loadSweepState, saveSweepState, type WatchHistory } from './history.ts';
+import { loadHistory, loadSweepState, saveSweepState, weekStart, type WatchHistory } from './history.ts';
 import { KNOWLEDGE_RULES } from './rules.ts';
 import { wordOf, type WatchSummary } from './watch.ts';
 
@@ -123,13 +123,8 @@ export async function fadingKeys(lang: string, keys: string[]): Promise<string[]
   return candidates.filter((_, i) => decays[i]?.fading).map((r) => r.key);
 }
 
-/** Monday 00:00 (local time) of the week a time falls in. */
-export function weekStart(at: number): number {
-  const d = new Date(at);
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d.getTime();
-}
+/** Monday 00:00 (local time) of the week a time falls in (kept in history.ts, so pages can use it without the engine). */
+export { weekStart };
 
 export interface ProgressWeek {
   /** Monday 00:00 of the week. */

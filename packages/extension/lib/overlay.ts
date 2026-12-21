@@ -11,6 +11,12 @@ import { callModule } from './modules/types.ts';
 import { send, type MineUndo } from './protocol.ts';
 import { formatOffset, genderClass, LINE_GENDER_COLOURS, type Appearance } from './overlay-appearance.ts';
 import { AiLookahead } from './ai-lookahead.ts';
+// W58: follow-up questions, machine and literal translations, preparing a whole video (lib/ai).
+import { buildJobs } from './ai/batch.ts';
+import { BatchView } from './ai/batch-view.ts';
+import { ChatView } from './ai/chat-view.ts';
+import { callAi } from './ai/client.ts';
+import { AI_TOOLS_CSS, AiLineTools } from './ai/line-tools.ts';
 import { CheatSheet, EndCard, ExplainPanel, Sweep, Transcript, type SweepWord } from './overlay-panels.ts';
 import { errorText, failure } from './errors.ts';
 import { t, onLocaleChange } from './i18n/core.ts';
@@ -24,6 +30,9 @@ import { activeSense } from './dictionaries/render.ts';
 import type { ResplitReply } from './overlay/handler.ts';
 import { EntryLookahead } from './overlay/lookahead.ts';
 import { comprehensionOfVideo } from './onboarding/messages.ts';
+import { applySpacing, knownShare, spacingGap } from './lang-details/spacing.ts'; // W57 (LANG-54)
+import { nextSenseStep } from './lang-details/facts.ts'; // W57 (LANG-37)
+import { withRubyReading } from './reader/words.ts'; // W57 (LANG-37)
 import { ensureOverlayI18n, formatDecimal } from './overlay/i18n.ts';
 import { normalizeOverlayWords, OVERLAY_WORDS_DEFAULTS, type OverlayWordSettings } from './overlay/settings.ts';
 import { coach } from './coach/index.ts'; // W47 (ONB-09)
@@ -31,8 +40,10 @@ import { watchingFor } from './per-language.ts'; // W47 (UX-11)
 import { LINE_TONE_COLOURS, lineReading, toneSpans } from './lang-details/tones.ts'; // W37 (LANG-53)
 import { seekVideo } from './site-player.ts'; // W33 (SUB-41): Netflix seeks through its player
 import { exposureCounts, pageConditions } from './knowledge/exposure.ts'; // W35 (KNOW-09)
-import { WatchTracker } from './knowledge/watch.ts'; // W35 (DISC-04)
+import { WatchTracker, wordOf } from './knowledge/watch.ts'; // W35 (DISC-04)
+import { expressionKeys, gapMarks, MARKS_CSS, wordMarks } from './knowledge/marks.ts'; // W54 (KNOW-16, SRS-15)
 import { fadingWords, openProgress, saveWatch } from './knowledge/messages.ts'; // W35
+import { withPlace } from './library/place.ts'; // W55 (DISC-09)
 import { alignParts, canResplit, countUnknown, fades, insideExpression, mineTarget, readingText, ResplitGesture, sameExpression, type Span } from './overlay/words.ts';
 import { listenView, missedTarget, MISSED_AGAIN_MS, MISSED_BACK_MS, phraseTarget, snapToWords, soundOnly, speakerLabel, stepLine } from './overlay/lines.ts'; // W44
 import { bookmarkedCues, type LineBookmark, type NewBookmark } from './bookmarks.ts'; // W44 (SUB-18)
@@ -41,6 +52,7 @@ import { finishEpisode, openEpisode, saveEpisode, undoBulk, type BulkMade } from
 import type { PhraseReply } from './overlay/handler.ts'; // W44 (SUB-17)
 import { recordLookup } from './dictionaries/history-client.ts'; // W45 (DICT-16)
 import { SubtitleTools } from './overlay/tools.ts'; // W53: the subtitle toolbox
+import { cursorStep, romanOver, textDirection } from './overlay/direction.ts'; // W56 (LANG-07, LANG-11)
 import { ownsKey } from './overlay/cover-bar.ts'; // W53
 
 /** Lines analysed per request; small enough that the first reply is quick. */
@@ -153,6 +165,11 @@ export class SubtitleOverlay {
   private endCardTimer = 0;
   private readonly stopTranslating: () => void;
   private readonly ai: AiLookahead;
+  // W58 (AI-06, AI-07, AI-08, AI-14)
+  private readonly explainChat: ChatView;
+  private readonly wordChat: ChatView;
+  private readonly batchView: BatchView;
+  private readonly aiLines: AiLineTools;
   /** Frames and the sound of lines for cards (MINE-01/04/05); only where cards can be saved. */
   private readonly capture: LineCapture | undefined;
   private readonly source: OverlayOptions['source'];
@@ -230,6 +247,8 @@ export class SubtitleOverlay {
   /** W35 (KNOW-22): known words not met for so long that they may be fading (a faint underline). */
   private readonly fading = new Set<string>();
   private readonly fadingAsked = new Set<string>();
+  /** W54 (SRS-15): words whose card is due today, drawn with a small dot. */
+  private readonly due = new Set<string>();
   /** W35 (KNOW-09): whether the learner is watching, checked at most twice a second. */
   private engaged = { at: 0, yes: false };
   private lastTick = 0;
@@ -261,7 +280,7 @@ export class SubtitleOverlay {
     this.lang = options.lang;
     this.source = options.source;
     this.options = options;
-    this.watch = new WatchTracker({ lang: options.lang, host: location.hostname, title: () => document.title, save: (summary) => (this.saveEpisode(), saveWatch(summary)) }); // W35; W51: the episode's lines with it
+    this.watch = new WatchTracker({ lang: options.lang, host: location.hostname, title: () => document.title, save: (summary) => (this.saveEpisode(), saveWatch(withPlace(summary, this.video, this.source))) }); // W35; W51: the episode's lines with it; W55: the video and the moment (DISC-09)
     this.host.dataset.mitaii = 'overlay';
     this.host.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:59;';
     this.root = this.host.attachShadow({ mode: 'open' });
@@ -290,18 +309,31 @@ export class SubtitleOverlay {
     this.ai = new AiLookahead(options.lang, (line) => {
       if (line === this.shown && this.active) this.fillPopup();
     });
+    // W58: the chat under an explanation and under a word's AI meaning, and "prepare the whole video".
+    this.explainChat = new ChatView({ ask: (r) => callAi(r), thread: (r) => callAi(r) });
+    this.wordChat = new ChatView({ ask: (r) => callAi(r), thread: (r) => callAi(r) });
+    this.batchView = new BatchView({ jobs: () => this.batchJobs(), estimate: (r) => callAi(r), run: (job) => callAi(job) });
+    this.explainPanel.setTail(h('div', 'ai-explain-tail', this.explainChat.el, this.batchView.el));
+    this.aiLines = new AiLineTools({
+      lang: options.lang,
+      translation: this.translation,
+      title: () => this.source?.().title || document.title,
+      officialAt: (i) => (this.cues[i] ? this.translationOf(this.cues[i]!)?.text.replace(/\n/g, ' ') : undefined),
+      hasTrack: () => this.translated.length > 0,
+      isShown: (i) => this.shown === i,
+    });
     this.lookahead = new EntryLookahead((ids) => send({ type: 'entries', lang: this.lang, ids }));
     this.resplittable = canResplit(options.lang);
     this.grip.title = t('overlay.grip');
     // UX-01: the interface language comes from the background; open panels redraw when it changes.
     void ensureOverlayI18n();
     this.stopTranslating = onLocaleChange(() => this.retranslate());
-    this.stack.append(this.grip, this.message, this.speakerEl, this.line, this.heldEl, this.translation); // W44: speaker, held
+    this.stack.append(this.grip, this.message, this.speakerEl, this.line, this.heldEl, this.translation, this.aiLines.el); // W44: speaker, held; W58: AI's translation tools
     this.speakerEl.hidden = true;
     this.heldEl.hidden = true;
     this.heldEl.setAttribute('aria-hidden', 'true');
     this.frameEl.append(this.stack, this.popup.el, this.drawer, this.transcript.el, this.cheatSheet.el, this.sweep.el, this.explainPanel.el, this.endCard.el, this.toast);
-    this.root.append(h('style', undefined, css + WORD_POPUP_CSS), this.frameEl);
+    this.root.append(h('style', undefined, css + WORD_POPUP_CSS + AI_TOOLS_CSS + MARKS_CSS), this.frameEl); // W54: MARKS_CSS // W58: AI_TOOLS_CSS
     this.tools = new SubtitleTools({
       video: options.video,
       lang: options.lang,
@@ -328,6 +360,7 @@ export class SubtitleOverlay {
     coach.mount(this.frameEl, (action) => this.keys.get(action)); // W47 (ONB-09)
     trackPointerFocus(this.root);
     this.line.lang = options.lang;
+    this.line.dir = textDirection(options.lang); // W56 (LANG-07): Arabic, Hebrew, Persian… run right to left
     this.line.classList.toggle('resplittable', this.resplittable);
     options.mount.append(this.host);
     this.drawer.hidden = true;
@@ -411,6 +444,10 @@ export class SubtitleOverlay {
     this.explainPanel.retranslate();
     this.endCard.retranslate();
     this.tools.retranslate(); // W53
+    this.explainChat.retranslate(); // W58
+    this.wordChat.retranslate();
+    this.batchView.retranslate();
+    this.aiLines.retranslate();
     this.heldEl.title = this.heldTitle(); // W44
     this.shown = -2; // W44: the speaker's label
     this.fillPopup();
@@ -442,6 +479,7 @@ export class SubtitleOverlay {
     void this.watch.save(true);
     coach.unmount(this.frameEl); // W47 (ONB-09)
     this.tools.destroy(); // W53
+    this.aiLines.dispose(); // W58
     this.host.remove();
   }
 
@@ -569,6 +607,7 @@ export class SubtitleOverlay {
 
   setTranslation(cues: Cue[]): void {
     this.translated = cues;
+    this.aiLines.reset(); // W58: literal translations are compared with this track
     // W44: a word panel open on the line stays open; only the translation under it is put right.
     if (this.active && this.shown >= 0 && this.cues[this.shown]) this.showTranslation(this.cues[this.shown]!);
     else this.shown = -2;
@@ -594,6 +633,8 @@ export class SubtitleOverlay {
     this.preparedLine = -1;
     this.ai.reset();
     this.lookahead.reset();
+    this.aiLines.reset(); // W58
+    this.batchView.reset();
     this.transcript.setCues(cues, (c) => this.toVideo(c.startMs));
     this.tools.cuesSet(); // W53
     // W44: what was shown early, missed or bookmarked belongs to the lines before.
@@ -639,6 +680,7 @@ export class SubtitleOverlay {
           if (result.classes?.[n]) this.analysedClasses.set(cues[i]!.text, result.classes[n]!);
         });
         for (const [key, state] of Object.entries(result.states)) this.states.set(key, state);
+        for (const key of result.due ?? []) this.due.add(key); // W54 (SRS-15)
         this.askStates(batch.map((i) => this.tokens[i]));
         this.askFading(Object.keys(result.states).filter((k) => result.states[k] === 'known')); // W35
         if (batch.includes(this.shown)) this.render(this.shown);
@@ -865,6 +907,7 @@ export class SubtitleOverlay {
 
     // Both tracks are matched on the video's clock, each with its own offset.
     this.showTranslation(cue);
+    void this.aiLines.lineShown(index, this.cues); // W58 (AI-07, AI-08): a machine translation when there is no track; the ≠ marker
     if (tokens) {
       perf.record('line', performance.now() - started);
       void this.ai.lineShown(index, this.cues, this.tokens);
@@ -894,7 +937,7 @@ export class SubtitleOverlay {
   private renderToken(token: Token, index: number, line = this.shown): Node {
     if (!token.isWord) {
       // The space inside "auf jeden Fall" is underlined with the expression's words.
-      const gap = h('span', insideExpression(this.tokens[line] ?? [], index) ? 'gap expr' : 'gap', token.text);
+      const gap = h('span', insideExpression(this.tokens[line] ?? [], index) ? ['gap expr', ...gapMarks(this.tokens[line] ?? [], index, (k) => this.states.get(k))].join(' ') : 'gap', token.text); // W54: gapMarks
       gap.dataset.start = String(token.start);
       return gap;
     }
@@ -906,6 +949,8 @@ export class SubtitleOverlay {
     if (state === 'known' && token.itemKey && this.fading.has(token.itemKey)) classes.push('fading');
     // MINE-12: a word inside a multi-word expression gets the expression's underline.
     if (token.expression) classes.push('expr');
+    // W54: the expression's own bracket (KNOW-16) and a dot for a word due today (SRS-15).
+    classes.push(...wordMarks(this.tokens[line] ?? [], index, (k) => this.states.get(k), this.due));
     // W53 (ACQ-08): speech recognition was unsure of this word.
     if (line === this.shown && this.doubt?.has(index)) classes.push('doubtful');
     // LANG-23: the noun's gender, drawn as text colour when "Colour nouns by gender" is on.
@@ -927,6 +972,9 @@ export class SubtitleOverlay {
     const shownReading = lineReading(token, this.wordSettings.toneChanges);
     if (this.mode.readings && shownReading && unfamiliar && /\p{Script=Han}/u.test(token.text)) {
       el.append(h('ruby', undefined, ...(toned ?? [token.text]), h('rt', undefined, readingText(shownReading, this.lang, this.wordSettings.chineseReading))));
+    } else if (romanOver(token, state, this.mode.readings && unfamiliar)) {
+      // W56 (LANG-11): the romanisation above a word not known yet, like furigana.
+      el.append(h('ruby', undefined, token.text, h('rt', 'roman', token.roman!)));
     } else if (parts) {
       el.append(...parts.map((p) => h('span', `cpart ${p.part.itemKey ? (this.states.get(p.part.itemKey) ?? 'new') : 'plain'}`, p.text)));
     } else if (toned) {
@@ -942,7 +990,19 @@ export class SubtitleOverlay {
     const tokens = this.tokens[this.shown];
     const line = this.shown;
     const faded = Boolean(tokens) && fades(countUnknown(tokens!, (t) => this.stateOf(t), (i) => this.notVocabulary(line, i)));
-    this.line.classList.toggle('faded', faded);
+    this.line.classList.toggle('faded', faded);    this.updateSpacing(); // W57 (LANG-54)
+  }
+
+  /** W57 (LANG-54): thin spaces between Japanese and Chinese words, fading as the line is known. */
+  private updateSpacing(): void {
+    const tokens = this.tokens[this.shown] ?? [];
+    const line = this.shown;
+    const known = knownShare(
+      tokens.length,
+      (i) => Boolean(tokens[i]?.isWord) && !this.notVocabulary(line, i),
+      (i) => { const st = this.stateOf(tokens[i]!); return st === 'known' || st === 'ignored'; },
+    );
+    applySpacing(this.line, spacingGap(this.wordSettings.wordSpacing, this.lang, known));
   }
 
   private restyle(itemKey: string): void {
@@ -950,7 +1010,7 @@ export class SubtitleOverlay {
     if (!tokens) return;
     for (const el of this.line.querySelectorAll<HTMLElement>('.word')) {
       const token = tokens[Number(el.dataset.index)];
-      if (!token || (token.itemKey !== itemKey && !token.parts?.some((p) => p.itemKey === itemKey))) continue;
+      if (!token || (token.itemKey !== itemKey && token.expression?.itemKey !== itemKey && !token.parts?.some((p) => p.itemKey === itemKey))) continue; // W54: expressions
       const linked = el.classList.contains('linked');
       const cursor = el.classList.contains('cursor');
       const fresh = this.renderToken(token, Number(el.dataset.index)) as HTMLElement;
@@ -977,6 +1037,10 @@ export class SubtitleOverlay {
       this.watch.met(t.itemKey, this.states.get(t.itemKey));
       this.pendingExposure.add(t.itemKey);
     }
+    // W54 (KNOW-16): the line's expressions are met too, as items of their own.
+    for (const key of expressionKeys(this.tokens[index] ?? [])) if (this.states.get(key) !== 'ignored') this.pendingExposure.add(key);
+    // W54 (KNOW-19): with listen-first, a line shown only once it was said was heard before it was read.
+    if (this.watching.listenFirst && !this.early.has(index)) this.recordHeard(index);
   }
 
   private flushExposures(): void {
@@ -1006,7 +1070,9 @@ export class SubtitleOverlay {
     const cue = this.cues[this.shown];
     if ((event === 'glance' || event === 'lookup') && cue) this.watch.lookedUp(this.shown, cue.text, this.toVideo(cue.startMs), key);
     if (event === 'lookup' && cue) this.keepLookup(token, key, cue); // W45 (DICT-16)
-    send({ type: 'event', lang: this.lang, key, event: payload }).then(
+    if (event === 'lookup') this.recordExpression(token, at); // W54 (KNOW-16)
+    // W54: a lookup sends its line's words, for sentence inference (KNOW-08).
+    send({ type: 'event', lang: this.lang, key, event: payload, ...(event === 'lookup' && { line: this.lineKeys(this.shown) }) }).then(
       (record) => {
         this.states.set(key, record.state);
         this.restyle(key);
@@ -1459,6 +1525,8 @@ export class SubtitleOverlay {
         return void send({ type: 'openReviews' }).catch(() => {});
       case 'missedLine': // W44 (SUB-16)
         return this.missedLine();
+      case 'gotIt': // W54 (SRS-16)
+        return void this.gotIt();
       case 'bookmarkLine': // W44 (SUB-18)
         return void this.bookmarkLine();
       case 'fixLine': // W53 (SUB-70)
@@ -1508,6 +1576,53 @@ export class SubtitleOverlay {
       if (tk.isWord && tk.itemKey && this.states.get(tk.itemKey) !== 'ignored' && !this.notVocabulary(index, i)) keys.add(tk.itemKey);
     });
     if (keys.size) void callModule({ type: 'overlay:listenMiss', lang: this.lang, keys: [...keys] }).catch(() => {});
+  }
+
+  // ---------------------------------------------------------------- W54: knowing words
+
+  /** The item keys of a line's words that count as vocabulary. */
+  private lineKeys(index: number): string[] {
+    const keys = new Set<string>();
+    (this.tokens[index] ?? []).forEach((tk, i) => {
+      if (tk.isWord && tk.itemKey && this.states.get(tk.itemKey) !== 'ignored' && !this.notVocabulary(index, i)) keys.add(tk.itemKey);
+    });
+    return [...keys];
+  }
+
+  /** KNOW-19: the words of a line heard before its text was shown count for listening. */
+  private recordHeard(index: number): void {
+    const keys = this.lineKeys(index);
+    if (keys.length) void callModule({ type: 'knowledge:heard', lang: this.lang, keys }).catch(() => {});
+  }
+
+  /** KNOW-16: looking up a word inside an expression looks up the expression too (it is its own item). */
+  private recordExpression(token: Token, at: number): void {
+    const key = token.expression?.itemKey;
+    if (!key || key === token.itemKey) return;
+    send({ type: 'event', lang: this.lang, key, event: { type: 'lookup', at } }).then(
+      (record) => {
+        this.states.set(key, record.state);
+        this.restyle(key);
+      },
+      () => {},
+    );
+  }
+
+  /** SRS-16 (a bet): "got it" with a word due today on screen answers its card "good". */
+  private async gotIt(): Promise<void> {
+    const index = this.shown >= 0 ? this.shown : findCueIndex(this.cues, this.nowMs);
+    const keys = this.lineKeys(index).filter((k) => this.due.has(k));
+    if (!keys.length) return this.flash(t('knowing.gotIt.none'));
+    try {
+      const answered = await callModule<{ key: string } | { off: true } | null>({ type: 'knowledge:gotIt', lang: this.lang, keys });
+      if (!answered) return this.flash(t('knowing.gotIt.none'));
+      if ('off' in answered) return this.flash(t('knowing.gotIt.off'));
+      this.due.delete(answered.key);
+      this.restyle(answered.key);
+      this.flash(t('knowing.gotIt.done', { word: wordOf(answered.key) }));
+    } catch {
+      this.flash(t('knowing.gotIt.failed'));
+    }
   }
 
   // ---------------------------------------------------------------- W44: bookmarked lines (SUB-18)
@@ -1659,7 +1774,8 @@ export class SubtitleOverlay {
   }
 
   /** The word cursor: walk the words of the line with the keyboard, the popup following. */
-  private moveCursor(delta: -1 | 1): void {
+  private moveCursor(screenDelta: -1 | 1): void {
+    const delta = cursorStep(screenDelta, this.line.dir); // W56 (LANG-07): `[` moves left on screen, in either direction
     const tokens = this.tokens[this.shown];
     if (!tokens) return;
     const words = [...this.line.querySelectorAll<HTMLElement>('.word')];
@@ -1797,19 +1913,39 @@ export class SubtitleOverlay {
     if (this.explainPanel.open) return this.explainPanel.hide();
     const text = cue.text.replace(/\n/g, ' ');
     this.pauseFor('hover');
+    // W58 (AI-06): questions about this line, and the conversation kept with it.
+    this.explainChat.setContext({ lang: this.lang, lines: this.ai.linesFor(index, this.cues), line: index, text });
+    this.batchView.reset();
     this.explainPanel.loading(text);
     const answer = await this.ai.explain(index, this.cues).catch((e: unknown) => ({ state: 'error' as const, error: e instanceof Error ? e.message : String(e) }));
     if (!this.alive || !this.explainPanel.open) return;
     if (answer.state === 'ok') this.explainPanel.show(text, answer.explanation.meaning, answer.explanation.notes, answer.cached);
     else if (answer.state === 'off') this.explainPanel.error(text, () => t('ai.off'));
     else if (answer.state === 'unconfigured') this.explainPanel.error(text, answer.reason);
-    else if (answer.state === 'limit') this.explainPanel.error(text, () => t('ai.limit'));
+    else if (answer.state === 'limit') this.explainPanel.error(text, () => (answer.which === 'month' ? t('aiTools.capReached') : t('ai.limit'))); // W58 (AI-15): which limit
     else this.explainPanel.error(text, answer.error);
   }
 
   /** AI help was turned on or off, or its settings changed. */
   refreshAi(): void {
     void this.ai.refresh();
+    void this.aiLines.refresh(); // W58
+  }
+
+  /** W58 (AI-14): the work of preparing the whole video: every line's words, and translations as set. */
+  private async batchJobs() {
+    await this.analyzeAll(true);
+    const status = await callAi({ type: 'ai:status' });
+    const hasTrack = this.translated.length > 0;
+    const literal = status.lines?.literal ?? 'off';
+    const machine = Boolean(status.lines?.machine && status.lines.machineAi && !hasTrack && status.learnerLang && status.learnerLang !== this.lang.split('-')[0]);
+    return buildJobs({
+      lang: this.lang,
+      texts: this.cues.map((c) => c.text),
+      senses: async (indexes) => (await this.ai.targetsFor(indexes, this.tokens)) ?? [],
+      ...(machine && { translate: { title: this.source?.().title || document.title } }),
+      ...((literal === 'always' || (literal === 'flags' && hasTrack)) && { literal: { official: (i: number) => (this.cues[i] ? this.translationOf(this.cues[i]!)?.text.replace(/\n/g, ' ') : undefined) } }),
+    });
   }
 
   // ---------------------------------------------------------------- position
@@ -1907,6 +2043,8 @@ export class SubtitleOverlay {
           entryId: picked?.entryId ?? choice?.entryId ?? target.entryIds[0],
           sense: picked?.sense ?? choice?.sense,
           scene,
+          // W58 (AI-10): AI help's pick goes with the card, so changing it later counts.
+          ...(choice && { aiPick: { entryId: choice.entryId, sense: choice.sense, ...(choice.provider && { provider: choice.provider }), ...(choice.model && { model: choice.model }) } }),
         }
       : { lang: this.lang, kind: 'sentence', headword: sentence, scene };
     this.mining = true;
@@ -2057,14 +2195,37 @@ export class SubtitleOverlay {
       return this.flash(failure(t('overlay.sense.loadFailed'), error));
     }
     if (!this.alive || this.active?.token !== active.token) return;
-    if (!entry || entry.senses.length < 2) return this.flash(t('overlay.sense.onlyOne'));
+    // W57 (LANG-37): a Japanese word read in more than one way steps on to its next reading after the last meaning.
+    const readings = this.lang === 'ja' && target.kind === 'word' && target.entryIds.length > 1 ? await this.readingsOf(target.entryIds) : undefined;
+    if (!this.alive || this.active?.token !== active.token) return;
+    const homograph = Boolean(readings && new Set([...readings.values()].filter(Boolean)).size > 1);
+    if (!entry || (entry.senses.length < 2 && !homograph)) return this.flash(t('overlay.sense.onlyOne'));
     // Start from the meaning the entry shows as the one in use.
     const from = prior?.sense ?? (choice?.entryId === entryId ? choice.sense : target.kind === 'word' && entryId === target.entryIds[0] ? activeSense(active.token, entry) : 0);
-    const sense = (from + 1) % entry.senses.length;
-    this.senseChoice = { token: active.token, kind: target.kind, entryId, sense, count: entry.senses.length };
+    const step = homograph ? nextSenseStep(target.entryIds, entryId, from, entry.senses.length, (id) => readings!.get(id)) : { entryId, sense: (from + 1) % entry.senses.length };
+    if (step.entryId !== entryId) {
+      try {
+        entry = await this.lookahead.load(step.entryId);
+      } catch (error) {
+        return this.flash(failure(t('overlay.sense.loadFailed'), error));
+      }
+      if (!entry || !this.alive || this.active?.token !== active.token) return;
+      // The word now reads the other way: the popup shows that entry first and its reading (as furigana in the reader do).
+      Object.assign(active.token, withRubyReading(active.token, entry.reading ?? active.token.reading ?? '', entry));
+    }
+    const sense = step.sense;
+    this.senseChoice = { token: active.token, kind: target.kind, entryId: step.entryId, sense, count: entry.senses.length };
     if (target.kind === 'word') (active.token as SenseToken).sense = sense;
     this.fillPopup();
-    this.flash(t('overlay.sense.picked', { n: sense + 1, count: entry.senses.length, meaning: entry.senses[sense]!.glosses.join('; ') }), 3000);
+    this.flash(t('overlay.sense.picked', { n: sense + 1, count: entry.senses.length, meaning: (entry.reading && step.entryId !== entryId ? `${entry.reading}: ` : '') + entry.senses[sense]!.glosses.join('; ') }), 3000);
+  }
+
+  /** W57 (LANG-37): the reading of each of a word's entries, loaded through the look-ahead cache. */
+  private async readingsOf(ids: readonly number[]): Promise<Map<number, string | undefined>> {
+    const out = new Map<number, string | undefined>();
+    const entries = await Promise.all(ids.slice(0, 8).map((id) => this.lookahead.load(id).catch(() => undefined)));
+    ids.slice(0, 8).forEach((id, i) => out.set(id, entries[i]?.reading));
+    return out;
   }
 
   /** Forget a meaning picked for a word whose popup closed. */
@@ -2082,7 +2243,7 @@ export class SubtitleOverlay {
       const [entry] = await send({ type: 'entries', lang: this.lang, ids: [last.entryId] });
       if (!entry?.senses.length || !this.alive) return;
       const sense = (last.sense + 1) % entry.senses.length;
-      await callModule({ type: 'reviews:setSense', id: last.id, sense });
+      await callModule({ type: 'reviews:setSense', id: last.id, sense, via: 'key' }); // W58 (AI-10): via
       if (this.lastCard?.id !== last.id) return;
       last.sense = sense;
       const keep = this.lastCard;
@@ -2263,6 +2424,22 @@ export class SubtitleOverlay {
     this.line.querySelectorAll('.linked, .cursor').forEach((e) => e.classList.remove('linked', 'cursor'));
   }
 
+  /** W58 (AI-06): the follow-up chat under a pinned word's AI meaning (or picked words' explanation). */
+  private wordChatFor(active: Active, phrase: { token: Token; words: number[]; ai?: string } | undefined): HTMLElement | undefined {
+    const cue = this.cues[this.shown];
+    const choice = phrase ? undefined : this.ai.choice(this.shown, active.token.partOf ?? this.targetFor(active, false)?.head ?? -1);
+    if (!active.pinned || !cue || !(choice || phrase?.ai)) {
+      this.wordChat.setContext(undefined);
+      return undefined;
+    }
+    const text = cue.text.replace(/\n/g, ' ');
+    const picked = phrase ? phrase.words.map((i) => this.tokens[this.shown]?.[i]).filter((t): t is Token => Boolean(t)) : [];
+    const words = picked.length ? text.slice(Math.min(...picked.map((t) => t.start)), Math.max(...picked.map((t) => t.end))) : '';
+    const about = phrase ? { kind: 'phrase' as const, text: words || active.token.text } : { kind: 'word' as const, word: active.token.lemma ?? active.token.text, gloss: choice!.gloss };
+    this.wordChat.setContext({ lang: this.lang, lines: this.ai.linesFor(this.shown, this.cues), line: this.shown, text, about });
+    return this.wordChat.el;
+  }
+
   private fillPopup(): void {
     const active = this.active;
     if (!active) return;
@@ -2280,6 +2457,7 @@ export class SubtitleOverlay {
         keys: this.popupKeys(active),
         // AI help's meaning for the word in this line (AI-01), when it is on and has answered.
         ai: phrase ? (phrase.ai ? { entryId: -1, sense: -1, gloss: phrase.ai } : undefined) : this.ai.choice(this.shown, active.token.partOf ?? target?.head ?? -1),
+        aiChat: this.wordChatFor(active, phrase), // W58 (AI-06)
         undoKey: undoKey ? displayKey(undoKey) : undefined,
       },
       active.el,

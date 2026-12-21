@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { launchChromium, launchFirefox } from './lib/browsers.mjs';
+import { buildExtension } from './lib/build.mjs';
 import { GERMAN_ASS, GERMAN_LINES, GERMAN_SRT, startSite, zip } from './lib/site.mjs';
 
 const args = process.argv.slice(2);
@@ -21,7 +22,7 @@ let step = 'start';
 const say = (name, detail = '') => { step = name; console.log(`✓ ${name}${detail ? `: ${detail}` : ''}`); };
 
 // German, with the local test hosts granted upfront: a test cannot click a permission prompt.
-execFileSync('bunx', ['wxt', 'build', ...(browserName === 'firefox' ? ['-b', 'firefox'] : [])], { cwd: EXTENSION, stdio: 'ignore', env: { ...process.env, WXT_DEFAULT_TARGET: 'de', WXT_E2E_HOSTS: '1' } });
+buildExtension(browserName);
 const site = await startSite();
 const b = await (browserName === 'firefox' ? launchFirefox : launchChromium)({ hidden: !args.includes('--visible') });
 console.log(`${b.version}, local site ${site.origin}`);

@@ -13,7 +13,8 @@
  * this one for their languages.
  */
 
-export type OcrFileRole = 'det' | 'rec' | 'recConfig';
+/** W59: `encoder`, `decoder` and `vocab` are manga-ocr's (lib/ocr/manga/catalog.ts), stored in the same database. */
+export type OcrFileRole = 'det' | 'rec' | 'recConfig' | 'encoder' | 'decoder' | 'vocab';
 
 export interface OcrFile {
   role: OcrFileRole;

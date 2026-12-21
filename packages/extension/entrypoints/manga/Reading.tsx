@@ -22,7 +22,8 @@ import { KBD, Rich, useT } from '../../lib/i18n/react.tsx';
 import { correctBlock, linesOf, restoreBlock } from '../../lib/manga/correct.ts';
 import type { Direction, MangaReading, MangaSeries, MangaVolume, PageFit, PageView, ReadJob } from '../../lib/manga/library.ts';
 import { addReadPages, clampPage, markPagesOnce, pageChars, spreadOf, spreadsOf, volumeProgress } from '../../lib/manga/progress.ts';
-import { jobFor, ocrAvailability, readPageText, runVolumeJob, type OcrAvailability } from '../../lib/manga/reading.ts';
+import { volumeJobs } from '../../lib/manga/jobs.ts';
+import { jobFor, ocrAvailability, pagesFor, readPageText, type OcrAvailability } from '../../lib/manga/reading.ts';
 import { getPage, getSeries, getVolume, loadMangaReading, loadPrefs, pageSizes, savePrefs, textsOf, updateMangaReading, updateText, updateVolume } from '../../lib/manga/store.ts';
 import { joinBlock } from '../../lib/manga/text.ts';
 import { blockLines, type MangaPageText } from '../../lib/manga/types.ts';
@@ -33,6 +34,7 @@ import { resolveKeys } from '../../lib/shortcuts.ts';
 import { requestVoiceAccess } from '../../lib/tts/download.ts';
 import { DEFAULT_WATCHING, loadWatching, type WatchSettings } from '../../lib/watching.ts';
 import { formatBytes, placeUrl, Toast, Toggle, useStored, useToast } from './shared.tsx';
+import { useImmersionTime } from '../../lib/library/useTime.ts'; // W55 (DISC-13)
 
 interface PageSize {
   width: number;
@@ -78,6 +80,12 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
   const [stage, setStage] = useState({ width: 0, height: 0 });
   const [ocr, setOcr] = useState<OcrAvailability>();
   const [job, setJob] = useState<ReadJob>();
+  /** W59: whether the queue is reading this volume now (or will next). */
+  const [jobRunning, setJobRunning] = useState(false);
+  /** W59 (MANGA-18): pages read before manga-ocr was downloaded (when it is). */
+  const [betterPages, setBetterPages] = useState(0);
+  /** W59 (MANGA-12): sound effects and side notes shown. */
+  const [sideText, setSideText] = useState(false);
   const [download, setDownload] = useState<{ done: number; total: number }>();
   const [readingPage, setReadingPage] = useState<number>();
   const [editing, setEditing] = useState<Editing>();
@@ -88,7 +96,6 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
   /** The latest `goTo`, for the view's bubble keys (they go on to the next page). */
   const goToRef = useRef<(page: number) => void>(() => {});
   const urlsRef = useRef(new Map<number, string>());
-  const jobAbort = useRef<AbortController | undefined>(undefined);
   const lastWheel = useRef(0);
   const shownRef = useRef<number[]>([]);
   const highlighted = useRef(false);
@@ -111,12 +118,17 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
       const initial: MangaReading = fresh ? { ...state, view: prefs.view, fit: prefs.fit } : state;
       setReading(initial);
       setShowText(prefs.showText);
+      setSideText(Boolean(prefs.sideText));
       setPage(clampPage(start ?? initial.page, v.pages));
       setVolume(v);
       void updateVolume(volumeId, (x) => ({ ...x, opened: Date.now() }));
-      setOcr(await ocrAvailability(v.lang));
+      const availability = await ocrAvailability(v.lang);
+      setOcr(availability);
       const stored = await jobFor(v);
-      if (alive) setJob(stored);
+      if (!alive) return;
+      setJob(stored);
+      setJobRunning(volumeJobs.has(v.id));
+      if (availability.kind === 'ready' && availability.status.better?.ready) setBetterPages(await pagesFor(v, 'better'));
     })().catch(() => alive && setVolume(null));
     return () => {
       alive = false;
@@ -133,7 +145,6 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
     () => () => {
       for (const u of urlsRef.current.values()) URL.revokeObjectURL(u);
       urlsRef.current.clear();
-      jobAbort.current?.abort();
     },
     [],
   );
@@ -221,6 +232,7 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
       popupTheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
       keys: resolveKeys(watching.shortcuts),
       pages: volume.pages,
+      sideText,
       onToast: showToast,
       placeUrl: (p, b) => placeUrl(volume.id, p, b),
       goToPage: (p) => goToRef.current(p),
@@ -236,8 +248,11 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
   }, [volume?.id, lang]);
 
   useEffect(() => {
-    viewRef.current?.update({ hoverDelayMs: watching.hoverDelayMs, keys: resolveKeys(watching.shortcuts), direction, title });
-  }, [watching, direction, title, viewReady]);
+    viewRef.current?.update({ hoverDelayMs: watching.hoverDelayMs, keys: resolveKeys(watching.shortcuts), direction, title, sideText });
+  }, [watching, direction, title, viewReady, sideText]);
+
+  // W55 (DISC-13): time spent on the volume, in the immersion time log.
+  useImmersionTime('manga', lang, volume ? `manga:${volume.id}` : undefined);
 
   // Each page drawn gets its text layer; pages no longer drawn let theirs go.
   useEffect(() => {
@@ -438,26 +453,48 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
     }
   };
 
-  const startJob = useCallback(async () => {
-    if (!volume || jobAbort.current) return;
-    const controller = new AbortController();
-    jobAbort.current = controller;
-    try {
-      await runVolumeJob(volume, { signal: controller.signal, onJob: setJob, onPage: (_, index, text) => pageText(index, text) });
-    } finally {
-      if (jobAbort.current === controller) jobAbort.current = undefined;
-    }
-  }, [volume, pageText]);
+  // W59: the volume is read by the manga page's one queue (lib/manga/jobs.ts), which the library uses
+  // too; this screen follows it.
+  const volumeKey = volume?.id;
+  useEffect(() => {
+    if (!volumeKey) return;
+    return volumeJobs.subscribe((event) => {
+      if (event.type === 'page') {
+        if (event.volume === volumeKey) pageText(event.index, event.text);
+        return;
+      }
+      if (event.job.volume !== volumeKey) return;
+      setJob(event.job);
+      setJobRunning(event.job.state === 'running' && volumeJobs.has(volumeKey));
+      if (event.job.state === 'done' && event.job.mode === 'better') setBetterPages(0);
+    });
+  }, [volumeKey, pageText]);
+
+  const startJob = useCallback(
+    async (mode?: ReadJob['mode']) => {
+      if (!volume) return;
+      setJobRunning(true);
+      await volumeJobs.start(volume.id, mode);
+      setJobRunning(volumeJobs.has(volume.id));
+    },
+    [volume],
+  );
 
   const readVolume = async () => {
     if (!(await ensureReady())) return;
     void startJob();
   };
 
+  const readAgainBetter = async () => {
+    if (!volume) return;
+    await volumeJobs.pause(volume.id);
+    void startJob('better');
+  };
+
   // A volume left reading when the page was closed goes on where it stopped.
   const resumed = useRef(false);
   useEffect(() => {
-    if (resumed.current || !job || !ocr || ocr.kind !== 'ready' || job.state !== 'running') return;
+    if (resumed.current || !job || !ocr || ocr.kind !== 'ready' || job.state !== 'running' || volumeJobs.has(job.volume)) return;
     resumed.current = true;
     void startJob();
   }, [job, ocr, startJob]);
@@ -562,7 +599,6 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
   const done = reading ? volumeProgress({ read: reading.read, page }, total) : 0;
   const shownText = onScreen.find((p) => !texts.get(p));
   const noTextHere = shownText !== undefined;
-  const jobRunning = job?.state === 'running' && Boolean(jobAbort.current);
   const pagesLabel = onScreen.length > 1 ? t('manga.pageOfPair', { a: Math.min(...onScreen) + 1, b: Math.max(...onScreen) + 1, total }) : t('manga.pageOf', { page: page + 1, total });
 
   return (
@@ -637,6 +673,15 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
                   void savePrefs({ showText: v });
                 }}
               />
+              <Toggle
+                label={t('mangaMore.side.label')}
+                hint={t('mangaMore.side.hint')}
+                checked={sideText}
+                onChange={(v) => {
+                  setSideText(v);
+                  void savePrefs({ sideText: v });
+                }}
+              />
               {total > 1 && (
                 <Field className="page-slider">
                   <Slider value={page + 1} min={1} max={total} step={1} locale={getLocale()} onValueCommit={(v) => goTo((v as number) - 1)}>
@@ -669,7 +714,7 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
         {ocr && ocr.kind !== 'unavailable' && job && job.total > 0 && job.state !== 'done' && (
           <>
             {jobRunning ? (
-              <Button onClick={() => jobAbort.current?.abort()}>{t('manga.ocr.pause')}</Button>
+              <Button onClick={() => volume && void volumeJobs.pause(volume.id)}>{t('manga.ocr.pause')}</Button>
             ) : (
               <Button disabled={download !== undefined} focusableWhenDisabled onClick={() => void readVolume()}>
                 {job.done > 0 ? t('manga.ocr.resume') : t('manga.ocr.readVolume')}
@@ -687,6 +732,12 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
             {job.state === 'failed' && <span className="error">{t('manga.ocr.jobFailed', { error: job.error ?? '' })}</span>}
           </>
         )}
+        {ocr?.kind === 'ready' && ocr.status.better?.ready && betterPages > 0 && !jobRunning && (
+          <Button title={t('mangaMore.again.hint')} onClick={() => void readAgainBetter()}>
+            {t('mangaMore.again.button', { count: betterPages })}
+          </Button>
+        )}
+        {ocr && ocr.kind !== 'unavailable' && ocr.status.better && !ocr.status.better.ready && noTextHere && !download && <span className="muted">{t('mangaMore.better.offer', { size: formatBytes(ocr.status.better.size, getLocale()) })}</span>}
         {ocr?.kind === 'download' && noTextHere && !download && <span className="muted">{t('manga.ocr.needsDownload', { size: formatBytes(ocr.status.downloadBytes, getLocale()), licence: ocr.status.licence })}</span>}
         {download && <span className="muted" role="status">{t('manga.ocr.downloading', { done: formatBytes(download.done, getLocale()), total: formatBytes(download.total, getLocale()) })}</span>}
         {ocr?.kind === 'unavailable' && noTextHere && <span className="muted">{t('manga.ocr.unavailable', { language: languageName(volume?.lang ?? '') })}</span>}

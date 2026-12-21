@@ -192,4 +192,27 @@ describe('the manga reader’s worker', () => {
     expect(load.mock.calls.map((c) => c[0])).toEqual(['a', 'b']);
     expect(a.reader.release).toHaveBeenCalled();
   });
+
+  it('W59: loads manga-ocr with the page reader when asked, and passes scanned-book pages on', async () => {
+    const a = slowReader();
+    const load = vi.fn(async () => a.reader);
+    const { client, spawned } = connect((post) => new MangaWorkerHost({ load, decode: async () => pixels }, post));
+    const first = client.read(pixels, { modelId: 'm', lang: 'ja', mocrId: 'manga-ocr-int8', document: true });
+    await vi.waitFor(() => expect(a.waiting).toHaveLength(1));
+    expect(a.waiting[0]!.options).toMatchObject({ lang: 'ja', document: true });
+    a.waiting[0]!.done();
+    await first;
+    expect(spawned[0]!.sent[0]).toMatchObject({ type: 'read', mocrId: 'manga-ocr-int8', document: true });
+    // the same set with manga-ocr is kept; without it, a reader without it is built
+    const second = client.read(pixels, { modelId: 'm', lang: 'ja', mocrId: 'manga-ocr-int8' });
+    await vi.waitFor(() => expect(a.waiting).toHaveLength(2));
+    a.waiting[1]!.done();
+    await second;
+    const third = client.read(pixels, { modelId: 'm', lang: 'ja' });
+    await vi.waitFor(() => expect(a.waiting).toHaveLength(3));
+    a.waiting[2]!.done();
+    await third;
+    expect(load.mock.calls).toEqual([['m', 'manga-ocr-int8'], ['m']]);
+  });
 });
+
