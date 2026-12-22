@@ -11,7 +11,7 @@
 //   an outline, as hard subs are) and read from the picture by mitaii, readings on.
 // A card is saved (E) from each, then the review page and the toolbar popup are captured too.
 //
-//   node store-shots.mjs chromium [--out dir] [--visible] [--no-build]
+//   node store-shots.mjs chromium [--out dir] [--visible] [--no-build] [--frames]
 //
 // Raw captures go to <out>/raw (device scale 2), the framed pictures to <out>/framed.
 import { execFileSync } from 'node:child_process';
@@ -45,7 +45,7 @@ const SCENES = {
     lines: ['Die Straßenbahn kommt gleich, wir müssen uns beeilen.', 'Wo steigen wir aus?', 'Am Hauptbahnhof, glaube ich.'],
     english: ['The tram is coming any second, we have to hurry.', 'Where do we get off?', 'At the main station, I think.'],
     fresh: ['Straßenbahn', 'beeilen'],
-    look: 'beeilen',
+    look: 'Straßenbahn',
   },
   ja: {
     lines: ['この店の焼き鳥は、昔から地元の人に人気がある。', 'じゃあ、ここで食べよう。', '席、空いてるかな？'],
@@ -54,7 +54,7 @@ const SCENES = {
     look: '人気',
   },
   zh: {
-    lines: ['这家店的火锅特别好吃，我们进去看看吧。', '人好多啊，要等多久？', '没关系，我们慢慢等。'],
+    lines: ['这家店的火锅特别好吃', '人好多啊，要等多久？', '没关系，我们慢慢等。'],
     fresh: ['火锅', '特别'],
     look: '火锅',
   },
@@ -124,6 +124,8 @@ const tabOf = async (part) => {
   if (!tab) throw new Error(`no tab matching ${part}`);
   return tab;
 };
+/** The review page and the popup are shown in their light look: borders and text stand out more in a small picture. */
+const LIGHT = [{ name: 'prefers-color-scheme', value: 'light' }];
 const VIEW = { width: 1152, height: 648, deviceScaleFactor: 2 };
 
 /** A screenshot of the tab's viewport into <out>/raw/<name>.png. */
@@ -206,7 +208,7 @@ const MINE_AND_LEAVE = async () => {
 async function settle(lang, mode) {
   const settings = (await stored('settings')) ?? {};
   const watching = (await stored('watching')) ?? {};
-  await storage({ settings: { ...settings, targetLang: lang, showTranslation: true }, watching: { ...watching, theme: 'dark', mode, overrides: { ...watching.overrides, blurTranslation: false } } });
+  await storage({ coach: { done: [], off: true }, settings: { ...settings, targetLang: lang, showTranslation: true }, watching: { ...watching, theme: 'dark', mode, overrides: { ...watching.overrides, blurTranslation: false } } });
 }
 
 /** One video scene: the line shown, the new word's popup open, captured, then saved as a card. */
@@ -258,17 +260,17 @@ async function scene(lang) {
 // ------------------------------------------------------------------ frames
 
 const SLIDES = [
-  { name: '01-look-up', raw: 'de', title: 'Learn from the videos you already watch', sub: 'Interactive subtitles on any site: new words are underlined, and one hover explains them.' },
-  { name: '02-readings', raw: 'ja', title: 'Readings and meanings, right on the line', sub: 'Japanese furigana and Chinese pinyin or Zhuyin, with dictionaries that work offline.' },
-  { name: '03-burned-in', raw: 'zh', title: 'Even subtitles burned into the picture', sub: 'mitaii reads them from the video, on your computer, and makes them interactive too.' },
-  { name: '04-review', raw: 'review', title: 'Save a word with one key, review it later', sub: 'Each card keeps the line and the moment it came from. Spaced repetition does the rest.' },
+  { name: '01-look-up', raw: 'de', title: 'Watch videos and learn languages', sub: 'Immersion learning is an effective way to learn a language. Watch the videos you would have watched anyway, in your target language, and learn it with ease.' },
+  { name: '02-readings', raw: 'ja', title: 'Interactive subtitles, popup dictionary', sub: 'Japanese and Chinese have furigana and Zhuyin, with dictionaries that work offline, audio and flashcards.' },
+  { name: '03-burned-in', raw: 'zh', title: 'Parse burned-in subtitles, learn Chinese with ease', sub: 'The Chinese internet usually burns subtitles into the video. This feature makes learning from those videos much easier.' },
+  { name: '04-review', raw: 'review', title: 'Make flashcards on the spot while watching the video', sub: 'Make sentence mining flashcards with ease. It’s so easy you’ll get addicted to it. It looks good too.' },
   {
-    name: '05-private', raw: 'popup', kind: 'popup', title: 'Yours, and only yours', sub: 'No account and no tracking. Free and open source.',
+    name: '05-private', raw: 'popup', kind: 'popup', title: 'Open source and privacy centric', sub: 'No account, no tracking. All the code is open source, and everything is free.',
     points: [
-      ['Kept in your browser', 'Words, cards and progress are stored on your computer, not on a server.'],
-      ['Dictionaries offline', 'German, Japanese and Chinese download once, then work without a connection.'],
-      ['Take your cards along', 'Export everything at any time, Anki decks included.'],
-      ['Most video sites', 'YouTube, Bilibili and many more, or a video file of your own.'],
+      ['Everything stays in your browser', 'We don’t collect anything. The app is just a client that fetches dictionaries, lets you watch your videos and does only what you need to learn. There is no communication with us and no server: nothing that could hurt your privacy, as far as we can help it.'],
+      ['Dictionaries offline', 'Download the language you want once and never worry about it again. You don’t need a connection: if you have videos offline, watch them offline. The main feature is still supporting online video players.'],
+      ['Flashcards and Anki support', 'Export everything at any time, Anki decks included.'],
+      ['Supports all video sites', 'If you find a site we don’t support, or one that has issues, create an issue on our GitHub and we’ll fix it right away.'],
     ],
   },
 ];
@@ -276,7 +278,7 @@ const SLIDES = [
 function frameHtml(slide, image) {
   if (slide.kind === 'popup') return popupHtml(slide, image);
   return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}
-  .shot { position: absolute; left: 96px; top: 148px; width: 1088px; height: 612px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 24px 60px rgba(0,0,0,0.55); background: #000; }
+  .shot { position: absolute; left: 96px; top: 148px; width: 1088px; height: 612px; box-sizing: border-box; border: 3px solid #1b1f27; border-radius: 6px; overflow: hidden; background: #1b1f27; }
   .shot img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: top; }
   </style></head><body>${HEAD(slide)}
   <div class="shot"><img src="data:image/png;base64,${fs.readFileSync(image).toString('base64')}"></div>
@@ -285,22 +287,22 @@ function frameHtml(slide, image) {
 
 const HEAD = (slide) => `<header><div><h1>${slide.title}</h1><p>${slide.sub}</p></div><div class="brand">${fs.readFileSync(path.join(ROOT, 'assets', 'icon.svg'), 'utf8')}mitaii</div></header>`;
 const BASE_CSS = `html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; }
-  body { background: radial-gradient(1200px 500px at 50% -10%, #23324a 0%, #15171c 60%); color: #f2f3f5; font-family: 'Inter Variable', 'Noto Sans', sans-serif; position: relative; }
+  body { background: #e9ecf1; color: #14171d; font-family: 'Inter Variable', 'Noto Sans', sans-serif; position: relative; }
   header { position: absolute; left: 96px; right: 96px; top: 34px; display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; }
   h1 { margin: 0; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
-  header p { margin: 10px 0 0; font-size: 18px; line-height: 1.4; color: #b8bcc6; }
-  .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; color: #f2f3f5; padding-top: 4px; flex: none; }
+  header p { margin: 10px 0 0; font-size: 18px; line-height: 1.4; color: #3a414d; text-wrap: balance; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; color: #14171d; padding-top: 4px; flex: none; }
   .brand svg { width: 30px; height: 30px; }`;
 
 /** The toolbar popup on the right, what mitaii keeps private on the left. */
 function popupHtml(slide, image) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}
-  ul { position: absolute; left: 96px; top: 190px; width: 560px; margin: 0; padding: 0; list-style: none; display: grid; gap: 34px; }
+  ul { position: absolute; left: 96px; top: 158px; width: 640px; margin: 0; padding: 0; list-style: none; display: grid; gap: 24px; }
   li { display: grid; grid-template-columns: 14px 1fr; column-gap: 18px; }
-  li::before { content: ''; width: 10px; height: 10px; border-radius: 5px; background: #6cb6ff; margin-top: 10px; }
+  li::before { content: ''; width: 10px; height: 10px; border-radius: 5px; background: #1b1f27; margin-top: 10px; }
   li b { display: block; font-size: 23px; font-weight: 650; letter-spacing: -0.01em; }
-  li span { grid-column: 2; display: block; margin-top: 6px; font-size: 18px; line-height: 1.45; color: #b8bcc6; }
-  .popup { position: absolute; left: 790px; top: 148px; width: 340px; max-height: 580px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 24px 60px rgba(0,0,0,0.6); background: #0b0b0b; }
+  li span { grid-column: 2; display: block; margin-top: 6px; font-size: 18px; line-height: 1.45; color: #3a414d; }
+  .popup { position: absolute; left: 838px; top: 164px; width: 340px; max-height: 580px; border: 3px solid #1b1f27; border-radius: 6px; overflow: hidden; background: #1b1f27; }
   .popup img { width: 340px; display: block; }
   </style></head><body>${HEAD(slide)}
   <ul>${slide.points.map(([b, t]) => `<li><b>${b}</b><span>${t}</span></li>`).join('')}</ul>
@@ -320,7 +322,7 @@ async function frames() {
     await tab.screenshot({ path: withAlpha });
     // 24-bit PNG, no alpha channel (the Chrome Web Store asks for it).
     const out = path.join(FRAMED, `${slide.name}.png`);
-    execFileSync('magick', [withAlpha, '-background', '#15171c', '-alpha', 'remove', '-alpha', 'off', `PNG24:${out}`]);
+    execFileSync('magick', [withAlpha, '-background', '#e9ecf1', '-alpha', 'remove', '-alpha', 'off', `PNG24:${out}`]);
     fs.rmSync(withAlpha);
     h.note(`framed ${out}`);
   }
@@ -330,6 +332,8 @@ async function frames() {
 // ------------------------------------------------------------------ run
 
 try {
+  // Only the frames again, from the captures of the last run (a changed text or colour).
+  if (args.includes('--frames')) { await frames(); await b.close?.(); site.close(); process.exit(0); }
   const origin = await h.extensionOrigin();
   await h.closeWelcome();
   for (const lang of ['de', 'ja']) await scene(lang);
@@ -346,6 +350,7 @@ try {
   await settle('de', 'watch');
   h.step = 'review';
   await h.open(`${origin}/review.html`);
+  await (await tabOf('review.html')).emulateMediaFeatures(LIGHT);
   await (await tabOf('review.html')).setViewport(VIEW);
   await h.evaluate('review.html', FIT, 0.86);
   await sleep(2500);
@@ -358,6 +363,7 @@ try {
 
   h.step = 'popup';
   await h.open(`${origin}/popup.html`);
+  await (await tabOf('popup.html')).emulateMediaFeatures(LIGHT);
   await (await tabOf('popup.html')).setViewport({ width: 340, height: 700, deviceScaleFactor: 2 });
   await sleep(2000);
   // The popup is as tall as what it shows.

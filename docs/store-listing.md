@@ -29,7 +29,7 @@ made by `packages/e2e/store-shots.mjs` into `target/store-shots/framed/`:
 TMPDIR=… node packages/e2e/store-shots.mjs chromium
 ```
 
-Each is a real capture of mitaii in Chromium inside a frame with a headline: German subtitles with a
+Each is a real capture of mitaii in Chromium inside a plain, flat frame with a headline (the owner's texts): German subtitles with a
 word's popup, Japanese readings, Chinese burned into the picture and read from it, the review page,
 and the toolbar popup next to what mitaii keeps private. The videos are made from CC0 photographs
 on Wikimedia Commons (no one else's video, channel or name is shown):
