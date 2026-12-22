@@ -29,7 +29,7 @@
 //!
 //! The packs are built by `mitaii-pack` and are not in the repository;
 //! without them these tests pass without checking anything, unless
-//! `MITAII_CORPUS_REQUIRE=1` is set (as CI does), which makes a missing pack a
+//! `MITAII_CORPUS_REQUIRE` names the language (CI: `de ja zh`; `1` for all), which makes a missing pack a
 //! failure. Set
 //! `MITAII_CORPUS_PRINT=1` to print what the analysers produce, in the
 //! corpus format.
@@ -243,8 +243,9 @@ fn check_lookup(language: &Language, spec: &str) -> Option<String> {
 
 fn run(lang: &str) {
     let Some(language) = open(lang) else {
+        let required = std::env::var("MITAII_CORPUS_REQUIRE").unwrap_or_default();
         assert!(
-            std::env::var_os("MITAII_CORPUS_REQUIRE").is_none(),
+            !required.split_whitespace().any(|l| l == "1" || l == lang),
             "no {lang} pack: build the packs first (`bun run packs`)"
         );
         eprintln!("skipped: no {lang} pack");

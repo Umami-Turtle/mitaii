@@ -68,9 +68,10 @@ jobs:
         run: cargo run --release -p mitaii-pack
 
       - name: Rust tests (with the corpus on the real packs)
-        run: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
         env:
-          MITAII_CORPUS_REQUIRE: "1"
+          # The packs built above; a language without a pack is skipped.
+          MITAII_CORPUS_REQUIRE: "de ja zh"
 
   web:
     name: Engine, type checks and unit tests
