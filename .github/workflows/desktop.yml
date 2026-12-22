@@ -70,7 +70,7 @@ jobs:
       matrix:
         include:
           - { name: Linux, os: ubuntu-latest, files: "target/desktop-package/*" }
-          - { name: Linux packages, os: ubuntu-22.04, bundles: "deb,rpm,appimage", files: "target/desktop/release/bundle/*/mitaii*.*" }
+          - { name: Linux packages, os: ubuntu-22.04, bundles: "deb,rpm,appimage", files: "target/desktop/release/bundle/deb/*.deb\ntarget/desktop/release/bundle/rpm/*.rpm\ntarget/desktop/release/bundle/appimage/*.AppImage" }
           - { name: Windows, os: windows-latest, bundles: nsis, files: "target/desktop/release/bundle/nsis/*.exe" }
           - { name: macOS, os: macos-latest, bundles: dmg, files: "target/desktop/release/bundle/dmg/*.dmg" }
     runs-on: ${{ matrix.os }}
