@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "version": 2026122206,
+  "players": [
+    { "id": "videojs", "captions": [".vjs-text-track-display"], "controls": [".vjs-control-bar"], "bar": [".vjs-progress-holder"] },
+    { "id": "plyr", "captions": [".plyr__captions"], "controls": [".plyr--video .plyr__controls"], "bar": [".plyr__progress"] },
+    { "id": "artplayer", "captions": [".art-subtitle"], "controls": [".art-bottom .art-progress", ".art-bottom .art-controls"], "bar": [".art-control-progress"] },
+    { "id": "shaka", "captions": [".shaka-text-container"], "controls": [".shaka-seek-bar-container", ".shaka-controls-button-panel"], "bar": [".shaka-seek-bar-container"] },
+    { "id": "jwplayer", "captions": [".jw-captions"], "controls": [".jw-controlbar"], "bar": [".jw-slider-time"] },
+    { "id": "jellyfin", "captions": [".videoSubtitles"], "controls": [".videoOsdBottom .osdControls"] },
+    { "id": "vidstack", "captions": ["media-captions", ".vds-captions"], "controls": ["media-controls-group:last-of-type", ".vds-controls-group:last-of-type", "media-time-slider", ".vds-time-slider"], "bar": ["media-time-slider", ".vds-time-slider"] }
+  ],
+  "sites": [
+    {
+      "id": "youtube",
+      "hosts": ["youtube.com"],
+      "watch": ["/watch"],
+      "player": ["#movie_player"],
+      "video": ["video"],
+      "captions": [".ytp-caption-window-container"],
+      "controls": [".ytp-chrome-bottom"],
+      "bar": [".ytp-progress-bar"],
+      "advert": ["#movie_player.ad-showing"],
+      "keys": ["Space", "K", "J", "L", "M", "F", "T", "I", "C", "O", "W", "Shift+N", "Shift+P", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"],
+      "endpoints": { "captions": "/api/timedtext" }
+    },
+    {
+      "id": "youtube-music",
+      "hosts": ["music.youtube.com"],
+      "watch": ["/watch"],
+      "player": ["#movie_player"],
+      "video": ["video"],
+      "captions": [".ytp-caption-window-container"],
+      "advert": ["#movie_player.ad-showing"],
+      "keys": ["Space", "K", "J", "L", "M", "I", "F", "Shift+N", "Shift+P", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
+      "endpoints": { "captions": "/api/timedtext" }
+    },
+    {
+      "id": "netflix",
+      "hosts": ["netflix.com"],
+      "captions": [".player-timedtext", ".player-timedtext-text-container"],
+      "controls": [".watch-video--bottom-controls-container", "[data-uia=\"controls-standard\"]"],
+      "keys": ["Space", "Enter", "F", "M", "S", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
+      "endpoints": { "metadata": "/metadata?", "manifest": "manifest" }
+    },
+    {
+      "id": "bilibili",
+      "hosts": ["bilibili.com"],
+      "player": [".bpx-player-video-area"],
+      "video": ["video"],
+      "captions": [".bpx-player-subtitle-wrap"],
+      "controls": [".bpx-player-control-wrap"],
+      "keys": ["Space", "F", "M", "D", "Q", "W", "E", "R", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "[", "]"],
+      "endpoints": {
+        "tracks": "https://api.bilibili.com/x/v2/dm/view",
+        "video": "https://api.bilibili.com/x/web-interface/view",
+        "season": "https://api.bilibili.com/pgc/view/web/season"
+      }
+    },
+    {
+      "id": "ard",
+      "hosts": ["ardmediathek.de"],
+      "video": [".ardplayer-mediacanvas"],
+      "captions": [".ardplayer-untertitel"],
+      "controls": [".ardplayer-controlbar", ".ardplayer-footer"],
+      "bar": [".ardplayer-controlbar"],
+      "keys": ["Space", "K", "J", "L", "M", "F", "0", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
+      "endpoints": { "item": "https://api.ardmediathek.de/page-gateway/pages/ard/item/" }
+    },
+    { "id": "zdf", "hosts": ["zdf.de"], "captions": [".zdfplayer-subtitles-unscoped"], "controls": ["[class*=\"bottom-controls-\"]"], "bar": ["[class*=\"progress-bar-container-\"]"] },
+    { "id": "arte", "hosts": ["arte.tv"], "video": ["video.vjs-tech"], "captions": [".vjs-text-track-display"], "controls": [".avp-controlbar"], "bar": [".vjs-progress-holder"] },
+    { "id": "wetv", "hosts": ["wetv.vip"], "captions": [".text-track"], "controls": ["[class*=\"wetv-player-ctrl_\"]"], "bar": ["[class*=\"progress__bg_\"]"] },
+    { "id": "iqiyi", "hosts": ["iq.com"], "captions": [".iqp-subtitle"], "controls": [".iqp-bottom"], "bar": [".iqp-progress-bar"], "advert": ["iframe[src*=\"imasdk.googleapis.com\"]"] },
+    { "id": "vimeo", "hosts": ["vimeo.com"], "moment": [{ "in": "hash", "name": "t", "as": "seconds" }] },
+    { "id": "dailymotion", "hosts": ["dailymotion.com"], "moment": [{ "in": "query", "name": "start", "as": "number" }] },
+    { "id": "twitch", "hosts": ["twitch.tv"], "moment": [{ "path": "/videos/*", "in": "query", "name": "t", "as": "clock" }] },
+    { "id": "niconico", "hosts": ["nicovideo.jp"], "moment": [{ "path": "/watch/*", "in": "query", "name": "from", "as": "number" }] },
+    { "id": "archive", "hosts": ["archive.org"], "moment": [{ "path": "/details/*", "in": "query", "name": "start", "as": "number" }] }
+  ]
+}

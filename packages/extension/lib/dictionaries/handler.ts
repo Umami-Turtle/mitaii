@@ -11,6 +11,7 @@
  * - `dict:search` `{lang, query, limit?}` → `DictionarySearch` (search.ts): the pack and imported dictionaries.
  * - `dict:prepare` `{lang}` → boolean: builds the search index ahead (false: no pack).
  * - `dict:historyAdd` `{lookup}` → `LookupRecord | null`: a word looked up, from a content script (history.ts).
+ * - `dict:report` `{lang, id, word}` → null: opens the page that reports a mistake in an entry (W75, DICT-25).
  * - `dict:open` `{lang?, query?}` → null: opens the dictionary page, searching for `query`.
  */
 import type { Entry, KnowledgeState, LookupResult, Token } from '@mitaii/engine/view';
@@ -26,6 +27,7 @@ import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
 import { findRecording } from './audio.ts';
 import { loadWordAudio } from './audio-settings.ts';
 import { lookupImported } from './lookup.ts';
+import { reportPath } from './report.ts'; // W75
 import { loadDictionarySettings } from './settings.ts';
 import type { DictionaryHit, Recording } from './types.ts';
 
@@ -110,7 +112,7 @@ export async function characterEntries(lang: string, chars: string[]): Promise<R
   const [entries, kanji] = await Promise.all([
     entriesById(lang, [...new Set(ids.flat())]),
     // DICT-04: a kanji's KANJIDIC entry comes first, in the learner's language where KANJIDIC has it.
-    loadGlossSettings().then((settings) => kanjidicEntries(lang, list, entriesByKey, ownLanguage(settings))).catch(() => ({}) as Record<string, Entry>),
+    loadGlossSettings().then((settings) => kanjidicEntries(lang, list, entriesByKey, ownLanguage(settings, lang))).catch(() => ({}) as Record<string, Entry>),
   ]);
   const byId = new Map(entries.map((e) => [e.id, e]));
   return Object.fromEntries(list.map((c, i) => [c, [kanji[c], ...ids[i]!.map((id) => byId.get(id))].filter((e): e is Entry => Boolean(e))]));
@@ -177,6 +179,8 @@ export const dictionariesHandler: ModuleHandler = (message: ModuleMessage) => {
       const lookup = cleanLookup(message.lookup);
       return lookup ? addLookup(lookup) : Promise.resolve(null);
     }
+    case 'dict:report':
+      return browser.tabs.create({ url: (browser.runtime.getURL as (path: string) => string)(reportPath(str(message.lang), Number(message.id) || 0, str(message.word))) }).then(() => null);
     case 'dict:open': {
       const params = new URLSearchParams();
       if (str(message.lang)) params.set('lang', str(message.lang));

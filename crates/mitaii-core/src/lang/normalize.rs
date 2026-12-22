@@ -31,6 +31,12 @@
 //! - **Punctuation inside words**: curly and modifier apostrophes become `'`
 //!   ("aujourd’hui"), soft hyphens and zero-width spaces go.
 //!
+//! - **Italian stress accents inside a word** (W75): dictionaries and school
+//!   books write *pàrlo*, *àncora*, ordinary text *parlo*, *ancora*. The accent
+//!   on a last vowel is part of the spelling and stays (*città*, *è*, *più*).
+//!
+//! - **Hebrew** ש״ח and ש"ח; **Hindi** क़/क, ज़/ज, फ़/फ … and हूँ/हूं (W75).
+//!
 //! Not folded, because the difference matters: Latin, Greek and Vietnamese
 //! accents (`sí` and `si`, `ποτέ` and `πότε`), Thai tone marks, German `ß`
 //! (German has its own analyser). Old spellings are not rules here: the pack
@@ -145,6 +151,54 @@ pub fn compose_jamo(text: &str) -> Cow<'_, str> {
     Cow::Owned(out)
 }
 
+// --------------------------------------------------------------- Italian
+
+/// Words of one syllable that are written with an accent.
+const ITALIAN_SHORT: &[&str] = &[
+    "è", "é", "sì", "là", "lì", "né", "sé", "tè", "ciò", "più", "può", "già", "giù", "dà", "dì", "ché", "piè", "fé", "scià", "blé", "bè", "c'è", "v'è", "n'è", "dov'è", "com'è", "cos'è", "cioè",
+];
+
+fn italian_accent(c: char) -> Option<char> {
+    Some(match c {
+        'à' | 'á' => 'a',
+        'è' | 'é' => 'e',
+        'ì' | 'í' | 'î' => 'i',
+        'ò' | 'ó' => 'o',
+        'ù' | 'ú' => 'u',
+        _ => return None,
+    })
+}
+
+/// `word` (in lower case) as ordinary Italian text writes it: only an accent
+/// on the last vowel of a longer word, or of one of the few short words that
+/// have one, stays.
+fn italian(word: &str) -> String {
+    if !word.chars().any(|c| italian_accent(c).is_some()) {
+        return word.to_owned();
+    }
+    word.split_inclusive([' ', '-'])
+        .map(|piece| {
+            let bare = piece.trim_end_matches([' ', '-']);
+            let letters: Vec<char> = bare.chars().collect();
+            // Vowels that follow each other are counted as one syllable: "può", "già".
+            let vowel = |c: char| "aeiou".contains(italian_accent(c).unwrap_or(c));
+            let syllables = letters.iter().enumerate().filter(|(i, c)| vowel(**c) && (*i == 0 || !vowel(letters[i - 1]))).count();
+            let keep_last = ITALIAN_SHORT.contains(&bare) || (syllables > 1 && !bare.contains('\''));
+            let keep_last = keep_last || bare.rsplit_once('\'').is_some_and(|(_, last)| ITALIAN_SHORT.contains(&last) || last.chars().filter(|c| vowel(*c)).count() > 1);
+            let mut out: String = letters
+                .iter()
+                .enumerate()
+                .map(|(i, c)| match italian_accent(*c) {
+                    Some(plain) if !(keep_last && i + 1 == letters.len()) => plain,
+                    _ => *c,
+                })
+                .collect();
+            out.push_str(&piece[bare.len()..]);
+            out
+        })
+        .collect()
+}
+
 // ---------------------------------------------------------------- the key
 
 fn lower(code: &str, text: &str) -> String {
@@ -195,6 +249,10 @@ pub fn key(lang: &str, text: &str) -> String {
         if arabic_optional(c) || hebrew_point(c) {
             continue;
         }
+        // W75: the dot of क़ ख़ ग़ ज़ फ़ is often left out; ड़ and ढ़ are letters of their own.
+        if c == '\u{093C}' && code == "hi" && out.ends_with(['क', 'ख', 'ग', 'ज', 'फ']) {
+            continue;
+        }
         let folded = match c {
             '\u{2019}' | '\u{2018}' | '\u{02BC}' | '\u{02BB}' | '\u{0060}' | '\u{00B4}' if !out.is_empty() => '\'',
             '\u{2010}' | '\u{2011}' => '-',
@@ -204,9 +262,21 @@ pub fn key(lang: &str, text: &str) -> String {
             '\u{06CC}' | '\u{0649}' if !persian => '\u{064A}',
             '\u{06A9}' if !persian => '\u{0643}',
             'ё' if matches!(code.as_str(), "ru" | "be" | "rue") => 'е',
+            // W75: ש״ח is typed ש"ח, ז׳קט ז'קט; Hindi nasal signs are used for each other.
+            '\u{05F4}' => '"',
+            '\u{05F3}' => '\'',
+            '\u{0901}' if code == "hi" => '\u{0902}',
             c => c,
         };
         out.push(folded);
+    }
+    if code == "ur" && out.contains('ے') {
+        // W75: ے only ends a word; some text has it inside for ی (مےں).
+        let letters: Vec<char> = out.chars().collect();
+        return letters.iter().enumerate().map(|(i, c)| if *c == 'ے' && letters.get(i + 1).is_some_and(|n| n.is_alphabetic()) { 'ی' } else { *c }).collect();
+    }
+    if code == "it" {
+        return italian(&out);
     }
     out
 }
@@ -242,6 +312,28 @@ mod tests {
         // Thai: tone marks and ำ stay as they are.
         assert_eq!(key("th", "ทำไม่"), "ทำไม่");
         assert!(!changes("th", "ทำ"));
+    }
+
+    #[test]
+    fn italian_keeps_only_the_accents_text_has() {
+        for (dictionary, text) in [
+            ("pàrlo", "parlo"), ("parlàto", "parlato"), ("Àncora", "ancora"), ("hò", "ho"), ("stà", "sta"), ("città", "città"), ("perché", "perché"),
+            ("è", "è"), ("più", "più"), ("può", "può"), ("parlerò", "parlerò"), ("c'è", "c'è"), ("dov'è", "dov'è"), ("fé", "fé"), ("àbbia", "abbia"), ("ragù", "ragù"),
+        ] {
+            assert_eq!(key("it", dictionary), text);
+            assert_eq!(key("it", text), text);
+        }
+        assert_eq!(key("fr", "élève"), "élève");
+    }
+
+    #[test]
+    fn hebrew_signs_and_hindi_dots() {
+        assert_eq!(key("he", "ש״ח"), "ש\"ח");
+        assert_eq!(key("hi", "ख़िलाफ़"), "खिलाफ");
+        assert_eq!(key("hi", "लड़का"), key("hi", "लड\u{093C}का"));
+        assert_ne!(key("hi", "लड़का"), "लडका");
+        assert_eq!(key("hi", "हूँ"), "हूं");
+        assert_eq!(key("ur", "مےں کے"), "میں کے");
     }
 
     #[test]

@@ -82,7 +82,9 @@ export async function loadEpisodeView(id: string, deps: EpisodeDeps): Promise<Ep
     }
   const seriesLines = await deps.call<string[]>({ type: 'mining:seriesLines', id }).catch(() => []);
   const seriesCounts = seriesLines.length ? countWords((await analyzeAll(episode.lang, seriesLines.slice(0, SERIES_LINES), deps.analyze)).tokens) : {};
-  const suggestions = suggestWords({ lang: episode.lang, tokens, states, facts, seriesCounts, lookups: episode.lookups, withMoment: new Set(data.moments) });
+  // W73 (MINE-27): what is still ahead of the learner.
+  const plannedCounts = (await deps.call<Record<string, number> | null>({ type: 'library:planned', lang: episode.lang, keys: [...keys] }).catch(() => null)) ?? {};
+  const suggestions = suggestWords({ lang: episode.lang, tokens, states, facts, seriesCounts, plannedCounts, lookups: episode.lookups, withMoment: new Set(data.moments) });
   return { ...data, tokens, states, suggestions };
 }
 

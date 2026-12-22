@@ -23,6 +23,8 @@ export interface StoredPack {
   installedAt: number;
   /** When the release host was last asked for a newer version. */
   checkedAt: number;
+  /** W75 (DICT-24): a newer version, downloaded and waiting for the browser's next start (see `applyHeld`). */
+  held?: Omit<StoredPack, 'held'>;
 }
 
 interface StoredFile {
@@ -119,6 +121,25 @@ export async function commitPack(pack: StoredPack): Promise<void> {
   await finished(tx);
 }
 
+/**
+ * W75 (DICT-24): keeps a downloaded update beside the version in use. The words on open pages carry the
+ * numbers of the entries they were found with, and a new version numbers its entries anew: swapped under an
+ * open video, a popup would explain another word. So an update waits until no page can be open any more.
+ */
+export async function holdPack(pack: Omit<StoredPack, 'held'>): Promise<void> {
+  const tx = (await db()).transaction(['packs', 'files'], 'readwrite');
+  const packs = tx.objectStore('packs');
+  const current = (await request(packs.get(pack.lang))) as StoredPack | undefined;
+  packs.put(current ? { ...current, checkedAt: pack.checkedAt, held: pack } : pack);
+  removeOtherVersions(tx.objectStore('files'), pack.lang, pack.version, current?.version);
+  await finished(tx);
+}
+
+/** Puts every update that was waiting in use. Called when the browser has just started. */
+export async function applyHeld(): Promise<void> {
+  for (const { held } of await storedPacks()) if (held) await commitPack(held);
+}
+
 export async function updateStoredPack(lang: string, change: (pack: StoredPack) => StoredPack): Promise<void> {
   const tx = (await db()).transaction('packs', 'readwrite');
   const store = tx.objectStore('packs');
@@ -135,14 +156,14 @@ export async function removePack(lang: string): Promise<void> {
   await finished(tx);
 }
 
-function removeOtherVersions(files: IDBObjectStore, lang: string, keep: string | undefined): void {
+function removeOtherVersions(files: IDBObjectStore, lang: string, ...keep: (string | undefined)[]): void {
   // Keys are [lang, version, path]; every key of this language sorts between these two.
   const range = IDBKeyRange.bound([lang], [lang, []]);
   files.openKeyCursor(range).onsuccess = function () {
     const cursor = this.result;
     if (!cursor) return;
     const [, version] = cursor.primaryKey as [string, string, string];
-    if (version !== keep) files.delete(cursor.primaryKey);
+    if (!keep.includes(version)) files.delete(cursor.primaryKey);
     cursor.continue();
   };
 }

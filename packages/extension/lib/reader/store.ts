@@ -11,6 +11,7 @@
  */
 import type { ReaderDoc, ReadingState } from './types.ts';
 import { emptyReadingState } from './types.ts';
+import { profileDb } from '../profiles/names.ts'; // W74 (DATA-12)
 
 export const READER_DB = 'mitaii-reader';
 const VERSION = 2;
@@ -37,8 +38,8 @@ export function readerDb(): Promise<IDBDatabase> {
 }
 
 function db(): Promise<IDBDatabase> {
-  opened ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(READER_DB, VERSION);
+  opened ??= profileDb(READER_DB).then((name) => new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open(name, VERSION);
     req.onupgradeneeded = () => {
       const d = req.result;
       if (!d.objectStoreNames.contains('docs')) d.createObjectStore('docs', { keyPath: 'id' });
@@ -55,7 +56,7 @@ function db(): Promise<IDBDatabase> {
       resolve(req.result);
     };
     req.onerror = () => reject(req.error);
-  });
+  }));
   return opened;
 }
 

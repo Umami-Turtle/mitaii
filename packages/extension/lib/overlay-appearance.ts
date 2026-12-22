@@ -71,7 +71,7 @@ export interface PanelColours {
 
 export const PANEL_THEMES: Record<PanelTheme, PanelColours> = {
   dark: {
-    bg: 'rgba(18, 20, 24, 0.94)',
+    bg: 'rgba(18, 20, 24, 0.98)',
     raised: '#262b33',
     raisedHover: '#38404b',
     border: '#2c323b',
@@ -95,7 +95,7 @@ export const PANEL_THEMES: Record<PanelTheme, PanelColours> = {
     activeBg: 'rgba(108, 182, 255, 0.14)',
   },
   light: {
-    bg: 'rgba(250, 251, 252, 0.96)',
+    bg: 'rgba(250, 251, 252, 0.98)',
     raised: '#e8ecf0',
     raisedHover: '#d5dbe1',
     border: '#d0d7de',

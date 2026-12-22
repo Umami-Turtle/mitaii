@@ -44,7 +44,8 @@ export function hitToken(hit: Pick<SearchHit, 'id' | 'itemKey'> & { entry: Entry
 }
 
 /** How the word was found, said briefly; nothing for the word itself. */
-export function howLabel(hit: Pick<SearchHit, 'how' | 'matched'>): string {
+export function howLabel(hit: Pick<SearchHit, 'how' | 'matched'>, lang?: string): string {
+  if (hit.how === 'pinyin' && lang === 'yue') return t('dictPage.how.jyutping');
   switch (hit.how) {
     case 'form':
       return t('dictPage.how.form', { form: hit.matched });
@@ -69,7 +70,7 @@ export function exampleScene(entry: Entry): { sentence: string; translation?: st
   return { sentence: '', marks: [] };
 }
 
-const hintFor = (lang: string) => (lang === 'ja' ? 'dictPage.hint.ja' : lang === 'zh' ? 'dictPage.hint.zh' : 'dictPage.hint.other');
+const hintFor = (lang: string) => (lang === 'ja' ? 'dictPage.hint.ja' : lang === 'zh' ? 'dictPage.hint.zh' : lang === 'yue' ? 'dictPage.hint.yue' : 'dictPage.hint.other');
 
 export function SearchView({ lang, wanted }: { lang: string; wanted: Wanted }) {
   const t = useT();
@@ -277,7 +278,7 @@ function ResultRow({ hit, lang, state }: { hit: DictionarySearchHit; lang: strin
   const t = useT();
   const e = hit.entry;
   const sense = e.senses[hit.sense ?? 0] ?? e.senses[0];
-  const how = howLabel(hit);
+  const how = howLabel(hit, lang);
   return (
     <>
       <span className="result-main">

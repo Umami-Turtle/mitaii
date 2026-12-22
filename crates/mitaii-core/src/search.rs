@@ -172,7 +172,7 @@ fn meaning_query(lang: &str, query: &str) -> Option<String> {
         return None;
     }
     let letters = query.chars().filter(|c| c.is_alphanumeric()).count();
-    let own_script = |c: char| matches!(lang, "ja" | "zh") && (is_kana(c) || is_han(c));
+    let own_script = |c: char| matches!(lang, "ja" | "zh" | "yue") && (is_kana(c) || is_han(c));
     if letters < 2 || query.chars().all(|c| !c.is_alphanumeric() || own_script(c)) {
         return None;
     }
@@ -381,7 +381,8 @@ pub fn pinyin_key(text: &str) -> Option<(String, u64)> {
     let mut tones = 0u64;
     let mut count = 0;
     let mut push_tone = |t: u64| {
-        if (1..=4).contains(&t) && count < 21 {
+        // 5 is Mandarin's neutral tone, so Jyutping's fifth goes unchecked too (W75, LANG-57).
+        if matches!(t, 1..=4 | 6) && count < 21 {
             tones = tones * 8 + t;
             count += 1;
         }
@@ -401,7 +402,7 @@ pub fn pinyin_key(text: &str) -> Option<(String, u64)> {
                 chars.next();
                 ('v', 0)
             }
-            '0'..='5' => {
+            '0'..='6' => {
                 push_tone(lower as u64 - '0' as u64);
                 continue;
             }
@@ -556,7 +557,7 @@ impl WordIndex {
         let n = pack.entry_count() as usize;
         let mut rank = vec![u32::MAX; n];
         let mut headword = vec![0; n];
-        let mut pinyin = (lang == "zh").then(|| PinyinIndex {
+        let mut pinyin = matches!(lang, "zh" | "yue").then(|| PinyinIndex {
             text: String::new(),
             rows: Vec::with_capacity(n),
             tones: vec![0; n],
@@ -1050,6 +1051,8 @@ mod tests {
         assert_eq!(pinyin_key("lü").unwrap().0, "lv");
         // The neutral tone is left out, so "shen2me" finds "shen2 me5".
         assert_eq!(pinyin_key("shen2 me5"), pinyin_key("shen2me"));
+        assert_eq!(pinyin_key("m4 goi1").unwrap(), ("mgoi".into(), 4 * 8 + 1)); // Jyutping
+        assert_eq!(pinyin_key("sap6").unwrap().1, 6);
         assert_eq!(pinyin_key("你好"), None);
         assert_eq!(pinyin_key("123"), None);
     }

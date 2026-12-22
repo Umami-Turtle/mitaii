@@ -10,6 +10,7 @@
  * learner meets it in a line (later scenes are added by mining as usual).
  */
 import { packWords } from '../onboarding/packs.ts';
+import { levelKeys } from '../onboarding/level-lists.ts';
 import { LEVELS } from '../onboarding/levels.ts';
 import { addStarterDeck, STARTER_SIZES, type StarterResult } from '../onboarding/starter.ts';
 import { ttsStatus } from '../tts/handler.ts';
@@ -44,6 +45,8 @@ export async function starterDeck(lang: string, count: number, level?: string): 
   const pack = await packWords(lang);
   if (!pack) throw new Error('no dictionary for this language yet');
   const size = LEVELS[lang]?.levels.find((l) => l.name === level)?.words;
-  const candidates = size ? pack.testWords.filter((w) => w.rank <= size) : pack.testWords;
+  // W73 (ONB-12): the level's own words where it has a list, still the most common first.
+  const listed = level ? await levelKeys(lang, level).catch(() => undefined) : undefined;
+  const candidates = listed ? pack.testWords.filter((w) => listed.has(w.key)) : size ? pack.testWords.filter((w) => w.rank <= size) : pack.testWords;
   return addStarterDeck(lang, candidates, Math.max(1, Math.min(300, Math.round(count))));
 }

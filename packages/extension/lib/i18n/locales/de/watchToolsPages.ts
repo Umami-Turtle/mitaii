@@ -10,7 +10,7 @@ export const watchToolsPages: Translation<typeof en> = {
   'watchToolsPages.clickOnly': 'Wörter nur per Klick öffnen',
   'watchToolsPages.clickOnlyHint': 'Mit dem Mauszeiger auf einem Wort passiert nichts; ein Klick öffnet es. Die Tasten bleiben, wie sie sind.',
   'watchToolsPages.font.easyRead': 'Leichter lesbar (mehr Abstand)',
-  'watchToolsPages.fontHint': '„Leichter lesbar“ nimmt OpenDyslexic oder Atkinson Hyperlegible, wenn sie installiert sind, sonst Verdana oder eine ähnlich breite Schrift, mit mehr Abstand zwischen Buchstaben und Wörtern, in der Zeile und im Wortfenster.',
+  'watchToolsPages.fontHint': '„Leichter lesbar“ nimmt Atkinson Hyperlegible, eine Schrift, deren Buchstaben man kaum verwechselt (oder OpenDyslexic, wenn du sie installiert hast), mit mehr Abstand zwischen Buchstaben und Wörtern, in der Zeile und im Wortfenster.',
   'watchToolsPages.tab': 'Gemerkte Zeilen',
   'watchToolsPages.empty': 'Noch keine gemerkten Zeilen. Drücke beim Schauen <kbd>{key}</kbd>, um die Zeile auf dem Bildschirm zu merken.',
   'watchToolsPages.note': 'Öffne die Stelle und drücke <kbd>{key}</kbd> auf einem Wort, um eine Karte mit Bild und Ton zu speichern. Eine Karte von hier bekommt Bild und Ton, die mit der Zeile gespeichert sind, sonst nur die Zeile.',

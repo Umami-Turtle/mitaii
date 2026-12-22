@@ -15,6 +15,7 @@
 import { BILI_FROM_PAGE, BILI_TO_PAGE, BILI_VIDEO_CHANGED, type BilibiliInfo, type BilibiliReply, type BilibiliRequest } from './bilibili-bridge.ts';
 import { mergeTracks, tracksFromAnswer } from './bilibili-tracks.ts';
 import { httpsUrl } from './bilibili-urls.ts';
+import { pageEndpoints } from './profiles/page.ts';
 
 /** The fields of the player's manifest that are used. */
 export interface PlayerManifest {
@@ -49,6 +50,7 @@ export interface BilibiliPageOptions {
 export function installBilibiliPage(options: BilibiliPageOptions = {}): () => void {
   const win = options.win ?? window;
   const doc = win.document;
+  const endpoint = pageEndpoints(doc, 'bilibili.com');
   const nativeFetch: Fetch = options.fetch ?? win.fetch.bind(win);
   /** The player's answers, by cid. */
   const playerAnswers = new Map<number, unknown>();
@@ -128,14 +130,14 @@ export function installBilibiliPage(options: BilibiliPageOptions = {}): () => vo
   }
 
   async function videoTitles(aid: number): Promise<Partial<BilibiliInfo> & { pages?: { cid: number; page: number; part: string }[] }> {
-    const answer = (await getJson(`https://api.bilibili.com/x/web-interface/view?aid=${aid}`)) as { data?: { title?: string; pages?: { cid: number; page: number; part: string }[] } };
+    const answer = (await getJson(`${endpoint('video', 'https://api.bilibili.com/x/web-interface/view')}?aid=${aid}`)) as { data?: { title?: string; pages?: { cid: number; page: number; part: string }[] } };
     const data = answer.data;
     if (!data?.title) throw new Error('no title');
     return { title: data.title, parts: data.pages?.length, pages: data.pages };
   }
 
   async function episodeTitles(epId: number): Promise<Partial<BilibiliInfo>> {
-    const answer = (await getJson(`https://api.bilibili.com/pgc/view/web/season?ep_id=${epId}`)) as {
+    const answer = (await getJson(`${endpoint('season', 'https://api.bilibili.com/pgc/view/web/season')}?ep_id=${epId}`)) as {
       result?: { title?: string; episodes?: Episode[]; section?: { episodes?: Episode[] }[] };
     };
     const result = answer.result;
@@ -180,7 +182,7 @@ export function installBilibiliPage(options: BilibiliPageOptions = {}): () => vo
       let dmView: number | string;
       let listed: ReturnType<typeof tracksFromAnswer> = [];
       try {
-        const viewAnswer = (await getJson(`https://api.bilibili.com/x/v2/dm/view?type=1&oid=${request.cid}&pid=${request.aid}`)) as { code?: number };
+        const viewAnswer = (await getJson(`${endpoint('tracks', 'https://api.bilibili.com/x/v2/dm/view')}?type=1&oid=${request.cid}&pid=${request.aid}`)) as { code?: number };
         listed = tracksFromAnswer(viewAnswer);
         dmView = viewAnswer.code === 0 || viewAnswer.code === undefined ? listed.length : `code ${viewAnswer.code}`;
       } catch (error) {

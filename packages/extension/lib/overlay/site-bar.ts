@@ -4,13 +4,15 @@
  * of the bar, drawn with the same colours as the map above the line (difficulty.ts). It takes no clicks:
  * the bar stays the site's. It comes and goes with the bar, since it lives inside it.
  *
- * Only bars known by name, where the bar's width is the whole video: YouTube, Video.js and Plyr.
+ * Only bars known by name (`bar` in the site profiles), where the bar's width is the whole video.
  */
+import { pageProfile } from '../adapters/profiles/use.ts'; // W71 (PLAT-11)
 import { h } from '../dom.ts';
 import { hardness, type LineScore } from './difficulty.ts';
 
-/** The bars known, as the element whose left and right edges are the video's start and end. */
-const BARS = ['.ytp-progress-bar', '.vjs-progress-holder', '.plyr__progress'];
+/** A bar this tall is a place to point at with the visible line in its middle (Vidstack: 48 px around 5). */
+const TALL_PX = 30;
+
 /** How far up from the video its player is looked for. */
 const LEVELS = 6;
 
@@ -19,7 +21,7 @@ export function findBar(video: HTMLElement): HTMLElement | undefined {
   for (let i = 0; el && el !== document.body && i < LEVELS; i++, el = el.parentElement) {
     // A box around several videos is the page, not one player.
     if (el.querySelectorAll('video').length > 1) return undefined;
-    const bar = el.querySelector<HTMLElement>(BARS.join(','));
+    const bar = pageProfile().find('bar', el);
     if (bar) return bar;
   }
   return undefined;
@@ -55,8 +57,14 @@ export class SiteBar {
     if (this.el.parentElement !== this.bar) {
       if (getComputedStyle(this.bar).position === 'static') return; // would be placed by something else
       this.bar.append(this.el);
+      this.el.style.bottom = this.bar.clientHeight >= TALL_PX ? 'calc(50% + 4px)' : '100%'; // W71
     }
     if (this.el.style.backgroundImage !== image) this.el.style.backgroundImage = image;
+  }
+
+  /** W71: whether the learner can see the strip there now (not while the site hides its controls for good, as in a small player). */
+  get shown(): boolean {
+    return this.el.isConnected && this.el.getBoundingClientRect().width > 0;
   }
 
   clear(): void {

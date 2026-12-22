@@ -31,6 +31,11 @@ reading, not confirmed by the rights holder).
 | [Wiktionary, English edition](https://en.wiktionary.org/): `{{ja-pron\|acc=}}` of the pages in the nakadaka and complex Tōkyō accent categories (MediaWiki API, `mitaii-pack fetch-pitch`), and the pitch-accent categories (“Japanese terms with Heiban/Atamadaka/Odaka/Nakadaka pitch accent (Tōkyō)”) of the kaikki.org Japanese extract (W57, LANG-34) | pages read 2026-12-21; download date of `kaikki-ja.jsonl.gz` | CC BY-SA 4.0 | Pitch accent of Japanese words (`accent` fact): the page's number, else heiban 0, atamadaka 1, odaka = morae, nakadaka only where it fixes the number (three morae → 2) | ja |
 | [KanjiVG](https://kanjivg.tagaini.net/) (Ulrich Apel and contributors) (W57, LANG-35/55) | release 20260714 (`kanjivg-20260714.xml.gz`) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Stroke order and parts of Japanese characters (`strokes.json`) | ja |
 | [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) (Shaunak Kishore) `graphics.txt` and `dictionary.txt` (W57, LANG-55) | master at the download date | `graphics.txt`: [Arphic Public License](https://github.com/skishore/makemeahanzi/blob/master/APL/english/ARPHICPL.TXT) (strokes from Arphic's AR PL fonts); `dictionary.txt`: [LGPL 3.0 or later](https://www.gnu.org/licenses/lgpl-3.0.html) | Stroke order (medians), parts and etymology hints of Chinese characters (`strokes.json`) | zh |
+| Wiktionary, English edition, extracted by [kaikki.org](https://kaikki.org/dictionary/): Italian, Portuguese, Polish, Ukrainian, Greek, Dutch, Swedish, Turkish, Hebrew, Persian, Hindi, Urdu, Indonesian, Vietnamese, Lao, Khmer, Burmese, Tibetan (W75, LANG-62) | 2026-12-22 | CC BY-SA 4.0 | As for Spanish above | it, pt, pl, uk, el, nl, sv, tr, he, fa, hi, ur, id, vi, lo, km, my, bo |
+| Universal Dependencies r2.17 treebanks (W75; the list with authors and licences is in `crates/mitaii-pack/src/usage.rs`) | r2.17 | CC BY 4.0, CC BY-SA 3.0 or 4.0, each as its own README says | Counts only, as above | the same, where one exists |
+| [CC-Canto](https://cantonese.org/download.html) and the Cantonese readings for CC-CEDICT (Pleco Software) (W75, LANG-57) | 2017-02-02; 2015-09-23 | CC BY-SA 3.0 | Cantonese words, English meanings, Jyutping | yue |
+| [rime-cantonese](https://github.com/rime/rime-cantonese) (W75, LANG-57) | the commit pinned in `cantonese.rs` | CC BY 4.0 (its maps file, under the ODbL, is not used) | How common words are, readings of characters | yue |
+| CC-CEDICT (MDBG) | the build's date | CC BY-SA 4.0 | Entries and meanings for words with a Cantonese reading | yue |
 
 ## What each licence asks, and how we meet it
 
@@ -225,6 +230,43 @@ Hanzi for Chinese) and stored in the same separate files, under the same licence
 speakers and licences (CC0, CC BY 4.0 or CC BY-SA 4.0, read from each file's own page on 2026-12-22;
 `packages/extension/lib/library/tone-words.ts`), not the sounds. They play from Commons when the learner allows
 recordings online, with the speaker, the licence and a link to the file's page shown.
+
+## Nineteen more languages (W75)
+
+- **Terms.** *Documented:* each treebank's licence and authors were read in its own README on 2026-12-22, the Cantonese
+  sources' terms on their download pages and in the files. The packs are CC BY-SA 4.0 as a whole; CC BY-SA 3.0 allows
+  adaptations under a later version.
+- **Only for measuring, in no pack:** treebanks that rule out commercial use: Italian ISDT, Polish PDB, Ukrainian IU,
+  Greek GDT, Hebrew HTB, Turkish IMST, Hindi HDTB, Urdu UDTB. UD Cantonese-HK (CC BY-SA 4.0) was only measured with too.
+- **words.hk** (the largest Cantonese dictionary) is left out: its licence does not allow passing it on this way.
+- **The cue words** for Korean look-alikes (`ko_sense.rs`) and the lists in `more.rs`, `he.rs` and `tr.rs` were written
+  by hand and are our own work.
+- **Test sentences:** `crates/mitaii-core/tests/regression/*.tsv` now has 28 languages, from Tatoeba as before.
+
+## Level word lists and title statistics (W73, ONB-12, DISC-07)
+
+Shipped in the extension as `public/levels/{ja,zh}.json` (190 and 100 KB), made by `scripts/levels.ts`, with
+`LICENSES.txt` beside them and credits in Settings → About. The lists as downloaded are not in the repository.
+
+- **HSK 3.0:** [ivankra/hsk30](https://github.com/ivankra/hsk30), MIT (© 2023 Ivan Krasilnikov, © 2021 Shawky, © 2021
+  Pleco Inc.): the vocabulary of the standard GF 0025-2021. *Documented:* the repository's `LICENSE`, 2026-12-22.
+- **JLPT N5–N1:** the lists of [tanos.co.uk](http://www.tanos.co.uk/jlpt/) by Jonathan Waller. *Documented:* the site's page
+  `/jlpt/sharing/` ("Everything on this site (that I'm not selling), is licenced under Creative Commons 'BY'"), read in the
+  Internet Archive's copy of 22 January 2021, since the site itself did not answer. The version of the licence is not named;
+  4.0 is linked (*Assumed*). Read from the cleaned CSV files of
+  [Bluskyo/JLPT_Vocabulary](https://github.com/Bluskyo/JLPT_Vocabulary) (MIT). They are a teacher's reconstruction, not
+  official: the Japan Foundation has published no lists since 2010, and the page does not call them official.
+- **Jiten** ([jiten.moe](https://jiten.moe)): word counts of Japanese titles, CC BY-SA 4.0, credited where they are shown.
+  *Documented* (its public repository, 2026-12-22): learning tools may use the API without a key; no bulk copying. Nothing of it
+  is shipped; one title is asked for when the learner presses the button for it, and the counts stay on their device.
+- **Not used:** the Goethe-Institut's word lists (all rights reserved), EFLLex and its relatives for other languages (CC
+  BY-NC-SA: not possible in something shipped). German and all other languages keep frequency ranks.
+
+## Fonts (W70, UX-12)
+
+- **Atkinson Hyperlegible Next**, variable, Latin and extended Latin (`public/fonts`, 53 KB): SIL Open Font License 1.1,
+  © 2020–2024 The Atkinson Hyperlegible Next Project Authors (Braille Institute); from the npm package
+  `@fontsource-variable/atkinson-hyperlegible-next` 5.3.1, unchanged, with its licence text beside it. Credit in Settings → About.
 
 ## Removed or not used
 

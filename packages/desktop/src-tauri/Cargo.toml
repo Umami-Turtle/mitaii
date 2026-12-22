@@ -1,0 +1,50 @@
+# A workspace of its own: `cargo test --workspace` at the repository's root, and its CI, need no WebKit.
+[workspace]
+
+[package]
+name = "mitaii-desktop"
+version = "0.2.1"
+description = "mitaii as a desktop app"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/Umami-Turtle/mitaii"
+
+[[bin]]
+name = "mitaii"
+path = "src/main.rs"
+
+[features]
+# The way in for packages/desktop/test: evaluates JavaScript, presses keys and moves the pointer on a
+# hidden display. Never part of a release build.
+driver = ["dep:x11rb"]
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+tauri = { version = "2.13", default-features = false, features = ["wry", "x11"] }
+tauri-plugin-single-instance = "2.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream", "gzip", "brotli", "deflate", "http2", "charset"] }
+futures-util = { version = "0.3", default-features = false }
+percent-encoding = "2"
+open = "5"
+base64 = "0.23"
+dirs = "7"
+x11rb = { version = "0.13", features = ["xtest"], optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "3", features = ["v2_40"] }
+gtk = "0.19"
+javascriptcore-rs = "2"
+zbus = "5.9"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

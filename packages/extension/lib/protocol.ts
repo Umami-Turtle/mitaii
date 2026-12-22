@@ -284,6 +284,12 @@ export const LANGUAGES: { code: string; name: string }[] = [
   { code: 'hi', name: 'Hindi' },
   { code: 'id', name: 'Indonesian' },
   { code: 'ur', name: 'Urdu' },
+  // W75 (LANG-57, LANG-62): packs of their own, small ones for the last four.
+  { code: 'yue', name: 'Cantonese' },
+  { code: 'lo', name: 'Lao' },
+  { code: 'km', name: 'Khmer' },
+  { code: 'my', name: 'Burmese' },
+  { code: 'bo', name: 'Tibetan' },
 ];
 
 export async function send<T extends Request>(request: T): Promise<Responses[T['type']]> {
@@ -292,14 +298,21 @@ export async function send<T extends Request>(request: T): Promise<Responses[T['
   return reply.value;
 }
 
-export async function loadSettings(): Promise<Settings> {
+async function storedSettings(): Promise<Settings> {
   const stored = await browser.storage.local.get('settings');
   const saved = stored.settings as Partial<Settings> | undefined;
   return { ...DEFAULT_SETTINGS, ...saved, appearance: { ...DEFAULT_APPEARANCE, ...saved?.appearance } };
 }
 
+/** The settings, with the second subtitle line's language as the learned language has it (W75, LANG-13: Japanese through German). */
+export async function loadSettings(): Promise<Settings> {
+  const settings = await storedSettings();
+  const through = ((await browser.storage.local.get('glossLanguage')).glossLanguage as { through?: Record<string, string> } | undefined)?.through?.[settings.targetLang];
+  return through ? { ...settings, nativeLang: through } : settings;
+}
+
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
-  const next = { ...(await loadSettings()), ...patch };
+  const next = { ...(await storedSettings()), ...patch };
   await browser.storage.local.set({ settings: next });
   return next;
 }

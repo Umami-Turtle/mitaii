@@ -17,7 +17,7 @@ export const manga = {
   'manga.import.files': 'Choose files',
   'manga.import.drop': 'Drop files or folders anywhere on this page',
   'manga.import.folder': 'Choose a folder',
-  'manga.import.hint': 'CBZ, CBR and ZIP files, EPUB comics, PDF files, a folder of pictures, or the pictures themselves. Each file or folder becomes a volume; series and volume numbers are guessed from the names, and you can change them. Everything stays in your browser.',
+  'manga.import.hint': 'CBZ, CBR and ZIP files, EPUB comics, PDF files, a folder of pictures, or the pictures themselves. Each file or folder becomes a volume; series and volume numbers are guessed from the names, and you can change them. The pictures stay in your browser.',
   'manga.import.mokuro': 'With Mokuro output (a .mokuro file, or the older .html), the text of every bubble comes along: add it with the pictures, or on its own for a volume already here.',
   'manga.import.progressLabel': 'Adding volumes',
   'manga.import.progress': 'Page {page} of {pages}, volume {volume} of {volumes}',

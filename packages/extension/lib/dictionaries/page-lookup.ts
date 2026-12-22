@@ -5,6 +5,9 @@
  * automatic change the panel offers to take back (KNOW-14); Esc closes. The popup follows the
  * "Panel theme" setting (UX-02).
  *
+ * With a finger (W70, UX-06), a long press on a word opens the full panel, and a tap is a glance where the
+ * page is written in the learned language (or the site is always on); taps on links and buttons stay the page's.
+ *
  * The page's own text is never changed: the word is marked with the CSS Custom Highlight API where the
  * browser has it, and the popup lives in a shadow root of its own.
  */
@@ -22,6 +25,8 @@ import { caretAt, isEditable, textAround, type TextWindow } from './page-text.ts
 import type { LookupModifier } from './settings.ts';
 import { recordLookup } from './history-client.ts';
 import { sentenceAround } from './history-text.ts';
+import { byFinger, TouchGestures, type TouchAt } from '../touch.ts';
+import { pageUsesTap, wordActions } from '../touch-actions.ts';
 
 /** The popup's key hints on web pages, in the interface language. */
 export const LOOKUP_KEYS = {
@@ -72,6 +77,9 @@ export class PageLookup {
   private lingerTimer = 0;
   private glanceTimer = 0;
   private request = 0;
+  /** W70 (UX-06): fingers, and whether the open word was opened with one. */
+  private readonly fingers: TouchGestures;
+  private byTouch = false;
   private readonly lookup: NonNullable<PageLookupOptions['lookupAt']>;
 
   constructor(private readonly options: PageLookupOptions) {
@@ -101,6 +109,13 @@ export class PageLookup {
     document.addEventListener('mousemove', this.onMove, { capture: true, passive: true });
     document.addEventListener('keydown', this.onKey, true);
     document.addEventListener('mousedown', this.onDown, true);
+    this.fingers = new TouchGestures(document, {
+      wants: (at) => !this.ours(at.target) && !pageUsesTap(at.target) && Boolean(caretAt(document, at.x, at.y)),
+      tap: (at) => void this.touchWord(at, false),
+      hold: (at) => void this.touchWord(at, true),
+      keepMenu: true, // the page's text stays the reader's to select and copy
+    });
+    document.addEventListener('pointerdown', this.onFingerDown, true);
     window.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
   }
 
@@ -111,6 +126,8 @@ export class PageLookup {
     document.removeEventListener('mousemove', this.onMove, true);
     document.removeEventListener('keydown', this.onKey, true);
     document.removeEventListener('mousedown', this.onDown, true);
+    this.fingers.destroy();
+    document.removeEventListener('pointerdown', this.onFingerDown, true);
     window.removeEventListener('scroll', this.onScroll, true);
     browser.storage.onChanged.removeListener(this.onStorage);
     this.close();
@@ -141,6 +158,7 @@ export class PageLookup {
   }
 
   private onMove = (event: MouseEvent): void => {
+    if (byFinger(event)) return; // W70
     this.pointer = { x: event.clientX, y: event.clientY, target: event.target };
     if (this.overPopup(event)) {
       clearTimeout(this.lingerTimer);
@@ -175,8 +193,46 @@ export class PageLookup {
   };
 
   private onDown = (event: MouseEvent): void => {
-    if (this.current?.pinned && !this.overPopup(event)) this.close();
+    if (this.current?.pinned && !this.overPopup(event) && !byFinger(event)) this.close();
   };
+
+  // ---------------------------------------------------------------- W70: fingers (UX-06)
+
+  private ours(target: EventTarget | null): boolean {
+    const root = target instanceof Node ? target.getRootNode() : null;
+    const el = root instanceof ShadowRoot ? root.host : target;
+    return el instanceof Element && Boolean(el.closest('[data-mitaii]'));
+  }
+
+  /** A tap that is not on a word puts the open one away. */
+  private onFingerDown = (event: PointerEvent): void => {
+    if (event.pointerType !== 'touch' || !this.current || this.overPopup(event)) return;
+    if (pageUsesTap(event.target) || !caretAt(document, event.clientX, event.clientY)) this.close();
+  };
+
+  /** Whether the text says it is in another language: a tap there is not about our words. */
+  private otherLanguage(target: EventTarget | null): boolean {
+    const el = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+    const said = (el?.closest('[lang]')?.getAttribute('lang') ?? '').toLowerCase().split('-')[0]!;
+    const plain = (code: string) => (code === 'nb' || code === 'nn' ? 'no' : code);
+    return said !== '' && plain(said) !== plain(this.options.lang.split('-')[0]!);
+  }
+
+  private async touchWord(at: TouchAt, hold: boolean): Promise<void> {
+    const open = this.current;
+    if (!hold && !this.options.alwaysOn && this.otherLanguage(at.target)) return open ? this.close() : undefined;
+    const caret = caretAt(document, at.x, at.y);
+    const win = caret && textAround(caret);
+    const id = ++this.request;
+    const found = win ? await this.lookup(this.options.lang, win.text, win.offset).catch(() => null) : null;
+    if (id !== this.request) return;
+    const same = open && win && found && open.window.caret.node === win.caret.node && open.found.token.start - open.window.offset + open.window.caret.offset === found.token.start - win.offset + win.caret.offset;
+    if (open) this.close();
+    // On the same word again: put away.
+    if (!found || !win || (same && !hold)) return;
+    this.show(win, found, true);
+    if (hold) this.pin();
+  }
 
   private onScroll = (): void => {
     if (!this.current) return;
@@ -218,9 +274,13 @@ export class PageLookup {
       if (this.current) this.linger();
       return;
     }
-    const [start, end] = [found.token.start, found.token.end];
-    const range = win.range(start, end);
+    this.show(win, found, false);
+  }
+
+  private show(win: TextWindow, found: Found, byTouch: boolean): void {
+    const range = win.range(found.token.start, found.token.end);
     if (!range) return;
+    this.byTouch = byTouch; // W70
     clearTimeout(this.lingerTimer);
     this.current = { window: win, found, range, pinned: false, state: found.state, glanced: false };
     this.highlight();
@@ -257,7 +317,11 @@ export class PageLookup {
   private render(): void {
     const c = this.current;
     if (!c) return;
-    this.popup.show({ token: c.found.token, pinned: c.pinned, state: c.state, keys: c.pinned ? () => LOOKUP_KEYS.pinned : () => LOOKUP_KEYS.quick, undoKey: LOOKUP_KEYS.undo }, c.range);
+    this.popup.show({ token: c.found.token, pinned: c.pinned, state: c.state, keys: c.pinned ? () => LOOKUP_KEYS.pinned : () => LOOKUP_KEYS.quick, undoKey: LOOKUP_KEYS.undo, ...(this.byTouch && { touch: { actions: () => this.touchActions(c) } }) }, c.range);
+  }
+
+  private touchActions(c: Current) {
+    return wordActions({ state: c.state, ...(c.found.token.itemKey && { mark: (to) => void this.mark(to) }), close: () => this.close() });
   }
 
   private highlight(): void {

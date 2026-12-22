@@ -51,7 +51,11 @@ export const DEFAULT_COLOURS: Colours = { monochrome: false, fresh: '#6cb6ff', l
 /** The look of the line beyond what the subtitle manager sets (size, height, background). */
 export interface LineStyle {
   /** `easyRead` (UX-05, W44): a wide, plain font with more space between letters and words, for the line and the word panel. */
-  font: 'system' | 'serif' | 'rounded' | 'mono' | 'easyRead';
+  font: 'system' | 'serif' | 'rounded' | 'mono' | 'easyRead' | 'textbook'; // `textbook` (W70, UX-13): Japanese, Chinese, Korean
+  /** W70 (UX-13): a font installed on this computer, by name; it comes before `font`. Set per language only. */
+  fontName?: string;
+  /** W70 (UX-13): this language's text size relative to the size set in the subtitle manager. Set per language only. */
+  size?: number;
   /** Outline around the letters, in pixels; 0 for none. */
   outline: number;
   /** Translation line size relative to its default. */
@@ -93,6 +97,8 @@ export interface WatchSettings {
   clickOnly: boolean;
   /** W64 (DICT-13): in Study mode, a word not known yet asks for its meaning before showing it. */
   guessFirst: boolean;
+  /** W70 (UX-04): text size of the word panel, everywhere it opens; 1 is as designed. */
+  panelText: number;
 }
 
 export const DEFAULT_WATCHING: WatchSettings = {
@@ -111,6 +117,7 @@ export const DEFAULT_WATCHING: WatchSettings = {
   listenFirst: false,
   clickOnly: false,
   guessFirst: false,
+  panelText: 1,
 };
 
 /** The mode settings in effect: the mode's defaults with the learner's overrides on top. */
@@ -163,8 +170,9 @@ export const FONTS: Record<LineStyle['font'], string> = {
   serif: "'Noto Serif', 'Noto Serif CJK JP', Georgia, 'Times New Roman', serif",
   rounded: "ui-rounded, 'M PLUS Rounded 1c', 'Nunito', 'Varela Round', system-ui, sans-serif",
   mono: "ui-monospace, 'Noto Sans Mono', 'Cascadia Mono', monospace",
-  // UX-05 (W44): no font is bundled. OpenDyslexic or Atkinson Hyperlegible when the learner has installed
-  // one, else the wide sans-serifs the British Dyslexia Association's style guide lists; the overlay adds
+  textbook: "'Noto Serif', Georgia, serif", // W70: the languages' own fonts come first (line-font.ts)
+  // UX-05 (W44): OpenDyslexic or Atkinson Hyperlegible when the learner has installed one, W70 (UX-12) the
+  // bundled one (line-font.ts, easy-font.ts), else the wide sans-serifs the British Dyslexia Association's style guide lists; the overlay adds
   // letter and word spacing (`data-easy-read`). CJK falls through to the system's own fonts.
   easyRead: "'OpenDyslexic', 'Atkinson Hyperlegible', Verdana, Tahoma, 'DejaVu Sans', 'Trebuchet MS', 'Noto Sans', 'Noto Sans CJK JP', sans-serif",
 };

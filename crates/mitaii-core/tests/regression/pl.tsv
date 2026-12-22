@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+6406114	arie	Co mamy zrobić z tymi świecami?	Co{co/particle} mamy{mieć/verb/prs.pl} zrobić{/verb/inf} z{/prep} tymi{ten/pron/ins.pl} świecami{świeca/noun/ins.pl}
+751847	zipangu	Jej imię kojarzy mi się z lilią.	Jej{ona/pron/gen.sg} imię{/noun/nom.sg} kojarzy{kojarzyć/verb/prs.3s} mi{ja/pron/dat.sg} się{/pron/acc.pl} z{/prep} lilią{lilia/noun/ins.sg}
+12281480	polski_ren	Bak samochodu jest pełen.	Bak{bak/noun/nom.sg} samochodu{samochód/noun/gen.sg} jest{być/verb/prs.3s} pełen{pełny/adj/sg.m.short}
+459217	zipangu	On należy do klubu piłkarskiego.	On{on/pron/nom.sg} należy{należeć/verb/prs.3s} do{/prep} klubu{klub/noun/gen.sg} piłkarskiego{piłkarski/adj/acc.sg.m}
+352491	zipangu	Ona co rano bierze prysznic.	Ona{ona/pron/nom.sg} co{/pron/nom.sg} rano{/adv} bierze{brać/verb/prs.3s} prysznic{/noun/nom.sg}
+1067105	lukaszpp	Żyjesz w moim sercu.	Żyjesz{żyć/verb/prs.sg} w{/prep} moim{mój/pron/ins.sg.m} sercu{serce/noun/dat.sg}
+8617850	arie	Mamy nadzieję zakończyć obsadzanie pola przed zachodem słońca.	Mamy{mieć/verb/prs.pl} nadzieję{nadzieja/noun/acc.sg} zakończyć{/verb/inf} obsadzanie{} pola{pole/noun/gen.sg} przed{/prep} zachodem{zachód/noun/ins.sg} słońca{słońce/noun/gen.sg}
+593937	simaqian	Przysłał mi kartkę urodzinową.	Przysłał{przysłać/verb/pst.3s} mi{ja/pron/dat.sg} kartkę{kartka/noun/acc.sg} urodzinową{urodzinowy/adj/acc.sg.f}
+416472	zipangu	Czy zechciałby mi pan powiedzieć prawdę?	Czy{czy/particle} zechciałby{zechcieć/verb/cond.3s} mi{ja/pron/dat.sg} pan{/pron/nom.sg} powiedzieć{/verb/inf} prawdę{prawda/noun/acc.sg}
+875523	kule	Czy on już przyjechał?	Czy{czy/particle} on{/pron/nom.sg} już{/particle} przyjechał{przyjechać/verb/pst.3s}
+12693864	JimiYoru	Chcę iść do kina.	Chcę{chcieć/verb/prs.sg} iść{/verb/inf} do{/prep} kina{kino/noun/gen.sg}
+10700737	GHPL	Już mi tego nie wysyłaj.	Już{już/particle} mi{ja/pron/dat.sg} tego{ten/pron/acc.sg.m} nie{/particle} wysyłaj{wysyłać/verb/imp.sg}
+832593	zipangu	Twoje nogi są bardzo sexy.	Twoje{twój/pron/sg.n} nogi{noga/noun/gen.sg} są{być/verb/prs.3p} bardzo{/adv} sexy{/adj}
+720263	zipangu	Terapeuta leczy pacjenta z urazem pleców.	Terapeuta{terapeuta/noun/nom.sg} leczy{leczyć/verb/prs.3s} pacjenta{pacjent/noun/acc.sg} z{/prep} urazem{uraz/noun/ins.sg} pleców{plecy/noun/gen.pl}
+967087	zipangu	Nie powinienem był go oskarżać o kradzież pieniędzy.	Nie{nie/particle} powinienem{powinien/verb/prs.1s} był{być/verb/pst.3s} go{on/pron/acc.sg} oskarżać{/verb/inf} o{/prep} kradzież{/noun/nom.sg} pieniędzy{pieniądz/noun/gen.pl}
+3634400	Katubeltza	Myślę, że się jej uda.	Myślę{myśleć/verb/prs.sg} że{/conj} się{/pron/acc.pl} jej{ona/pron/gen.sg} uda{udać/verb/fut.3s}
+832609	zipangu	Rewolucja technologiczna przyniosła błyskawiczny wzrost branży informatycznej.	Rewolucja{rewolucja/noun/nom.sg} technologiczna{technologiczny/adj/sg.f} przyniosła{przynieść/verb/pst.3s} błyskawiczny{/adj/sg.m} wzrost{/noun/nom.sg} branży{branża/noun/gen.sg} informatycznej{informatyczny/adj/gen.sg.f}
+12470541	katix824	Powinnaś być na to gotowa.	Powinnaś{powinien/verb/prs.2s} być{/verb/inf} na{/prep} to{/pron} gotowa{gotowy/adj/sg.f}
+2500452	onlyslavic	Chleb nie jest świeży.	Chleb{chleb/noun/nom.sg} nie{/particle} jest{być/verb/prs.3s} świeży{/adj/sg.m}
+696496	zipangu	Ten kraj jest z pewnością bardzo piękny.	Ten{ten/pron/nom.sg.m} kraj{/noun/nom.sg} jest{być/verb/prs.3s} z{/prep} pewnością{pewność/noun/ins.sg} bardzo{/adv} piękny{/adj/sg.m}
+3743855	lato365	Nie musiałes tego robić natychmiast.	Nie{nie/particle} musiałes{} tego{ten/pron/acc.sg.m} robić{/verb/inf} natychmiast{/adv}
+605173	simaqian	Myślę, że jego życie jest w niebezpieczeństwie.	Myślę{myśleć/verb/prs.sg} że{/conj} jego{on/pron/acc.sg} życie{/noun/nom.sg} jest{być/verb/prs.3s} w{/prep} niebezpieczeństwie{niebezpieczeństwo/noun/loc.sg}
+11383958	carlosalberto	Wiele lat temu w Grecji żyły lwy.	Wiele{wiele/num/nom.pl} lat{rok/noun/gen.pl} temu{to/pron/dat.sg.n} w{/prep} Grecji{Grecja/name/gen.sg} żyły{żyła/noun/gen.sg} lwy{lew/noun/nom.pl}
+5518214	arie	Czy tej strony można używać w podobny sposób co Twittera?	Czy{czy/particle} tej{ty/pron/voc.sg} strony{strona/noun/gen.sg} można{/verb/prs} używać{/verb/inf} w{/prep} podobny{/adj/sg.m} sposób{/noun/nom.sg} co{/prep} Twittera{Twitter/name/gen.sg}
+361627	zipangu	Czekaj na swoją kolej.	Czekaj{czekać/verb/imp.sg} na{/prep} swoją{swój/pron/acc.sg.f} kolej{/noun/nom.sg}
+12037008	jimbojim	Mój nóż się stępił.	Mój{mój/pron/sg.m} nóż{/noun/nom.sg} się{/pron/acc.pl} stępił{stępić/verb/pst.3s}
+351929	zipangu	Po zakończeniu szczytu prezydent Mitterand odciął się od tego oświadczenia.	Po{po/prep} zakończeniu{zakończenie/noun/dat.sg} szczytu{szczyt/noun/gen.sg} prezydent{/noun/nom.sg} Mitterand{} odciął{odciąć/verb/pst.3s} się{/pron/acc.pl} od{/prep} tego{ten/pron/acc.sg.m} oświadczenia{oświadczenie/noun/gen.sg}
+8096062	baudelaire	Wierzę, że jesteście gotowe.	Wierzę{wierzyć/verb/prs.sg} że{/conj} jesteście{być/verb/prs.2p} gotowe{gotowy/adj/sg.n}
+3865302	jeedrek	Czy pokój ma łazienkę?	Czy{czy/particle} pokój{/noun/nom.sg} ma{mieć/verb/prs.3s} łazienkę{łazienka/noun/acc.sg}
+10460354	hecko	Słoń nigdy nie zapomina.	Słoń{słonić/verb/imp.sg} nigdy{/adv} nie{/particle} zapomina{zapominać/verb/prs.3s}
+7868916	maria_lysik	Ona cierpi na anoreksję.	Ona{ona/pron/nom.sg} cierpi{cierpieć/verb/prs.3s} na{/prep} anoreksję{anoreksja/noun/acc.sg}
+633928	Eldad	Tylko on przeczytał ten list.	Tylko{tylko/particle} on{/pron/nom.sg} przeczytał{przeczytać/verb/pst.3s} ten{/pron/nom.sg.m} list{/noun/nom.sg}
+880267	Fengyi	Lubię bardzo przyrządzać potrawy regionalne.	Lubię{lubić/verb/prs.sg} bardzo{/adv} przyrządzać{/verb/inf} potrawy{potraw/noun/nom.pl} regionalne{regionalny/adj/sg.n}
+2176494	zipangu	Nigdy nie piszcie wyrazów "borszcz" i "szczi" po niemiecku!	Nigdy{nigdy/adv} nie{/particle} piszcie{pisać/verb/imp.pl} wyrazów{wyraz/noun/gen.pl} borszcz{Borszcz/name/nom.sg} i{/conj} szczi{} po{/prep} niemiecku{niemiecki/adj}
+758284	zipangu	Siedzieć do rana czy nie?	Siedzieć{siedzieć/verb/inf} do{/prep} rana{/noun/nom.sg} czy{/particle} nie{/particle}
+442932	zipangu	On jest raczej wysoki.	On{on/pron/nom.sg} jest{być/verb/prs.3s} raczej{/particle} wysoki{/adj/sg.m}
+1736270	soweli_Elepanto	"Ił" 2 razy odchodził i chybą gdzieś odlecieli.	Ił{ił/noun/nom.sg} razy{raz/noun/nom.pl} odchodził{odchodzić/verb/pst.3s} i{/conj} chybą{chyba/noun/ins.sg} gdzieś{/adv} odlecieli{odlecieć/verb/pst.3p}
+13542449	konrad509	Czy oni nie mają co robić?	Czy{czy/particle} oni{/pron/nom.pl} nie{/particle} mają{mieć/verb/prs.3p} co{/pron/nom.sg} robić{/verb/inf}
+840285	zipangu	On ma wielkie możliwości, ale praktycznych zdolności żadnych.	On{on/pron/nom.sg} ma{mieć/verb/prs.3s} wielkie{wielki/adj/sg.n} możliwości{możliwość/noun/gen.sg} ale{/conj} praktycznych{praktyczny/adj/acc.pl} zdolności{zdolność/noun/gen.sg} żadnych{żaden/pron/gen.pl}
+520050	zipangu	Proletariusze wszystkich krajów, łączcie się!	Proletariusze{proletariusz/noun/nom.pl} wszystkich{wszystek/adj/acc.pl} krajów{kraj/noun/gen.pl} łączcie{łączyć/verb/imp.pl} się{/pron/acc.pl}
+7224693	liori	Nie możesz być krwiodawcą.	Nie{nie/particle} możesz{móc/verb/prs.sg} być{/verb/inf} krwiodawcą{krwiodawca/noun/ins.sg}
+5933060	qmak	On żyje dla swojego komputera.	On{on/pron/nom.sg} żyje{żyć/verb/prs.3s} dla{/prep} swojego{swój/pron/acc.sg.m} komputera{komputer/noun/gen.sg}
+12187542	polski_ren	Nie lubię tej pracy.	Nie{nie/particle} lubię{lubić/verb/prs.sg} tej{ty/pron/voc.sg} pracy{praca/noun/gen.sg}
+961528	zipangu	Wciąż pamiętam, jak kiedyś pojechaliśmy razem na piknik.	Wciąż{wciąż/adv} pamiętam{pamiętać/verb/prs.sg} jak{/conj} kiedyś{/adv} pojechaliśmy{pojechać/verb/pst.pl} razem{/adv} na{/prep} piknik{/noun/nom.sg}
+612991	zipangu	Poproszę po trzy z każdego rodzaju.	Poproszę{poprosić/verb/fut.sg} po{/prep} trzy{/num} z{/prep} każdego{każdy/pron/acc.sg.m} rodzaju{rodzaj/noun/gen.sg}
+2333391	ablant	To jest to co w niej kocham.	To{to/particle} jest{być/verb/prs.3s} to{/pron} co{/pron/nom.sg} w{/prep} niej{ona/pron/gen.sg} kocham{kochać/verb/prs.sg}
+363062	zipangu	Chciała, by mąż już wrócił do domu.	Chciała{chcieć/verb/pst.3s} by{/conj} mąż{/noun/nom.sg} już{/particle} wrócił{wrócić/verb/pst.3s} do{/prep} domu{dom/noun/gen.sg}
+935834	zipangu	Ojciec pogrążył się rozmyślaniach.	Ojciec{ojciec/noun/nom.sg} pogrążył{pogrążyć/verb/pst.3s} się{/pron/acc.pl} rozmyślaniach{}
+3656277	Wu	To dlatego lubię podróże i chciałbym doświadczać wielu różnych kultur.	To{to/particle} dlatego{/particle} lubię{lubić/verb/prs.sg} podróże{podróż/noun/nom.pl} i{/conj} chciałbym{chcieć/verb/cond.sg.m} doświadczać{/verb/inf} wielu{wiele/num/nom.pl} różnych{różny/adj/acc.pl} kultur{kultura/noun/gen.pl}
+8522543	nusia2302	Ten samochód należy do mnie.	Ten{ten/pron/nom.sg.m} samochód{/noun/nom.sg} należy{należeć/verb/prs.3s} do{/prep} mnie{ja/pron/acc.sg}
+359776	zipangu	Zachowuj się jak na twój wiek przystało.	Zachowuj{zachowywać/verb/imp.sg} się{/pron/acc.pl} jak{/conj} na{/prep} twój{/pron/sg.m} wiek{/noun/nom.sg} przystało{przystać/verb/pst.3s}
+10599727	polski_ren	To zmieniło się w poniedziałek.	To{to/particle} zmieniło{zmienić/verb/pst.3s} się{/pron/acc.pl} w{/prep} poniedziałek{/noun/nom.sg}
+6882742	nusia2302	Jest to na tyle blisko, aby iść na piechotę?	Jest{być/verb/prs.3s} to{/pron} na{/prep} tyle{/num/nom.pl} blisko{/adv} aby{/conj} iść{/verb/inf} na{/prep} piechotę{piechota/noun/acc.sg}
+915024	zipangu	Czy są takie same, ale w innych kolorach?	Czy{czy/particle} są{być/verb/prs.3p} takie{taki/pron/sg.n} same{sam/adj/nom.acc.voc.pl} ale{/conj} w{/prep} innych{inny/adj/acc.pl} kolorach{kolor/noun/loc.pl}
+13662089	Rudzielec	A, jak wiecie, pozory mylą.	A{a/conj} jak{/conj} wiecie{wiedzieć/verb/prs.pl} pozory{pozór/noun/nom.pl} mylą{mylić/verb/prs.3p}
+362063	zipangu	Spotkałem tu wczoraj Kryśkę.	Spotkałem{spotkać/verb/pst.sg.m} tu{/adv} wczoraj{/adv} Kryśkę{}
+12454583	Wojtanex	Jeżeli on jest niewinny, to jego żona jest winna.	Jeżeli{jeżeli/conj} on{/pron/nom.sg} jest{być/verb/prs.3s} niewinny{/adj/sg.m} to{/particle} jego{on/pron/acc.sg} żona{/noun/nom.sg} jest{być/verb/prs.3s} winna{winien/verb/pst.3s}
+3427196	konrad509	Czy te wszystkie książki są twoje?	Czy{czy/particle} te{ten/pron/nom.pl} wszystkie{wszystek/adj/pl} książki{książka/noun/gen.sg} są{być/verb/prs.3p} twoje{twój/pron/sg.n}
+578001	Bilberry	Ann skończyła malować ten obraz.	Ann{Anna/name/gen.pl} skończyła{skończyć/verb/pst.3s} malować{/verb/inf} ten{/pron/nom.sg.m} obraz{/noun/nom.sg}
+11740271	mojeanin	Czy tu zawsze jest tak zimno?	Czy{czy/particle} tu{/adv} zawsze{/adv} jest{być/verb/prs.3s} tak{/adv} zimno{/adv}
+999164	zipangu	Pogadałem z Aki o ciuchach.	Pogadałem{pogadać/verb/pst.sg.m} z{/prep} Aki{} o{/prep} ciuchach{ciuch/noun/loc.pl}
+1611637	zipangu	Oczy wychodzą mu z orbit.	Oczy{oko/noun/nom.pl} wychodzą{wychodzić/verb/prs.3p} mu{on/pron/dat.sg} z{/prep} orbit{orbita/noun/gen.pl}
+365470	zipangu	Pozwoliła mi korzystać ze swoich płyt.	Pozwoliła{pozwolić/verb/pst.3s} mi{ja/pron/dat.sg} korzystać{/verb/inf} ze{z/prep} swoich{swój/pron/acc.pl} płyt{płyta/noun/gen.pl}
+967599	zipangu	Spotkałem go po drodze ze szkoły.	Spotkałem{spotkać/verb/pst.sg.m} go{on/pron/acc.sg} po{/prep} drodze{droga/noun/dat.sg} ze{z/prep} szkoły{szkoła/noun/gen.sg}
+753745	zipangu	Zobaczyłem, że obok mnie jest piękna dziewczyna.	Zobaczyłem{zobaczyć/verb/pst.sg.m} że{/conj} obok{/prep} mnie{ja/pron/acc.sg} jest{być/verb/prs.3s} piękna{piękny/adj/sg.f} dziewczyna{/noun/nom.sg}
+13789269	Just_Balls	Mogę złapać robaka do tego słoika.	Mogę{móc/verb/prs.sg} złapać{/verb/inf} robaka{robak/noun/acc.sg} do{/prep} tego{ten/pron/acc.sg.m} słoika{słoik/noun/acc.sg}
+508873	zipangu	Bez okularów nie jestem w stanie czytać.	Bez{bez/prep} okularów{okulary/noun/gen.pl} nie{/particle} jestem{być/verb/prs.1s} w{/prep} stanie{stan/noun/loc.sg} czytać{/verb/inf}
+1350202	times	Źle wymierzył i spudłowal.	Źle{źle/adv} wymierzył{wymierzyć/verb/pst.3s} i{/conj} spudłowal{}
+8426992	nusia2302	Czy twoi rodzice wiedzą, że palisz?	Czy{czy/particle} twoi{twój/pron/pl} rodzice{rodzic/noun/nom.pl} wiedzą{wiedzieć/verb/prs.3p} że{/conj} palisz{palić/verb/prs.sg}
+725343	zipangu	Trudno było jej nie współczuć.	Trudno{trudno/adv} było{być/verb/pst.3s} jej{ona/pron/gen.sg} nie{/particle} współczuć{/verb/inf}
+629900	zipangu	Przepraszam, która jest godzina?	Przepraszam{przepraszam/intj} która{który/pron/sg.f} jest{być/verb/prs.3s} godzina{/noun/nom.sg}
+11564851	tokzyk	Jesteśmy prawie w domu.	Jesteśmy{być/verb/prs.1p} prawie{/particle} w{/prep} domu{dom/noun/gen.sg}
+842074	zipangu	Czy mogę prosić o coś ciepłego do picia?	Czy{czy/particle} mogę{móc/verb/prs.sg} prosić{/verb/inf} o{/prep} coś{/pron/nom.sg} ciepłego{ciepły/adj/acc.sg.m} do{/prep} picia{picie/noun/gen.sg}
+11011558	hecko	Ale nie narysowałem kapelusza.	Ale{ale/conj} nie{/particle} narysowałem{narysować/verb/pst.sg.m} kapelusza{kapelusz/noun/gen.sg}
+367618	zipangu	Możesz u nas zostać jakiś czas.	Możesz{móc/verb/prs.sg} u{/prep} nas{my/pron/acc.pl} zostać{/verb/inf} jakiś{/pron} czas{/noun/nom.sg}
+5065018	Hikaru	Sąd oczyścił go z zarzutu zabójstwa.	Sąd{sąd/noun/nom.sg} oczyścił{oczyścić/verb/pst.3s} go{on/pron/acc.sg} z{/prep} zarzutu{zarzut/noun/gen.sg} zabójstwa{zabójstwo/noun/gen.sg}
+349993	zipangu	Przed moim domem jest księgarnia.	Przed{przed/prep} moim{mój/pron/ins.sg.m} domem{dom/noun/ins.sg} jest{być/verb/prs.3s} księgarnia{/noun/nom.sg}
+3847063	jeedrek	Człowiek czytający gazetę to jego ojciec.	Człowiek{człowiek/noun/nom.sg} czytający{czytać/verb/ptcp.act.sg.m} gazetę{gazeta/noun/acc.sg} to{/pron} jego{on/pron/acc.sg} ojciec{/noun/nom.sg}
+998698	zipangu	Czy jutro będzie ładna pogoda?	Czy{czy/particle} jutro{/adv} będzie{być/verb/fut.3s} ładna{ładny/adj/sg.f} pogoda{/noun/nom.sg}
+1630714	Siganiv	Następnym razem koniecznie przynieś mi tę książkę.	Następnym{następny/adj/ins.sg.m} razem{/adv} koniecznie{/adv} przynieś{przynieść/verb/imp.sg} mi{ja/pron/dat.sg} tę{ta/particle} książkę{książka/noun/acc.sg}
+1855032	MarekMazurkiewicz	Wolność gospodarcza poprawia jakość życia.	Wolność{wolność/noun/nom.sg} gospodarcza{gospodarczy/adj/sg.f} poprawia{poprawiać/verb/prs.3s} jakość{/noun/nom.sg} życia{życie/noun/gen.sg}
+4881816	BeataB	Ty powinieneś być bardziej rozsądny.	Ty{ty/pron/nom.sg} powinieneś{powinien/verb/prs.2s} być{/verb/inf} bardziej{bardzo/adv/cmp} rozsądny{/adj/sg.m}
+1630784	Siganiv	Lekarz nie pozwolił mi wziąć udziału w maratonie.	Lekarz{lekarz/noun/nom.sg} nie{/particle} pozwolił{pozwolić/verb/pst.3s} mi{ja/pron/dat.sg} wziąć{/verb/inf} udziału{udział/noun/gen.sg} w{/prep} maratonie{maraton/noun/loc.sg}
+1351250	Ollie1337	Po zjedzeniu obiadu była gotowa do wyjścia.	Po{po/prep} zjedzeniu{zjedzenie/noun/dat.sg} obiadu{obiad/noun/gen.sg} była{być/verb/pst.3s} gotowa{gotowy/adj/sg.f} do{/prep} wyjścia{wyjście/noun/gen.sg}
+1353849	Ollie1337	Oni są japońskimi zapaśnikami sumo.	Oni{oni/pron/nom.pl} są{być/verb/prs.3p} japońskimi{japoński/adj/ins.pl} zapaśnikami{zapaśnik/noun/ins.pl} sumo{suma/noun/voc.sg}
+1422486	Ptr	Jest za piętnaście trzecia.	Jest{być/verb/prs.3s} za{/prep} piętnaście{/num/nom.pl} trzecia{trzeci/adj/sg.f}
+770299	zipangu	Nie ma żadnych wątpliwości co do jego słów.	Nie{nie/particle} ma{mieć/verb/prs.3s} żadnych{żaden/pron/gen.pl} wątpliwości{wątpliwość/noun/gen.sg} co{/pron/nom.sg} do{/prep} jego{on/pron/acc.sg} słów{słowo/noun/gen.pl}
+440683	zipangu	Nie potrafię zrozumieć jego powieści.	Nie{nie/particle} potrafię{potrafić/verb/prs.sg} zrozumieć{/verb/inf} jego{on/pron/acc.sg} powieści{powieść/noun/gen.sg}
+726664	orzechowski	Jeszcze nie ma żadnych komentarzy.	Jeszcze{jeszcze/particle} nie{/particle} ma{mieć/verb/prs.3s} żadnych{żaden/pron/gen.pl} komentarzy{komentarz/noun/gen.pl}
+6554148	arie	Pozwól im wykonywać swoją pracę.	Pozwól{pozwolić/verb/imp.sg} im{one/pron/dat} wykonywać{/verb/inf} swoją{swój/pron/acc.sg.f} pracę{praca/noun/acc.sg}
+903535	zipangu	Aż do końca zebrania nikt nie zauważył jej nieobecności.	Aż{aż/particle} do{/prep} końca{koniec/noun/gen.sg} zebrania{zebranie/noun/gen.sg} nikt{/pron} nie{/particle} zauważył{zauważyć/verb/pst.3s} jej{ona/pron/gen.sg} nieobecności{nieobecność/noun/gen.sg}
+903412	zipangu	Nie znoszę samotnego życia.	Nie{nie/particle} znoszę{znosić/verb/prs.sg} samotnego{samotny/adj/acc.sg.m} życia{życie/noun/gen.sg}
+714987	zipangu	Starzec zastanawiał się, dlaczego życie przemknęło mu koło nosa.	Starzec{starzec/noun/nom.sg} zastanawiał{zastanawiać/verb/pst.3s} się{/pron/acc.pl} dlaczego{/pron} życie{/noun/nom.sg} przemknęło{przemknąć/verb/pst.3s} mu{on/pron/dat.sg} koło{/prep} nosa{nos/noun/gen.sg}
+11405110	carlosalberto	Jesteś moim zakazanym owocem.	Jesteś{być/verb/prs.2s} moim{mój/pron/ins.sg.m} zakazanym{zakazany/adj/ins.sg.m} owocem{owoc/noun/ins.sg}
+8541300	nusia2302	Ty nie jesteś Bogiem.	Ty{ty/pron/nom.sg} nie{/particle} jesteś{być/verb/prs.2s} Bogiem{Bóg/name/ins.sg}
+737248	zipangu	Wykorzystywał czas, jaki jeszcze mu pozostał.	Wykorzystywał{wykorzystywać/verb/pst.3s} czas{/noun/nom.sg} jaki{/pron} jeszcze{/particle} mu{on/pron/dat.sg} pozostał{pozostać/verb/pst.3s}
+770278	zipangu	Nie zapomnę jego życzliwości.	Nie{nie/particle} zapomnę{zapomnieć/verb/fut.sg} jego{on/pron/acc.sg} życzliwości{życzliwość/noun/gen.sg}
+7610537	qmak	To jest zdrowy rozsądek.	To{to/particle} jest{być/verb/prs.3s} zdrowy{/adj/sg.m} rozsądek{/noun/nom.sg}
+578748	Bilberry	Czy mógłbyś zarekomendować inny hotel?	Czy{czy/particle} mógłbyś{móc/verb/cond.sg.m} zarekomendować{/verb/inf} inny{/adj/sg.m} hotel{/noun/nom.sg}
+3377633	konrad509	Chciałbym kiedyś znowu pojechać do Bostonu.	Chciałbym{chcieć/verb/cond.sg.m} kiedyś{/adv} znowu{/adv} pojechać{/verb/inf} do{/prep} Bostonu{Boston/name/gen.sg}

@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+8140939	ajje	Jag skulle inte ha något emot en drink.	Jag{jag/pron/sg} skulle{skola/verb/pret} inte{/adv} ha{/verb/inf} något{/pron} emot{/prep} en{/article} drink{/noun/sg}
+4364290	richke	Har du varit ute och svirat hela natten?	Har{ha/verb/prs} du{/pron/sg} varit{vara/verb/supn} ute{/adv} och{/conj} svirat{svira/verb/supn} hela{hel/adj/def} natten{natt/noun/sg.def}
+2111045	herrsilen	Lämna min familj ifred.	Lämna{lämna/verb/inf} min{/pron/sg} familj{/noun/sg} ifred{/adv}
+3829830	herrsilen	Han kommer inte att stanna i mer än fyra dagar.	Han{han/pron/sg} kommer{komma/verb/prs} inte{/adv} att{/particle} stanna{/verb/inf} i{/prep} mer{mycket/adv} än{/conj} fyra{/num} dagar{dag/noun/pl}
+4347995	richke	Jag har mina saker.	Jag{jag/pron/sg} har{ha/verb/prs} mina{min/pron/sg} saker{sak/noun/pl}
+999090	ellasevia	Den här författaren är rysk.	Den{den/pron/sg} här{/adv} författaren{författare/noun/sg.def} är{vara/verb/prs} rysk{/adj}
+10635779	herrsilen	Vem bor under dig?	Vem{vem/pron} bor{bo/verb/prs} under{/prep} dig{/pron/sg}
+2389825	Tximist	Han skulle ha gjort det redan.	Han{han/pron/sg} skulle{skola/verb/pret} ha{/verb/inf} gjort{göra/verb/supn} det{/pron/sg.n} redan{/adv}
+12274703	morbrorper	Jag skäms över det.	Jag{jag/pron/sg} skäms{skämmas/verb/prs} över{/prep} det{/pron/sg.n}
+9772197	morbrorper	Jag sticker. Vi ses i morgon.	Jag{jag/pron/sg} sticker{sticka/verb/prs} Vi{vi/pron/pl} ses{se/verb/pass.inf} i{/prep} morgon{/noun/sg}
+1248353	PeterR	Han fick ett hotbrev.	Han{han/pron/sg} fick{få/verb/pret} ett{/article} hotbrev{/noun}
+2147541	herrsilen	Det var väldigt svårt.	Det{det/pron/sg.n} var{vara/verb/pret} väldigt{/adv} svårt{svår/adj/sg.n}
+4357583	richke	Jag saknar dem verkligen.	Jag{jag/pron/sg} saknar{sakna/verb/prs} dem{de/pron/dat.acc} verkligen{/adv}
+9833553	morbrorper	Jag känner mig ansvarig för det som hände.	Jag{jag/pron/sg} känner{känna/verb/prs} mig{jag/pron/sg} ansvarig{/adj} för{/prep} det{/pron/sg.n} som{/pron} hände{hända/verb/pret}
+3130220	herrsilen	Jag vill helst inte prata om det.	Jag{jag/pron/sg} vill{vilja/verb/prs} helst{gärna/adv/sup} inte{/adv} prata{/verb/inf} om{/prep} det{/pron/sg.n}
+5143302	herrsilen	Han frågade om hon var rik.	Han{han/pron/sg} frågade{fråga/verb/pret} om{/prep} hon{/pron/sg.f} var{vara/verb/pret} rik{/adj}
+4094130	malinef	Är du sjutton år?	Är{vara/verb/prs} du{/pron/sg} sjutton{/num} år{/noun/sg}
+9768527	morbrorper	Vi har massor med mat.	Vi{vi/pron/pl} har{ha/verb/prs} massor{massa/noun/pl} med{/prep} mat{/noun/sg}
+12249343	morbrorper	Jag är en vän till hans bror.	Jag{jag/pron/sg} är{vara/verb/prs} en{/article} vän{/adj} till{/prep} hans{/pron/sg} bror{/noun/sg}
+10753448	Pineapple	Vi är hemma i dag.	Vi{vi/pron/pl} är{vara/verb/prs} hemma{/adv} i{/prep} dag{/noun/sg}
+4343443	richke	Vad är det som pågår här inne?	Vad{vad/pron} är{vara/verb/prs} det{/pron/sg.n} som{/pron} pågår{pågå/verb/prs} här{/adv} inne{/adv}
+4396356	richke	Jag tror att han kommer att bli rik en dag.	Jag{jag/pron/sg} tror{tro/verb/prs} att{/conj} han{/pron/sg} kommer{komma/verb/prs} att{/particle} bli{/verb/inf} rik{/adj} en{/article} dag{/noun/sg}
+4374984	atropos	Måste vi verkligen gå ut nu?	Måste{måste/verb/pret} vi{/pron/pl} verkligen{/adv} gå{/verb/inf} ut{/adv} nu{/adv}
+7680492	nickrobson	Jag tror att du kommer hitta henne.	Jag{jag/pron/sg} tror{tro/verb/prs} att{/conj} du{/pron/sg} kommer{komma/verb/prs} hitta{/verb/inf} henne{/pron/sg.f}
+3867921	turklehceleri	Ni måste memorera den här meningen.	Ni{ni/pron/pl} måste{/verb/pret} memorera{/verb/inf} den{/pron/sg} här{/adv} meningen{mening/noun/sg.def}
+11938589	herrsilen	Kommer en operation att hjälpa?	Kommer{komma/verb/prs} en{/article} operation{/noun/sg} att{/particle} hjälpa{/verb/inf}
+2165916	herrsilen	Såg du den på riktigt?	Såg{se/verb/pret} du{/pron/sg} den{/pron/sg} på{/prep} riktigt{riktig/adj/sg.n}
+8767577	morbrorper	Det tog inte fullt en timme.	Det{det/pron/sg.n} tog{ta/verb/pret} inte{/adv} fullt{full/adj/sg.n} en{/article} timme{/noun/sg}
+2109443	frasco	Se på den där röda byggnaden.	Se{se/verb/inf} på{/prep} den{/article} där{/adv} röda{röd/adj/def} byggnaden{byggnad/noun/sg.def}
+7864045	mr_vile	Dina råd har varit till stor hjälp.	Dina{din/det/sg} råd{/noun/sg} har{ha/verb/prs} varit{vara/verb/supn} till{/prep} stor{/adj} hjälp{/noun/sg}
+5926115	herrsilen	Den var inte särskilt bra.	Den{den/pron/sg} var{vara/verb/pret} inte{/adv} särskilt{/adv} bra{/adj/sg.n}
+10908096	Sprakify	Min tank är full.	Min{min/pron/sg} tank{/noun/sg} är{vara/verb/prs} full{/adj}
+4328259	richke	Har du några skador?	Har{ha/verb/prs} du{/pron/sg} några{/pron} skador{skada/noun/pl}
+3121230	herrsilen	Det är ditt liv och dina val.	Det{det/pron/sg.n} är{vara/verb/prs} ditt{/pron/sg} liv{/noun/sg} och{/conj} dina{din/det/sg} val{/noun/sg}
+4446542	richke	Vi önskar dig lycka till.	Vi{vi/pron/pl} önskar{önska/verb/prs} dig{/pron/sg} lycka{/noun/sg} till{/prep}
+6876222	SilasNordgren	Mina föräldrar var inte bra människor.	Mina{min/pron/sg} föräldrar{förälder/noun/pl} var{vara/verb/pret} inte{/adv} bra{/adj/sg.n} människor{människa/noun/pl}
+4343837	richke	Här, ta någonting att dricka.	Här{här/adv} ta{/verb/inf} någonting{/adv} att{/particle} dricka{/verb/inf}
+3799853	Ricardo14	Jag mår bra, tack för att du frågar!	Jag{jag/pron/sg} mår{må/verb/prs} bra{/adv} tack{/noun/sg} för{/prep} att{/conj} du{/pron/sg} frågar{fråga/verb/prs}
+4408843	richke	Kom tillbaks om en timme.	Kom{komma/verb/pret} tillbaks{tillbaka/adv} om{/prep} en{/article} timme{/noun/sg}
+5132704	herrsilen	Det är anledningen till att han blev arg.	Det{det/pron/sg.n} är{vara/verb/prs} anledningen{anledning/noun/sg.def} till{/prep} att{/conj} han{/pron/sg} blev{bli/verb/pret} arg{/adj}
+2180494	herrsilen	Vi har anropat förstärkning.	Vi{vi/pron/pl} har{ha/verb/prs} anropat{anropa/verb/supn} förstärkning{/noun/sg}
+2180592	herrsilen	Det är en oantastbar förmån.	Det{det/pron/sg.n} är{vara/verb/prs} en{/pron/sg} oantastbar{} förmån{/noun/sg}
+5883143	User73201	Det var ett under att Fadil fortfarande levde.	Det{det/pron/sg.n} var{vara/verb/pret} ett{/article} under{/prep} att{/particle} Fadil{} fortfarande{/adv} levde{leva/verb/pret}
+1435245	arahlen	På marken lever olika insektsarter.	På{på/prep} marken{mark/noun/sg.def} lever{leva/verb/prs} olika{/adv} insektsarter{/noun}
+2166035	freddy1	Ni behöver inte vara rädda.	Ni{ni/pron/pl} behöver{behöva/verb/prs} inte{/adv} vara{/verb/inf} rädda{rädd/adj/def}
+1404087	Fargy	Jag vet inte exakt när jag kommer att komma tillbaka.	Jag{jag/pron/sg} vet{veta/verb/prs} inte{/adv} exakt{/adj/sg.n} när{/adv} jag{/pron/sg} kommer{komma/verb/prs} att{/particle} komma{/verb/inf} tillbaka{/adv}
+2128772	herrsilen	Det är närapå omöjligt.	Det{det/pron/sg.n} är{vara/verb/prs} närapå{} omöjligt{omöjlig/adj/sg.n}
+1987505	herrsilen	Hur länge har han varit frånvarande?	Hur{hur/adv} länge{/adv} har{ha/verb/prs} han{/pron/sg} varit{vara/verb/supn} frånvarande{/adj}
+10666001	Sprakify	Jag brände mig på fingertoppen.	Jag{jag/pron/sg} brände{bränna/verb/pret} mig{jag/pron/sg} på{/prep} fingertoppen{fingertopp/noun/sg.def}
+5394554	JanErikJ	Helikoptern landade på taket.	Helikoptern{helikopter/noun/sg.def} landade{landa/verb/pret} på{/prep} taket{tak/noun/sg.def}
+9280681	morbrorper	Jag är fascinerad av språk.	Jag{jag/pron/sg} är{vara/verb/prs} fascinerad{/adj} av{/prep} språk{/noun/sg}
+3574512	Lebensfreude	Jag har en son.	Jag{jag/pron/sg} har{ha/verb/prs} en{/article} son{/noun/sg}
+9927894	morbrorper	Jag har ännu inte bestämt mig.	Jag{jag/pron/sg} har{ha/verb/prs} ännu{/adv} inte{/adv} bestämt{bestämma/verb/supn} mig{jag/pron/sg}
+4441764	richke	Jag höll i trådarna.	Jag{jag/pron/sg} höll{hålla/verb/pret} i{/prep} trådarna{tråd/noun/pl.def}
+1988920	Ribon	Klockan är nästan sju. Vi måste gå till skolan.	Klockan{klocka/noun/sg.def} är{vara/verb/prs} nästan{/adv} sju{/num} Vi{vi/pron/pl} måste{/verb/pret} gå{/verb/inf} till{/prep} skolan{skola/noun/sg.def}
+1992146	Siljan	Kan jag lita på dig?	Kan{kunna/verb/prs} jag{/pron/sg} lita{/verb/inf} på{/prep} dig{/pron/sg}
+6324815	JanErikJ	Varför är han så tyst?	Varför{varför/adv} är{vara/verb/prs} han{/pron/sg} så{/adv} tyst{/adj/sg.n}
+12026696	Pineapple	Alla vet att grisar inte kan flyga.	Alla{all/det/pl} vet{veta/verb/prs} att{/conj} grisar{gris/noun/pl} inte{/adv} kan{kunna/verb/prs} flyga{/verb/inf}
+2211135	herrsilen	Kan du säga namnet på alla trädgårdens träd?	Kan{kunna/verb/prs} du{/pron/sg} säga{/verb/inf} namnet{namn/noun/sg.def} på{/prep} alla{all/det/pl} trädgårdens{trädgård/noun/gen.sg.def} träd{/noun/sg}
+11061719	SilasNordgren	Han har det inte.	Han{han/pron/sg} har{ha/verb/prs} det{/pron/sg.n} inte{/adv}
+2148981	herrsilen	Kören ackompanjeras av Emil på piano.	Kören{kör/noun/sg.def} ackompanjeras{ackompanjera/verb/pass.inf} av{/prep} Emil{/name} på{/prep} piano{/noun/sg}
+9979614	morbrorper	Han kastade en sten i dammen.	Han{han/pron/sg} kastade{kasta/verb/pret} en{/article} sten{/noun/sg} i{/prep} dammen{damm/noun/sg.def}
+9083814	morbrorper	Han har en begåvning för musik.	Han{han/pron/sg} har{ha/verb/prs} en{/article} begåvning{/noun/sg} för{/prep} musik{/noun/sg}
+10713211	Pineapple	Vi var törstiga, trötta och hungriga.	Vi{vi/pron/pl} var{vara/verb/pret} törstiga{törstig/adj/def} trötta{trött/adj/sg.def} och{/conj} hungriga{hungrig/adj/def}
+4371131	richke	Jag har inte ätit på ett par dagar.	Jag{jag/pron/sg} har{ha/verb/prs} inte{/adv} ätit{äta/verb/supn} på{/prep} ett{/article} par{/noun/sg} dagar{dag/noun/pl}
+13785252	morbrorper	Symbolen för kommunismen är hammaren och skäran.	Symbolen{symbol/noun/sg.def} för{/prep} kommunismen{kommunism/noun/sg.def} är{vara/verb/prs} hammaren{hammare/noun/sg.def} och{/conj} skäran{skära/noun/sg.def}
+4407977	richke	Vad är det för slags människa som hatar kattungar?	Vad{vad/pron} är{vara/verb/prs} det{/pron/sg.n} för{/prep} slags{slag/noun/gen.sg} människa{/noun/sg} som{/pron} hatar{hata/verb/prs} kattungar{kattunge/noun/pl}
+1969097	herrsilen	Det där kan inte vara bra för hälsan, inte sant?	Det{det/pron/sg.n} där{/adv} kan{kunna/verb/prs} inte{/adv} vara{/verb/inf} bra{/adv} för{/prep} hälsan{hälsa/noun/sg.def} inte{/adv} sant{sann/adj/sg.n}
+2199704	Tximist	Du har druckit tre koppar kaffe.	Du{du/pron/sg} har{ha/verb/prs} druckit{dricka/verb/supn} tre{/num} koppar{kopp/noun/pl} kaffe{/noun/sg}
+9842399	morbrorper	Det råder inget som helst tvivel om det.	Det{det/pron/sg.n} råder{råda/verb/prs} inget{ingen/pron/n} som{/pron} helst{gärna/adv/sup} tvivel{/noun/sg} om{/conj} det{/pron/sg.n}
+1973093	herrsilen	Hur är det med din syster?	Hur{hur/adv} är{vara/verb/prs} det{/pron/sg.n} med{/prep} din{di/pron} syster{/noun/sg}
+2172884	freddy1	Sjung ut! Ut med språket!	Sjung{sjunga/verb/imp} ut{/adv} Ut{ut/adv} med{/prep} språket{språk/noun/sg.def}
+8955689	mr_vile	Jag ska köpa en ny datormus.	Jag{jag/pron/sg} ska{skola/verb/prs} köpa{/verb/inf} en{/article} ny{/adj} datormus{/noun/sg}
+4347191	richke	Jag kunde knappt vänta.	Jag{jag/pron/sg} kunde{kunna/verb/pret} knappt{/adv} vänta{/verb/inf}
+3747847	herrsilen	Det är inte så kallt motför förra vintern.	Det{det/pron/sg.n} är{vara/verb/prs} inte{/adv} så{/adv} kallt{kall/adj/sg.n} motför{} förra{/adj} vintern{vinter/noun/sg.def}
+2243471	Tximist	Var snäll och glöm inte att skriva med stora bokstäver.	Var{var/det} snäll{/adj} och{/conj} glöm{glömma/verb/imp} inte{/adv} att{/particle} skriva{/verb/inf} med{/prep} stora{stor/adj/def} bokstäver{bokstav/noun/pl}
+849047	marloncori	Jag talar lite skotsk galiska.	Jag{jag/pron/sg} talar{tala/verb/prs} lite{/adv} skotsk{/adj} galiska{}
+11473001	Pineapple	Håll denna dörr låst.	Håll{håll/noun/sg} denna{/det} dörr{/noun/sg} låst{låsa/verb/supn}
+12506609	morbrorper	Jag har ont i lungorna.	Jag{jag/pron/sg} har{ha/verb/prs} ont{ond/adj/sg.n} i{/prep} lungorna{lunga/noun/pl.def}
+5883186	herrsilen	Alla behöver vi kärlek.	Alla{all/det/pl} behöver{behöva/verb/prs} vi{/pron/pl} kärlek{/noun/sg}
+4347990	richke	Jag har god syn.	Jag{jag/pron/sg} har{ha/verb/prs} god{/adj} syn{/noun/sg}
+891115	Tximist	Jag har en ärta i min högra näsborre.	Jag{jag/pron/sg} har{ha/verb/prs} en{/article} ärta{/noun/sg} i{/prep} min{/pron/sg} högra{höger/adj/def} näsborre{/noun/sg}
+3721054	herrsilen	Jag får aldrig någon egentid efter jobbet.	Jag{jag/pron/sg} får{få/verb/prs} aldrig{/adv} någon{/det} egentid{/noun} efter{/prep} jobbet{jobb/noun/sg.def}
+5133857	herrsilen	Politik delar människor, men kultur förenar dem.	Politik{politik/noun/sg} delar{del/noun/pl} människor{människa/noun/pl} men{/conj} kultur{/noun/sg} förenar{förena/verb/prs} dem{de/pron/dat.acc}
+4384230	richke	Företaget gör reklam för en ny bil på tv.	Företaget{företag/noun/sg.def} gör{göra/verb/prs} reklam{/noun/sg} för{/prep} en{/article} ny{/adj} bil{/noun/sg} på{/prep} tv{du/pron}
+4357551	richke	Jag föredrar låga klackar.	Jag{jag/pron/sg} föredrar{föredra/verb/prs} låga{låg/adj/def} klackar{klack/noun/pl}
+4076040	malinef	Jag behöver ställa några frågor till er.	Jag{jag/pron/sg} behöver{behöva/verb/prs} ställa{/verb/inf} några{/pron} frågor{fråga/noun/pl} till{/prep} er{ni/pron/pl}
+9167931	morbrorper	Nu är goda råd dyra!	Nu{nu/adv} är{vara/verb/prs} goda{god/adj/def} råd{/noun/sg} dyra{dyr/adj/def}
+5240186	zrajm	Bankerna öppnar klockan nio.	Bankerna{bank/noun/pl.def} öppnar{öppna/verb/prs} klockan{klocka/noun/sg.def} nio{/num}
+4334645	richke	Vad ritade han på tavlan?	Vad{vad/pron} ritade{rita/verb/pret} han{/pron/sg} på{/prep} tavlan{tavla/noun/sg.def}
+4445163	richke	Jag kan inte se skillnaden.	Jag{jag/pron/sg} kan{kunna/verb/prs} inte{/adv} se{/verb/inf} skillnaden{skillnad/noun/sg.def}
+12229459	morbrorper	Akta er för medlemmar som har en agenda.	Akta{akta/verb/inf} er{ni/pron/pl} för{/prep} medlemmar{medlem/noun/pl} som{/pron} har{ha/verb/prs} en{/article} agenda{/noun/sg}
+4407159	richke	Jag kan inte äta choklad.	Jag{jag/pron/sg} kan{kunna/verb/prs} inte{/adv} äta{/verb/inf} choklad{/noun/sg}
+891415	Tximist	Peking är större än Rom.	Peking{/name} är{vara/verb/prs} större{stor/adj/cmp} än{/conj} Rom{/name}
+10890075	Sprakify	En klocka hänger på väggen.	En{en/article} klocka{/noun/sg} hänger{hänga/verb/prs} på{/prep} väggen{vägg/noun/sg.def}
+8945234	Matteusmauritz	Ni måste vara försiktigare.	Ni{ni/pron/pl} måste{/verb/pret} vara{/verb/inf} försiktigare{försiktig/adj/cmp}
+10707654	Pineapple	Han ryckte på axlarna.	Han{han/pron/sg} ryckte{rycka/verb/pret} på{/prep} axlarna{axel/noun/pl.def}
+2173581	herrsilen	Han har mycket mjuka anletsdrag.	Han{han/pron/sg} har{ha/verb/prs} mycket{/adv} mjuka{mjuk/adj/def} anletsdrag{/noun/sg}
+6780119	SilasNordgren	Solen verkade rödare än vanligt.	Solen{sol/noun/sg.def} verkade{verka/verb/pret} rödare{röd/adj/cmp} än{/conj} vanligt{vanlig/adj/sg.n}
+2042040	herrsilen	Han är alltid en man vid full vigör.	Han{han/pron/sg} är{vara/verb/prs} alltid{/adv} en{/article} man{/noun/sg} vid{/prep} full{/adj} vigör{}

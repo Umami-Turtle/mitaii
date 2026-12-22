@@ -21,9 +21,11 @@ import { loadCaptureSettings, saveCaptureSettings, type CaptureSettings } from '
 import { loadOverlayWords, saveOverlayWords, type OverlayWordSettings } from '../../../lib/overlay/settings.ts';
 import { ChineseTonesSetting } from './ChineseTones.tsx';
 import { ClickOnlySetting, EasyReadNote, GuessFirstSetting, ListenFirstSetting } from './WatchTools.tsx'; // W44, W64
+import { ComfortWatching } from './ComfortWatching.tsx'; // W70
 import { PerLanguageSettings } from './PerLanguage.tsx';
 import { resetCoach } from '../../../lib/coach/state.ts';
 import { DEFAULT_COLOURS, loadWatching, MODE_DEFAULTS, modeSettings, normalizeWatching, updateWatching, type AutoPause, type ModeSettings, type WatchSettings } from '../../../lib/watching.ts';
+import { hasSites } from '../../../lib/desktop.ts'; // W84
 
 const PRESETS = ['#6cb6ff', '#ffb454', '#ff7b72', '#7ee787', '#d2a8ff', '#f2cc60', '#ffffff'];
 
@@ -362,6 +364,7 @@ export function GeneralSection() {
         <ClickOnlySetting w={w} change={change} />
         <ListenFirstSetting w={w} change={change} />
         <GuessFirstSetting w={w} change={change} />
+        <ComfortWatching revealKey={keyText(w.shortcuts.keys.revealLine ?? SHORTCUT_INFO.revealLine.key)} />
         <Range label={t('watching.rewindAfter')} description={t('setup.hint.rewindAfter')} value={w.rewindAfterMs / 1000} min={1} max={30} step={1} format={{ style: 'unit', unit: 'second' }} onChange={(v) => change((cur) => ({ ...cur, rewindAfterMs: v * 1000 }))} />
         <Range label={t('watching.slowRate')} description={t('setup.hint.slowRate')} value={w.slowRate} min={0.4} max={0.9} step={0.05} format={{ style: 'percent' }} onChange={(slowRate) => change((cur) => ({ ...cur, slowRate }))} />
       </div>
@@ -411,6 +414,7 @@ export function GeneralSection() {
           </Select>
         </Field>
         <EasyReadNote w={w} />
+        <Range label={t('comfortPages.panelText')} description={t('comfortPages.panelTextHint')} value={w.panelText} min={0.9} max={2} step={0.1} format={{ style: 'percent' }} onChange={(panelText) => change((cur) => ({ ...cur, panelText }))} />
         <Range label={t('watching.outline')} description={t('setup.hint.outline')} value={w.line.outline} min={0} max={3} step={0.5} format={{ maximumFractionDigits: 1 }} onChange={(outline) => change((cur) => ({ ...cur, line: { ...cur.line, outline } }))} />
         <Range label={t('watching.translationScale')} description={t('setup.hint.translationScale')} value={w.line.translationScale} min={0.6} max={1.6} step={0.05} format={{ style: 'percent' }} onChange={(translationScale) => change((cur) => ({ ...cur, line: { ...cur.line, translationScale } }))} />
         <p className="section-note">
@@ -464,7 +468,7 @@ export function GeneralSection() {
           </tbody>
         </table>
       ))}
-      <SiteSwitches w={w} change={change} />
+      {hasSites && <SiteSwitches w={w} change={change} />}
       <TipsAgain />
     </div>
   );

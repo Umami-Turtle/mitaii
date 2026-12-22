@@ -19,6 +19,7 @@ import type { Card } from '../cards.ts';
 import { done, main } from '../db.ts';
 import { engineReady } from '../languages.ts';
 import { KNOWLEDGE_RULES } from './rules.ts';
+import { wordsTouched } from '../sync/hooks.ts'; // W74 (DATA-11)
 
 export interface SplitTarget {
   /** The new item's key. */
@@ -106,5 +107,6 @@ export async function splitItem(lang: string, from: string, targets: readonly Sp
     };
   };
   await done(tx);
+  await wordsTouched([from, ...targets.map((t) => t.key)].map((key) => ({ lang, key }))); // W74
   return out;
 }

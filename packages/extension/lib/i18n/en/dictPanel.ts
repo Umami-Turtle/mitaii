@@ -27,6 +27,7 @@ export const dictPanel = {
   'dictPanel.links': 'Look up elsewhere',
   'dictPanel.linkLabel': 'Look up {word} on {site} (opens a new tab)',
   'dictPanel.link.images': 'Pictures',
+  'dictPanel.report': 'Report a mistake', // W75 (DICT-25)
   'dictPanel.openDictionary': 'Open in dictionary',
   'dictPanel.openDictionaryLabel': '{text}: {word} (new tab)',
   'dictPanel.nestedLabel': 'Look up {word}',

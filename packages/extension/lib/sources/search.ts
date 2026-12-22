@@ -7,6 +7,7 @@
 import { browser } from 'wxt/browser';
 import { t } from '../i18n/index.ts';
 import { searchConsented } from './consent.ts';
+import { identify } from './identify.ts'; // W71 (ACQ-27)
 import { PROVIDERS } from './providers.ts';
 import { rankResults, type RankContext, type RankedResult } from './rank.ts';
 import { endSession, loadAccount, noteLeft, signedIn } from './account.ts'; // W63 (ACQ-25)
@@ -86,14 +87,18 @@ export async function searchSubtitles(fullQuery: SubtitleQuery): Promise<SearchO
   const outcome: SearchOutcome = { results: [], errors: [], skipped: [] };
   if (!(await searchConsented())) return { ...outcome, needsConsent: true };
   const keys = await sourceKeys();
+  // W71 (ACQ-27): one question to Wikidata for all of them, and only when a source that can use the answer is asked.
+  let ids: ReturnType<typeof identify> | undefined;
   await Promise.all(
     PROVIDERS.map(async (provider) => {
-      if (!provider.supports(query) || (provider.languages && !provider.languages.includes(query.lang))) return outcome.skipped.push({ provider: provider.id, reason: 'unsupported' });
+      if (Boolean(provider.songs) !== Boolean(query.song) || !provider.supports(query) || (provider.languages && !provider.languages.includes(query.lang))) return outcome.skipped.push({ provider: provider.id, reason: 'unsupported' });
       const key = keys[provider.id];
       if (provider.key !== 'none' && !key) return outcome.skipped.push({ provider: provider.id, reason: 'key' });
       if (!(await allowed(provider))) return outcome.skipped.push({ provider: provider.id, reason: 'permission' });
       try {
-        outcome.results.push(...(await withTimeout(withAccount(provider, key, (ctx) => provider.search(query, ctx)), SEARCH_TIMEOUT_MS, provider.name)));
+        const known = provider.ids ? await (ids ??= identify(query, globalThis.fetch.bind(globalThis))) : undefined;
+        const asked = known ? { ...query, ids: known } : query;
+        outcome.results.push(...(await withTimeout(withAccount(provider, key, (ctx) => provider.search(asked, ctx)), SEARCH_TIMEOUT_MS, provider.name)));
       } catch (error) {
         outcome.errors.push({ provider: provider.id, error: error instanceof Error ? error.message : String(error) });
       }

@@ -64,7 +64,7 @@ export const practice = {
   'practice.ready.words': { one: 'ready when you know {count} more word', other: 'ready when you know {count} more words' },
   'practice.ready.how': 'Ready means you know 95 % of the running words. The words that occur most in a title are counted first.',
   'practice.ready.learn': 'Its words',
-  'practice.ready.learnName': 'The words of “{title}”',
+  'practice.ready.learnName': 'Its words: “{title}”',
   'practice.again.summary': { one: 'Watched again: you understand {count} line now that you did not the first time', other: 'Watched again: you understand {count} lines now that you did not the first time' },
   'practice.again.how': 'Lines whose words you all know now, with at least one you did not know when you first watched this. The new ones are marked.',
   'practice.level.reached': 'About the vocabulary of {level} (estimate)',

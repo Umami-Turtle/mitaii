@@ -7,8 +7,10 @@ import { callModule } from '../modules/types.ts';
 import type { LibraryEntry } from './catalog.ts';
 import type { Unit } from './corpus.ts';
 import type { Goal, GoalProgress } from './goals.ts';
-import type { DrillLine, IndexStatus, LibraryMineResult, LibraryProgress, MineItem, Priming, SearchResult, SeriesInfo, SeriesWords, TimeView, UnitView, WordUses } from './service.ts';
+import type { DrillLine, IndexStatus, LibraryMineResult, LibraryProgress, MineItem, PlanWords, Priming, SearchResult, SeriesInfo, SeriesWords, TimeView, UnitView, WordUses } from './service.ts';
 import type { ManualEntry, TimeKind } from './timelog.ts';
+import type { Plan } from './plans.ts';
+import type { BenchQuestion, BenchResult, BenchView } from './benchmark.ts';
 
 export const library = {
   index: (budgetMs?: number) => callModule<IndexStatus>({ type: 'library:index', budgetMs }),
@@ -35,5 +37,17 @@ export const library = {
   againLines: (lang: string, source: string, since: number) => callModule<UnitView[]>({ type: 'library:againLines', lang, source, since }),
   /** W64 (KNOW-27): lines with the words most often missed by ear. */
   missedLines: (lang: string) => callModule<DrillLine[]>({ type: 'library:missedLines', lang }),
+  /** W73 (DISC-06): the learner's list. */
+  laterTab: (tabId: number) => callModule<Plan | undefined>({ type: 'library:laterTab', tabId }),
+  savePlan: (plan: Pick<Plan, 'lang' | 'title'> & Partial<Plan>, words: PlanWords = {}) => callModule<Plan | undefined>({ type: 'library:savePlan', plan, ...words }),
+  dropPlan: (id: string) => callModule<{ plan: Plan; words?: PlanWords } | undefined>({ type: 'library:dropPlan', id }),
+  /** W73 (MINE-27). */
+  planned: (lang: string, keys: string[], except?: string) => callModule<Record<string, number>>({ type: 'library:planned', lang, keys, except }),
+  /** W73 (DISC-12): the monthly listening check; `voice` says whether a computer voice can read lines here. */
+  bench: (lang: string, voice: boolean) => callModule<BenchView>({ type: 'library:bench', lang, voice }),
+  benchStart: (lang: string, voice: boolean, fresh = false) => callModule<{ set: number; questions: BenchQuestion[] } | null>({ type: 'library:benchStart', lang, voice, fresh }),
+  benchDone: (lang: string, set: number, ticks: number[][]) => callModule<BenchResult | null>({ type: 'library:benchDone', lang, set, ticks }),
+  /** W73 (DISC-17). */
+  topics: (lang: string) => callModule<Record<string, number>>({ type: 'library:topics', lang }),
   drillResult: (lang: string, caught: string[], missed: string[]) => callModule<null>({ type: 'library:drillResult', lang, caught, missed }),
 };

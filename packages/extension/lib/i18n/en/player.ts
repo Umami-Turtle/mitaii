@@ -34,5 +34,4 @@ export const player = {
   'player.timing': 'Subtitles early or late? <kbd>Shift</kbd>+<kbd>←</kbd> and <kbd>Shift</kbd>+<kbd>→</kbd> move them.',
   'player.searchHeading': 'Find subtitles online',
   // Links to the page.
-  'player.settingsLink': 'Watch a video file from your computer',
 } as const;

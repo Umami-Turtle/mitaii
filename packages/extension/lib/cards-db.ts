@@ -105,17 +105,18 @@ export async function removeScene(id: string, sceneId: string): Promise<{ remove
   const tx = db.transaction(['cards', 'media'], 'readwrite');
   const store = tx.objectStore('cards');
   const card = await result(store.get(id) as IDBRequest<Card | undefined>);
-  tx.objectStore('media').delete(sceneId);
   let removedCard = false;
   if (card) {
     const scenes = card.scenes.filter((s) => s.id !== sceneId);
+    // W74: the last line of a card already reviewed stays, and its picture with it.
+    if (scenes.length || !card.memory) tx.objectStore('media').delete(sceneId);
     if (!scenes.length && !card.memory) {
       store.delete(id);
       removedCard = true;
     } else if (scenes.length) {
       store.put({ ...card, scenes });
     }
-  }
+  } else tx.objectStore('media').delete(sceneId);
   await done(tx);
   return { removedCard, card: removedCard ? undefined : card };
 }

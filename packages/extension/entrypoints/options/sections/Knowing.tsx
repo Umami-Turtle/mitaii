@@ -145,6 +145,7 @@ export function KnowingSection() {
           checked={nudge}
           onChange={(exposureNudge) => void saveReviewSettings({ exposureNudge }).then((r) => setNudge(r.exposureNudge))}
         />
+        <Toggle label={t('lensPages.setting')} hint={t('lensPages.settingHint')} checked={settings.grammarLens} onChange={(grammarLens) => save({ grammarLens })} />{/* W73 (KNOW-17) */}
         <History />
       </div>
       <Guesses />

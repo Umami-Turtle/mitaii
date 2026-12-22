@@ -32,6 +32,7 @@ vi.mock('../lib/languages.ts', () => ({
   analyzeLines: async (_lang: string, lines: string[]) =>
     splitWords(lines).map((tokens) => tokens.map((t) => { const lemma = /^gibt|gab$/.test(t.text) ? 'geben' : t.text.toLowerCase(); return t.isWord ? { ...t, lemma, itemKey: `${lemma}|x`, entryIds: [1] } : t; })),
   entriesById: async (_lang: string, ids: number[]): Promise<Entry[]> => ids.map((id) => ({ id, headword: `w${id}`, pos: ['noun'], senses: [{ glosses: [`meaning ${id}`] }], keys: [] })),
+  entryForWord: async (_lang: string, id: number): Promise<Entry> => ({ id, headword: `w${id}`, pos: ['noun'], senses: [{ glosses: [`meaning ${id}`] }], keys: [] }), // W75
 }));
 const pool: RankedWord[] = Array.from({ length: 1200 }, (_, i) => ({ id: i + 1, headword: `w${i + 1}`, pos: ['noun'], rank: i + 1, common: true, key: `w${i + 1}|noun` }));
 vi.mock('../lib/onboarding/packs.ts', () => ({ packWords: async (lang: string) => (lang === 'xx' ? undefined : { lang, version: '1', words: pool, testWords: pool, pseudo: [] }) }));

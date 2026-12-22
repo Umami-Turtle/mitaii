@@ -38,7 +38,7 @@ export interface Unit {
 
 /** What a source is, for grouping and for going back to it. */
 export interface SourceMeta {
-  /** `ep:<watch id>`, `sub:<file id>`, `reader:<doc id>`, `manga:<volume id>`. */
+  /** `ep:<watch id>`, `sub:<file id>`, `reader:<doc id>`, `manga:<volume id>`, `plan:<saved title>` (W73). */
   id: string;
   kind: SourceKind;
   lang: string;
@@ -78,6 +78,8 @@ export interface SourceIndex extends SourceMeta {
   heads: Record<string, string>;
   /** The units: where each is, its text (cut past `MAX_TEXT_CHARS`), and the video moment for lines. */
   units: Unit[];
+  /** W73: running words the counts do not list (a public word count is cut at its rare end). */
+  rest?: number;
   updated: number;
 }
 
@@ -162,6 +164,31 @@ export async function buildIndex(source: SourceText, analyze: (lang: string, lin
     return chars > MAX_TEXT_CHARS ? { ...u, text: '' } : u;
   });
   return { ...meta, version: INDEX_VERSION, tokens, counts, places, auto: [...auto], heads, units: kept, updated: now };
+}
+
+/** W73 (DISC-07): the index of a title known only by its word counts: no lines, so no scenes and no priming. */
+export async function indexOfWords(meta: SourceMeta, words: readonly { text: string; count: number }[], rest: number, analyze: (lang: string, lines: string[]) => Promise<AnalyzeOut>, now = Date.now()): Promise<SourceIndex> {
+  const counts: Record<string, number> = {};
+  const heads: Record<string, string> = {};
+  const auto = new Set<string>();
+  const marked = new Set<string>();
+  let tokens = 0;
+  for (let from = 0; from < words.length; from += BATCH_LINES) {
+    const part = words.slice(from, from + BATCH_LINES);
+    const out = await analyze(meta.lang, part.map((w) => w.text));
+    part.forEach(({ count }, i) => {
+      // What the count calls one word may be several here ("には"): each then comes up that often.
+      (out.tokens[i] ?? []).forEach((t, j) => {
+        if (!t.isWord || !t.itemKey || t.partOf != null) return;
+        tokens += count;
+        counts[t.itemKey] = (counts[t.itemKey] ?? 0) + count;
+        heads[t.itemKey] ??= t.lemma ?? t.text;
+        (out.classes?.[i]?.[j] ? auto : marked).add(t.itemKey);
+      });
+    });
+  }
+  for (const key of marked) auto.delete(key);
+  return { ...meta, version: INDEX_VERSION, tokens, counts, places: {}, auto: [...auto], heads, units: [], ...(rest > 0 && { rest }), updated: now };
 }
 
 // ------------------------------------------------------------------ search (DISC-08)
@@ -290,12 +317,12 @@ export function seriesSources<T extends SourceMeta>(indexes: readonly T[], serie
 }
 
 /** Word counts of several sources added up. */
-export function mergeCounts(indexes: readonly Pick<SourceIndex, 'counts' | 'auto'>[]): { counts: Map<string, number>; auto: Set<string> } {
+export function mergeCounts(indexes: readonly Pick<SourceIndex, 'counts' | 'auto' | 'rest'>[]): { counts: Map<string, number>; auto: Set<string>; rest: number } {
   const counts = new Map<string, number>();
   const auto = new Set<string>();
   for (const index of indexes) {
     for (const [key, n] of Object.entries(index.counts)) counts.set(key, (counts.get(key) ?? 0) + n);
     for (const key of index.auto) auto.add(key);
   }
-  return { counts, auto };
+  return { counts, auto, rest: indexes.reduce((n, i) => n + (i.rest ?? 0), 0) };
 }

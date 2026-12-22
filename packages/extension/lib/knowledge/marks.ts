@@ -6,10 +6,13 @@
  *   `expr-end` on the last, and `expr-<state>` on each, so the bracket is drawn in the expression's
  *   own colour, and not at all once the expression is known (plain text means "you know this").
  * - **Due words (SRS-15).** A word whose flashcard is due today gets `due`: a small dot over it.
+ * - **Grammar patterns (KNOW-17, W73).** With the grammar lens on, the words of a pattern not known yet
+ *   get `gram`: a dotted line above (grammar/lens.ts).
  *
  * Framework-free and without the engine: it runs inside every video page.
  */
 import type { KnowledgeState, Token } from '@mitaii/engine/view';
+import { inGrammar } from './grammar/lens.ts'; // W73
 
 /** The extra classes of the word token at `index` of a line. */
 export function wordMarks(tokens: readonly Token[], index: number, stateOf: (key: string) => KnowledgeState | undefined, due?: ReadonlySet<string>): string[] {
@@ -27,6 +30,7 @@ export function wordMarks(tokens: readonly Token[], index: number, stateOf: (key
     }
   }
   if (due && token.isWord && token.itemKey && due.has(token.itemKey)) out.push('due');
+  if (token.isWord && inGrammar(tokens, index)) out.push('gram'); // W73 (KNOW-17)
   return out;
 }
 

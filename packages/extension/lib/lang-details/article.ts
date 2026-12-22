@@ -34,6 +34,22 @@ export function articleFor(lang: string, gender: string | undefined, noun: strin
       if (gender === 'f') return hidden ? 'une' : 'la';
       return gender === 'm' ? (hidden ? 'un' : 'le') : undefined;
     }
+    // W75 (LANG-62). Italian l’ hides the gender, so those nouns are shown with un, un’.
+    case 'it': {
+      if (gender === 'mf') return /^[aeiouàèéìòù]/i.test(noun) ? 'un/un’' : 'il/la';
+      if (gender === 'f') return /^h?[aeiouàèéìòù]/i.test(noun) ? 'un’' : 'la';
+      if (gender !== 'm') return undefined;
+      if (/^(s[^aeiouàèéìòù]|z|gn|ps|pn|x|y|i[aeou])/i.test(noun)) return 'lo';
+      return /^h?[aeiouàèéìòù]/i.test(noun) ? 'un' : 'il';
+    }
+    case 'pt':
+      return { m: 'o', f: 'a', mf: 'o/a' }[gender];
+    case 'el':
+      return { m: 'ο', f: 'η', n: 'το', mf: 'ο/η' }[gender];
+    case 'nl':
+      return { c: 'de', m: 'de', f: 'de', mf: 'de', n: 'het', cn: 'de/het' }[gender];
+    case 'sv':
+      return { c: 'en', n: 'ett', cn: 'en/ett' }[gender];
     default:
       return undefined;
   }

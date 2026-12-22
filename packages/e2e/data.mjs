@@ -324,7 +324,7 @@ print(json.dumps({t: c.execute('select count(*) from ' + t).fetchone()[0] for t 
     await h.open(`${site.origin}/plain.html`);
     await h.evaluate('plain.html', SEEK, 2);
     await h.until(() => h.evaluate('plain.html', LINE).then((l) => (l.includes('Zeit') ? l : null)), 'no first line after turning monolingual definitions on');
-    panel = await h.evaluate('plain.html', PIN, 'Zeit');
+    panel = await h.until(async () => { const p = await h.evaluate('plain.html', PIN, 'Zeit'); return p?.facts?.some((f) => /German/.test(f)) ? p : { error: JSON.stringify(p) }; }, 'no “Meanings in German” label with monolingual definitions on', 10);
     const pack = panel.sections.find((s) => s.title === 'Built-in dictionary');
     assert.ok(panel.facts.some((f) => /German/.test(f)), `no “Meanings in German” label with monolingual definitions on: ${JSON.stringify(panel)}`);
     h.say('monolingual', `${panel.facts.find((f) => /German/.test(f))}: “${pack?.text.slice(0, 60)}”`);

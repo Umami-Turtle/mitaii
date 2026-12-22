@@ -3,7 +3,7 @@
   --b: #ffb454; /* in flashcards */
   --ink: #fff;
   /* Panels (popup, drawer, transcript, toast): opaque enough to read over any picture. */
-  --panel: rgba(18, 20, 24, 0.96);
+  --panel: rgba(18, 20, 24, 0.98);
   --panel-ink: #eef1f5;
   --panel-muted: #9aa5b3;
   --panel-raised: #262b33;
@@ -13,7 +13,7 @@
 }
 /* Light panels for those who prefer them; the subtitle line keeps its own dark box. */
 :host([data-theme='light']) {
-  --panel: rgba(250, 251, 252, 0.97);
+  --panel: rgba(250, 251, 252, 0.98);
   --panel-ink: #1b1f24;
   --panel-muted: #57606a;
   --panel-raised: #eaeef2;
@@ -33,7 +33,8 @@
 .stack {
   position: absolute;
   left: 50%;
-  bottom: var(--mitaii-bottom, 11%);
+  /* --at: dragged there on this site. --mitaii-clear: up to where the player's own controls reach while they show (W71). */
+  bottom: max(var(--at, var(--mitaii-bottom, 11%)), var(--mitaii-clear, 0px));
   transform: translateX(-50%);
   width: max-content;
   max-width: 88%;
@@ -57,7 +58,7 @@
   font-family: var(--mitaii-font, inherit);
   -webkit-text-stroke: var(--mitaii-outline, 0) #000;
   paint-order: stroke fill;
-  font-size: calc(clamp(16px, 2.5cqw, 40px) * var(--mitaii-scale, 1));
+  font-size: calc(clamp(16px, 2.5cqw, 40px) * var(--mitaii-scale, 1) * var(--mitaii-lang-size, 1) * var(--mitaii-couch, 1));
   line-height: 1.55;
   cursor: default;
   user-select: text;
@@ -67,7 +68,7 @@
 
 .translation {
   font-family: var(--mitaii-font, inherit);
-  font-size: calc(clamp(12px, 1.5cqw, 24px) * var(--mitaii-scale, 1) * var(--mitaii-tscale, 1));
+  font-size: calc(clamp(12px, 1.5cqw, 24px) * var(--mitaii-scale, 1) * var(--mitaii-tscale, 1) * var(--mitaii-couch, 1));
   opacity: 0.9;
   filter: blur(6px);
   transition: filter 120ms;
@@ -77,6 +78,10 @@
 /* Listening practice: the line is hidden until hovered or shown again. */
 .line.masked { filter: blur(9px); transition: filter 120ms; }
 .line.masked:hover { filter: none; }
+/* W70 (UX-06): a finger resting on a word opens it; it does not start the browser's text selection. */
+@media (any-pointer: coarse) { .line, .line.other { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  /* Dragging on after a long press picks words (SUB-80): the page does not scroll under it. */
+  .line .word { touch-action: pinch-zoom; } }
 /* W64 (LISTEN-08): the picture is off, and the translation is hidden with the line. */
 :host([data-sound-only]) .translation:not(.revealed, :hover) { filter: blur(9px); }
 
@@ -196,16 +201,29 @@ rt { font-size: 0.5em; opacity: 0.9; user-select: none; }
 /* Pinyin is wider than the character it sits on; keep neighbours from running together. */
 .line:lang(zh) rt { font-size: 0.42em; padding: 0 0.25em; }
 
-/* The note that a card was saved: out of the way of the line and the popup above it. */
-.toast {
+/* W70: messages and the first tips, one above the other; lib/overlay/layout.ts finds them a place that no
+   open panel, no popup and no line takes. */
+.notes {
   position: absolute;
-  top: 5%;
-  left: 50%;
-  transform: translateX(-50%);
-  display: none;
+  top: 12px;
+  left: 0;
+  width: 100%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  max-width: min(520px, 80%);
+  gap: 8px;
+  pointer-events: none;
+}
+.notes.tight .coach { display: none; }
+/* The note that a card was saved. */
+.toast {
+  box-sizing: border-box;
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 100%;
   padding: 8px 10px 8px 14px;
   border-radius: 10px;
   border-left: 3px solid var(--b);
@@ -217,7 +235,7 @@ rt { font-size: 0.5em; opacity: 0.9; user-select: none; }
   pointer-events: auto;
 }
 .toast.open { display: flex; }
-.toast-text { display: flex; flex-direction: column; min-width: 0; }
+.toast-text { display: flex; flex-direction: column; flex: 1 1 140px; min-width: 0; }
 /* W53: a longer detail (the protected-video note) wraps, up to three lines, rather than being cut. */
 .toast-text span { color: var(--panel-muted); font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .undo {
@@ -244,7 +262,7 @@ kbd { padding: 0 5px; border-radius: 4px; background: #3a424e; font: inherit; fo
   top: 3%;
   right: 1.5%;
   bottom: 3%;
-  width: min(360px, 34%);
+  width: var(--drawer);
   display: flex;
   flex-direction: column;
   pointer-events: auto;
@@ -256,8 +274,34 @@ kbd { padding: 0 5px; border-radius: 4px; background: #3a424e; font: inherit; fo
   max-height: 100% !important;
   width: 100% !important;
 }
-/* With the panel inside the video, the line moves left so the panel covers none of it. */
-.frame.drawer-open .stack { left: calc((100% - min(360px, 34%)) / 2); max-width: 60%; }
+/* With the panel inside the video, the line moves left so the panel covers none of it, wherever it was dragged. */
+.frame > * { --drawer: clamp(240px, 34cqw, 360px); }
+.frame.drawer-open .stack { left: calc((98.5% - var(--drawer)) / 2) !important; max-width: calc(94% - var(--drawer)); }
+/* W70: a picture too small to hold the panel (a phone, a small player, much zoom): a sheet over the page, in the
+   browser's top layer, on the side of the window away from the picture. */
+.drawer.sheet {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+  width: 340px;
+  max-width: 100vw;
+  max-height: var(--sheet-max, 60vh);
+}
+.drawer.sheet[data-at='sheet-bottom'] { left: 0; right: 0; bottom: 0; width: 100vw; }
+.drawer.sheet[data-at='sheet-top'] { left: 0; right: 0; top: 0; width: 100vw; }
+.drawer.sheet[data-at='sheet-right'] { top: 12px; right: 12px; }
+.drawer.sheet[data-at='sheet-left'] { top: 12px; left: 12px; }
+.drawer.sheet[data-at='sheet-bottom'] .popup { border-radius: 14px 14px 0 0; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+.drawer.sheet[data-at='sheet-top'] .popup { border-radius: 0 0 14px 14px; }
+.drawer.sheet .popup.pinned .foot { position: sticky; }
+/* A low picture has no room over the line for more than the word and its meaning. */
+@container (max-height: 300px) { .frame > .popup:not(.pinned) .head > :not(.headword, .article, .reading, .pos) { display: none; } }
 
 .panel {
   position: absolute;
@@ -541,7 +585,7 @@ rt.roman { font-size: 0.42em; font-family: system-ui, sans-serif; letter-spacing
 .word.saying { background: rgba(255, 255, 255, 0.22); box-shadow: inset 0 0.12em 0 var(--b); }
 /* Lines other people say at the same time: the same words, a little smaller, in the order they started. */
 .others { display: contents; }
-.line.other { font-size: calc(clamp(14px, 2.1cqw, 34px) * var(--mitaii-scale, 1)); line-height: 1.4; }
+.line.other { font-size: calc(clamp(14px, 2.1cqw, 34px) * var(--mitaii-scale, 1) * var(--mitaii-lang-size, 1)); line-height: 1.4; }
 .line.other:lang(ja), .line.other:lang(zh) { line-height: 1.75; }
 .other-speaker { opacity: 0.72; font-size: 0.75em; }
 
@@ -551,3 +595,16 @@ rt.roman { font-size: 0.42em; font-family: system-ui, sans-serif; letter-spacing
 .ready-text { margin: 0; font-size: 13px; }
 .ready-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .panel button.ready-never { border-color: transparent; background: transparent; color: var(--panel-muted); padding-left: 2px; }
+
+/* W70 (UX-04): less motion, where the system asks for it. The added style sheets (AI help, word marks) are covered too. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* W71 (SUB-21): couch mode, read from across the room. */
+.frame.couch { --mitaii-couch: 1.5; }
+.frame.couch .popup { --mitaii-panel-text: 1.7 !important; max-width: min(820px, 86%); }
+.frame.couch .popup.pinned { width: min(820px, 86%); }
+.frame.couch .toast, .frame.couch .message { font-size: 22px; max-width: min(900px, 90%); }
+.frame.couch .toast-text span { font-size: 20px; }
+.frame.couch .cheat-groups { font-size: 18px; }

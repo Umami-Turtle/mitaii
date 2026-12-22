@@ -12,6 +12,8 @@
  */
 import { callModule } from '../modules/types.ts';
 import { seekVideo } from '../site-player.ts';
+import type { SiteProfiles } from './profiles/types.ts';
+import { BUNDLED, pathMatches, siteIn } from './profiles/use.ts';
 
 /** A moment kept for a tab, in `storage.session` under `moment:<tab id>`. */
 export interface PendingMoment {
@@ -31,7 +33,7 @@ function hms(s: number): string {
 }
 
 /** The video's address with the start time in it, on the sites that read one; undefined elsewhere. */
-export function addressWithTime(url: string, seconds: number): string | undefined {
+export function addressWithTime(url: string, seconds: number, profiles: SiteProfiles = BUNDLED): string | undefined {
   let u: URL;
   try {
     u = new URL(url);
@@ -40,12 +42,12 @@ export function addressWithTime(url: string, seconds: number): string | undefine
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return undefined;
   const s = Math.max(0, Math.floor(seconds));
-  const host = u.hostname.replace(/^(www|m)\./, '');
-  if (host === 'vimeo.com' || host === 'player.vimeo.com') u.hash = `t=${s}s`;
-  else if (host === 'dailymotion.com') u.searchParams.set('start', String(s));
-  else if (host === 'twitch.tv' && u.pathname.startsWith('/videos/')) u.searchParams.set('t', hms(s));
-  else if (host === 'nicovideo.jp' && u.pathname.startsWith('/watch/')) u.searchParams.set('from', String(s));
-  else if (host === 'archive.org' && u.pathname.startsWith('/details/')) u.searchParams.set('start', String(s));
+  const rule = siteIn(profiles, u.hostname)?.moment?.find((r) => !r.path || pathMatches(r.path, u.pathname));
+  if (rule) {
+    const time = rule.as === 'number' ? String(s) : rule.as === 'seconds' ? `${s}s` : hms(s);
+    if (rule.in === 'hash') u.hash = `${rule.name}=${time}`;
+    else u.searchParams.set(rule.name, time);
+  }
   // A video file opened on its own: the browser reads a media fragment (`#t=`).
   else if (/\.(mp4|m4v|webm|ogv|ogg|mov)$/i.test(u.pathname)) u.hash = `t=${s}`;
   else return undefined;

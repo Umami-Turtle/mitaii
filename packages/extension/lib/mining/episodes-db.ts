@@ -8,6 +8,7 @@
  */
 import { guessFromText } from '../title-guess.ts';
 import type { EpisodeRecord } from './episode.ts';
+import { profileDb } from '../profiles/names.ts'; // W74 (DATA-12)
 
 export const EPISODES_DB = 'mitaii-episodes';
 export const MAX_EPISODES = 60;
@@ -15,8 +16,8 @@ export const MAX_EPISODES = 60;
 let opening: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
-  opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(EPISODES_DB, 1);
+  opening ??= profileDb(EPISODES_DB).then((name) => new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => {
       const store = request.result.createObjectStore('episodes', { keyPath: 'id' });
       store.createIndex('savedAt', 'savedAt');
@@ -29,7 +30,7 @@ function open(): Promise<IDBDatabase> {
       resolve(request.result);
     };
     request.onerror = () => reject(request.error);
-  });
+  }));
   opening.catch(() => (opening = undefined));
   return opening;
 }

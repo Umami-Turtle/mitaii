@@ -255,6 +255,7 @@ static GENERICS: &[Generic] = &[
     Generic { code: "az" }, Generic { code: "es" }, Generic { code: "it" }, Generic { code: "pt" },
     Generic { code: "fr" }, Generic { code: "hi" }, Generic { code: "bn" }, Generic { code: "ta" },
     Generic { code: "am" }, Generic { code: "ug" }, Generic { code: "dv" },
+    Generic { code: "pl" }, Generic { code: "nl" }, Generic { code: "sv" }, Generic { code: "id" }, Generic { code: "vi" }, Generic { code: "yue" }, // W75
 ];
 
 fn generic_for(code: &str) -> &'static Generic {
@@ -279,6 +280,10 @@ pub(crate) fn support_for(lang: &str, has_tokenizer: bool) -> &'static dyn Langu
         .map_or(generic_for(&code) as &dyn LanguageSupport, |s| *s)
 }
 
+/// W75 (LANG-62): languages whose packs explain too few words, or too many wrongly, to be called good: Urdu gets
+/// one word in three wrong in news text; the others have a few thousand words and no frequencies.
+const THIN_PACKS: [&str; 5] = ["ur", "lo", "km", "my", "bo"];
+
 /// What the engine offers for `lang`. `has_pack`: a dictionary pack is
 /// installed; `has_tokenizer`: its tokeniser files are too.
 pub fn language_info(lang: &str, has_pack: bool, has_tokenizer: bool) -> LanguageInfo {
@@ -291,6 +296,7 @@ pub fn language_info(lang: &str, has_pack: bool, has_tokenizer: bool) -> Languag
     }
     let tier = match (has_pack, dedicated) {
         (true, true) => Tier::Full,
+        (true, false) if THIN_PACKS.contains(&primary(lang).as_str()) => Tier::Basic,
         (true, false) => Tier::Good,
         (false, _) => Tier::Basic,
     };
@@ -338,6 +344,7 @@ mod tests {
         assert_eq!(info("ja", true, false).tier, Tier::Good);
         assert_eq!(info("fr", true, false).tier, Tier::Good);
         assert_eq!(info("fr", false, false).tier, Tier::Basic);
+        assert_eq!((info("tr", true, false).tier, info("lo", true, false).tier), (Tier::Good, Tier::Basic));
         let ja = info("ja", true, true);
         assert_eq!(
             (

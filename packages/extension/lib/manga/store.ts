@@ -16,6 +16,7 @@
 import { DEFAULT_MANGA_PREFS, emptyMangaReading, type MangaPage, type MangaPrefs, type MangaReading, type MangaSeries, type MangaVolume, type ReadJob, type StoredPageText } from './library.ts';
 import type { MangaPageText } from './types.ts';
 import type { MangaWordList } from './wordlist.ts';
+import { profileDb } from '../profiles/names.ts'; // W74 (DATA-12)
 
 export const MANGA_DB = 'mitaii-manga';
 const VERSION = 1;
@@ -23,8 +24,8 @@ const VERSION = 1;
 let opened: Promise<IDBDatabase> | undefined;
 
 function db(): Promise<IDBDatabase> {
-  opened ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(MANGA_DB, VERSION);
+  opened ??= profileDb(MANGA_DB).then((name) => new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open(name, VERSION);
     req.onupgradeneeded = () => {
       const d = req.result;
       if (!d.objectStoreNames.contains('series')) d.createObjectStore('series', { keyPath: 'id' });
@@ -44,9 +45,12 @@ function db(): Promise<IDBDatabase> {
       resolve(req.result);
     };
     req.onerror = () => reject(req.error);
-  });
+  }));
   return opened;
 }
+
+/** W74: the open database, for sync (lib/sync/manga-rows.ts). */
+export const mangaDb = (): Promise<IDBDatabase> => db();
 
 /** Forget the open connection (tests). */
 export function closeMangaDb(): void {
@@ -269,6 +273,20 @@ export async function putText(volume: string, index: number, text: MangaPageText
     const store = tx.objectStore('volumes');
     const v = await result(store.get(volume) as IDBRequest<MangaVolume | undefined>);
     if (v) store.put({ ...v, textPages: v.textPages + 1 });
+  }
+  await done(tx);
+}
+
+/** W72 (AI-16): takes a page's text away again (Undo of a page that had none). */
+export async function removeText(volume: string, index: number): Promise<void> {
+  const d = await db();
+  const tx = d.transaction(['texts', 'volumes'], 'readwrite');
+  const texts = tx.objectStore('texts');
+  if ((await result(texts.getKey([volume, index]))) !== undefined) {
+    texts.delete([volume, index]);
+    const store = tx.objectStore('volumes');
+    const v = await result(store.get(volume) as IDBRequest<MangaVolume | undefined>);
+    if (v) store.put({ ...v, textPages: Math.max(0, v.textPages - 1) });
   }
   await done(tx);
 }

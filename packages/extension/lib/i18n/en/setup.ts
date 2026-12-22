@@ -150,7 +150,7 @@ export const setup = {
   // ONB-11: level presets.
   'setup.level.title': 'Choose your level',
   'setup.level.intro':
-    'Quicker but rougher than the check. The most common words up to about your level are taken as known. Levels are matched to how common words are, not to the level’s own word list.',
+    'Quicker but rougher than the check. The words up to your level are taken as known: from the JLPT and HSK word lists for Japanese and Chinese, otherwise the most common words up to about the level’s size.',
   'setup.level.label': 'Your level',
   'setup.level.hint': 'JLPT for Japanese, HSK for Chinese, A1 to C2 for German.',
   'setup.level.choose': 'Choose a level',

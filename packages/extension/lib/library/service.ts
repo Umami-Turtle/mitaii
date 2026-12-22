@@ -33,8 +33,13 @@ import { understoodSince } from './nearness.ts'; // W64 (DISC-11)
 import { labelFor, type Coverage, type DifficultyLabel } from './difficulty.ts';
 import { cardsProgress, cleanGoal, cleanGoals, finishProgress, GOALS_KEY, minutesProgress, type Goal, type GoalProgress } from './goals.ts';
 import { mangaUrl, readerUrl, videoMomentUrl } from './place.ts';
+import { topicsOf } from './topics.ts'; // W73 (DISC-17)
+import { volumeProgress } from '../manga/progress.ts';
+import { progressOf as readerProgressOf } from '../reader/progress.ts';
 import { bookMeta, listSources } from './sources.ts';
-import { allIndexes, deleteIndexes, getIndex, indexFingerprints, putIndex } from './store.ts';
+import { allIndexes, deleteIndexes, deleteRow, getIndex, getRow, indexFingerprints, putIndex, putRow, type PlanText } from './store.ts';
+import { cleanPlan, loadPlans, putPlan, removePlan, type Plan } from './plans.ts'; // W73 (DISC-06)
+import { plannedCounts, plannedSources } from './planned.ts'; // W73 (MINE-27)
 import { addTime, cleanEntry, cleanTimeLog, daysBetween, listeningMinutes, minutesByDay, TIME_LOG_KEY, totalsOver, type DayTotals, type ManualEntry, type TimeKind, type TimeLog } from './timelog.ts';
 import { coverageOf, coverageOver, stateAt, unknownWords, type UnknownList } from './words.ts';
 
@@ -86,7 +91,7 @@ export function indexSome(budgetMs = 6000): Promise<IndexStatus> {
         continue;
       }
       try {
-        await putIndex(await buildIndex(await item.load(), analyzeWithClasses));
+        await putIndex(item.build ? await item.build(analyzeWithClasses) : await buildIndex(await item.load(), analyzeWithClasses)); // W73: build
         indexed++;
       } catch {
         // A source that cannot be read (a language without its pack) is tried again next time.
@@ -157,7 +162,7 @@ export function changeTimeLog<T>(change: (log: TimeLog) => T): Promise<T> {
 }
 
 export async function libraryEntries(lang?: string): Promise<LibraryEntry[]> {
-  const [history, episodes, docs, reading, volumes, mangaReading, indexes, lookups, log, hidden, series] = await Promise.all([
+  const [history, episodes, docs, reading, volumes, mangaReading, indexes, lookups, log, hidden, series, plans] = await Promise.all([
     loadHistory(),
     allEpisodes().catch(() => []),
     listDocs().catch(() => []),
@@ -169,8 +174,9 @@ export async function libraryEntries(lang?: string): Promise<LibraryEntry[]> {
     loadTimeLog(),
     loadHidden(),
     listSeries().catch(() => []),
+    loadPlans().catch(() => [] as Plan[]), // W73
   ]);
-  const langs = new Set([...history.sessions.map((s) => primary(s.lang)), ...docs.map((d) => primary(d.lang)), ...volumes.map((v) => primary(v.lang)), ...indexes.map((i) => i.lang)].filter((l) => !lang || l === lang));
+  const langs = new Set([...history.sessions.map((s) => primary(s.lang)), ...docs.map((d) => primary(d.lang)), ...volumes.map((v) => primary(v.lang)), ...indexes.map((i) => i.lang), ...plans.map((p) => p.lang)].filter((l) => !lang || l === lang));
   const records = await recordsFor(langs);
   const earOf = await earLookup(records);
   const cards: Card[] = [];
@@ -187,12 +193,70 @@ export async function libraryEntries(lang?: string): Promise<LibraryEntry[]> {
     lookups,
     log,
     hidden,
+    plans,
     recordOf: (l) => recordLookup(records.get(l) ?? []),
     ...(earOf && { earOf }),
     getURL,
     mangaSeries: new Map(series.map((s) => [s.id, s.title])),
   });
   return lang ? entries.filter((e) => e.lang === lang) : entries;
+}
+
+// ------------------------------------------------------------------ the learner's list (DISC-06, W73)
+
+/** Lines kept of a saved title, at most. */
+const MAX_PLAN_LINES = 6000;
+
+export interface PlanWords {
+  lines?: { text: string; startMs?: number; endMs?: number }[];
+  words?: { text: string; count: number }[];
+  rest?: number;
+}
+
+/** Puts a title on the list, with its lines or word counts when there are any, and reads those at once. */
+export async function savePlan(value: unknown, given: PlanWords = {}): Promise<Plan | undefined> {
+  const wanted = cleanPlan(value);
+  if (!wanted) return undefined;
+  const lines = (given.lines ?? []).filter((l) => l?.text?.trim()).slice(0, MAX_PLAN_LINES);
+  const words = (given.words ?? []).filter((w) => w?.text && w.count > 0).slice(0, 4000);
+  const has = lines.length ? ('lines' as const) : words.length ? ('jiten' as const) : undefined;
+  const plan = await putPlan({ ...wanted, ...(has && { words: has, version: Date.now() }) });
+  if (!plan || !has) return plan;
+  await putRow('texts', { id: plan.id, ...(lines.length ? { units: lines.map((l, at) => ({ at, text: l.text.slice(0, 500), ...(Number.isFinite(l.startMs) && { startMs: l.startMs, endMs: l.endMs }) })) } : { words, rest: given.rest ?? 0 }) } satisfies PlanText);
+  // One already being made may have listed the sources before this one was there.
+  await indexing?.catch(() => {});
+  await indexSome();
+  return plan;
+}
+
+export async function dropPlan(id: string): Promise<{ plan: Plan; words?: PlanWords } | undefined> {
+  const text = await getRow<PlanText>('texts', id).catch(() => undefined);
+  const plan = await removePlan(id);
+  await deleteRow('texts', id).catch(() => {});
+  await deleteIndexes([`plan:${id}`]).catch(() => {});
+  return plan && { plan, ...(text && { words: { ...(text.units && { lines: text.units }), ...(text.words && { words: text.words, rest: text.rest }) } }) };
+}
+
+/** MINE-27: how often words come up in what is still ahead of the learner, apart from the source being looked at. */
+export async function plannedWords(lang: string, keys: readonly string[], except?: string): Promise<Record<string, number>> {
+  const l = primary(lang);
+  const indexes = (await allIndexes(l).catch(() => [] as SourceIndex[])).filter((i) => i.id !== except);
+  if (!indexes.some((i) => i.kind !== 'episode')) return {};
+  const [docs, reading, volumes, mangaReading, hidden] = await Promise.all([listDocs().catch(() => []), listReading().catch(() => []), listVolumes().catch(() => []), allMangaReading().catch(() => []), loadHidden()]);
+  const done = new Set<string>(hidden);
+  const at = new Map(reading.map((r) => [r.id, r.position]));
+  for (const doc of docs) {
+    const p = at.get(doc.id);
+    if (p && readerProgressOf(doc.chapters.map((c) => c.chars), p.chapter, p.share ?? 0) >= 0.95) done.add(`reader:${doc.id}`);
+  }
+  const pages = new Map(volumes.map((v) => [v.id, v.pages]));
+  for (const r of mangaReading) if (volumeProgress(r, pages.get(r.id) ?? Infinity) >= 0.95) done.add(`manga:${r.id}`);
+  return plannedCounts(plannedSources(indexes, done), keys);
+}
+
+/** Words that set the texts the learner chose apart from each other, for ranking articles by subject (DISC-17). */
+export async function topicWords(lang: string): Promise<Record<string, number>> {
+  return topicsOf(await allIndexes(primary(lang)).catch(() => []));
 }
 
 // ------------------------------------------------------------------ series and their word lists (DISC-05)
@@ -223,8 +287,8 @@ export async function seriesList(lang: string): Promise<SeriesInfo[]> {
   const out: SeriesInfo[] = [];
   for (const [series, all] of groups) {
     const sources = seriesSources(all, series);
-    const { counts, auto } = mergeCounts(sources);
-    const coverage = coverageOf(counts, auto, recordOf);
+    const { counts, auto, rest } = mergeCounts(sources);
+    const coverage = coverageOf(counts, auto, recordOf, rest);
     const list = unknownWords(counts, auto, recordOf, 0);
     const pace = seriesPace(sources, indexes);
     const label = labelAtPace(labelFor(coverage), pace);
@@ -348,8 +412,8 @@ export async function seriesWords(lang: string, series: string, limit = 50): Pro
   if (!all.length) return undefined;
   const sources = seriesSources(all, series).sort((a, b) => b.at - a.at);
   const recordOf = recordLookup(await recordsOf(lang));
-  const { counts, auto } = mergeCounts(sources);
-  const coverage = coverageOf(counts, auto, recordOf);
+  const { counts, auto, rest: unlisted } = mergeCounts(sources);
+  const coverage = coverageOf(counts, auto, recordOf, unlisted);
   const { words: list, ...rest } = unknownWords(counts, auto, recordOf, limit);
   // A scene for each: its first place in the newest source that has it (an episode's line plays back).
   const hits: { index: SourceIndex; unit: number; key: string }[] = [];
@@ -618,7 +682,8 @@ export async function primeFor(lang: string, input: { source?: string; lines?: s
     const others = seriesSources((await allIndexes(l)).filter((i) => i.series === series && i.id !== self), series);
     seriesCounts = Object.fromEntries(mergeCounts(others).counts);
   }
-  const suggestions = suggestWords({ lang: l, tokens, states, facts, seriesCounts }).filter((s) => !s.skip);
+  const plannedElsewhere = await plannedWords(l, keys, self); // W73 (MINE-27)
+  const suggestions = suggestWords({ lang: l, tokens, states, facts, seriesCounts, plannedCounts: plannedElsewhere }).filter((s) => !s.skip);
   const picked = suggestions.slice(0, limit);
   const counts = new Map<string, number>();
   const auto = new Set<string>();

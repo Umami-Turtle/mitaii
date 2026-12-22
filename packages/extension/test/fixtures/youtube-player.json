@@ -1,0 +1,100 @@
+{
+ "recorded": "2026-12-22, logged out, from the page of a public video; signatures in addresses, and most tracks, left out",
+ "videoDetails": {
+  "videoId": "ftLlGV4tGVc",
+  "title": "Making Phone Calls in Slow German | Easy German Live",
+  "lengthSeconds": "2363"
+ },
+ "captions": {
+  "playerCaptionsTracklistRenderer": {
+   "captionTracks": [
+    {
+     "baseUrl": "https://www.youtube.com/api/timedtext?v=ftLlGV4tGVc&key=yt8&lang=zh",
+     "name": {
+      "simpleText": "Chinese"
+     },
+     "vssId": ".zh",
+     "languageCode": "zh",
+     "isTranslatable": true,
+     "trackName": ""
+    },
+    {
+     "baseUrl": "https://www.youtube.com/api/timedtext?v=ftLlGV4tGVc&key=yt8&lang=en",
+     "name": {
+      "simpleText": "English"
+     },
+     "vssId": ".en",
+     "languageCode": "en",
+     "isTranslatable": true,
+     "trackName": ""
+    },
+    {
+     "baseUrl": "https://www.youtube.com/api/timedtext?v=ftLlGV4tGVc&key=yt8&lang=de",
+     "name": {
+      "simpleText": "German"
+     },
+     "vssId": ".de",
+     "languageCode": "de",
+     "isTranslatable": true,
+     "trackName": ""
+    },
+    {
+     "baseUrl": "https://www.youtube.com/api/timedtext?v=ftLlGV4tGVc&key=yt8&lang=de&kind=asr",
+     "name": {
+      "simpleText": "German (auto-generated)"
+     },
+     "vssId": "a.de",
+     "languageCode": "de",
+     "kind": "asr",
+     "isTranslatable": true,
+     "trackName": ""
+    },
+    {
+     "baseUrl": "https://www.youtube.com/api/timedtext?v=ftLlGV4tGVc&key=yt8&lang=ja",
+     "name": {
+      "simpleText": "Japanese"
+     },
+     "vssId": ".ja",
+     "languageCode": "ja",
+     "isTranslatable": true,
+     "trackName": ""
+    }
+   ],
+   "audioTracks": [
+    {
+     "captionTrackIndices": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "defaultCaptionTrackIndex": 4,
+     "hasDefaultTrack": true,
+     "captionsInitialState": "CAPTIONS_INITIAL_STATE_ON_RECOMMENDED"
+    }
+   ],
+   "translationLanguages": [
+    {
+     "languageCode": "ab",
+     "languageName": {
+      "simpleText": "Abkhazian"
+     }
+    },
+    {
+     "languageCode": "aa",
+     "languageName": {
+      "simpleText": "Afar"
+     }
+    },
+    {
+     "languageCode": "af",
+     "languageName": {
+      "simpleText": "Afrikaans"
+     }
+    }
+   ],
+   "defaultAudioTrackIndex": 0
+  }
+ }
+}

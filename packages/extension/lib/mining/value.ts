@@ -9,8 +9,9 @@
  *   `clamp(1.15 − 0.2 × log10 r, 0.1, 1)`: each tenfold rarer costs 0.2 (rank 100 → 0.75, 1,000 → 0.55,
  *   10,000 → 0.35); a word with no rank counts as 0.1.
  * - `recurs` (how often it comes back), from its count here (e), in the other kept episodes of the same
- *   series (s) and in what the learner watched before (w, exposures from the knowledge model, at most 30):
- *   `1 − exp(−(e + 0.5 s + 0.1 w) / 3)`: once → 0.28, twice → 0.49, five times → 0.81.
+ *   series (s), in what the learner watched before (w, exposures from the knowledge model, at most 30) and,
+ *   W73 (MINE-27), in what they plan to watch or read (p, at most 10 per title):
+ *   `1 − exp(−(e + 0.5 s + 0.3 p + 0.1 w) / 3)`: once → 0.28, twice → 0.49, five times → 0.81.
  * - `learnable` (how ready the learner is for it): 0.7 for a word met for the first time, 0.9 for a word
  *   met or looked up before; +0.1 when it was looked up this episode (the learner wanted it); × 0.85 for
  *   a long word (over 12 letters, or 4 characters in Japanese and Chinese), × 0.9 when its best scene is
@@ -47,6 +48,8 @@ export interface Suggestion {
   /** Times in this episode, in other kept episodes of the series. */
   count: number;
   seriesCount: number;
+  /** W73 (MINE-27): times in what the learner plans to watch or read. */
+  plannedCount?: number;
   rank?: number;
   score: number;
   parts: { common: number; recurs: number; learnable: number };
@@ -69,8 +72,8 @@ export function commonOf(rank: number | undefined): number {
   return round(Math.min(1, Math.max(0.1, 1.15 - 0.2 * Math.log10(rank))));
 }
 
-export function recursOf(here: number, series: number, watched: number): number {
-  return round(1 - Math.exp(-(here + 0.5 * series + 0.1 * Math.min(30, Math.max(0, watched))) / 3));
+export function recursOf(here: number, series: number, watched: number, planned = 0): number {
+  return round(1 - Math.exp(-(here + 0.5 * series + 0.3 * planned + 0.1 * Math.min(30, Math.max(0, watched))) / 3));
 }
 
 export function learnableOf(options: { metBefore: boolean; lookedUp: boolean; long: boolean; hardScene: boolean; cognate?: boolean }): number {
@@ -102,6 +105,8 @@ export interface SuggestInput {
   facts: Record<string, WordFacts>;
   /** Times each word appears in the other kept episodes of the same series. */
   seriesCounts?: Record<string, number>;
+  /** W73 (MINE-27): times each word comes up in what the learner plans to watch or read. */
+  plannedCounts?: Record<string, number>;
   /** Words looked up this episode, and in which lines. */
   lookups?: { line: number; key: string }[];
   /** Lines whose moment is stored (a saved line with its picture and sound): preferred as scenes. */
@@ -143,6 +148,7 @@ export function suggestWords(input: SuggestInput): Suggestion[] {
     const facts = input.facts[key] ?? {};
     const count = lines.length;
     const seriesCount = input.seriesCounts?.[key] ?? 0;
+    const plannedCount = input.plannedCounts?.[key] ?? 0;
     const lookedLines = looked.get(key);
     // Best scene: the easiest line of a good length, a stored moment first, then where it was looked up.
     let best = lines[0]!;
@@ -164,10 +170,10 @@ export function suggestWords(input: SuggestInput): Suggestion[] {
     const headword = token.lemma || token.text;
     const parts = {
       common: commonOf(facts.rank),
-      recurs: recursOf(count, seriesCount, Math.max(0, (facts.watched ?? 0) - count)),
+      recurs: recursOf(count, seriesCount, Math.max(0, (facts.watched ?? 0) - count), plannedCount),
       learnable: learnableOf({ metBefore, lookedUp: Boolean(lookedLines), long: isLong(headword, input.lang), hardScene: bestEase < 0.5, cognate: facts.cognate }),
     };
-    const skip = count === 1 && seriesCount === 0 && (facts.rank == null || facts.rank > SKIP_RANK) && !lookedLines;
+    const skip = count === 1 && seriesCount === 0 && plannedCount === 0 && (facts.rank == null || facts.rank > SKIP_RANK) && !lookedLines;
     out.push({
       key,
       headword,
@@ -177,6 +183,7 @@ export function suggestWords(input: SuggestInput): Suggestion[] {
       pos: token.pos,
       count,
       seriesCount,
+      ...(plannedCount > 0 && { plannedCount }),
       rank: facts.rank,
       score: valueScore(parts),
       parts,

@@ -8,6 +8,10 @@
  * - `anki:send` `{lang, ids?}` → `SendResult`: the given cards, or every card not sent yet.
  * - `anki:deckFields` `{decks}` → the field names of those decks' notes.
  * - `anki:read` `{lang}` → `ReadResult`: the chosen decks' words into knowledge (ONB-06).
+ * - `anki:twoWay` `{lang}` → `TwoWayResult`: the cards sent and their notes brought in step (ONB-10).
+ *
+ * W74: every half hour, when Anki answers, decks that were read before are read again if that was some hours
+ * ago (ONB-13), and languages kept in step both ways are (ONB-10).
  *
  * New cards are sent as they are saved when the learner chose so (`queueNewCard`, called after mining).
  */
@@ -15,10 +19,14 @@ import { browser } from 'wxt/browser';
 import { cardsById } from '../cards-db.ts';
 import { analyzeLines } from '../languages.ts';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
+import { answeredInAnki, scheduler } from '../reviews.ts';
+import { takeBackup } from '../portability/backups.ts';
+import { cardsChanged } from '../review/changes.ts';
 import { AnkiError, ANKI_ORIGIN, checkVersion, deckNames, modelFieldNames, modelNames, requestPermission, type AnkiClientOptions } from './client.ts';
-import { deckFields, readAnki } from './read.ts';
+import { deckFields, readAnki, type ReadResult } from './read.ts';
 import { sendCards, unsentCards } from './send.ts';
-import { loadAnkiSettings, saveAnkiSettings } from './settings.ts';
+import { clientOptions, loadAnkiSettings, saveAnkiSettings } from './settings.ts';
+import { syncAnki, type TwoWayResult } from './two-way.ts';
 
 const str = (v: unknown, name: string): string => {
   if (typeof v !== 'string' || !v) throw new Error(`anki: "${name}" is missing`);
@@ -28,8 +36,7 @@ const str = (v: unknown, name: string): string => {
 async function client(): Promise<AnkiClientOptions> {
   const granted = await browser.permissions.contains({ origins: [ANKI_ORIGIN] }).catch(() => false);
   if (!granted) throw new AnkiError('permission', 'no access to AnkiConnect yet');
-  const settings = await loadAnkiSettings();
-  return settings.key ? { key: settings.key } : {};
+  return clientOptions(await loadAnkiSettings());
 }
 
 /** Errors cross the message boundary as text: the kind goes first, in brackets, for the page to read. */
@@ -71,6 +78,67 @@ async function flush(): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------- reading, and both ways
+
+async function read(lang: string, options: AnkiClientOptions, byItself = false): Promise<ReadResult> {
+  const source = (await loadAnkiSettings()).read[lang];
+  if (!source?.decks.length || !source.field) throw new Error('anki: choose decks and a field first');
+  const result = await readAnki(lang, source.decks, source.field, analyzeLines, options, Date.now(), byItself);
+  await saveAnkiSettings((s) => ({ ...s, read: { ...s.read, [lang]: { ...s.read[lang]!, lastRead: Date.now(), lastResult: result } } }));
+  return result;
+}
+
+let last: Promise<unknown> = Promise.resolve();
+/** One run at a time: two would each give the same answers. */
+function twoWay(lang: string, options: AnkiClientOptions): Promise<TwoWayResult> {
+  const run = last.then(async () => {
+    const target = (await loadAnkiSettings()).send[lang];
+    if (!target?.twoWay || !target.model) throw new Error('anki: not turned on for this language');
+    // Before the first time anything from Anki changes cards here.
+    if (!target.lastTwoWay) await takeBackup('before-import');
+    const result = await syncAnki(lang, target, options, { scheduler: await scheduler(lang), answered: answeredInAnki });
+    if (result.in || result.cards) cardsChanged(lang);
+    await saveAnkiSettings((s) => (s.send[lang] ? { ...s, send: { ...s.send, [lang]: { ...s.send[lang]!, lastTwoWay: { at: Date.now() } } } } : s));
+    return result;
+  });
+  last = run.catch(() => undefined);
+  return run;
+}
+
+export const ANKI_ALARM = 'mitaii-anki';
+const LOOK_EVERY_MIN = 30;
+/** Decks are read again by themselves this long after the last time. */
+export const READ_AGAIN_MS = 6 * 3_600_000;
+
+/** What is due with Anki, if it is open. Never says anything: the settings page shows when it last worked. */
+export async function ankiUpkeep(now = Date.now()): Promise<void> {
+  const settings = await loadAnkiSettings();
+  const toRead = Object.entries(settings.read).filter(([, s]) => s.auto !== false && s.lastRead && s.decks.length && s.field && now - s.lastRead >= READ_AGAIN_MS);
+  const both = Object.entries(settings.send).filter(([, s]) => s.twoWay && s.deck && s.model);
+  if (!toRead.length && !both.length) return;
+  try {
+    const options = await client();
+    await checkVersion({ ...options, timeoutMs: 3000 });
+    for (const [lang] of both) await twoWay(lang, options);
+    for (const [lang] of toRead) await read(lang, options, true);
+  } catch (error) {
+    // Anki closed is the usual case, and no failure.
+    if (!(error instanceof AnkiError)) console.warn('[mitaii] Anki was not read:', error instanceof Error ? error.name : 'error');
+  }
+}
+
+/** Call once from the background's top level. */
+export function startAnkiUpkeep(): void {
+  const alarms = (browser as { alarms?: typeof browser.alarms }).alarms;
+  if (!alarms) return;
+  alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === ANKI_ALARM) void ankiUpkeep();
+  });
+  void Promise.resolve(alarms.get(ANKI_ALARM))
+    .then((there) => (there ? undefined : alarms.create(ANKI_ALARM, { delayInMinutes: 5, periodInMinutes: LOOK_EVERY_MIN })))
+    .catch(() => {});
+}
+
 async function handle(message: ModuleMessage): Promise<unknown> {
   switch (message.type) {
     case 'anki:status': {
@@ -80,7 +148,7 @@ async function handle(message: ModuleMessage): Promise<unknown> {
       return { version, decks, models };
     }
     case 'anki:permission':
-      return requestPermission(await loadAnkiSettings().then((s) => (s.key ? { key: s.key } : {})));
+      return requestPermission(clientOptions(await loadAnkiSettings()));
     case 'anki:fields':
       return modelFieldNames(str(message.model, 'model'), await client());
     case 'anki:send': {
@@ -95,14 +163,10 @@ async function handle(message: ModuleMessage): Promise<unknown> {
       const decks = Array.isArray(message.decks) ? message.decks.filter((x): x is string => typeof x === 'string') : [];
       return deckFields(decks, await client());
     }
-    case 'anki:read': {
-      const lang = str(message.lang, 'lang');
-      const source = (await loadAnkiSettings()).read[lang];
-      if (!source?.decks.length || !source.field) throw new Error('anki: choose decks and a field first');
-      const result = await readAnki(lang, source.decks, source.field, analyzeLines, await client());
-      await saveAnkiSettings((s) => ({ ...s, read: { ...s.read, [lang]: { ...s.read[lang]!, lastRead: Date.now(), lastResult: result } } }));
-      return result;
-    }
+    case 'anki:read':
+      return read(str(message.lang, 'lang'), await client());
+    case 'anki:twoWay':
+      return twoWay(str(message.lang, 'lang'), await client());
     default:
       throw new Error(`anki: unknown message ${message.type}`);
   }

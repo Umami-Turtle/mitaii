@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-anywhere-start"
+description = "Enables the anywhere_start command without any pre-configured scope."
+commands.allow = ["anywhere_start"]
+
+[[permission]]
+identifier = "deny-anywhere-start"
+description = "Denies the anywhere_start command without any pre-configured scope."
+commands.deny = ["anywhere_start"]

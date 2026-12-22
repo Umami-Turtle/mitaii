@@ -21,9 +21,11 @@ const CLOSE_DELAY_MS = 350;
 export type NestedMode = 'all' | 'script';
 
 /** Marks a container's text for nested lookup when the panel is drawn (`markNested` does the work). */
-export function nestedText(text: string, mode: NestedMode, className = 'nested-text'): HTMLElement {
+export function nestedText(text: string, mode: NestedMode, className = 'nested-text', lang?: string): HTMLElement {
   const el = h('span', className, text);
   el.dataset.nested = mode;
+  // W75 (LANG-13): a meaning in another language the learner also learns is looked up in that one.
+  if (lang) el.dataset.nestedLang = lang;
   return el;
 }
 
@@ -53,11 +55,12 @@ export function wordsOf(text: string, lang: string): [number, number][] {
 }
 
 /** Turns the words of every `[data-nested]` element under `root` into lookup buttons. */
-export function markNested(root: ParentNode, lang: string): void {
+export function markNested(root: ParentNode, learned: string): void {
   root.querySelectorAll<HTMLElement>('[data-nested]').forEach((container, index) => {
     if (container.dataset.nestedDone) return;
     container.dataset.nestedDone = '1';
     const mode = container.dataset.nested === 'all' ? 'all' : 'script';
+    const lang = container.dataset.nestedLang ?? learned;
     const text = container.textContent ?? '';
     const words = wordsOf(text, lang).filter(([a, b]) => lookupWorthy(text.slice(a, b), lang, mode));
     if (!words.length) return;
@@ -217,7 +220,7 @@ export class NestedLookup {
     if (!key || !container) return;
     const text = container.textContent ?? '';
     const offset = Number(word.dataset.offset);
-    const lang = this.options.lang();
+    const lang = container.dataset.nestedLang ?? this.options.lang();
     const seq = ++this.seq;
     this.open = { key, word: word.textContent ?? '', ...how };
     this.draw(word, { loading: true });
@@ -236,7 +239,7 @@ export class NestedLookup {
 
   private draw(word: HTMLElement, state: { loading?: boolean; token?: Token }): void {
     const open = this.open!;
-    const lang = this.options.lang();
+    const lang = word.closest<HTMLElement>('[data-nested-lang]')?.dataset.nestedLang ?? this.options.lang();
     const token = state.token;
     const headword = token?.lemma ?? token?.text ?? open.word;
     const close = h('button', 'nested-close', '×');

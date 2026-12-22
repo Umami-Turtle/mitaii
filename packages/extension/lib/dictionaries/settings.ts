@@ -23,6 +23,8 @@ export interface DictionarySettings {
   modifier: LookupModifier;
   /** Sites (host names) where pointing alone is enough, no key needed. */
   alwaysOn: string[];
+  /** W70: "More" at the end of the word panel (how common, how often met, links out) is open. */
+  moreOpen: boolean;
 }
 
 export const DEFAULT_DICTIONARY_SETTINGS: DictionarySettings = {
@@ -33,6 +35,7 @@ export const DEFAULT_DICTIONARY_SETTINGS: DictionarySettings = {
   pageLookup: true,
   modifier: 'Shift',
   alwaysOn: [],
+  moreOpen: false,
 };
 
 const KEY = 'dictionaries';

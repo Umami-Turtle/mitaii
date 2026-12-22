@@ -3,12 +3,14 @@
  *
  * Decoding (byte-order marks, UTF-16, UTF-8, otherwise the legacy encoding Mozilla's detector
  * finds), the formats (SRT, WebVTT, YouTube, ASS/SSA, TTML, SBV, SubViewer, MPL2, MicroDVD) and
- * archives (zip, gzip, tar) are the Rust engine's; this module only chooses the file in an archive.
+ * archives (zip, gzip, tar) are the Rust engine's; RAR and 7-Zip are `subtitle-rar.ts`'s; this module only
+ * chooses the file in an archive.
  * Call after `engineReady()`.
  */
 import { archiveKind, extractArchive, listArchive, parseSubtitles, parseVttOrSrt, readSubtitleFile, type ArchiveEntry, type Cue } from '@mitaii/engine';
 import { guessLanguage } from './language-guess.ts';
 import type { ParsedSubtitles } from './protocol.ts';
+import { isRar, readRar } from './subtitle-rar.ts'; // W71 (ACQ-28)
 
 export function fromBase64(base64: string): Uint8Array {
   const binary = atob(base64);
@@ -60,24 +62,24 @@ export function chooseEntry(entries: ArchiveEntry[], hints: FileHints = {}): Arc
   return [...candidates].sort((a, b) => rank(a) - rank(b) || b.size - a.size)[0];
 }
 
+/** The entry `chooseEntry` picks, or an error that says why there is none. */
+function pick(entries: ArchiveEntry[], name: string, hints: FileHints): ArchiveEntry {
+  const entry = chooseEntry(entries, hints);
+  if (entry) return entry;
+  const subtitles = entries.filter((e) => e.isSubtitle).length;
+  throw new Error(subtitles === 0 ? `no subtitle file in ${name}` : `${name} holds ${subtitles} subtitle files and none is named for episode ${hints.episode}`);
+}
+
 export function readBytes(bytes: Uint8Array, name: string, hints: FileHints = {}, depth = 0): ParsedSubtitles & { name: string } {
   const kind = archiveKind(bytes);
   if (kind) {
     if (depth > 2) throw new Error('archives nested too deeply');
-    const entries = listArchive(bytes); // throws a readable error for rar, 7z, bzip2 and xz
+    const entries = listArchive(bytes); // throws a readable error for bzip2 and xz
     // A gzip file without a stored name holds one file: name it after the archive.
     if (kind === 'gzip' && entries.length === 1 && !entries[0]!.isSubtitle) {
       return readBytes(extractArchive(bytes, entries[0]!.name), name.replace(/\.gz$/i, ''), hints, depth + 1);
     }
-    const entry = chooseEntry(entries, hints);
-    if (!entry) {
-      const subtitles = entries.filter((e) => e.isSubtitle).length;
-      throw new Error(
-        subtitles === 0
-          ? `no subtitle file in ${name}`
-          : `${name} holds ${subtitles} subtitle files and none is named for episode ${hints.episode}`,
-      );
-    }
+    const entry = pick(entries, name, hints);
     return readBytes(extractArchive(bytes, entry.name), entry.name, hints, depth + 1);
   }
   const file = readSubtitleFile(bytes, name, { lang: hints.lang });
@@ -86,8 +88,14 @@ export function readBytes(bytes: Uint8Array, name: string, hints: FileHints = {}
   return { cues: file.cues, format: file.format, encoding: file.encoding, notes, lang: textLang(file.cues), name };
 }
 
-export function readFile(base64: string, name: string, hints: FileHints = {}): ParsedSubtitles & { name: string } {
-  return readBytes(fromBase64(base64), name, hints);
+export async function readFile(base64: string, name: string, hints: FileHints = {}): Promise<ParsedSubtitles & { name: string }> {
+  const bytes = fromBase64(base64);
+  // W71 (ACQ-28): RAR and 7-Zip, which the engine does not unpack; what is inside is read as usual.
+  if (isRar(bytes)) {
+    const file = await readRar(bytes, (entries) => pick(entries, name, hints));
+    return readBytes(file.bytes, file.name, hints, 1);
+  }
+  return readBytes(bytes, name, hints);
 }
 
 /** Pieces of a segmented track, each moved onto the video's clock and joined without repeats. */

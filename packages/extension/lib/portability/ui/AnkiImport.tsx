@@ -112,7 +112,7 @@ export function AnkiImport({ defaultLang, onDone }: { defaultLang: string; onDon
               {deckList.map((d) => (
                 <label key={d.id} className="data-check">
                   <Checkbox checked={decks.has(d.id)} onCheckedChange={(on) => setDecks((s) => { const next = new Set(s); if (on) next.add(d.id); else next.delete(d.id); return next; })}>
-                    <CheckboxIndicator>✓</CheckboxIndicator>
+                    <CheckboxIndicator />
                   </Checkbox>
                   {d.name} <span className="muted">({T.number(d.notes)})</span>
                 </label>

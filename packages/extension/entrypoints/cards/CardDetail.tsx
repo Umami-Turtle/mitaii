@@ -45,7 +45,7 @@ export function CardDetail({ id, onChanged, onUntag }: { id?: string; onChanged:
   return (
     <aside className="card-detail" aria-label={t('cards.detail')}>
       <h2 lang={card.lang}>
-        {card.kind === 'word' ? card.headword : card.scenes[0]?.sentence}
+        {card.kind === 'word' || card.kind === 'writing' ? card.headword : card.scenes[0]?.sentence}
         {card.reading && card.reading !== card.headword && <span className="reading"> {card.reading}</span>}
       </h2>
       {card.gloss && <p className="gloss">{card.gloss}</p>}

@@ -14,7 +14,9 @@
  * "latest" place.
  *
  * The repository is set when the extension is built: `WXT_PACK_REPO=<owner>/<name>` in the
- * environment or in `packages/extension/.env`.
+ * environment or in `packages/extension/.env`. To try packs of your own before they are published
+ * (docs/contributing/language-packs.md), `WXT_PACK_INDEX=<address of a packs.json>` replaces the
+ * published index altogether (W75, COMM-05).
  */
 
 /** The project's packs repository (public), used unless a build sets `WXT_PACK_REPO` to another. */
@@ -39,7 +41,7 @@ export function packIndexUrl(repo: string): string {
 
 export const PACK_REPO = packRepo(import.meta.env.WXT_PACK_REPO);
 
-export const PACK_INDEX_URL = packIndexUrl(PACK_REPO);
+export const PACK_INDEX_URL: string = import.meta.env.WXT_PACK_INDEX || packIndexUrl(PACK_REPO);
 
 /**
  * The release hosts versions before 0.2.2 asked access to for pack downloads. A learner may still

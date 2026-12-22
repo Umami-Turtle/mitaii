@@ -60,7 +60,7 @@ const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '
 /** German, Spanish and French nouns go to Anki with their article ("der Hund", "la casa"), as learners learn them. */
 export function wordWithArticle(card: Pick<Card, 'lang' | 'headword' | 'entry' | 'pos'>): string {
   const article = articleFor(card.lang, card.entry?.gender, card.headword); // W62
-  return article ? `${article} ${card.headword}` : card.headword;
+  return article ? `${article}${article.endsWith('’') ? '' : ' '}${card.headword}` : card.headword; // W75: un’amica
 }
 
 /** The reading as Anki's Japanese support writes it (`漢字[かんじ]`), or the plain reading for other languages. */

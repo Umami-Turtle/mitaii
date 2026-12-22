@@ -50,7 +50,7 @@ export function VoiceTermsBox({ voice, language, accepted, onAccept }: { voice: 
       </p>
       <label data-slot="label" className="voice-accept">
         <Checkbox checked={accepted} onCheckedChange={(on) => onAccept(on === true)} aria-label={t('voiceTerms.acceptLabel', { name: voice.name })}>
-          <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+          <CheckboxIndicator />
         </Checkbox>
         {t('voiceTerms.accept')}
       </label>

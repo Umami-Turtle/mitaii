@@ -11,21 +11,28 @@
  * - W58: `literals`: literal translations and whether the official one departs (AI-08), per line text
  *   and official translation.
  *
+ * - W72: `texts`: recaps (AI-13) and easier versions of passages (AI-12).
+ * - W72: `writings`: the learner's journal (OUT-02) and retellings (OUT-03) with their corrections; the
+ *   learner's own, so never cleared with the answers, and carried by backups like the conversations.
+ *
  * Each store holds at most `LIMITS[store]` records; past that the least recently used tenth goes.
  */
 import type { ChatTurn, Explanation, ProviderId } from './types.ts';
+import type { LevelledText, Writing } from './writing.ts'; // W72
+import { profileDb } from '../profiles/names.ts'; // W74 (DATA-12)
 
 const DB_NAME = 'mitaii-ai';
 // W58: version 2 adds threads, translations and literals.
-const DB_VERSION = 2;
+// W72: version 3 adds texts and writings.
+const DB_VERSION = 3;
 
-export type CacheStore = 'choices' | 'glosses' | 'explanations' | 'threads' | 'translations' | 'literals';
-const STORES: CacheStore[] = ['choices', 'glosses', 'explanations', 'threads', 'translations', 'literals'];
+export type CacheStore = 'choices' | 'glosses' | 'explanations' | 'threads' | 'translations' | 'literals' | 'texts' | 'writings';
+const STORES: CacheStore[] = ['choices', 'glosses', 'explanations', 'threads', 'translations', 'literals', 'texts', 'writings'];
 /** W58: the answers "forget saved answers" clears; the learner's conversations stay. */
-const ANSWER_STORES: CacheStore[] = ['choices', 'glosses', 'explanations', 'translations', 'literals'];
+const ANSWER_STORES: CacheStore[] = ['choices', 'glosses', 'explanations', 'translations', 'literals', 'texts'];
 
 /** Most records per store; roughly 20 MB, 5 MB and 5 MB at typical sizes (W58: 5, 15 and 10 MB more). */
-export const LIMITS: Record<CacheStore, number> = { choices: 100_000, glosses: 50_000, explanations: 5_000, threads: 5_000, translations: 100_000, literals: 50_000 };
+export const LIMITS: Record<CacheStore, number> = { choices: 100_000, glosses: 50_000, explanations: 5_000, threads: 5_000, translations: 100_000, literals: 50_000, texts: 5_000, writings: 20_000 };
 
 export interface CachedChoice {
   entryId: number;
@@ -43,6 +50,8 @@ export interface CacheValues {
   threads: { turns: ChatTurn[] };
   translations: { text: string };
   literals: { literal: string; departs: boolean; note?: string };
+  texts: LevelledText;
+  writings: Writing;
 }
 
 interface CacheRecord<T> {
@@ -54,8 +63,8 @@ interface CacheRecord<T> {
 let opening: Promise<IDBDatabase> | undefined;
 
 function openDb(): Promise<IDBDatabase> {
-  opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+  opening ??= profileDb(DB_NAME).then((name) => new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open(name, DB_VERSION);
     req.onupgradeneeded = () => {
       for (const name of STORES) {
         if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name, { keyPath: 'key' }).createIndex('usedAt', 'usedAt');
@@ -70,7 +79,7 @@ function openDb(): Promise<IDBDatabase> {
       resolve(req.result);
     };
     req.onerror = () => reject(req.error);
-  });
+  }));
   opening.catch(() => (opening = undefined));
   return opening;
 }
@@ -162,6 +171,14 @@ export async function cacheClear(): Promise<void> {
   await done(tx);
 }
 
+/** W72: forget one record (a piece of writing the learner removed). */
+export async function cacheDelete(store: CacheStore, key: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(store, 'readwrite');
+  tx.objectStore(store).delete(key);
+  await done(tx);
+}
+
 /** W58: every record of a store, for backups (the conversations). */
 export async function cacheAll<S extends CacheStore>(store: S): Promise<[string, CacheValues[S]][]> {
   const db = await openDb();
@@ -192,3 +209,15 @@ export const translationKey = (lang: string, learnerLang: string, title: string,
 
 /** W58 (AI-08): per line text and the official translation shown with it. */
 export const literalKey = (lang: string, learnerLang: string, line: string, official: string) => key('literal', lang, learnerLang, line.trim(), official.trim());
+
+/** W72 (AI-13): per episode, how much of it was watched and the level it is written for. */
+export const recapKey = (lang: string, learnerLang: string, level: string, episode: string, lines: number) => key('recap', lang, learnerLang, level, episode, lines);
+
+/** W72 (AI-12): per passage and level. */
+export const easierKey = (lang: string, learnerLang: string, level: string, text: string) => key('easier', lang, learnerLang, level, text.trim());
+
+/** W72 (AI-11): the conversation about one episode; kept in `threads` with the learner's other conversations. */
+export const tutorKey = (lang: string, episode: string) => key('tutor', lang, episode);
+
+/** W72 (OUT-02, OUT-03): one journal entry a day, one retelling an episode. */
+export const writingKey = (kind: Writing['kind'], lang: string, of: string) => key(kind, lang, of);

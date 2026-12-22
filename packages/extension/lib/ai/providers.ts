@@ -31,7 +31,9 @@ export type AiErrorKind =
   | 'server'
   | 'timeout'
   /** W58 (AI-15): this month's spending limit is reached. */
-  | 'cap';
+  | 'cap'
+  /** W72: the learner pressed Stop. */
+  | 'stopped';
 
 export class AiError extends Error {
   constructor(
@@ -56,7 +58,7 @@ export const ANTHROPIC_VERSION = '2026-10-21';
 /** Models that take `output_config.effort`. */
 const TAKES_EFFORT = /^claude-(opus|sonnet|haiku|fable|mythos)-[5-9]/;
 /** Models that take server-side refusal fallbacks (`fallbacks: "default"`); Haiku has none. */
-const TAKES_FALLBACKS = /^claude-(opus-5|sonnet-5-5|fable-5)/;
+const TAKES_FALLBACKS = /^claude-(opus-5|sonnet-5-[56]|fable-5)/;
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
 // Free models on OpenRouter can be slow to start.
@@ -86,9 +88,12 @@ export function anthropicHeaders(key: string, extra: Record<string, string> = {}
 }
 
 async function send(provider: Provider, url: string, init: RequestInit): Promise<Response> {
+  const stop = init.signal;
+  const timeout = AbortSignal.timeout(TIMEOUT_MS[provider.id]);
   try {
-    return await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS[provider.id]) });
+    return await fetch(url, { ...init, signal: stop ? AbortSignal.any([stop, timeout]) : timeout });
   } catch (error) {
+    if (stop?.aborted) throw new AiError('stopped', AI_TEXT.stopped); // W72
     if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) throw new AiError('timeout', AI_TEXT.timeout);
     throw new AiError('unreachable', provider.id === 'ollama' ? AI_TEXT.ollamaUnreachable : AI_TEXT.unreachable);
   }
@@ -124,7 +129,7 @@ export function anthropicRequest(model: string, prompt: Prompt): { body: Record<
     model,
     max_tokens: prompt.maxTokens,
     system: prompt.system,
-    messages: [{ role: 'user', content: prompt.user }],
+    messages: [{ role: 'user', content: prompt.image ? [{ type: 'image', source: { type: 'base64', media_type: prompt.image.mediaType, data: prompt.image.data } }, { type: 'text', text: prompt.user }] : prompt.user }],
     output_config: {
       // Choosing among a few listed senses needs little thought.
       ...(TAKES_EFFORT.test(model) && { effort: 'low' }),
@@ -152,7 +157,8 @@ export function openaiRequest(model: string, prompt: Prompt, mode: JsonMode = 'j
     model,
     messages: [
       { role: 'system', content: system },
-      { role: 'user', content: prompt.user },
+      // W72 (AI-16): the text first, then the picture (Documented: OpenRouter, image inputs).
+      { role: 'user', content: prompt.image ? [{ type: 'text', text: prompt.user }, { type: 'image_url', image_url: { url: `data:${prompt.image.mediaType};base64,${prompt.image.data}` } }] : prompt.user },
     ],
     ...(mode !== 'prompt' && {
       response_format:
@@ -169,7 +175,7 @@ export function ollamaRequest(model: string, prompt: Prompt): Record<string, unk
     options: { temperature: 0 },
     messages: [
       { role: 'system', content: prompt.system },
-      { role: 'user', content: prompt.user },
+      { role: 'user', content: prompt.user, ...(prompt.image && { images: [prompt.image.data] }) },
     ],
   };
 }
@@ -195,6 +201,7 @@ async function completeAnthropic(provider: Provider, model: string, prompt: Prom
     method: 'POST',
     headers: anthropicHeaders(provider.apiKey, headers),
     body: JSON.stringify(body),
+    signal: prompt.signal,
   });
   if (!response.ok) {
     const error = statusError('anthropic', response.status);
@@ -206,6 +213,8 @@ async function completeAnthropic(provider: Provider, model: string, prompt: Prom
   }
   const data = await readJson(response);
   if (data.stop_reason === 'refusal') throw new AiError('refused', AI_TEXT.refused);
+  // The answer does not follow the schema: it is discarded (Documented: structured outputs, 5.6 models).
+  if (data.stop_reason === 'schema_enforcement_failed') throw new AiError('answer', AI_TEXT.badAnswer);
   if (data.stop_reason === 'max_tokens') throw new AiError('truncated', AI_TEXT.truncated);
   const content = Array.isArray(data.content) ? (data.content as { type?: string; text?: unknown }[]) : [];
   const text = content
@@ -224,9 +233,9 @@ async function completeOpenai(provider: Provider, model: string, prompt: Prompt)
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (provider.apiKey.trim()) headers.authorization = `Bearer ${provider.apiKey.trim()}`;
   const url = `${trimSlash(provider.baseUrl)}/chat/completions`;
-  let response = await send(provider, url, { method: 'POST', headers, body: JSON.stringify(openaiRequest(model, prompt)) });
+  let response = await send(provider, url, { method: 'POST', headers, body: JSON.stringify(openaiRequest(model, prompt)), signal: prompt.signal });
   // Some servers take only `json_object`; ask again that way, with the schema in the instructions.
-  if (response.status === 400) response = await send(provider, url, { method: 'POST', headers, body: JSON.stringify(openaiRequest(model, prompt, 'json_object')) });
+  if (response.status === 400) response = await send(provider, url, { method: 'POST', headers, body: JSON.stringify(openaiRequest(model, prompt, 'json_object')), signal: prompt.signal });
   if (!response.ok) throw statusError('openai', response.status);
   const data = await readJson(response);
   const choice = (Array.isArray(data.choices) ? data.choices[0] : undefined) as { message?: { content?: unknown; refusal?: unknown }; finish_reason?: unknown } | undefined;
@@ -349,7 +358,7 @@ async function completeOpenrouter(provider: Provider, model: string, prompt: Pro
       // Never route a schema to an endpoint that would drop it (Documented: OpenRouter, compatibility guide).
       ...(mode === 'json_schema' && { provider: { require_parameters: true } }),
     };
-    const response = await send(provider, url, { method: 'POST', headers, body: JSON.stringify(body) });
+    const response = await send(provider, url, { method: 'POST', headers, body: JSON.stringify(body), signal: prompt.signal });
     // Free models allow about 20 requests a minute: wait once as asked, then say so plainly.
     if (response.status === 429 && !retried) {
       retried = true;
@@ -385,6 +394,7 @@ async function completeOllama(provider: Provider, model: string, prompt: Prompt)
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(ollamaRequest(model, prompt)),
+    signal: prompt.signal,
   });
   if (!response.ok) throw statusError('ollama', response.status);
   const data = await readJson(response);

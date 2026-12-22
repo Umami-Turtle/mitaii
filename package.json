@@ -8,8 +8,11 @@
   ],
   "scripts": {
     "engine": "bun run --cwd packages/engine build",
+    "engine:fetch": "bun scripts/engine-files.ts fetch",
+    "engine:pack": "bun scripts/engine-files.ts pack",
     "test": "cargo test --workspace && bun run --filter '*' test",
     "typecheck": "bun run --filter '*' typecheck",
+    "sites:check": "bun scripts/site-profiles.ts",
     "packs": "cargo run --release -p mitaii-pack --",
     "packs:publish": "bun scripts/publish-packs.ts",
     "dev": "bun run --cwd packages/extension dev",

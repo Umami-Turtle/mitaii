@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioClip } from '../lib/capture/clip.ts';
 import { adjustSceneAudio, audioFor, deleteSceneAudio, markAudioMissing, markPosterFrame, saveSceneAudio, sceneAudio } from '../lib/capture/store.ts';
-import { addMined, framesFor, getCard, removeScene } from '../lib/cards-db.ts';
+import { addMined, framesFor, getCard, putCards, removeScene } from '../lib/cards-db.ts';
 import type { MineRequest } from '../lib/cards.ts';
 import { closeMain, main, result } from '../lib/db.ts';
 
@@ -86,6 +86,15 @@ describe('card audio storage', () => {
     await saveSceneAudio(card.id, sceneId!, clip);
     await removeScene(card.id, sceneId!);
     expect(await sceneAudio(sceneId!)).toBeUndefined();
+  });
+
+  it('keeps the picture of the last line of a card already reviewed, which stays (W74)', async () => {
+    const { card, sceneId } = await addMined(request('Das Haus.', 'data:image/jpeg;base64,Rg=='), undefined, 1);
+    await putCards([{ ...(await getCard(card.id))!, status: 'review', memory: { stability: 3, difficulty: 5, lastReview: 2, reps: 1, lapses: 0 } as never }]);
+    expect((await removeScene(card.id, sceneId!)).removedCard).toBe(false);
+    const saved = (await getCard(card.id))!;
+    expect(saved.scenes).toHaveLength(1);
+    expect(Object.keys(await framesFor(saved))).toEqual([sceneId]);
   });
 
   it('adjusts the played range within the recording', async () => {

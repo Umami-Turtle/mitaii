@@ -397,7 +397,7 @@ describe('the overlay with the watching tools', () => {
     watch({ line: { font: 'easyRead', outline: 0, translationScale: 1 } });
     const host = mount.querySelector<HTMLElement>('[data-mitaii="overlay"]')!;
     expect(host.dataset.easyRead).toBe('true');
-    expect(host.style.getPropertyValue('--mitaii-font')).toBe(FONTS.easyRead);
+    expect(host.style.getPropertyValue('--mitaii-font')).toContain(FONTS.easyRead); // W70: the bundled font before it
     watch({});
     expect(host.dataset.easyRead).toBe('false');
   });

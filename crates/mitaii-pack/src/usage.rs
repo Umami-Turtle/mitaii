@@ -59,7 +59,58 @@ fn treebanks(code: &str) -> &'static [Treebank] {
         ] },
         "ar" => const { &[bank("Arabic-PUD", "ar_pud-ud-test.conllu", "r2.16", BY_SA_3, "UD Arabic PUD: the Parallel Universal Dependencies treebanks of the CoNLL 2017 shared task")] },
         "th" => const { &[bank("Thai-TUD", "th_tud-ud-train.conllu", "r2.17", BY_SA_4, "UD Thai TUD: P. Sriwirote, W. Q. Leong, C. Polpanumas, W. C. Tjhi and A. T. Rutherford")] },
+        // W75 (LANG-62). Left out for their terms (no commercial use): Italian ISDT, VIT and ParTUT, Polish PDB and
+        // LFG, Ukrainian IU, Greek GDT, Hebrew HTB, Turkish IMST, Hindi HDTB, Urdu UDTB, Portuguese CINTIL.
+        "it" => const { &[
+            bank("Italian-PUD", "it_pud-ud-test.conllu", "r2.17", BY_SA_3, "UD Italian PUD: the Parallel Universal Dependencies treebanks of the CoNLL 2017 shared task; H. Uszkoreit, V. Macketanz, M. Simi, M. Sanguinetti, D. Zeman and others"),
+            bank("Italian-MarkIT", "it_markit-ud-train.conllu", "r2.17", BY_4, "UD Italian MarkIT: T. Paccosi, A. Palmero Aprosio and S. Tonelli"),
+            bank("Italian-Valico", "it_valico-ud-test.conllu", "r2.17", BY_SA_4, "UD Italian Valico: E. Di Nuovo, M. Sanguinetti, C. Bosco and A. Mazzei"),
+        ] },
+        "pt" => const { &[
+            bank("Portuguese-Bosque", "pt_bosque-ud-train.conllu", "r2.17", BY_SA_4, "UD Portuguese Bosque: A. Rademaker, C. Freitas, E. de Souza, E. Bick, V. de Paiva and others"),
+            bank("Portuguese-Porttinari", "pt_porttinari-ud-train.conllu", "r2.17", BY_4, "UD Portuguese Porttinari: M. S. Duran, L. Lopes, M. das Graças Volpe Nunes and T. A. S. Pardo"),
+        ] },
+        "pl" => const { &[
+            bank("Polish-PUD", "pl_pud-ud-test.conllu", "r2.17", BY_SA_4, "UD Polish PUD: A. Wróblewska"),
+            bank("Polish-MPDT", "pl_mpdt-ud-train.conllu", "r2.17", BY_SA_4, "UD Polish MPDT: K. Tomaszek, A. Wróblewska and A. Wieczorek"),
+        ] },
+        "uk" => const { &[bank("Ukrainian-ParlaMint", "uk_parlamint-ud-train.conllu", "r2.17", BY_SA_4, "UD Ukrainian ParlaMint: M. Shvedova and A. Lukashevskyi")] },
+        "el" => const { &[bank("Greek-GUD", "el_gud-ud-train.conllu", "r2.17", BY_SA_4, "UD Greek GUD: S. Markantonatou, S. Bompolas, V. Stamou and S. Vak")] },
+        "tr" => const { &[bank("Turkish-BOUN", "tr_boun-ud-train.conllu", "r2.17", BY_SA_4, "UD Turkish BOUN: B. Marşan, F. Akkurt, U. Türk, F. Atmaca, Ş. B. Özateş, G. Berk, S. T. Bedir, A. Köksal, B. Öztürk Başaran, T. Güngör and A. Özgür")] },
+        "he" => const { &[
+            bank("Hebrew-IAHLTwiki", "he_iahltwiki-ud-train.conllu", "r2.17", BY_SA_4, "UD Hebrew IAHLTwiki: A. Zeldes, A. Algom, N. Ordan, Y. Ben Moshe and S. Wigderson"),
+            bank("Hebrew-IAHLTknesset", "he_iahltknesset-ud-train.conllu", "r2.17", BY_SA_4, "UD Hebrew IAHLTknesset: A. Zeldes, A. Algom, N. Ordan, Y. Ben Moshe, N. Howell, S. Wigderson and others"),
+        ] },
+        "fa" => const { &[bank("Persian-PerDT", "fa_perdt-ud-train.conllu", "r2.17", BY_SA_4, "UD Persian PerDT: M. S. Rasooli, P. Safari, A. Moloodi and A. Nourian")] },
+        "vi" => const { &[bank("Vietnamese-VTB", "vi_vtb-ud-train.conllu", "r2.17", BY_SA_4, "UD Vietnamese VTB: Nguyễn Thị Lương, Hà Mỹ Linh, Lê Hồng Phương and Nguyễn Thị Minh Huyền")] },
+        "nl" => const { &[bank("Dutch-Alpino", "nl_alpino-ud-train.conllu", "r2.17", BY_SA_4, "UD Dutch Alpino: D. Zeman, Z. Žabokrtský, G. Bouma and G. van Noord, from the Alpino treebank")] },
+        "sv" => const { &[bank("Swedish-Talbanken", "sv_talbanken-ud-train.conllu", "r2.17", BY_SA_4, "UD Swedish Talbanken: J. Nivre, A. Smith and V. Norrman")] },
+        "hi" => const { &[bank("Hindi-PUD", "hi_pud-ud-test.conllu", "r2.17", BY_SA_3, "UD Hindi PUD: the Parallel Universal Dependencies treebanks of the CoNLL 2017 shared task; H. Uszkoreit, V. Macketanz, E. Banerjee, P. Nainwani, D. Zeman and others")] },
+        "id" => const { &[
+            bank("Indonesian-GSD", "id_gsd-ud-train.conllu", "r2.17", BY_SA_4, "UD Indonesian GSD: R. McDonald, J. Nivre, D. Zeman, S. D. Larasati and I. Alfina"),
+            bank("Indonesian-CSUI", "id_csui-ud-train.conllu", "r2.17", BY_SA_4, "UD Indonesian CSUI: I. Alfina, J. N. Arwidarasti, M. Y. Hanifmuti, A. Dinakaramani, R. Manurung, F. Rashel and A. Luthfi"),
+        ] },
         _ => &[],
+    }
+}
+
+/// W75: the dictionary form of a treebank's lemma, where the treebank writes a
+/// stem: Persian رفت for رفتن, Turkish *git* for *gitmek*.
+pub fn dictionary_form(code: &str, lemma: &str, upos: &str) -> String {
+    let verb = matches!(upos, "VERB" | "AUX");
+    match code {
+        "fa" if verb => match lemma {
+            "است" => "بودن".into(),
+            "بایست" => "باید".into(),
+            _ if lemma.ends_with(['ت', 'د']) => format!("{lemma}ن"),
+            _ => lemma.to_owned(),
+        },
+        "tr" if verb && !matches!(lemma, "değil" | "var" | "yok" | "mi" | "ait") => {
+            let back = lemma.chars().rev().find(|c| "aıoueiöü".contains(*c)).is_some_and(|c| "aıou".contains(c));
+            format!("{lemma}{}", if back { "mak" } else { "mek" })
+        }
+        "nl" if lemma == "het" && upos == "DET" => "de".into(),
+        _ => lemma.to_owned(),
     }
 }
 
@@ -212,7 +263,7 @@ pub fn count(code: &str, files: &[PathBuf], entries: &[Entry], marks: impl Fn(us
                         Some((l, p)) => (l, Some(p)),
                         None => (lemma.to_owned(), None),
                     },
-                    _ => (lemma.to_owned(), None),
+                    _ => (dictionary_form(code, lemma, upos), None), // W75
                 };
                 let lemma_key = normalize::key(code, &lemma);
                 let same = |i: u32| normalize::key(code, &entries[i as usize].headword) == lemma_key;
@@ -229,7 +280,7 @@ pub fn count(code: &str, files: &[PathBuf], entries: &[Entry], marks: impl Fn(us
                         // Words apart only by their marks: the treebank's lemma may have them.
                         all.find(|i| marks(*i as usize).is_some_and(|m| m == lemma)).or(first)
                     })
-                    .or_else(|| if lemma == "_" || lemma.is_empty() || matches!(code, "es" | "fr") { list.iter().find_map(|p| ids.iter().copied().find(|i| is(*i, p))) } else { None });
+                    .or_else(|| if lemma == "_" || lemma.is_empty() || matches!(code, "es" | "fr") || (crate::wiktionary::wave13(code) && matches!(upos, "DET" | "PRON" | "ADP" | "CCONJ" | "SCONJ" | "PART" | "AUX" | "ADV")) { list.iter().find_map(|p| ids.iter().copied().find(|i| is(*i, p))) } else { None });
                 if let Some(i) = found
                     && ids.len() > 1
                 {

@@ -4,12 +4,14 @@
  * the video's address opens in its place, with the time in it where the site reads one. The any-site
  * adapter seeks there once the video is ready.
  */
+import '../../lib/problems/watch.ts'; // W74 (ENG-09)
 import '../../ui/global.css';
 import '@ui-sdk/core/web.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { browser } from 'wxt/browser';
 import { addressWithTime, MOMENT_PREFIX, momentTarget, type PendingMoment } from '../../lib/adapters/moment.ts';
+import { loadProfiles } from '../../lib/adapters/profiles/use.ts'; // W71 (PLAT-11)
 import { bindDocumentLanguage, ensureI18n } from '../../lib/i18n/index.ts';
 import { useT } from '../../lib/i18n/react.tsx';
 
@@ -40,7 +42,7 @@ async function go(): Promise<void> {
   } catch {
     // Without the tab the address still opens; only the seek is lost.
   }
-  location.replace(addressWithTime(target.url, target.seconds) ?? target.url);
+  location.replace(addressWithTime(target.url, target.seconds, await loadProfiles()) ?? target.url);
 }
 
 void ensureI18n().finally(() => {

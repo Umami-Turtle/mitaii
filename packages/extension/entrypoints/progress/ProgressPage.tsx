@@ -20,6 +20,8 @@ import { SweepSection } from './SweepSection.tsx';
 import { EpisodeLink } from '../../lib/mining/EpisodeLink.tsx'; // W51 (MINE-13)
 import { GoalsSection, ShowsSection, TimeSection } from './LibrarySections.tsx'; // W55
 import { EarSection } from './EarSection.tsx'; // W64 (KNOW-27)
+import { ListeningCheck } from './ListeningCheck.tsx'; // W73 (DISC-12)
+import { GrammarSection } from './GrammarSection.tsx'; // W73 (KNOW-17)
 import { KnownCharsLine } from '../../lib/lang-details/KnownCharsLine.tsx'; // W57 (LANG-36)
 
 /** "2 h 5 min", or "25 minutes" under an hour. */
@@ -218,6 +220,8 @@ export function ProgressPage() {
           {/* W55: shows and books over time (DISC-10), the time log (DISC-13) and goals (DISC-14). */}
           {lang && <ShowsSection lang={lang} refresh={timeChanged} />}
           {lang && <EarSection lang={lang} />}
+          {lang && <ListeningCheck lang={lang} />}
+          {lang && <GrammarSection lang={lang} />}
           {lang && <TimeSection lang={lang} onChange={() => setTimeChanged((n) => n + 1)} />}
           {lang && <GoalsSection lang={lang} refresh={timeChanged} />}
           <Sessions sessions={progress.sessions} focus={focusedSession()} />

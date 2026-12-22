@@ -135,7 +135,7 @@ export function normalizeLanguage(code: string | undefined): string | undefined 
   const named: Record<string, string> = {
     ger: 'de', deu: 'de', german: 'de', deutsch: 'de',
     jpn: 'ja', jap: 'ja', japanese: 'ja', jp: 'ja',
-    chi: 'zh', zho: 'zh', chinese: 'zh', chs: 'zh', cht: 'zh', cmn: 'zh', yue: 'zh', 'zh-hans': 'zh', 'zh-hant': 'zh',
+    chi: 'zh', zho: 'zh', chinese: 'zh', chs: 'zh', cht: 'zh', cmn: 'zh', yue: 'yue', cantonese: 'yue', 'zh-hans': 'zh', 'zh-hant': 'zh',
     eng: 'en', english: 'en', fre: 'fr', fra: 'fr', french: 'fr', spa: 'es', spanish: 'es', ita: 'it', italian: 'it',
     por: 'pt', portuguese: 'pt', kor: 'ko', korean: 'ko', rus: 'ru', russian: 'ru', dut: 'nl', nld: 'nl', dutch: 'nl',
     // W56: the other languages mitaii offers.

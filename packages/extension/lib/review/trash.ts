@@ -5,6 +5,7 @@
  */
 import { done, result } from '../db.ts';
 import type { CardRecords } from '../cards-db.ts';
+import { profileDb } from '../profiles/names.ts'; // W74 (DATA-12)
 
 const NAME = 'mitaii-trash';
 /** Deleted cards can be brought back this long. */
@@ -19,8 +20,8 @@ interface Entry extends CardRecords {
 let opening: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
-  opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(NAME, 1);
+  opening ??= profileDb(NAME).then((name) => new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => req.result.createObjectStore('deleted', { keyPath: 'token', autoIncrement: true });
     req.onsuccess = () => {
       const db = req.result;
@@ -34,7 +35,7 @@ function open(): Promise<IDBDatabase> {
       opening = undefined;
       reject(req.error);
     };
-  });
+  }));
   return opening;
 }
 

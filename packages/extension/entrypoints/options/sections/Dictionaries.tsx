@@ -34,6 +34,7 @@ import { WordAudioSection } from './DictionariesAudio.tsx';
 import { LanguagePacks } from './LanguagePacks.tsx';
 import { VoicesSettings } from '../../../lib/tts/VoicesSettings.tsx';
 import { DictionaryLinks } from './DictionaryLinks.tsx'; // W45 (DICT-20)
+import { hasSites } from '../../../lib/desktop.ts'; // W84
 import './Dictionaries.css';
 
 /** What a dictionary holds: "12,345 entries · frequency · pitch accent". */
@@ -295,6 +296,8 @@ export function DictionariesSection() {
       <WordAudioSection />
       <VoicesSettings />
 
+      {hasSites && (
+        <>
       <h3>{t('dictSettings.pageTitle')}</h3>
       <Field>
         <div className="setting-row">
@@ -351,6 +354,8 @@ export function DictionariesSection() {
             </li>
           ))}
         </ul>
+      )}
+        </>
       )}
       <DictionaryLinks />
     </div>

@@ -18,7 +18,11 @@ const KEYS = {
   ArrowLeft: { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37 },
   ArrowRight: { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39 },
   KeyK: { key: 'k', code: 'KeyK', keyCode: 75 }, // wave7-know.mjs: the sweep's answers
+  KeyO: { key: 'o', code: 'KeyO', keyCode: 79 }, // wave13-comfort.mjs: the small window
   KeyN: { key: 'n', code: 'KeyN', keyCode: 78 },
+  KeyG: { key: 'g', code: 'KeyG', keyCode: 71 }, // wave13-sites.mjs: couch mode
+  KeyE: { key: 'e', code: 'KeyE', keyCode: 69 },
+  Shift: { key: 'Shift', code: 'ShiftLeft', keyCode: 16 }, // does nothing by itself: brings the page to the front
 };
 
 /** A console actor of Firefox's parent process, where chrome code runs. */

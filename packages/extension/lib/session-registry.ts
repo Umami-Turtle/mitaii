@@ -34,6 +34,29 @@ export function forgetTab(tabId: number): Promise<void> {
   return run;
 }
 
+/**
+ * W71: a tab that goes to another site takes its videos with it. The page says so when it is left, but a browser that keeps
+ * the page for “back” does not always pass that on, and the next site would list the subtitles of the last one.
+ */
+export function watchLeavingTabs(): void {
+  browser.tabs.onUpdated.addListener((tabId, change, tab) => {
+    if (change.status !== 'loading') return;
+    void browser.storage.session.get(sessionsKey(tabId)).then((stored) => {
+      const top = (stored[sessionsKey(tabId)] as FrameSession[] | undefined)?.find((s) => s.frameId === 0)?.state.pageUrl;
+      if (top && leaves(top, tab.url)) return forgetTab(tabId);
+    });
+  });
+}
+
+/** Whether a tab's address (unknown for a site without access) is another site's than the page's. */
+export function leaves(page: string, address: string | undefined): boolean {
+  try {
+    return !address || new URL(address).origin !== new URL(page).origin;
+  } catch {
+    return false;
+  }
+}
+
 const managers = new Map<number, number>();
 
 /** Open the subtitle manager for a tab, or bring its open one forward. */
@@ -47,7 +70,10 @@ export async function openManager(tabId: number): Promise<void> {
       managers.delete(tabId);
     }
   }
-  const win = await browser.windows.create({ url: browser.runtime.getURL(`/subtitles.html?tab=${tabId}`), type: 'popup', width: 460, height: 720 });
+  const url = browser.runtime.getURL(`/subtitles.html?tab=${tabId}`);
+  // W70 (MOB-04): Firefox for Android has no windows; there it is a tab.
+  if (!browser.windows?.create) return void (await browser.tabs.create({ url }));
+  const win = await browser.windows.create({ url, type: 'popup', width: 460, height: 720 });
   if (win?.id != null) managers.set(tabId, win.id);
 }
 

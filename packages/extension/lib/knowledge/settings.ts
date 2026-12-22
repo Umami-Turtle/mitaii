@@ -13,6 +13,8 @@ export interface KnowingSettings {
   dueDots: boolean;
   /** SRS-16 (a bet): the "got it" key passes a due word's card; looking a due word up fails it. */
   wildReview: boolean;
+  /** KNOW-17 (W73): marks grammar patterns in lines; off by default. */
+  grammarLens: boolean;
 }
 
 export const KNOWING_SETTINGS_KEY = 'knowingSettings';
@@ -21,12 +23,13 @@ export const DEFAULT_KNOWING_SETTINGS: KnowingSettings = {
   sentenceInference: true,
   dueDots: true,
   wildReview: false,
+  grammarLens: false,
 };
 
 export function cleanKnowingSettings(saved: unknown): KnowingSettings {
   const s = (saved && typeof saved === 'object' ? saved : {}) as Partial<Record<keyof KnowingSettings, unknown>>;
   const flag = (k: keyof KnowingSettings) => (typeof s[k] === 'boolean' ? (s[k] as boolean) : DEFAULT_KNOWING_SETTINGS[k]);
-  return { sentenceInference: flag('sentenceInference'), dueDots: flag('dueDots'), wildReview: flag('wildReview') };
+  return { sentenceInference: flag('sentenceInference'), dueDots: flag('dueDots'), wildReview: flag('wildReview'), grammarLens: flag('grammarLens') };
 }
 
 export async function loadKnowingSettings(): Promise<KnowingSettings> {

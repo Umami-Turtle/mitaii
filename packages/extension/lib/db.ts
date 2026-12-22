@@ -9,6 +9,7 @@
 import { applyEvent, emptyRecord, eventNeedsHistory, replayEvents, type KnowledgeEvent, type KnowledgeRecord } from '@mitaii/engine';
 import { KNOWLEDGE_RULES } from './knowledge/rules.ts';
 import { engineReady } from './languages.ts';
+import { profileDb } from './profiles/names.ts'; // W74 (DATA-12)
 
 function open(name: string, version: number, upgrade: (db: IDBDatabase, oldVersion: number) => void): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -65,7 +66,7 @@ export function main(): Promise<IDBDatabase> {
 }
 
 function openMain(): Promise<IDBDatabase> {
-  const opening = open(MAIN_DB, MAIN_VERSION, (d, oldVersion) => {
+  const opening = profileDb(MAIN_DB).then((name) => open(name, MAIN_VERSION, (d, oldVersion) => {
     if (oldVersion < 1) {
       d.createObjectStore('knowledge', { keyPath: ['lang', 'key'] });
       // Append-only history; knowledge records can be rebuilt from it.
@@ -86,7 +87,7 @@ function openMain(): Promise<IDBDatabase> {
       notes.createIndex('tags', 'tags', { multiEntry: true });
       notes.createIndex('updated', 'updated');
     }
-  });
+  }));
   // A newer version opened elsewhere (an updated extension page) waits for this connection to close.
   void opening.then((db) => {
     db.onversionchange = () => {

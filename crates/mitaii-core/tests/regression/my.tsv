@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+8289570	sithu015	စိတ်လျှော့။	စိတ်{/noun} လျှော့{/verb}
+8289624	sithu015	မင်း ညာတယ်။	မင်း{/noun} ညာ{/noun} တယ်{/particle}
+5815241	Khamlan	နုတ်ဆက်ပါတယ်လို့ ပြောချင်တယ်။	နုတ်{/verb} ဆက်{/verb} ပါ{/particle} တယ်{/particle} လို့{/conj} ပြော{/verb} ချင်{/verb} တယ်{/particle}
+8273748	sithu015	အခန်းခ ထဲမှာ ထည့်လိုက်ပါ။	အခန်း{/noun} ခ{/verb} ထဲ{/prep} မှာ{/prep} ထည့်{/verb} လိုက်{/particle} ပါ{/particle}
+3189987	sithu015	ငါ နားမလည် ဘူး။	ငါ{/pron} နား{/noun} မ{/adj} လည်{/verb} ဘူး{/particle}
+13115933	atitarev	နားမလည်ပါဘူး။	နား{/noun} မ{/adj} လည်{/verb} ပါ{/particle} ဘူး{/particle}
+8274007	sithu015	ခရစ်စမတ် မှာ ပျော်ရွှင်ပါစေ!	ခရစ်{/name} စမတ်{/adj} မှာ{/prep} ပျော်{/particle} ရွှင်{/verb} ပါ{/particle} စေ{/prep}
+8274070	sithu015	ဘာ ပျော်စရာ ရှိလဲ!	ဘာ{/pron} ပျော်{/particle} စရာ{/particle} ရှိ{/particle} လဲ{/verb}
+8273947	sithu015	ဟဲလို။	ဟဲလို{/intj}
+10630820	zawtunlatt	နည်းနည်းလေး ဖျားချင်သလိုလို ဖြစ်တာပါ။	နည်းနည်း{/adv} လေး{/num} ဖျား{/verb} ချင်{/verb} သ{/particle} လိုလို{/particle} ဖြစ်{/particle} တာ{/particle} ပါ{/particle}
+8273939	sithu015	ကြိုဆိုပါတယ်။	ကြိုဆို{/verb} ပါ{/particle} တယ်{/particle}
+8274021	sithu015	အမဲသား နဲ့ ပေးပါ။	အမဲသား{/noun} နဲ့{/conj} ပေး{/particle} ပါ{/particle}
+10638006	zawtunlatt	အိပ်ချင်လိုက်တာ။	အိပ်{/verb} ချင်{/verb} လိုက်{/particle} တာ{/particle}
+8274014	sithu015	သူတို့ ချကုန်ပြီ။	သူတို့{/pron} ချ{/particle} ကုန်{/noun} ပြီ{/particle}
+10966526	zawtunlatt	မိုးသည်းနေတယ်။	မိုး{/noun} သည်း{/noun} နေ{/noun} တယ်{/particle}
+13951956	Vortarulo	ကျွန်တော်တို့ မပျံဘူး။	ကျွန်တော်တို့{/pron} မ{/adj} ပျံ{/verb} ဘူး{/particle}
+4457450	sithu015	ကျွန်မက မိန်းမ တစ်ယောက် ပါ။	ကျွန်{/particle} မက{/adv} မိန်းမ{/noun} တစ်{/verb} ယောက်{/verb} ပါ{/particle}
+7239143	ToeLay	တွမ် ငှက်ပျောသီးကြိုက်တယ်။	တွ{} မ်{} ငှက်ပျော{/noun} သီး{/noun} ကြိုက်{/conj} တယ်{/particle}
+10923800	zawtunlatt	ဘာလို့ ကျွန်တော့်အပေါ် ဒါမျိုးလုပ်တာလဲ။	ဘာလို့{/adv} ကျွန်တော့်{/pron} အပေါ်{/prep} ဒါ{/pron} မျိုး{/noun} လုပ်{/verb} တာ{/particle} လဲ{/verb}
+13069427	sithu015	ဟင့်အင်။	ဟ{/verb} င့်{} အင်{/noun}
+3189906	sithu015	မဟုတ်ဘူး။	မ{/adj} ဟုတ်{/verb} ဘူး{/particle}
+5172797	Khamlan	ကျနော့်ဆီက လိုချင်တယ်ဆိုတာက ဘာလဲ?	ကျ{/particle} နေ{/noun} ဆီ{/prep} က{/verb} လိုချင်{/verb} တယ်{/particle} ဆို{/verb} တာ{/particle} က{/verb} ဘာ{/pron} လဲ{/verb}
+10638012	zawtunlatt	နေကောင်းရဲ့လား ?	နေကောင်းရဲ့လား{/phrase}
+8274268	sithu015	ကျွန်တော် အဲ့ဒီလောက် မသောက် ပါဘူး။	ကျွန်တော်{/pron} အဲ့{} ဒီ{/det} လောက်{/prep} မ{/adj} သောက်{/verb} ပါ{/particle} ဘူး{/particle}
+8274043	sithu015	ကျေးဇူးပြုပြီး ကျယ်ကျယ် ပြောပါ။	ကျေးဇူး{/noun} ပြု{/particle} ပြီး{/particle} ကျယ်{/adj} ကျယ်{/adj} ပြော{/verb} ပါ{/particle}
+5163527	Khamlan	သူတို့ လိုက်နာကြတယ်။	သူတို့{/pron} လိုက်နာ{/verb} ကြ{/particle} တယ်{/particle}
+8274221	sithu015	ငါတို့ တော့ ဂျင်း မိပြီ လို့ ငါထင်တယ်။	ငါတို့{/pron} တော့{/particle} ဂျင်း{/noun} မိ{/particle} ပြီ{/particle} လို့{/conj} ငါ{/pron} ထင်{/verb} တယ်{/particle}
+8274031	sithu015	ကျေးဇူးပြုပြီး နေသာ သလို နေ ပါ။	ကျေးဇူး{/noun} ပြု{/particle} ပြီး{/particle} နေသာ{/verb} သလို{/conj} နေ{/noun} ပါ{/particle}
+10638073	zawtunlatt	ချိစ်က နွားနို့ကနေ လုပ်ထားတာပါ။	ချိစ်{} က{/verb} နွားနို့{/noun} ကနေ{/particle} လုပ်{/verb} ထား{/particle} တာ{/particle} ပါ{/particle}
+10638020	zawtunlatt	ဘာကြီးလဲ !	ဘာ{/pron} ကြီး{/adj} လဲ{/verb}
+8273631	sithu015	ကျေးဇူးပြပြီး ငါ့ကို ဆရာဝန် ခေါ်ပေးပါ။	ကျေးဇူး{/noun} ပြ{/verb} ပြီး{/particle} ငါ့{/pron} ကို{/particle} ဆရာဝန်{/noun} ခေါ်{/verb} ပေး{/particle} ပါ{/particle}
+13117228	atitarev	အသက် ဘယ်လောက်လဲ။	အသက်{/noun} ဘယ်လောက်လဲ{/phrase}
+8273941	sithu015	ဝါး...	ဝါး{/verb}
+5172776	Khamlan	ငါ ငါ့အိမ်စာတွေနဲ့ အလုပ်ရှုပ်နေတယ်။	ငါ{/pron} ငါ့{/pron} အိမ်စာ{/noun} တွေ{/verb} နဲ့{/conj} အလုပ်{/noun} ရှုပ်{/verb} နေ{/noun} တယ်{/particle}
+4455976	Vortarulo	မိုးကတစ်နေကုန်ရွာတာပဲ။	မိုး{/noun} က{/verb} တစ်နေကုန်{/adv} ရွာ{/noun} တာ{/particle} ပဲ{/particle}
+8305502	sithu015	ဒါ ပျက်နေတာ ဘယ်လောက်ကြာပြီလဲ။	ဒါ{/pron} ပျက်{/verb} နေ{/noun} တာ{/particle} ဘယ်လောက်{/det} ကြာ{/noun} ပြီ{/particle} လဲ{/verb}
+8273817	sithu015	အခန်းခ ထဲမှာ ထည့်ပေါင်း လိုက်ပါ။	အခန်း{/noun} ခ{/verb} ထဲ{/prep} မှာ{/prep} ထည့်{/verb} ပေါင်း{/verb} လိုက်{/particle} ပါ{/particle}
+8289571	sithu015	စိတ်အေးအေးထား။	စိတ်အေး{/verb} အေး{/adj} ထား{/particle}
+10630810	zawtunlatt	ငါ့ရဲ့ ကိုယ်အလေးချိန်ကို စိတ်ပူတယ်။	ငါ့{/pron} ရဲ့{/prep} ကိုယ်{/pron} အလေး{/noun} ချိန်{/noun} ကို{/particle} စိတ်ပူ{/verb} တယ်{/particle}
+13069426	sithu015	အင်း။	အင်း{/noun}
+8273934	sithu015	သူက ကြည့်ကောင်းတယ်။	သူ{/pron} က{/verb} ကြည့်{/verb} ကောင်း{/particle} တယ်{/particle}
+10642514	zawtunlatt	သူက ငါ့အတွက် အားလုံး ဘာသာပြန်ပေးခဲ့တယ်။	သူ{/pron} က{/verb} ငါ့{/pron} အတွက်{/conj} အားလုံး{/pron} ဘာသာပြန်{/noun} ပေး{/particle} ခဲ့{/particle} တယ်{/particle}
+4673843	Vortarulo	ဘီယာ ရှိလား။	ဘီယာ{/noun} ရှိ{/particle} လား{/counter}
+8274017	sithu015	ငွေက စကားပြော တယ်။	ငွေ{/noun} က{/verb} စကား{/noun} ပြော{/verb} တယ်{/particle}
+8274477	sithu015	ငါ ချယ်လို ကောင်းကောင်း တီးတတ် စေရမယ်။	ငါ{/pron} ချ{/verb} ယ်{} လို{/prep} ကောင်းကောင်း{/adv} တီး{/verb} တတ်{/particle} စေ{/prep} ရ{/particle} မယ်{/pron}
+4457459	sithu015	သူက ကောင်မလေး တစ်ယောက်ပါ။	သူ{/pron} က{/verb} ကောင်မလေး{/noun} တစ်{/verb} ယောက်{/verb} ပါ{/particle}
+8274295	sithu015	ငါ က တွမ် ပျော်နေတာ ပဲ မြင်ချင်တာ။	ငါ{/pron} က{/verb} တွ{} မ်{} ပျော်{/particle} နေ{/noun} တာ{/particle} ပဲ{/particle} မြင်{/verb} ချင်{/verb} တာ{/particle}
+8274025	sithu015	မြန်မြန် တော့လုပ်။	မြန်မြန်{/adv} တော့{/particle} လုပ်{/verb}
+8274015	sithu015	သူတို့ ရန်ဖြစ်ကုန်ပြီ။	သူတို့{/pron} ရန်ဖြစ်{/verb} ကုန်{/noun} ပြီ{/particle}
+5049453	Khamlan	ကျနော် အဲ့ဒီ မိန်းကလေးကို တွေ့တယ်။	ကျနော်{/pron} အဲ့{} ဒီ{/det} မိန်းကလေး{/noun} ကို{/particle} တွေ့{/verb} တယ်{/particle}
+7239142	ToeLay	မျောက်တွေက ငှက်ပျောသီးကြိုက်ကြတယ်။	မျောက်{/noun} တွေ{/verb} က{/verb} ငှက်ပျော{/noun} သီး{/noun} ကြိုက်{/conj} ကြ{/particle} တယ်{/particle}
+3190173	sithu015	ကျေးဇူးပြုပြီး ပြန်ပြောပါ။	ကျေးဇူး{/noun} ပြု{/particle} ပြီး{/particle} ပြန်ပြော{/verb} ပါ{/particle}
+8273938	sithu015	မင်္ဂလာပါ။	မင်္ဂလာပါ{/intj}
+8289587	sithu015	ပျော်ပါစေ။	ပျော်{/particle} ပါ{/particle} စေ{/prep}
+8289623	sithu015	မင်း လိမ်တယ်။	မင်း{/noun} လိမ်{/verb} တယ်{/particle}
+8274346	sithu015	ငါ ဒီ အတန်း ကို မကြိုက် ဘူး။	ငါ{/pron} ဒီ{/det} အတန်း{/noun} ကို{/particle} မ{/adj} ကြိုက်{/conj} ဘူး{/particle}
+8274259	sithu015	ငါ စာအိတ် အကြီး တစ်အိတ် လောက် လိုတယ်။	ငါ{/pron} စာအိတ်{/noun} အကြီး{/noun} တစ်{/verb} အိတ်{/noun} လောက်{/prep} လို{/prep} တယ်{/particle}
+10638001	zawtunlatt	တကယ်ကြီး!	တကယ်{/adv} ကြီး{/adj}
+5172800	Khamlan	ကျနော်က အပေါ်ထပ်မှာ။	ကျနော်{/pron} က{/verb} အပေါ်ထပ်{/noun} မှာ{/prep}
+13115578	atitarev	နေကောင်းရဲ့လား ခင်ဗျား။	နေကောင်းရဲ့လား{/phrase} ခင်ဗျား{/pron}
+8274082	sithu015	ထ စမ်း!	ထ{/particle} စမ်း{/noun}
+10630806	zawtunlatt	ကြိုက်ရဲ့လား။	ကြိုက်{/conj} ရဲ့{/prep} လား{/counter}
+5163593	Khamlan	ကျမလည်း အဲ့လိုပဲ ခံစားမိတယ်။	ကျမ{/pron} လည်း{/particle} အဲ့{} လို{/prep} ပဲ{/particle} ခံစား{/verb} မိ{/particle} တယ်{/particle}
+10638104	zawtunlatt	ငါက ကလေးဘဝကတည်းက ဒီမှာနေထိုင်ခဲ့တာ။	ငါ{/pron} က{/verb} ကလေး{/noun} ဘဝ{/noun} ကတည်းက{/prep} ဒီမှာ{/adv} နေထိုင်{/verb} ခဲ့{/particle} တာ{/particle}
+10630828	zawtunlatt	မင်းအတွက် စိတ်မကောင်းပါဘူး။	မင်း{/noun} အတွက်{/conj} စိတ်{/noun} မ{/adj} ကောင်း{/particle} ပါ{/particle} ဘူး{/particle}
+10638025	zawtunlatt	အထဲဝင်မလား။	အထဲ{/prep} ဝင်{/verb} မ{/adj} လား{/counter}
+3388354	Vortarulo	ဗမာစကား သင်နေတယ်။	ဗမာ{/name} စကား{/noun} သင်{/pron} နေ{/noun} တယ်{/particle}
+8289584	sithu015	သတိထား။	သတိထား{/verb}
+8273961	sithu015	အံဖွယ်ရာပဲ!	အံ{/noun} ဖွယ်ရာ{/particle} ပဲ{/particle}
+8289585	sithu015	ဆေးကြောလိုက်။	ဆေး{/verb} ကြော{/noun} လိုက်{/particle}
+13069407	sithu015	မှန်တယ်။	မှန်{/noun} တယ်{/particle}
+8289580	sithu015	မလှုပ်နဲ့။	မ{/adj} လှုပ်{/verb} နဲ့{/conj}
+8274030	sithu015	စိတ် ကို လျှော့ထား။	စိတ်{/noun} ကို{/particle} လျှော့{/verb} ထား{/particle}
+8274041	sithu015	ခပ်ကျယ်ကျယ် လေး။	ခပ်{/particle} ကျယ်{/adj} ကျယ်{/adj} လေး{/num}
+8273984	sithu015	ပြေး!	ပြေး{/verb}
+8274058	sithu015	ထပ် လုပ် ကြည့်ပါ။	ထပ်{/verb} လုပ်{/verb} ကြည့်{/verb} ပါ{/particle}
+10799367	zawtunlatt	သူမစကားပြောတာ သိသိသာသာကို မြန်တယ်။	သူမ{/pron} စကား{/noun} ပြော{/verb} တာ{/particle} သိ{/verb} သိသာ{/verb} သာ{/adj} ကို{/particle} မြန်{/adj} တယ်{/particle}
+5163501	Khamlan	အဲ့ဒါက တကယ့် အစီအစဥ် မဟုတ်ခဲ့ဘူး။	အဲ့{} ဒါ{/pron} က{/verb} တ{/particle} က{/verb} ယ့်{} အ{/verb} စီ{/particle} အစ{/noun} ဥ်{} မ{/adj} ဟုတ်{/verb} ခဲ့{/particle} ဘူး{/particle}
+10642512	zawtunlatt	တံခါးဖွင့်ပေးလို့ရမလား။	တံခါး{/noun} ဖွင့်{/verb} ပေး{/particle} လို့{/conj} ရ{/particle} မ{/adj} လား{/counter}
+8274023	sithu015	မြန်မြန် လုပ်နော်။	မြန်မြန်{/adv} လုပ်{/verb} နော်{/particle}
+7239159	ToeLay	လုပ်လို့ရတယ်ဆိုတိုင်း လုပ်ဖို့မလိုပါဘူး	လုပ်{/verb} လို့{/conj} ရ{/particle} တယ်{/particle} ဆို{/verb} တိုင်း{/particle} လုပ်{/verb} ဖို့{/particle} မ{/adj} လို{/prep} ပါ{/particle} ဘူး{/particle}
+10623249	zawtunlatt	ဒီအစီအစဉ်က ပြန်လည်ထုတ်လွင့်မှုဖြစ်တယ်။	ဒီ{/det} အစီအစဉ်{/noun} က{/verb} ပြန်လည်{/adv} ထုတ်{/verb} လွင့်{/verb} မှု{/verb} ဖြစ်{/particle} တယ်{/particle}
+10638004	zawtunlatt	သေစမ်း‌!	သေ{/verb} စ{/verb} မ်း‌{}
+8273932	sithu015	မင်းက လှတယ်။	မင်း{/noun} က{/verb} လှ{/particle} တယ်{/particle}
+13686534	Ayemin	ကျနော်အိပ်နေတယ်။	ကျနော်{/pron} အိပ်{/verb} နေ{/noun} တယ်{/particle}
+3189925	Vortarulo	မင်္ဂလာပါ။ နေကောင်းလား။	မင်္ဂလာပါ{/intj} နေကောင်း{/verb} လား{/counter}
+8274081	sithu015	မတ်တပ်ရပ်။	မတ်{/adj} တပ်{/verb} ရပ်{/verb}
+8289589	sithu015	ထွက်သွား။	ထွက်{/verb} သွား{/verb}
+13639231	Jaroslav_Dubo123	အဆုံးမရှိဖြစ်နိုင်ချေများ။	အ{/verb} ဆုံးမ{/verb} ရှိ{/particle} ဖြစ်{/particle} နိုင်{/verb} ချေ{/particle} များ{/particle}
+5049813	RobKham	ဟုတ်ကဲ့။	ဟုတ်ကဲ့{/adv}
+10638052	zawtunlatt	ဘာလို့ အဲ့ဒီလောက်ထိ ဒေါသထွက်ခဲ့တာလဲ။	ဘာလို့{/adv} အဲ့{} ဒီ{/det} လောက်{/prep} ထိ{အထိ/prep} ဒေါသထွက်{/verb} ခဲ့{/particle} တာ{/particle} လဲ{/verb}
+3190105	sithu015	တွေ့ရတာ ဝမ်းသာပါတယ်။	တွေ့{/verb} ရ{/particle} တာ{/particle} ဝမ်းသာ{/verb} ပါ{/particle} တယ်{/particle}
+10638022	zawtunlatt	ဆံပင် ခြောက်အောင် လုပ်ပြီးပြီလား ?	ဆံပင်{/noun} ခြောက်{/num} အောင်{/particle} လုပ်{/verb} ပြီးပြီ{/particle} လား{/counter}
+8273945	sithu015	တစ်ကယ်?	တစ်{/verb} ကယ်{/verb}
+8289646	sithu015	သူ နိုင်ငံ အနှံ့ ခရီးဆန့် ခဲသည်။	သူ{/pron} နိုင်ငံ{/noun} အနှံ့{/adv} ခရီး{/noun} ဆန့်{/verb} ခဲ{/verb} သည်{/particle}
+10630832	zawtunlatt	အဲ့ဒီလိုလား။ ကြားရတာ စိတ်မကောင်းလိုက်တာ။	အဲ့{} ဒီ{/det} လိုလား{/verb} ကြား{/prep} ရ{/particle} တာ{/particle} စိတ်{/noun} မ{/adj} ကောင်း{/particle} လိုက်{/particle} တာ{/particle}
+11191006	zawtunlatt	မြင်တွေ့နေကျပုံစံပါပဲ။	မြင်{/verb} တွေ့{/verb} နေကျ{/particle} ပုံ{/noun} စံပါ{/noun} ပဲ{/particle}
+13069423	sithu015	သွားတော့။	သွား{/verb} တော့{/particle}
+3981135	Vortarulo	တွမ်မာရိကို မကြောက်ဘူး။	တွမ်{} မာ{/adj} ရိ{/adj} ကို{/particle} မ{/adj} ကြောက်{/verb} ဘူး{/particle}
+8274257	sithu015	ကျွန်တော် စာအိတ် အကြီး လိုတယ်။	ကျွန်တော်{/pron} စာအိတ်{/noun} အကြီး{/noun} လို{/prep} တယ်{/particle}

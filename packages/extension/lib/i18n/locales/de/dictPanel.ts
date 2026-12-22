@@ -29,6 +29,7 @@ export const dictPanel: Translation<typeof en> = {
   'dictPanel.links': 'Anderswo nachschlagen',
   'dictPanel.linkLabel': '{word} bei {site} nachschlagen (öffnet einen neuen Tab)',
   'dictPanel.link.images': 'Bilder',
+  'dictPanel.report': 'Fehler melden', // W75 (DICT-25)
   'dictPanel.openDictionary': 'Im Wörterbuch öffnen',
   'dictPanel.openDictionaryLabel': '{text}: {word} (neuer Tab)',
   'dictPanel.nestedLabel': '{word} nachschlagen',

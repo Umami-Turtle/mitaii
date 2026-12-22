@@ -19,12 +19,34 @@ import { bubblesOf } from '../manga/volume-words.ts';
 import { listDocs } from '../reader/store.ts';
 import type { ReaderDoc } from '../reader/types.ts';
 import { guessFromText } from '../title-guess.ts';
-import { mangaUnit, textFingerprint, videoSeriesId, type SourceMeta, type SourceText } from './corpus.ts';
+import { loadPlans, planParts, type Plan } from './plans.ts'; // W73
+import { getRow, type PlanText } from './store.ts';
+import { indexOfWords, mangaUnit, textFingerprint, videoSeriesId, type AnalyzeOut, type SourceIndex, type SourceMeta, type SourceText } from './corpus.ts';
 
 /** A source the background can read (`load`), or a book a page has to send (`load` absent). */
 export interface Listed {
   meta: SourceMeta;
   load?: () => Promise<SourceText>;
+  /** W73: a title with word counts but no text makes its index itself. */
+  build?: (analyze: (lang: string, lines: string[]) => Promise<AnalyzeOut>) => Promise<SourceIndex>;
+}
+
+/** W73: a title of the learner's list whose words are known: like an episode's subtitles fetched ahead. */
+function planMeta(plan: Plan): SourceMeta {
+  const { seriesTitle, season, episode } = planParts(plan);
+  return {
+    id: `plan:${plan.id}`,
+    kind: 'subtitles',
+    lang: plan.lang,
+    title: plan.title,
+    series: videoSeriesId(plan.lang, seriesTitle),
+    seriesTitle,
+    ...(season != null && { season }),
+    ...(episode != null && { episode }),
+    at: plan.added,
+    upcoming: true,
+    fingerprint: `${plan.words}:${plan.version ?? 0}`,
+  };
 }
 
 const primary = (lang: string | undefined) => lang?.toLowerCase().split(/[-_]/)[0];
@@ -98,6 +120,14 @@ export async function listSources(): Promise<Listed[]> {
         return { ...meta, units: (full?.cues ?? []).map((c, at) => ({ at, text: c.text.replace(/\s*\n\s*/g, ' '), startMs: c.startMs, endMs: c.endMs })) };
       },
     });
+  }
+  // W73: titles on the learner's list whose words are known.
+  for (const plan of await loadPlans().catch(() => [] as Plan[])) {
+    if (!plan.words) continue;
+    const meta = planMeta(plan);
+    const text = () => getRow<PlanText>('texts', plan.id);
+    if (plan.words === 'jiten') out.push({ meta, load: async () => ({ ...meta, units: [] }), build: async (analyze) => ((t) => indexOfWords(meta, t?.words ?? [], t?.rest ?? 0, analyze))(await text()) });
+    else out.push({ meta, load: async () => ({ ...meta, units: (await text())?.units ?? [] }) });
   }
   // Manga volumes.
   const [volumes, series] = await Promise.all([listVolumes().catch(() => []), listSeries().catch(() => [])]);

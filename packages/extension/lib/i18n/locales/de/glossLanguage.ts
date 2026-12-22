@@ -7,4 +7,8 @@ export const glossLanguage: Translation<typeof en> = {
   'gloss.browserDefault': 'Wie der Browser ({language})',
   'gloss.monolingualLabel': 'Erklärungen in der Sprache, die du lernst',
   'gloss.monolingualDescription': 'Wo das Wörterbuch sie hat (heute für Deutsch), Erklärungen in der Sprache selbst statt Übersetzungen zeigen.',
+  // W75 (LANG-13)
+  'gloss.throughLabel': '{language} lernen über',
+  'gloss.throughDescription': 'Übe zwei Sprachen zugleich: Bedeutungen und die zweite Untertitelzeile kommen in dieser Sprache.',
+  'gloss.throughOwn': 'Deine Sprache ({language})',
 };

@@ -1,0 +1,21 @@
+/* W72: the journal page (OUT-02, with the retellings of OUT-03). */
+.write-page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  box-sizing: border-box;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.write-page h1 { font-size: 20px; }
+.write-page h2 { font-size: 16px; }
+.write-page h3 { font-size: 13px; font-weight: 600; }
+.write-page .muted { font-size: 13px; }
+.write-page section { display: flex; flex-direction: column; gap: 10px; }
+.write-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.write-entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.write-entries > li { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid var(--ui-border); }
+.write-entries .own { white-space: pre-line; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.write-entry-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.write-removed { display: flex; align-items: center; gap: 12px; }

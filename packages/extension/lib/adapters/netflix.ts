@@ -21,6 +21,8 @@ import { displayKey, SHORTCUT_INFO } from '../shortcuts.ts';
 import { loadWatching } from '../watching.ts';
 import { askNetflix, NAVIGATE, SEEK, type NetflixReply } from './netflix-bridge.ts';
 import { displayTitle, momentUrl, orderTracks, watchId, type NetflixTitle, type NetflixTrack } from './netflix-data.ts';
+import { hidingRules } from './profiles/page.ts';
+import { pageProfile } from './profiles/use.ts';
 import { runAdapter } from './run.ts';
 import type { AdapterContext, SiteAdapter } from './types.ts';
 
@@ -36,9 +38,7 @@ const TRACK_WAIT_TRIES = 40;
 /** …before the player's own list, whose tracks mostly have no address yet, is taken alone. */
 const PLAYER_ONLY_AFTER = 20;
 
-/** Netflix draws its subtitles here (Assumed: long-standing class names of its player). */
 const hideNative = document.createElement('style');
-hideNative.textContent = '.player-timedtext,.player-timedtext-text-container{display:none!important}';
 
 let siteOn = false;
 let title: NetflixTitle | undefined;
@@ -161,6 +161,7 @@ export const netflix: SiteAdapter = {
         const file = await askNetflix<FileReply | Failure>({ cmd: 'load', id, key: track.key }, 30000);
         if (!file.ok) throw new Error(file.error);
         const parsed = await send({ type: 'parseSubtitles', text: file.body, name: file.name });
+        hideNative.textContent = hidingRules(pageProfile().own('captions'));
         document.head.append(hideNative);
         return { ...parsed, lang: track.lang };
       });

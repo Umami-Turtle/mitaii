@@ -93,3 +93,17 @@
 
 /* W64 (DISC-16) */
 .level-estimate p { margin: 0; }
+
+/* W73 (DISC-12): the monthly listening check. */
+.bench-check { display: flex; flex-direction: column; gap: 10px; }
+.bench-check > p, .bench-options p { margin: 0; }
+.bench-options { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.bench-option { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; font-size: 16px; }
+.bench-bars .bars-list { height: 72px; max-width: 420px; }
+
+/* W73 (KNOW-17): grammar patterns. */
+.gram-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.gram-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.gram-item p { margin: 0; }
+.gram-item strong { margin-inline-end: 6px; }
+.gram-item .muted { font-size: 13px; }

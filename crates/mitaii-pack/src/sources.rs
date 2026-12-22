@@ -111,11 +111,52 @@ pub fn tokenizer(
             .arg("-d")
             .arg(&dir))?;
     }
+    compact_words(&dir, lang)?;
     Ok(mitaii_core::dict::TokenizerSpec {
         engine: "lindera".into(),
         dir: "tokenizer".into(),
         files: files.iter().map(|f| f.to_string()).collect(),
     })
+}
+
+/// W75 (PLAT-22): leaves out of the tokeniser what mitaii never reads. Lindera
+/// keeps a record of text fields per word (`dict.words`, found through
+/// `dict.wordsidx`): of Japanese ones the analyser reads the parts of speech,
+/// conjugation, base form and reading, of Chinese ones nothing. Equal records
+/// are stored once. The files keep Lindera's format, so mitaii 0.2.1 reads
+/// them too, and doing it twice changes nothing.
+fn compact_words(dir: &Path, lang: &str) -> Result<()> {
+    let (words, index) = (dir.join("dict.words"), dir.join("dict.wordsidx"));
+    let (new_words, new_index) = compact(&fs::read(&words)?, &fs::read(&index)?, |record| match lang {
+        // Fields 2 and 3 are finer parts of speech, 8 is the pronunciation.
+        "ja" => record.split('\0').take(8).enumerate().map(|(i, f)| if i == 2 || i == 3 { "*" } else { f }).collect::<Vec<_>>().join("\0"),
+        _ => "*".to_owned(),
+    })
+    .ok_or_else(|| format!("{}: not the records Lindera {LINDERA} writes", words.display()))?;
+    fs::write(words, new_words)?;
+    Ok(fs::write(index, new_index)?)
+}
+
+/// Rewrites the records (a little-endian length, then that many bytes) and
+/// the offsets pointing at them.
+fn compact(words: &[u8], index: &[u8], keep: impl Fn(&str) -> String) -> Option<(Vec<u8>, Vec<u8>)> {
+    let number = |bytes: &[u8]| Some(u32::from_le_bytes(bytes.try_into().ok()?) as usize);
+    let mut out = Vec::new();
+    let mut offsets = Vec::with_capacity(index.len());
+    let mut at: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
+    for slot in index.chunks(4) {
+        let from = number(slot)?;
+        let length = number(words.get(from..from + 4)?)?;
+        let record = keep(std::str::from_utf8(words.get(from + 4..from + 4 + length)?).ok()?);
+        let offset = *at.entry(record).or_insert_with_key(|record| {
+            let offset = out.len() as u32;
+            out.extend_from_slice(&(record.len() as u32).to_le_bytes());
+            out.extend_from_slice(record.as_bytes());
+            offset
+        });
+        offsets.extend_from_slice(&offset.to_le_bytes());
+    }
+    Some((out, offsets))
 }
 
 /// Today's date (UTC) as YYYY-MM-DD.
@@ -146,4 +187,26 @@ pub fn date_of(days: u64) -> String {
     };
     let year = year_of_era + era * 400 + i64::from(month <= 2);
     format!("{year:04}-{month:02}-{day:02}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tokenizer_records_are_trimmed_and_stored_once() {
+        let mut words = Vec::new();
+        let mut index = Vec::new();
+        for record in ["a\0x", "b\0y", "a\0z"] {
+            index.extend_from_slice(&(words.len() as u32).to_le_bytes());
+            words.extend_from_slice(&(record.len() as u32).to_le_bytes());
+            words.extend_from_slice(record.as_bytes());
+        }
+        let first = |r: &str| r.split('\0').next().unwrap().to_owned();
+        let (w, i) = compact(&words, &index, first).unwrap();
+        assert_eq!(w, [1, 0, 0, 0, b'a', 1, 0, 0, 0, b'b']);
+        assert_eq!(i, [0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0]);
+        assert_eq!(compact(&w, &i, first).unwrap(), (w.clone(), i.clone()));
+        assert!(compact(&words[..5], &index, first).is_none());
+    }
 }

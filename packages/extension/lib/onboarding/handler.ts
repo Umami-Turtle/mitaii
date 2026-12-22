@@ -9,20 +9,21 @@
  * - `onboarding:videoComprehension` `{lang, lines, since}` → `VideoComprehension` (DISC-01).
  * - `onboarding:tiers` `{langs}` → `LanguageSupport[]`: each language's support tier now, and
  *   once its pack is downloaded (LANG-02).
- * - `onboarding:level` `{lang, level}` → `SeedOutcome`: the most common words up to a level are
- *   taken as known (ONB-11); earlier level seeding above it is taken back.
+ * - `onboarding:level` `{lang, level}` → `SeedOutcome`: the words of a level, or the most common ones up
+ *   to it, are taken as known (ONB-11, ONB-12); earlier level seeding above it is taken back.
  * - `onboarding:pastePreview` `{lang, text}` → `PastePreview`: the words of a pasted text (ONB-08).
  * - `onboarding:seedKeys` `{lang, keys}` → `SeedOutcome`: those words taken as known (ONB-08).
  * - `onboarding:undoSeed` `{lang, at}` → `{ undone }`: one seeding taken back (ONB-08, ONB-11).
  */
 import { classifyTokens, languageInfo } from '@mitaii/engine';
 import { analyzeLines, engineReady, packInfo } from '../languages.ts';
+import { levelKeys } from './level-lists.ts';
 import { findLevel, LEVEL_P_KNOWN, levelSeedRank } from './levels.ts';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
 import { PACK_LANGUAGES } from '../packs/handler.ts';
 import { videoComprehension } from './comprehension.ts';
 import { packWords } from './packs.ts';
-import { LEVEL_SOURCE, PASTE_SOURCE, seedKeys, seedKnowledge, undoSeeding, unseedAbove } from './seed.ts';
+import { LEVEL_SOURCE, PASTE_SOURCE, seedKeys, seedKnowledge, undoSeeding, unseedAbove, unseedExcept } from './seed.ts';
 import { loadOnboarding, updateOnboarding } from './settings.ts';
 import { addStarterDeck, STARTER_SIZES } from './starter.ts';
 import { languageSupport, type LanguageSupport, type TierSources } from './tiers.ts';
@@ -82,9 +83,14 @@ export async function seedLevel(lang: string, name: string): Promise<SeedOutcome
   if (!level) throw new Error(`onboarding: no level "${name}" for ${lang}`);
   const pack = await packWords(lang);
   if (!pack) throw new Error('onboarding: no dictionary for this language yet');
+  // ONB-12: the level's own words where it has a list, else the most common words up to a share of its size.
+  const listed = await levelKeys(lang, name);
   const rank = levelSeedRank(level);
-  const unseeded = await unseedAbove(lang, pack.words, rank, (await loadOnboarding()).levelTimes[lang] ?? []);
-  const result = await seedKnowledge(lang, pack.words, rank, () => LEVEL_P_KNOWN, Date.now(), LEVEL_SOURCE);
+  const earlier = (await loadOnboarding()).levelTimes[lang] ?? [];
+  const unseeded = listed ? await unseedExcept(lang, listed, earlier) : await unseedAbove(lang, pack.words, rank, earlier);
+  const result = listed
+    ? await seedKeys(lang, new Map([...listed].map((key) => [key, LEVEL_P_KNOWN])), LEVEL_SOURCE)
+    : await seedKnowledge(lang, pack.words, rank, () => LEVEL_P_KNOWN, Date.now(), LEVEL_SOURCE);
   await updateOnboarding((s) => ({
     ...s,
     levels: { ...s.levels, [lang]: { name, at: result.at, seeded: result.seeded } },

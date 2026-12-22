@@ -14,6 +14,7 @@
 import { browser } from 'wxt/browser';
 import { COMMONS_ORIGINS } from './dictionaries/audio.ts';
 import { OLD_PACK_ORIGINS } from './packs/config.ts';
+import { onDesktop } from './desktop.ts'; // W84
 import { activeProvider, loadAiSettings, providerOrigin } from './ai/settings.ts';
 
 const MAIN_ID = 'mitaii-generic-main';
@@ -85,6 +86,8 @@ export function hostTurnedOn(choice: SiteChoice, host: string | undefined): bool
 
 /** Whether the scripts in a frame of this tab should run: the tab's own page decides. */
 export async function siteActive(tabUrl: string | undefined): Promise<boolean> {
+  // W84: a site in a window of the desktop app is there because the learner opened it to watch with mitaii.
+  if (onDesktop) return hostOf(tabUrl) !== undefined;
   return hostTurnedOn(await loadSites(), hostOf(tabUrl));
 }
 

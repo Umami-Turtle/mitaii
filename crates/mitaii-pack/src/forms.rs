@@ -21,6 +21,134 @@ const ACUTE: char = '\u{0301}';
 /// The languages whose tables become grammar.
 pub fn has_tables(code: &str) -> bool {
     matches!(code, "es" | "fr" | "ru" | "ar")
+        || matches!(code, "it" | "pt" | "pl" | "uk" | "el" | "nl" | "sv" | "he") // W75 (LANG-62)
+}
+
+/// W75: tags of the later languages' tables that say nothing more or that
+/// belong to forms of several words.
+const SKIP_LATER: &[&str] = &["romanization", "class", "table-tags", "inflection-template", "Biblical-Hebrew", "pausal", "abbreviation", "adjective", "derived", "noun", "verb", "positive-degree"];
+
+/// W75 (LANG-62): the code of a table form in the languages of wave 13. The
+/// atoms are those of [`code`], and:
+///
+/// - `def` `ind` (Swedish -en, -et: "the …"), `supn` (Swedish *har skrivit*);
+/// - `dep` (Greek γράψω, said after να and θα), `pfi` (Greek γράψει after έχω);
+/// - `imps` (Polish zrobiono: "one did"); `poss.1s` … (Hebrew דודי: "my …").
+fn code_later(lang: &str, pos: &str, tags: &[String]) -> Option<String> {
+    let has = |t: &str| tags.iter().any(|x| x == t);
+    let kept: Vec<String> = tags.iter().filter(|t| *t != "error-unrecognized-form").cloned().collect();
+    if tags.is_empty() || SKIP_LATER.iter().any(|s| has(s)) {
+        return None;
+    }
+    if lang == "he" {
+        if has("negative") || (has("definite") && !has("possessed-form")) {
+            return None;
+        }
+        if has("possessed-form") {
+            let person = if has("first-person") { "1" } else if has("second-person") { "2" } else if has("third-person") { "3" } else { return None };
+            // "singular" and "plural" are the owner's; "you" and "they" have two forms.
+            let number = if has("plural") { "p" } else { "s" };
+            let gender = match (person, has("masculine"), has("feminine")) {
+                ("2", ..) if number == "s" => "",
+                ("1", ..) | (_, true, true) => "",
+                (_, true, _) => "m",
+                (_, _, true) => "f",
+                _ => "",
+            };
+            return Some(format!("poss.{person}{number}{gender}"));
+        }
+    }
+    let verb = pos == "verb";
+    let mut extra: Vec<&str> = Vec::new();
+    let mut kept = kept;
+    let mut drop = |t: &str| kept.retain(|x| x != t);
+    match lang {
+        "pl" => {
+            if verb && has("impersonal") {
+                return has("past").then(|| "imps.pst".into());
+            }
+            for t in ["virile", "nonvirile", "animate", "inanimate", "person", "animal-not-person"] {
+                drop(t);
+            }
+            // The adverbial participles robiąc, zrobiwszy.
+            if has("adverbial") {
+                return Some("conv".into());
+            }
+        }
+        "uk" => {
+            if verb && has("adverbial") {
+                return Some("conv".into());
+            }
+            for t in ["perfective", "imperfective", "person", "animal-not-person"] {
+                drop(t);
+            }
+        }
+        "el" => {
+            if has("infinitive-aorist") {
+                return Some(if has("passive") { "pass.pfi" } else { "pfi" }.into());
+            }
+            if has("dependent") {
+                extra.push("dep");
+            }
+            for t in ["active", "indicative", "perfective", "imperfective", "progressive", "continuative", "informal", "rare", "present"] {
+                if t != "present" || has("dependent") {
+                    drop(t);
+                }
+            }
+            // One form serves both degrees: πιο and ο πιο.
+            if has("comparative") {
+                drop("superlative");
+            }
+        }
+        "sv" => {
+            if has("archaic") || has("dated") || has("obsolete") {
+                return None;
+            }
+            if has("supine") {
+                return Some(if has("passive") { "pass.supn" } else { "supn" }.into());
+            }
+            if has("definite") && !has("indefinite") && !verb {
+                extra.push("def");
+            }
+            // Subject and object look alike; only the owner's -s is a form.
+            for t in ["nominative", "active", "indicative", "common-gender", "definite", "indefinite", "masculine"] {
+                drop(t);
+            }
+        }
+        "nl" => {
+            for t in ["archaic", "obsolete", "dated"] {
+                if has(t) {
+                    return None;
+                }
+            }
+            for t in ["main-clause", "subordinate-clause", "majestic", "informal", "formal"] {
+                drop(t);
+            }
+            if verb && has("plural") {
+                for t in ["first-person", "second-person", "third-person"] {
+                    drop(t);
+                }
+            }
+        }
+        _ => {}
+    }
+    let base = code(if lang == "he" { "he" } else { "" }, pos, &kept);
+    let mut out: Vec<String> = Vec::new();
+    // Standard order: "dep" and "def" stand where tense and state do.
+    match base {
+        Some(b) => {
+            out.push(b);
+            out.extend(extra.iter().map(|e| (*e).to_owned()));
+        }
+        None if !extra.is_empty() => out.extend(extra.iter().map(|e| (*e).to_owned())),
+        None => return None,
+    }
+    Some(out.join("."))
+}
+
+/// W75: [`code`] for every language with tables.
+pub fn code_in(lang: &str, pos: &str, tags: &[String]) -> Option<String> {
+    if crate::wiktionary::wave13(lang) { code_later(lang, pos, tags) } else { code(lang, pos, tags) }
 }
 
 /// Tags of table cells that say nothing of the form a reader meets.
@@ -110,7 +238,7 @@ pub fn code(lang: &str, pos: &str, tags: &[String]) -> Option<String> {
     if verb && !person.is_empty() && !participle {
         let number = if has("dual") { "d" } else if has("plural") { "p" } else { "s" };
         // Arabic marks gender on its persons; the first person has none.
-        let g = if lang == "ar" && person != "1" { gender } else { "" };
+        let g = if matches!(lang, "ar" | "he") && person != "1" { gender } else { "" };
         agreement = format!("{person}{number}{g}");
         out.push(&agreement);
         if has("vos-form") {
@@ -216,7 +344,7 @@ pub fn code_order(code: &str) -> u32 {
 }
 
 fn is_cyrillic_vowel(c: char) -> bool {
-    "аеиоуыэюяёАЕИОУЫЭЮЯЁ".contains(c)
+    "аеиоуыэюяёАЕИОУЫЭЮЯЁіїєІЇЄ".contains(c)
 }
 
 /// A form without its stress marks, and the letter each mark was on.
@@ -266,7 +394,7 @@ pub fn paradigm(lang: &str, headword: &str, forms: &[(String, String)]) -> Optio
     let base: Vec<char> = headword.chars().collect();
     let mut rules: Vec<Rule>;
     let mut strip = 0;
-    if lang == "ar" {
+    if matches!(lang, "ar" | "he") {
         let letters: Vec<char> = base.iter().copied().filter(|c| !is_arabic_mark(*c)).collect();
         if letters.len() != base.len() || letters.len() > SLOTS as usize {
             return None;
@@ -322,7 +450,67 @@ fn codes_text(codes: &[&str]) -> String {
 }
 
 pub fn is_arabic_mark(c: char) -> bool {
-    matches!(c, '\u{064B}'..='\u{0652}' | '\u{0670}' | '\u{0640}' | '\u{0653}'..='\u{0655}')
+    matches!(c, '\u{064B}'..='\u{0652}' | '\u{0670}' | '\u{0640}' | '\u{0653}'..='\u{0655}') || is_hebrew_point(c)
+}
+
+/// W75 (LANG-09): Hebrew vowel points, dagesh and the dots of shin and sin.
+pub fn is_hebrew_point(c: char) -> bool {
+    matches!(c, '\u{0591}'..='\u{05BD}' | '\u{05BF}' | '\u{05C1}' | '\u{05C2}' | '\u{05C4}' | '\u{05C5}' | '\u{05C7}')
+}
+
+/// W75 (LANG-09): the points of `pointed` on the letters of `full`. Text
+/// without points writes more letters than text with them (אשמור for אֶשְׁמֹר);
+/// Wiktionary lists both, one after the other. A vowel whose letter the
+/// pointed spelling leaves out moves onto that letter: אֶשְׁמוֹר. `None` when the
+/// two are not the same word.
+pub fn point_full_spelling(pointed: &str, full: &str) -> Option<String> {
+    let mut letters: Vec<(char, Vec<char>)> = Vec::new();
+    for c in pointed.chars() {
+        if is_hebrew_point(c) {
+            letters.last_mut()?.1.push(c);
+        } else {
+            letters.push((c, Vec::new()));
+        }
+    }
+    let mut out = String::new();
+    let mut at = 0;
+    let mut held: Vec<char> = Vec::new();
+    for c in full.chars() {
+        if letters.get(at).is_some_and(|l| l.0 == c) {
+            // The marks of a letter wait: an extra vowel letter after it takes its vowel.
+            out.extend(held.drain(..));
+            out.push(c);
+            held.clone_from(&letters[at].1);
+            at += 1;
+            continue;
+        }
+        let mut take = |mark: char| held.iter().position(|m| *m == mark).map(|i| held.remove(i));
+        match c {
+            'ו' => {
+                if let Some(holam) = take('\u{05B9}') {
+                    out.extend(held.drain(..));
+                    out.push(c);
+                    out.push(holam);
+                } else if take('\u{05BB}').is_some() {
+                    out.extend(held.drain(..));
+                    out.push(c);
+                    out.push('\u{05BC}');
+                } else if letters.get(at.checked_sub(1)?)?.0 == 'ו' {
+                    // וו for a sounded ו.
+                    out.push(c);
+                } else {
+                    return None;
+                }
+            }
+            'י' => {
+                out.extend(held.drain(..));
+                out.push(c);
+            }
+            _ => return None,
+        }
+    }
+    out.extend(held);
+    (at == letters.len()).then_some(out)
 }
 
 /// An Arabic form with the letters it shares with the headword replaced by
@@ -384,7 +572,7 @@ pub fn head_marks(expansion: &str) -> Vec<&str> {
     let rest = rest.split('(').next().unwrap_or("");
     rest.split_whitespace()
         .map(|w| w.trim_matches(|c: char| c == ',' || c == '.'))
-        .filter(|w| matches!(*w, "m" | "f" | "n" | "pl" | "an" | "anim" | "inan" | "impf" | "pf" | "I" | "II" | "III" | "IV" | "V" | "VI" | "VII" | "VIII" | "IX" | "X"))
+        .filter(|w| matches!(*w, "c" | "m" | "f" | "n" | "pl" | "an" | "anim" | "inan" | "impf" | "pf" | "I" | "II" | "III" | "IV" | "V" | "VI" | "VII" | "VIII" | "IX" | "X"))
         .collect()
 }
 
@@ -392,6 +580,10 @@ pub fn head_marks(expansion: &str) -> Vec<&str> {
 /// for nouns that take either.
 pub fn gender(marks: &[&str]) -> Option<&'static str> {
     let has = |m: &str| marks.contains(&m);
+    // W75: Swedish words with en, Dutch words with de.
+    if has("c") {
+        return Some(if has("n") { "cn" } else { "c" });
+    }
     Some(match (has("m"), has("f"), has("n")) {
         (true, false, false) => "m",
         (false, true, false) => "f",
@@ -468,6 +660,34 @@ mod tests {
         let d = paradigm("ar", "درس", &forms(&[("دَرَسَ", "pst.3sm"), ("يَدْرُسُ", "prs.3sm"), ("دَرَسْتُ", "pst.1s")])).unwrap();
         assert_eq!(k, d);
         assert_eq!(open(k).readings("ar", 1, "درس", "درست")[0].marked, "دَرَسْتُ");
+    }
+
+    #[test]
+    fn points_go_onto_the_full_spelling() {
+        assert_eq!(point_full_spelling("אֶשְׁמֹר", "אשמור").as_deref(), Some("אֶשְׁמוֹר"));
+        assert_eq!(point_full_spelling("כְּלָבַי", "כלביי").as_deref(), Some("כְּלָבַיי"));
+        assert_eq!(point_full_spelling("שֻׁמַּר", "שומר").as_deref(), Some("שׁוּמַּר"));
+        assert_eq!(point_full_spelling("סֵפֶר", "ספר").as_deref(), Some("סֵפֶר"));
+        assert_eq!(point_full_spelling("סֵפֶר", "ספה"), None);
+    }
+
+    #[test]
+    fn later_languages_have_their_own_codes() {
+        let c = |lang: &str, pos: &str, tags: &str| code_in(lang, pos, &tags.split(' ').map(str::to_owned).collect::<Vec<_>>());
+        assert_eq!(c("it", "verb", "first-person historic indicative past singular").as_deref(), Some("ps.1s"));
+        assert_eq!(c("pt", "verb", "first-person indicative preterite singular").as_deref(), Some("pret.1s"));
+        assert_eq!(c("pl", "noun", "locative plural").as_deref(), Some("loc.pl"));
+        assert_eq!(c("pl", "verb", "impersonal past").as_deref(), Some("imps.pst"));
+        assert_eq!(c("pl", "adj", "accusative error-unrecognized-form plural").as_deref(), Some("acc.pl"));
+        assert_eq!(c("uk", "verb", "imperfective present singular third-person").as_deref(), Some("prs.3s"));
+        assert_eq!(c("el", "verb", "active dependent first-person indicative perfective singular").as_deref(), Some("1s.dep"));
+        assert_eq!(c("el", "verb", "active imperfective indicative past imperfect first-person singular").as_deref(), Some("impf.1s"));
+        assert_eq!(c("sv", "noun", "definite nominative plural").as_deref(), Some("pl.def"));
+        assert_eq!(c("sv", "verb", "active supine").as_deref(), Some("supn"));
+        assert_eq!(c("sv", "verb", "active archaic indicative past plural"), None);
+        assert_eq!(c("nl", "verb", "past plural").as_deref(), Some("pst.pl"));
+        assert_eq!(c("he", "noun", "feminine first-person masculine possessed-form singular").as_deref(), Some("poss.1s"));
+        assert_eq!(c("he", "verb", "feminine past singular third-person").as_deref(), Some("pst.3sf"));
     }
 
     #[test]

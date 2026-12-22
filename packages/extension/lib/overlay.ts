@@ -23,14 +23,16 @@ import { t, onLocaleChange } from './i18n/core.ts';
 import { perf } from './perf.ts';
 import { dialogueDashes, overlappingSpeech } from './review/flags.ts';
 import { actionFor, displayKey, isModifierOnly, keyHint, keyName, resolveKeys, SHORTCUT_INFO, siteKey, type ShortcutAction } from './shortcuts.ts';
+import { pageProfile } from './adapters/profiles/use.ts'; // W71
 import { StudyGuess } from './overlay/guess.ts'; // W64 (DICT-13)
 import type { Guess } from './review/guess.ts'; // W64
-import { DEFAULT_WATCHING, FONTS, modeSettings, siteMemory, type ModeSettings, type WatchSettings } from './watching.ts';
+import { DEFAULT_WATCHING, modeSettings, siteMemory, type ModeSettings, type WatchSettings } from './watching.ts';
 import css from './overlay.css?inline';
 import { focusedByPointer, trackPointerFocus, WORD_POPUP_CSS, WordPopup } from './word-popup.ts';
 import { activeSense } from './dictionaries/render.ts';
 import type { ResplitReply } from './overlay/handler.ts';
 import { EntryLookahead } from './overlay/lookahead.ts';
+import { warmOnReturn } from './packs/warm.ts'; // W75 (PLAT-18)
 import { comprehensionOfVideo } from './onboarding/messages.ts';
 import { applySpacing, knownShare, spacingGap } from './lang-details/spacing.ts'; // W57 (LANG-54)
 import { nextSenseStep } from './lang-details/facts.ts'; // W57 (LANG-37)
@@ -47,6 +49,7 @@ import { seekVideo } from './site-player.ts'; // W33 (SUB-41): Netflix seeks thr
 import { exposureCounts, pageConditions } from './knowledge/exposure.ts'; // W35 (KNOW-09)
 import { WatchTracker, wordOf } from './knowledge/watch.ts'; // W35 (DISC-04)
 import { expressionKeys, gapMarks, MARKS_CSS, wordMarks } from './knowledge/marks.ts'; // W54 (KNOW-16, SRS-15)
+import { followLens, inGrammar, lensMet } from './knowledge/grammar/lens.ts'; // W73 (KNOW-17)
 import { fadingWords, openProgress, saveWatch } from './knowledge/messages.ts'; // W35
 import { withPlace } from './library/place.ts'; // W55 (DISC-09)
 import { alignParts, canResplit, countUnknown, fades, insideExpression, mineTarget, readingText, ResplitGesture, sameExpression, type Span } from './overlay/words.ts';
@@ -57,10 +60,17 @@ import { finishEpisode, openEpisode, saveEpisode, undoBulk, type BulkMade } from
 import type { PhraseReply } from './overlay/handler.ts'; // W44 (SUB-17)
 import { recordLookup } from './dictionaries/history-client.ts'; // W45 (DICT-16)
 import { SubtitleTools } from './overlay/tools.ts'; // W53: the subtitle toolbox
+import { Couch } from './overlay/couch.ts'; // W71 (SUB-21)
 import { cursorStep, romanOver, textDirection } from './overlay/direction.ts'; // W56 (LANG-07, LANG-11)
 import { ownsKey } from './overlay/cover-bar.ts'; // W53
 import { LineTimes, matchingCue, splitAside } from './overlay/aside.ts'; // W63 (SUB-23)
 import { spokenSpan } from './overlay/spoken.ts'; // W63 (ACQ-09)
+import { byFinger, TouchGestures, type TouchAt } from './touch.ts'; // W70 (UX-06)
+import { wordActions } from './touch-actions.ts';
+import { dockAt, placeNotes } from './overlay/layout.ts'; // W70
+import { easyFontIn, loadEasyFont } from './easy-font.ts'; // W70 (UX-12)
+import { fontStack } from './line-font.ts'; // W70 (UX-13)
+import type { PanelAction } from './word-popup.ts'; // W70
 
 /** Lines analysed per request; small enough that the first reply is quick. */
 const BATCH = 40;
@@ -126,6 +136,8 @@ export interface OverlayOptions {
   watchStartedAt?: number;
   /** W63 (DISC-03): opens the two minutes of priming for this video; the series it belongs to. */
   ready?: { open(): Promise<unknown>; series(): string | undefined };
+  /** W71 (ACQ-31): the name of the language the sound is in, when the site says it is not the one being learned. */
+  otherSound?: () => string | undefined;
   /** W53: the title's key (lib/session.ts), under which the learner's fixes to its lines are kept (SUB-70). */
   fixesKey?: string;
 }
@@ -170,6 +182,8 @@ export class SubtitleOverlay {
     () => this.fillPopup(),
   );
   private readonly toast = h('div', 'toast');
+  /** W70: where messages and the first tips stand: never under an open panel, nor over the word (overlay/layout.ts). */
+  private readonly notes = h('div', 'notes');
   private readonly transcript: Transcript;
   private readonly cheatSheet: CheatSheet;
   private readonly sweep: Sweep;
@@ -178,6 +192,8 @@ export class SubtitleOverlay {
   private endCardOffered = false;
   private endCardTimer = 0;
   private readonly stopTranslating: () => void;
+  private readonly stopLens: () => void; // W73 (KNOW-17)
+  private readonly stopWarming: () => void; // W75 (PLAT-18)
   private readonly ai: AiLookahead;
   // W58 (AI-06, AI-07, AI-08, AI-14)
   private readonly explainChat: ChatView;
@@ -219,6 +235,7 @@ export class SubtitleOverlay {
   /** When playback was paused by us or by a key, for the short rewind on resume. */
   private pausedAt = 0;
   private frame = 0;
+  private frameOf: Window = window; // W70
   private flushTimer = 0;
   private alive = true;
   private hidden = false;
@@ -300,6 +317,14 @@ export class SubtitleOverlay {
   /** One of several lines at once that the learner pointed at: it is the main line while it plays. */
   private picked = -1;
 
+  // ---------------------------------------------------------------- W70: fingers (UX-06, SUB-80)
+  /** The word open was opened with a finger: the panel has buttons instead of keys. */
+  private byTouch = false;
+  /** SUB-80: the word a long press opened; the next word tapped (or dragged to) ends a phrase begun there. */
+  private phraseFrom: { line: number; start: number; end: number } | null = null;
+  private readonly fingers: TouchGestures;
+  private readonly resized: ResizeObserver | undefined;
+
   constructor(options: OverlayOptions) {
     this.video = options.video;
     this.lang = options.lang;
@@ -317,6 +342,7 @@ export class SubtitleOverlay {
         this.fillPopup();
       },
       beside: () => this.tools?.vertical ?? false, // W53 (SUB-26): beside a line set top to bottom
+      onRequestPin: () => this.pinOpen(), // W70 (UX-06): a tap on the quick popup
     });
     this.transcript = new Transcript(
       (i) => this.seekTo(i),
@@ -328,7 +354,7 @@ export class SubtitleOverlay {
       (keys) => void this.markAll(keys),
       () => this.sweep.hide(),
     );
-    this.capture = options.source ? new LineCapture(options.video) : undefined;
+    this.capture = options.source ? new LineCapture(options.video, { otherSound: options.otherSound }) : undefined;
     this.explainPanel = new ExplainPanel(() => this.explainPanel.hide());
     this.endCard = new EndCard(() => this.hideEndCard(), () => void openProgress(this.watch.id).catch(() => {}), () => void openEpisode(this.watch.id).catch(() => {})); // W51: after watching
     this.ai = new AiLookahead(options.lang, (line) => {
@@ -353,16 +379,20 @@ export class SubtitleOverlay {
     // UX-01: the interface language comes from the background; open panels redraw when it changes.
     void ensureOverlayI18n();
     this.stopTranslating = onLocaleChange(() => this.retranslate());
+    this.stopLens = followLens(() => { for (const el of this.line.querySelectorAll<HTMLElement>('.word')) el.classList.toggle('gram', inGrammar(this.tokens[this.shown] ?? [], Number(el.dataset.index))); }); // W73
     this.stack.append(this.grip, this.message, this.over, this.speakerEl, this.line, this.under, this.heldEl, this.translation, this.aiLines.el); // W44: speaker, held; W58: AI's translation tools
     this.speakerEl.hidden = true;
     this.heldEl.hidden = true;
     this.heldEl.setAttribute('aria-hidden', 'true');
-    this.frameEl.append(this.stack, this.popup.el, this.drawer, this.transcript.el, this.cheatSheet.el, this.sweep.el, this.explainPanel.el, this.endCard.el, this.toast);
+    this.frameEl.append(this.stack, this.popup.el, this.drawer, this.transcript.el, this.cheatSheet.el, this.sweep.el, this.explainPanel.el, this.endCard.el, this.notes);
+    this.notes.append(this.toast); // W70
     this.root.append(h('style', undefined, css + WORD_POPUP_CSS + AI_TOOLS_CSS + MARKS_CSS), this.frameEl); // W54: MARKS_CSS // W58: AI_TOOLS_CSS
     this.tools = new SubtitleTools({
       video: options.video,
       lang: options.lang,
       frame: this.frameEl,
+      host: this.host, // W70 (PLAT-14)
+      windowChanged: () => this.windowChanged(),
       stack: this.stack,
       line: this.line,
       transcript: this.transcript,
@@ -375,6 +405,7 @@ export class SubtitleOverlay {
       at: (ms) => this.times.at(ms), // W63
       redraw: () => (this.shown = -2),
       scores: () => this.lineScores(),
+      knownLine: (index) => this.knownLine(index), // W70 (SUB-09)
       busy: () => this.loopIndex >= 0 || Boolean(this.slow),
       drawerInside: () => !this.drawer.hidden && !this.drawer.classList.contains('outside'),
       keyFor: (action) => this.keys.get(action),
@@ -384,7 +415,7 @@ export class SubtitleOverlay {
       changed: () => (this.lastChange = 'tool'),
       ready: options.ready, // W63
     }); // W53
-    coach.mount(this.frameEl, (action) => this.keys.get(action)); // W47 (ONB-09)
+    coach.mount(this.notes, (action) => this.keys.get(action), () => this.settle()); // W47 (ONB-09)
     trackPointerFocus(this.root);
     this.line.lang = options.lang;
     this.line.dir = textDirection(options.lang); // W56 (LANG-07): Arabic, Hebrew, Persian… run right to left
@@ -407,12 +438,49 @@ export class SubtitleOverlay {
       others.addEventListener('mouseout', () => clearTimeout(this.hoverTimer));
       others.addEventListener('click', (e) => this.onOther(e, true));
     } // W63 (SUB-23)
-    this.stack.addEventListener('mouseleave', () => this.leave());
+    this.stack.addEventListener('mouseleave', (e) => !byFinger(e) && this.leave());
+    // W70 (UX-06): a tap is a glance, a long press is depth.
+    this.fingers = new TouchGestures(this.stack, {
+      wants: (at) => Boolean(this.fingerWord(at)),
+      tap: (at) => this.tapWord(at),
+      hold: (at) => this.holdWord(at),
+      drag: (at) => this.dragPhrase(at),
+      lift: (at, moved) => this.liftPhrase(at, moved),
+      cancel: () => this.endSpanHint(),
+    });
+    window.addEventListener('pointerdown', this.onTapOutside, true);
+    // Fullscreen, theatre mode, a turned phone, another zoom: the panel and the messages take their places again.
+    this.resized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
+      if (this.active) this.dock(this.active.pinned);
+      this.settle();
+    });
+    this.resized?.observe(this.frameEl);
+    // The player under the line must not take a touch on it for its own (play, controls).
+    for (const type of ['touchstart', 'touchend', 'pointerdown', 'pointerup'] as const) {
+      this.root.addEventListener(type, (e) => {
+        if (type.startsWith('touch') || (e as PointerEvent).pointerType === 'touch') e.stopPropagation();
+      });
+    }
     this.translation.addEventListener('click', () => this.translation.classList.toggle('revealed'));
     this.grip.addEventListener('pointerdown', (e) => this.startDrag(e));
     this.grip.addEventListener('dblclick', () => this.setPosition(undefined, true));
     // On the window, in the capture phase: ahead of the page's own key handlers.
     window.addEventListener('keydown', this.onKey, true);
+    // W71 (SUB-21): couch mode, and a game controller.
+    this.couch = new Couch({
+      frame: this.frameEl,
+      word: () => Boolean(this.active),
+      ready: () => !this.hidden && this.cues.length > 0,
+      act: (action) => {
+        if (action === 'back') return this.closeTopPanel();
+        if (action === 'leaveWord') return this.closePopup(), true;
+        if (!this.allowed(action)) return false;
+        this.run(action);
+        return true;
+      },
+      say: (text, ms) => this.flash(text, ms),
+      key: () => displayKey(this.keys.get('couchMode') ?? SHORTCUT_INFO.couchMode.key),
+    });
     window.addEventListener('keyup', this.onKeyUp, true);
     window.addEventListener('keypress', this.onKeyUp, true);
     this.flushTimer = window.setInterval(() => {
@@ -420,6 +488,7 @@ export class SubtitleOverlay {
       void this.watch.save(); // W35: every half minute while something changed
     }, 5000);
     window.addEventListener('pagehide', this.onPageHide); // W35
+    this.stopWarming = warmOnReturn(options.lang, callModule); // W75 (PLAT-18)
     this.video.addEventListener('timeupdate', this.sync);
     this.video.addEventListener('seeked', this.onSeeked);
     this.video.addEventListener('play', this.onPlay);
@@ -495,14 +564,20 @@ export class SubtitleOverlay {
   destroy(): void {
     this.alive = false;
     this.stopTranslating();
+    this.stopLens(); // W73
+    this.stopWarming(); // W75
     clearTimeout(this.endCardTimer);
-    cancelAnimationFrame(this.frame);
+    this.frameOf.cancelAnimationFrame(this.frame);
     clearInterval(this.flushTimer);
     clearTimeout(this.glanceTimer);
     clearTimeout(this.hoverTimer);
     clearTimeout(this.toastTimer);
     clearTimeout(this.flashTimer);
+    this.fingers.destroy(); // W70
+    this.resized?.disconnect();
+    window.removeEventListener('pointerdown', this.onTapOutside, true);
     window.removeEventListener('keydown', this.onKey, true);
+    this.couch.destroy(); // W71
     window.removeEventListener('keyup', this.onKeyUp, true);
     window.removeEventListener('keypress', this.onKeyUp, true);
     this.video.removeEventListener('timeupdate', this.sync);
@@ -516,7 +591,7 @@ export class SubtitleOverlay {
     this.flushExposures();
     window.removeEventListener('pagehide', this.onPageHide); // W35
     void this.watch.save(true);
-    coach.unmount(this.frameEl); // W47 (ONB-09)
+    coach.unmount(this.notes); // W47 (ONB-09)
     this.tools.destroy(); // W53
     this.aiLines.dispose(); // W58
     this.host.remove();
@@ -552,6 +627,7 @@ export class SubtitleOverlay {
     if (this.flashTimer) return;
     this.message.textContent = text;
     this.message.hidden = !text;
+    this.settle(); // W70
   }
 
   /** Show a note for a moment, then put back whatever message was there. */
@@ -559,6 +635,7 @@ export class SubtitleOverlay {
     clearTimeout(this.flashTimer);
     this.message.textContent = text;
     this.message.hidden = false;
+    this.settle(); // W70
     this.flashTimer = window.setTimeout(() => {
       this.flashTimer = 0;
       this.setMessage(this.messageText);
@@ -634,7 +711,9 @@ export class SubtitleOverlay {
     const s = this.host.style;
     s.setProperty('--a', w.colours.monochrome ? '#f2f2f2' : w.colours.fresh);
     s.setProperty('--b', w.colours.monochrome ? '#f2f2f2' : w.colours.learning);
-    s.setProperty('--mitaii-font', FONTS[w.line.font]);
+    s.setProperty('--mitaii-font', fontStack(w.line, this.lang)); // W70 (UX-13): the language's own fonts first
+    s.setProperty('--mitaii-lang-size', String(w.line.size ?? 1)); // W70 (UX-13)
+    if (w.line.font === 'easyRead') void loadEasyFont(); // W70 (UX-12)
     s.setProperty('--mitaii-outline', `${w.line.outline}px`);
     s.setProperty('--mitaii-tscale', String(w.line.translationScale));
     this.host.dataset.theme = w.theme;
@@ -868,6 +947,7 @@ export class SubtitleOverlay {
 
   /** A word of one of the other lines: that line becomes the main one (staying where it is), the word opens. */
   private onOther(event: MouseEvent, click: boolean): void {
+    if (byFinger(event)) return click ? event.stopPropagation() : undefined; // W70: the browser's echo of a tap
     const word = (event.target as HTMLElement).closest<HTMLElement>('.word');
     const line = Number(word?.closest<HTMLElement>('.other')?.dataset.line ?? -1);
     clearTimeout(this.hoverTimer);
@@ -903,6 +983,11 @@ export class SubtitleOverlay {
     if (!this.tools.holdTranslation) this.showTranslation(this.cues[this.shown]);
   }
 
+  /** W70 (PLAT-14): the window the overlay is in now, the page's or the small one on top. */
+  private get view(): Window {
+    return this.host.ownerDocument.defaultView ?? window;
+  }
+
   /**
    * Animation frames keep the line in step with the video. They stop while the page is
    * not being drawn, which is also when nothing on screen can count as seen, so exposure
@@ -927,8 +1012,21 @@ export class SubtitleOverlay {
       this.lineEnds();
     }
     this.tools.tick(); // W53
-    this.frame = requestAnimationFrame(this.tick);
+    this.frameOf = this.view;
+    this.frame = this.frameOf.requestAnimationFrame(this.tick);
   };
+
+  /** W70 (PLAT-14): the overlay went to the small window or came back: the clock runs there, and open panels find their place. */
+  private windowChanged(): void {
+    if (!this.alive) return;
+    this.frameOf.cancelAnimationFrame(this.frame);
+    this.lastTick = 0;
+    if (this.host.dataset.easyRead === 'true') void easyFontIn(this.view).catch(() => {});
+    this.closePopup();
+    this.drawer.classList.toggle('outside', this.roomOutside());
+    this.tick();
+    this.settle();
+  }
 
   /** What happens as a line ends while playing: looping, the end of a slow replay, auto-pause. */
   private lineEnds(): void {
@@ -1040,7 +1138,7 @@ export class SubtitleOverlay {
     this.line.classList.toggle('sound', sound);
     this.line.classList.toggle('bookmarked', this.bookmarked.has(index)); // W44 (SUB-18)
     // W44 (SUB-16): a line asked for again ("Didn't catch that") shows even while lines are hidden.
-    this.line.classList.toggle('masked', this.lineMasked && !this.early.has(index));
+    this.line.classList.toggle('masked', (this.lineMasked || this.mayHide(index)) && !this.early.has(index)); // W70: mayHide
     this.tools.lineDrawn(cue, tokens && !sound ? tokens : undefined); // W63 (ACQ-09)
     this.updateFade();
     if (tokens) coach.note('line'); // W47 (ONB-09)
@@ -1175,7 +1273,9 @@ export class SubtitleOverlay {
     // first time), so words seen often can come to be taken as known (KNOW-10) and stay fresh
     // (KNOW-22); ignored words and lines seen while not watching do not.
     if (!this.watchingNow()) return;
+    if (index === this.shown && this.hiddenKnown) return this.recordHeard(index); // W70 (SUB-09): heard, not read
     this.watch.lineSeen(index);
+    lensMet(this.tokens[index], this.cues[index]?.text ?? ''); // W73 (KNOW-17)
     for (const t of this.tokens[index] ?? []) {
       if (!t.itemKey || this.states.get(t.itemKey) === 'ignored') continue;
       this.watch.met(t.itemKey, this.states.get(t.itemKey));
@@ -1255,6 +1355,8 @@ export class SubtitleOverlay {
 
   /** After resting on a word for a moment (SUB-02): its popup, and a pause if the learner wants one. */
   private onHover(event: MouseEvent): void {
+    if (byFinger(event)) return; // W70 (UX-06): the browser's echo of a tap
+    this.byTouch = false;
     if (this.watching.clickOnly) return; // W44 (UX-05): only a click opens a word
     const hit = this.tokenAt(event.target);
     if (!hit || this.resplitDrag || this.active?.pinned || this.active?.token === hit.token) return;
@@ -1274,6 +1376,9 @@ export class SubtitleOverlay {
   }
 
   private onClick(event: MouseEvent): void {
+    // W70 (UX-06): a tap was dealt with as it ended; the click that follows is its echo.
+    if (byFinger(event)) return event.stopPropagation();
+    this.byTouch = false;
     // The click that ends a drag across the line is part of the drag.
     if (this.resplitDrag || performance.now() - this.dragEndedAt < DRAG_CLICK_MS) {
       event.stopPropagation();
@@ -1288,6 +1393,137 @@ export class SubtitleOverlay {
     if (wasPinned) return this.closePopup();
     this.openPopup(hit.token, hit.el, true);
     this.record(hit.token, 'lookup');
+  }
+
+  // ---------------------------------------------------------------- W70: fingers (UX-06, SUB-80)
+
+  /** The word under a finger, in the main line or one said at the same time. */
+  private fingerWord(at: TouchAt): HTMLElement | null {
+    const el = (at.target as HTMLElement | null)?.closest?.<HTMLElement>('.word') ?? null;
+    return el && this.stack.contains(el) ? el : null;
+  }
+
+  /** A word of another line said at once becomes one of the main line first (W63); the token under the finger, then. */
+  private touched(at: TouchAt): { token: Token; el: HTMLElement } | null {
+    const word = this.fingerWord(at);
+    const other = word?.closest<HTMLElement>('.other');
+    if (word && other) {
+      this.picked = Number(other.dataset.line);
+      this.sync();
+      return this.tokenAt(this.wordEl(Number(word.dataset.index)));
+    }
+    return this.tokenAt(word);
+  }
+
+  /** A tap: a glance at the word, what pointing at it does with a mouse. On the same word again: put away. */
+  private tapWord(at: TouchAt): void {
+    // Hidden text comes back first: a tap on a blur is asking to read it.
+    if (this.line.classList.contains('masked') && this.line.contains(at.target as Node)) {
+      this.early.add(this.shown);
+      this.line.classList.remove('masked');
+      return;
+    }
+    const hit = this.touched(at);
+    if (!hit) return;
+    clearTimeout(this.hoverTimer);
+    const from = this.phraseFrom;
+    if (from && this.active?.pinned && from.line === this.shown && !(hit.token.start >= from.start && hit.token.end <= from.end)) {
+      this.phraseFrom = null;
+      this.byTouch = true;
+      this.dragKind = 'phrase';
+      return void this.lookupPhrase([Math.min(from.start, hit.token.start), Math.max(from.end, hit.token.end)]);
+    }
+    if (this.active?.token === hit.token) return this.dismiss();
+    this.byTouch = true;
+    if (this.mode.hoverPause) this.pauseFor('hover');
+    this.openPopup(hit.token, hit.el, false);
+  }
+
+  /** A long press: the full panel; and the first word of a phrase, if the finger moves on or taps another (SUB-80). */
+  private holdWord(at: TouchAt): void {
+    this.onPointerCancel(); // not a drag that re-splits characters
+    const hit = this.touched(at);
+    if (!hit) return;
+    clearTimeout(this.hoverTimer);
+    this.byTouch = true;
+    this.pauseFor('hover');
+    this.openPopup(hit.token, hit.el, true);
+    this.record(hit.token, 'lookup');
+    this.phraseFrom = { line: this.shown, start: hit.token.start, end: hit.token.end };
+    if (this.line.querySelectorAll('.word').length > 1) this.flash(t('comfort.touch.phrase'), 5000);
+  }
+
+  /** The phrase was picked, or the word put away: the hint how to pick one goes. */
+  private endPhrase(): void {
+    this.phraseFrom = null;
+    if (!this.flashTimer || this.message.textContent !== t('comfort.touch.phrase')) return;
+    clearTimeout(this.flashTimer);
+    this.flashTimer = 0;
+    this.setMessage(this.messageText);
+  }
+
+  private spanTo(at: TouchAt): Span | undefined {
+    const from = this.phraseFrom;
+    if (!from || from.line !== this.shown) return undefined;
+    const to = this.spanAt({ clientX: at.x, clientY: at.y, target: this.root.elementFromPoint?.(at.x, at.y) ?? null });
+    return to && [Math.min(from.start, to[0]), Math.max(from.end, to[1])];
+  }
+
+  private dragPhrase(at: TouchAt): void {
+    const span = this.spanTo(at);
+    if (!span) return;
+    this.dragKind = 'phrase';
+    this.showSpan(span);
+  }
+
+  private liftPhrase(at: TouchAt, moved: boolean): void {
+    if (!moved) return;
+    const span = this.spanTo(at);
+    const from = this.phraseFrom;
+    this.endSpanHint();
+    if (!span || !from || (span[0] === from.start && span[1] === from.end)) return;
+    this.phraseFrom = null;
+    this.dragKind = 'phrase';
+    void this.lookupPhrase(span);
+  }
+
+  /** "Let go to look up …" was written over the first hint, whose time is not up: both go now. */
+  private endSpanHint(): void {
+    clearTimeout(this.flashTimer);
+    this.flashTimer = 0;
+    this.showSpan(undefined);
+  }
+
+  /** A tap anywhere else puts an open word away; the page still gets it. */
+  private onTapOutside = (event: PointerEvent): void => {
+    if (event.pointerType !== 'touch' || !this.active || !this.byTouch || event.composedPath().includes(this.host)) return;
+    this.dismiss();
+  };
+
+  /** Puts the open word away, and goes on playing if looking at it had paused the video. */
+  private dismiss(): void {
+    this.closePopup();
+    if (this.pausedByHover) this.resume();
+  }
+
+  /** The quick popup was tapped: the full panel for its word. */
+  private pinOpen(): void {
+    const active = this.active;
+    if (!active || active.pinned) return;
+    this.pauseFor('hover');
+    this.openPopup(active.token, active.el, true);
+    this.record(active.token, 'lookup');
+  }
+
+  /** What the panel's buttons do when it was opened with a finger: the keys' work. */
+  private touchActions(active: Active): PanelAction[] {
+    const target = this.source ? this.targetFor(active, false) : undefined;
+    return wordActions({
+      state: this.stateOf(active.token),
+      ...(active.token.itemKey && { mark: (to) => this.record(active.token, to) }),
+      ...(this.source && { save: { ...(target?.kind === 'expression' && { text: target.text }), run: () => void this.mine(false) } }),
+      close: () => this.dismiss(),
+    });
   }
 
   // ---------------------------------------------------------------- drag to re-split (LANG-50)
@@ -1536,9 +1772,15 @@ export class SubtitleOverlay {
       this.taken.add(event.code || event.key);
       return this.consume(event);
     }
+    // W71 (SUB-21): in couch mode the arrows and OK are the line's.
+    if (this.couch.key(event)) {
+      this.taken.add(event.code || event.key);
+      return this.consume(event);
+    }
     const action = actionFor(this.keys, keyName(event));
     if (!action || !this.allowed(action)) return;
     this.consume(event);
+    this.byTouch = false; // W70
     this.taken.add(event.code || event.key);
     // Holding a key down repeats it: a toggle would flip back and forth while it is held.
     if (event.repeat && action === 'playPause') return;
@@ -1619,6 +1861,11 @@ export class SubtitleOverlay {
           this.line.classList.toggle('masked', !this.early.has(this.shown));
           break;
         }
+        if (this.hiddenKnown) { // W70 (SUB-09): this line only
+          this.early.add(this.shown);
+          this.line.classList.remove('masked');
+          break;
+        }
         this.lineMasked = !this.lineMasked;
         this.line.classList.toggle('masked', this.lineMasked);
         this.besideKey = undefined; // W63
@@ -1676,7 +1923,7 @@ export class SubtitleOverlay {
         return this.transcript.toggle();
       case 'cheatSheet':
         if (this.cheatSheet.open) this.cheatSheet.hide();
-        else this.cheatSheet.show(this.keys, this.watching.shortcuts.sitesOff[siteKey(this.host_)] ?? []);
+        else this.cheatSheet.show(this.keys, this.watching.shortcuts.sitesOff[siteKey(this.host_)] ?? [], pageProfile().keys); // W71 (SUB-65): the site's own keys
         break;
       case 'toggleMode':
         return this.options.onToggleMode?.();
@@ -1695,7 +1942,10 @@ export class SubtitleOverlay {
       case 'coverBar': // W53 (SUB-14)
       case 'verticalLine': // W53 (SUB-26)
       case 'ownFullscreen': // W53 (SUB-74)
+      case 'smallWindow': // W70 (PLAT-14)
         return this.tools.key(action);
+      case 'couchMode': // W71 (SUB-21)
+        return this.couch.toggle();
     }
   }
 
@@ -1736,6 +1986,7 @@ export class SubtitleOverlay {
     (this.tokens[index] ?? []).forEach((tk, i) => {
       if (tk.isWord && tk.itemKey && this.states.get(tk.itemKey) !== 'ignored' && !this.notVocabulary(index, i)) keys.add(tk.itemKey);
     });
+    this.tools.missedByEar([...keys]); // W70 (SUB-09)
     if (keys.size) void callModule({ type: 'overlay:listenMiss', lang: this.lang, keys: [...keys] }).catch(() => {});
   }
 
@@ -1748,6 +1999,24 @@ export class SubtitleOverlay {
       if (tk.isWord && tk.itemKey && this.states.get(tk.itemKey) !== 'ignored' && !this.notVocabulary(index, i)) keys.add(tk.itemKey);
     });
     return [...keys];
+  }
+
+  /** W70 (SUB-09): the line's words when the learner knows them all; nothing for a sound or a line not analysed yet. */
+  private knownLine(index: number): string[] | undefined {
+    const tokens = this.tokens[index];
+    if (!tokens || soundOnly(this.cues[index]?.text ?? '')) return undefined;
+    const known = tokens.every((tk, i) => !tk.isWord || !tk.itemKey || this.notVocabulary(index, i) || (this.stateOf(tk) === 'ignored') || (this.stateOf(tk) === 'known' && !this.fading.has(tk.itemKey)));
+    return known ? this.lineKeys(index) : undefined;
+  }
+
+  /** SUB-09: whether the line may stay hidden (never with listen-first, which holds lines back its own way). */
+  private mayHide(index: number): boolean {
+    return !this.watching.listenFirst && this.tools.mayHide(index);
+  }
+
+  /** The line showing is hidden because the learner knows it, not because all lines are. */
+  private get hiddenKnown(): boolean {
+    return !this.lineMasked && this.line.classList.contains('masked');
   }
 
   /** KNOW-19: the words of a line heard before its text was shown count for listening. */
@@ -1921,6 +2190,8 @@ export class SubtitleOverlay {
     });
   }
 
+  private readonly couch: Couch; // W71 (SUB-21)
+
   private closeTopPanel(): boolean {
     if (this.popup.closeNested()) return true; // W45 (DICT-17): Esc closes a word looked up inside the panel first
     if (this.cheatSheet.open) this.cheatSheet.hide();
@@ -2043,6 +2314,7 @@ export class SubtitleOverlay {
   private slowReplay(): void {
     const index = this.lineIndex(0);
     if (!this.cues[index]) return;
+    this.tools.endPace(); // W70 (SUB-19)
     const rate = this.slow?.rate ?? this.video.playbackRate;
     this.noteReplay(index); // W35
     this.seekTo(index);
@@ -2144,10 +2416,10 @@ export class SubtitleOverlay {
   /** The line's place: dragged on this site, or the default height above the bottom. */
   private applyPosition(position = siteMemory(this.watching, this.host_).position): void {
     if (position) {
-      this.stack.style.bottom = `${position.bottom}%`;
+      this.stack.style.setProperty('--at', `${position.bottom}%`); // W71: the player's controls may still lift it
       this.stack.style.left = `${position.x}%`;
     } else {
-      this.stack.style.bottom = '';
+      this.stack.style.removeProperty('--at');
       this.stack.style.left = '';
     }
   }
@@ -2156,7 +2428,7 @@ export class SubtitleOverlay {
   private roomOutside(): boolean {
     if (this.options.mount.dataset.mitaii !== 'stage') return false;
     const r = this.options.mount.getBoundingClientRect();
-    return innerWidth - r.right >= 340;
+    return this.view === window && innerWidth - r.right >= 340;
   }
 
   // ---------------------------------------------------------------- mining
@@ -2226,7 +2498,7 @@ export class SubtitleOverlay {
         void this.capture!.saveAudio(captured.audio, cardId, sceneId).then((note) => {
           if (!note || !this.alive) return;
           const both = pictureNote && Date.now() - shownAt < 6000;
-          this.flash(t('overlay.note', { note: both ? `${pictureNote} ${note}` : note }), both ? 9000 : 4000);
+          this.flash(t('overlay.note', { note: both ? `${pictureNote} ${note}` : note }), both || note.length > 90 ? 9000 : 4000); // W71: time to read a long one
         });
       }
       if (captured?.notes.length) this.flash(t('overlay.note', { note: captured.notes.join(' ') }), 6000);
@@ -2299,6 +2571,8 @@ export class SubtitleOverlay {
       startedAt: this.options.watchStartedAt ?? Date.now(),
       lines: this.cues.map((c) => ({ text: c.text, startMs: Math.round(this.toVideo(c.startMs)), endMs: Math.round(this.toVideo(c.endMs)), translation: this.translationOf(c)?.text, speaker: speakerLabel(c) })),
       lookups: this.watch.lookedUpKeys(),
+      // W72 (AI-13): the last line played on screen, whatever window had the focus, or paused on to look a word up
+      seenTo: Math.max(-1, ...this.exposed, ...this.watch.lookedUpKeys().map((l) => l.line)),
       ...(ended && { ended: true }),
     }).catch(() => {});
   }
@@ -2448,6 +2722,7 @@ export class SubtitleOverlay {
     }
     this.toast.replaceChildren(h('div', 'toast-text', h('b', undefined, title), detail && h('span', undefined, detail), extras?.note && h('span', 'toast-note', extras.note)), ...(button ? [button] : []), ...(link ? [link] : []));
     this.toast.classList.add('open');
+    this.settle(); // W70
     this.toastTimer = window.setTimeout(() => {
       this.toast.classList.remove('open');
       this.undo = null;
@@ -2555,9 +2830,11 @@ export class SubtitleOverlay {
     this.active = { token, el, pinned, glanced: pinned, was };
     el.classList.add('cursor');
     for (const other of this.linkedTokens(token)) other.classList.add('linked');
+    if (!pinned || this.phraseFrom?.start !== token.start) this.endPhrase(); // W70 (SUB-80)
     this.dock(pinned);
     this.fillPopup();
     coach.note('lookup'); // W47 (ONB-09)
+    this.settle(); // W70
     perf.record('popup', performance.now() - started);
     if (!pinned) {
       this.glanceTimer = window.setTimeout(() => {
@@ -2570,11 +2847,59 @@ export class SubtitleOverlay {
 
   /** A pinned popup moves into the side drawer (SUB-03); a quick one sits above its word. */
   private dock(pinned: boolean): void {
-    const parent = pinned ? this.drawer : this.frameEl;
+    // W70: beside the picture, inside it, or, when it is too small, as a sheet over the page (overlay/layout.ts).
+    // A tapped word on such a picture (a phone) has its glance there too: over the line there is no room for a meaning.
+    const place = pinned || (this.active && this.byTouch) ? dockAt({ frame: this.frameEl.getBoundingClientRect(), viewport: { width: this.view.innerWidth, height: this.view.innerHeight }, roomOutside: this.roomOutside() }) : undefined;
+    const sheet = place?.dock.startsWith('sheet') ?? false;
+    const dock = pinned || sheet ? place?.dock : undefined;
+    const maxHeight = place?.maxHeight;
+    const parent = dock ? this.drawer : this.frameEl;
     if (this.popup.el.parentElement !== parent) parent.append(this.popup.el);
-    this.drawer.hidden = !pinned;
-    if (pinned) this.drawer.classList.toggle('outside', this.roomOutside());
-    this.frameEl.classList.toggle('drawer-open', pinned && !this.drawer.classList.contains('outside'));
+    this.drawer.hidden = !dock;
+    this.drawer.classList.toggle('outside', dock === 'outside');
+    this.drawer.classList.toggle('sheet', sheet);
+    if (sheet) {
+      this.drawer.dataset.at = dock;
+      this.drawer.style.setProperty('--sheet-max', `${maxHeight}px`);
+      // The top layer: a player that cuts off what leaves it, or lies under the page, cannot hide the sheet.
+      if (this.drawer.popover !== 'manual') this.drawer.popover = 'manual';
+      if (!this.drawer.matches?.(':popover-open')) this.drawer.showPopover?.();
+    } else if (this.drawer.popover) {
+      this.drawer.hidePopover?.();
+      this.drawer.popover = null;
+    }
+    this.frameEl.classList.toggle('drawer-open', dock === 'inside');
+  }
+
+  /**
+   * W70: messages and tips move to a place no open panel, popup or line takes, and a popup over the line
+   * makes room for a message that came up under it. Called whenever one of them opens, closes or grows.
+   */
+  private settle(): void {
+    if (this.active && !this.active.pinned) this.popup.replace();
+    const open = [...this.notes.children].some((e) => (e.classList.contains('toast') ? e.classList.contains('open') : e.classList.contains('coach') && !(e as HTMLElement).hidden));
+    if (!open || !this.alive) return;
+    const taken = [...this.frameEl.querySelectorAll<HTMLElement>(':scope > .popup.open, :scope > .panel:not([hidden]), :scope > .drawer:not([hidden]) > .popup, :scope > .stack')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+    const style = this.notes.style;
+    this.notes.classList.remove('tight');
+    const find = () => placeNotes({
+      frame: this.frameEl.getBoundingClientRect(),
+      taken,
+      width: 520,
+      heightAt: (width) => {
+        style.width = `${width}px`;
+        return this.notes.offsetHeight;
+      },
+    });
+    let place = find();
+    if (!place.free) {
+      // A picture too small for a tip beside the line and the word: the tip waits for a better moment.
+      this.notes.classList.add('tight');
+      place = find();
+    }
+    style.width = `${place.width}px`;
+    style.left = `${place.left}px`;
+    style.top = `${place.top}px`;
   }
 
   /** Elements showing the same word as `token`: a separated verb and its prefix, the other words of its expression. */
@@ -2595,7 +2920,9 @@ export class SubtitleOverlay {
     this.active = null;
     this.guess.close(); // W64
     this.popup.hide();
+    this.endPhrase(); // W70
     this.dock(false);
+    this.settle(); // W70
     this.line.querySelectorAll('.linked, .cursor').forEach((e) => e.classList.remove('linked', 'cursor'));
   }
 
@@ -2644,6 +2971,7 @@ export class SubtitleOverlay {
         ai: phrase ? (phrase.ai ? { entryId: -1, sense: -1, gloss: phrase.ai } : undefined) : this.ai.choice(this.shown, active.token.partOf ?? target?.head ?? -1),
         aiChat: this.wordChatFor(active, phrase), // W58 (AI-06)
         undoKey: undoKey ? displayKey(undoKey) : undefined,
+        touch: this.byTouch ? { actions: () => this.touchActions(active) } : undefined, // W70 (UX-06)
       },
       active.el,
     );

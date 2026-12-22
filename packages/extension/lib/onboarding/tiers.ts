@@ -45,10 +45,17 @@ export const TIER_TEXT = {
 } as const satisfies Record<SupportTier, { name: string; hint: string }>;
 
 /** W62: languages with rules of their own say what "Good" means for them, and what is still missing. */
-const OWN_GOOD = { es: 'tier.good.es', fr: 'tier.good.fr', ru: 'tier.good.ru', ko: 'tier.good.ko', ar: 'tier.good.ar', th: 'tier.good.th' } as const;
+const OWN_GOOD = {
+  es: 'tier.good.es', fr: 'tier.good.fr', ru: 'tier.good.ru', ko: 'tier.good.ko', ar: 'tier.good.ar', th: 'tier.good.th',
+  it: 'tier.good.it', pt: 'tier.good.pt', pl: 'tier.good.pl', uk: 'tier.good.uk', el: 'tier.good.el', nl: 'tier.good.nl', sv: 'tier.good.sv', tr: 'tier.good.tr', he: 'tier.good.he', fa: 'tier.good.fa', hi: 'tier.good.hi', id: 'tier.good.id', vi: 'tier.good.vi', yue: 'tier.good.yue',
+} as const;
+
+/** W75: languages whose dictionary is too small or too often wrong to be called good, though they have one. */
+const OWN_BASIC = { ur: 'tier.basic.ur', lo: 'tier.basic.lo', km: 'tier.basic.km', my: 'tier.basic.my', bo: 'tier.basic.bo' } as const;
 
 /** The explanation of a language's tier: its own where it has one, else the tier's. */
 export function tierHint(lang: string, tier: SupportTier) {
+  if (tier === 'basic' && lang in OWN_BASIC) return OWN_BASIC[lang as keyof typeof OWN_BASIC];
   return tier === 'good' && lang in OWN_GOOD ? OWN_GOOD[lang as keyof typeof OWN_GOOD] : TIER_TEXT[tier].hint;
 }
 

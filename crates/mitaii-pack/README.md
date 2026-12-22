@@ -48,6 +48,11 @@ manifest; the extension's About screen shows them. The licence audit is in
 | es, fr, ru, ko, ar, th | English Wiktionary (kaikki.org), with its inflection tables | `kaikki.org/dictionary/<Language>/…` |
 | es, fr, ru, ko, ar, th | Universal Dependencies treebanks r2.16, for counts only (W62; the list is in `src/usage.rs`) | `github.com/UniversalDependencies/UD_<Language>-<Name>` |
 | th | Thai National Corpus word counts, from PyThaiNLP (CC0) | `PyThaiNLP/pythainlp` |
+| it, pt, pl, uk, el, nl, sv, tr, he, fa, hi, ur, id, vi, lo, km, my, bo | English Wiktionary (kaikki.org); for all but the last four Universal Dependencies r2.17, for counts only (W75) | as above |
+| yue | CC-Canto, Cantonese readings for CC-CEDICT, CC-CEDICT, rime-cantonese (W75) | `cantonese.org`, `mdbg.net`, `rime/rime-cantonese` |
+
+Built only when named (`cargo run --release -p mitaii-pack -- it yue`). Our own corrections, one line each, are in
+`data/fixes/<lang>.tsv` ([how](data/fixes/README.md)); the build says when a source has caught up with one.
 
 ## Reproducing a build
 
@@ -55,7 +60,8 @@ The output depends only on the files in `data/raw/`. Pinned: wordfreq (`v3.2`) a
 (`7.4.2`, must match the engine's `lindera` crate). The dictionaries are fetched at their latest
 version the first time and then kept: to rebuild exactly, keep `data/raw/`; to update, delete the
 files you want fetched again. Each pack's version is the source's date or release plus a hash of
-the contents, so any change gives a new version and installed copies are replaced.
+the contents, the files beside `dictionary.pack` included, so any change gives a new version and installed copies are
+replaced.
 
 JMdict's licence asks apps to update its data regularly; rebuild and publish the packs at least
 monthly.
@@ -81,6 +87,10 @@ gzip-compressed, so the download is about a third of that:
 | ja | 73.5 MB | 23.6 MB | 30.2 → 9.8 MB in all (8 files, 0.2–3.3 MB each) |
 | zh | 63.5 MB | 21.5 MB | 5.1 → 1.9 MB in all (2 files, 0.8–1.1 MB each) |
 | everything | 201 MB | 67.7 MB (52 files) | |
+
+Since wave 13 (W75) the tokenisers hold only what mitaii reads: Japanese is 26.2 MB to download without other meaning
+files, Chinese 16.3 MB. The languages from Wiktionary (download): it 7.0, pl 6.7, pt 5.0, nl 4.2, uk 2.9, sv 2.8, el 2.6,
+id 2.0, tr, he and vi 1.6, hi 1.4, fa 1.0, ur 0.8, km and my 0.5, lo and bo 0.1 MB; yue 6.1 MB.
 
 ## Publishing packs (PLAT-17)
 

@@ -4,14 +4,25 @@
  */
 import { t } from '../i18n/index.ts';
 
+/** W71 (ACQ-27): a series' ids are the show's, except AniList's, which is the season's. */
+export interface TitleIds {
+  imdb?: string;
+  tmdb?: string;
+  anilist?: string;
+}
+
 /** What is being looked for. */
 export interface SubtitleQuery {
   title: string;
   year?: number;
   season?: number;
   episode?: number;
+  /** W71 (SUB-50): a song, which only sources of lyrics know. */
+  song?: { artist: string; seconds?: number };
   /** Primary language tag of the subtitles wanted. */
   lang: string;
+  /** W71 (ACQ-27): the ids the work is known by, when they are certain. */
+  ids?: TitleIds;
   /** W34 (ACQ-20): what the results are ranked against; not sent to the sources. */
   rank?: import('./rank.ts').RankContext;
 }
@@ -83,6 +94,10 @@ export interface SubtitleProvider {
   keyUrl?: string;
   /** Languages it is worth asking for; undefined means any. */
   languages?: string[];
+  /** W71 (ACQ-27): it can be searched by these ids, more surely than by title. */
+  ids?: (keyof TitleIds)[];
+  /** W71 (SUB-50): it has song lyrics, and nothing else. */
+  songs?: boolean;
   /** Whether it can answer this query at all (e.g. TV-only sources need an episode). */
   supports(query: SubtitleQuery): boolean;
   search(query: SubtitleQuery, ctx: ProviderContext): Promise<SubtitleResult[]>;

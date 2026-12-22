@@ -753,8 +753,9 @@ mod tests {
         // W62 (LANG-68): in French the article is a word of its own.
         assert_eq!((t.text.as_str(), t.gloss.as_deref()), ("école", Some("school")));
         assert!(line.iter().any(|t| t.text == "l’" && t.is_word));
-        let t = &analyze_in("it", &["dell'amico"], &dict)[0][0];
-        assert_eq!(t.gloss.as_deref(), Some("friend"));
+        // W75 (LANG-62): and in Italian.
+        let t = &analyze_in("it", &["dell'amico"], &dict)[0];
+        assert_eq!((t[0].text.as_str(), t[1].gloss.as_deref()), ("dell'", Some("friend")));
     }
 
     #[test]

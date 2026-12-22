@@ -74,7 +74,7 @@ export const colourName = (colour: MarkColour, t: T) => t(`readerTools.colour.${
 
 // ------------------------------------------------------------------ the bar over a selection
 
-export function SelectionBar({ top, left, onHighlight }: { top: number; left: number; onHighlight: (colour: MarkColour, withNote: boolean) => void }) {
+export function SelectionBar({ top, left, onHighlight, onEasier }: { top: number; left: number; onHighlight: (colour: MarkColour, withNote: boolean) => void; onEasier?: () => void }) {
   const t = useT();
   return (
     <Toolbar className="selection-bar" aria-label={t('readerTools.highlight.bar')} style={{ top, left }} onMouseDown={(event) => event.preventDefault()}>
@@ -84,6 +84,12 @@ export function SelectionBar({ top, left, onHighlight }: { top: number; left: nu
         </ToolbarButton>
       ))}
       <ToolbarButton onClick={() => onHighlight('yellow', true)}>{t('readerTools.highlight.withNote')}</ToolbarButton>
+      {/* W72 (AI-12) */}
+      {onEasier && (
+        <ToolbarButton aria-label={t('aiWriting.easier.name')} title={t('aiWriting.easier.name')} onClick={onEasier}>
+          {t('aiWriting.easier.button')} <span className="ai-tag">{t('ai.label')}</span>
+        </ToolbarButton>
+      )}
     </Toolbar>
   );
 }

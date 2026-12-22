@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-site-answer"
+description = "Enables the site_answer command without any pre-configured scope."
+commands.allow = ["site_answer"]
+
+[[permission]]
+identifier = "deny-site-answer"
+description = "Denies the site_answer command without any pre-configured scope."
+commands.deny = ["site_answer"]

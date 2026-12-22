@@ -11,6 +11,7 @@ use mitaii_core::grammar::EntryGrammar;
 /// The languages this module knows.
 pub fn covers(code: &str) -> bool {
     matches!(code, "es" | "fr" | "ru" | "ko" | "ar" | "th")
+        || matches!(code, "it" | "pt" | "pl" | "uk" | "el" | "nl" | "sv" | "he" | "fa" | "ur" | "hi" | "tr" | "id" | "vi") // W75 (LANG-62)
 }
 
 /// What is gathered about one entry while the file is read.
@@ -35,10 +36,11 @@ fn head_marks(w: &Word) -> Vec<&str> {
 /// What keeps two words written alike apart: за́мок (castle) and замо́к
 /// (lock), عَلِمَ (know) and عَلَّمَ (teach), el cura (priest) and la cura
 /// (cure). Empty when the page says nothing that would.
-pub fn discriminator(code: &str, pos: &str, w: &Word) -> String {
+pub(crate) fn discriminator(code: &str, pos: &str, w: &Word) -> String {
     match code {
-        "ru" => canonical(w).map(forms::tidy_stress).unwrap_or_default(),
-        "ar" => canonical(w).unwrap_or_default().to_owned(),
+        "ru" | "uk" => canonical(w).map(forms::tidy_stress).unwrap_or_default(),
+        "it" | "pt" | "pl" | "el" | "nl" | "sv" if pos == "noun" => forms::gender(&head_marks(w)).unwrap_or_default().to_owned(), // W75
+        "ar" | "he" => canonical(w).unwrap_or_default().to_owned(),
         "es" | "fr" if pos == "noun" => forms::gender(&head_marks(w)).unwrap_or_default().to_owned(),
         _ => String::new(),
     }
@@ -53,7 +55,7 @@ const MOTION: &[(&str, &str)] = &[
 ];
 
 /// Adds what the page `w` says to what is known of its entry.
-pub fn gather(code: &str, pos: &str, w: &Word, into: &mut Gathered) {
+pub(crate) fn gather(code: &str, pos: &str, w: &Word, into: &mut Gathered) {
     let marks = head_marks(w);
     let noun = matches!(pos, "noun" | "name");
     if forms::has_tables(code) {
@@ -83,10 +85,74 @@ pub fn gather(code: &str, pos: &str, w: &Word, into: &mut Gathered) {
         "ar" => arabic(pos, w, &marks, into),
         "ko" => korean(pos, w, into),
         "th" => thai(pos, w, into),
-        _ => {}
+        _ => later(code, pos, w, &marks, into), // W75
     }
     if let Some(g) = governs(w) {
         into.grammar.fact("governs", g);
+    }
+}
+
+/// W75 (LANG-62): facts for the languages of wave 13.
+fn later(code: &str, pos: &str, w: &Word, marks: &[&str], into: &mut Gathered) {
+    let known = |into: &Gathered, c: &str| into.forms.iter().find(|(_, x)| x == c).map(|(f, _)| f.clone());
+    if pos == "noun" && matches!(code, "it" | "pt" | "nl" | "he" | "el") {
+        let plural = match code {
+            "el" => known(into, "nom.pl"),
+            _ => w
+                .forms
+                .iter()
+                .find(|f| f.tags.iter().any(|t| t == "plural") && f.tags.iter().all(|t| matches!(t.as_str(), "plural" | "indefinite")) && !f.form.contains(' ') && f.form != "-")
+                .map(|f| f.form.clone()),
+        };
+        if let Some(p) = plural.filter(|p| *p != w.word) {
+            into.grammar.fact("plural", p);
+        }
+    }
+    if pos != "verb" {
+        return;
+    }
+    let base = w.word.as_str();
+    let parts: Vec<Option<String>> = match code {
+        // Perfective partner and the forms that show the stem.
+        "pl" | "uk" => {
+            russian(pos, w, marks, into);
+            return;
+        }
+        "it" => {
+            let aux: Vec<&str> = w.forms.iter().filter(|f| f.tags == ["auxiliary"]).map(|f| if f.form.starts_with('è') { "essere" } else { "avere" }).collect();
+            if aux.contains(&"essere") {
+                into.grammar.fact("aux", if aux.contains(&"avere") { "avere, essere" } else { "essere" });
+            }
+            let stem = base.get(..base.len().saturating_sub(3)).unwrap_or("");
+            let regular = match base.get(base.len().saturating_sub(3)..) {
+                Some("are") => known(into, "ptcp.pst").is_some_and(|p| p == format!("{stem}ato")) && known(into, "prs.1s").is_some_and(|p| p == format!("{stem}o")),
+                Some("ire") => known(into, "ptcp.pst").is_some_and(|p| p == format!("{stem}ito")) && known(into, "prs.1s").is_some_and(|p| p == format!("{stem}o")),
+                _ => false,
+            };
+            if regular { Vec::new() } else { ["prs.1s", "ps.1s", "ptcp.pst"].iter().map(|c| known(into, c)).collect() }
+        }
+        "pt" => {
+            let stem = base.get(..base.len().saturating_sub(2)).unwrap_or("");
+            let (one, past) = if base.ends_with("ar") { ("o", "ei") } else { ("o", "i") };
+            let regular = known(into, "prs.1s").is_some_and(|p| p == format!("{stem}{one}")) && known(into, "pret.1s").is_some_and(|p| p == format!("{stem}{past}"));
+            if regular { Vec::new() } else { ["prs.1s", "pret.1s", "ptcp.pst"].iter().map(|c| known(into, c)).collect() }
+        }
+        "nl" => {
+            let past = known(into, "pst.1s");
+            let weak = past.as_deref().is_none_or(|p| p.ends_with("te") || p.ends_with("de"));
+            if weak { Vec::new() } else { vec![past, known(into, "ptcp.pst")] }
+        }
+        "sv" => {
+            let past = known(into, "pst");
+            let weak = past.as_deref().is_none_or(|p| p.ends_with("ade"));
+            if weak { Vec::new() } else { vec![known(into, "prs"), past, known(into, "supn")] }
+        }
+        "el" => vec![known(into, "pst.1s")],
+        _ => Vec::new(),
+    };
+    let parts: Vec<String> = parts.into_iter().flatten().collect();
+    if !parts.is_empty() {
+        into.grammar.fact("principal", parts.join(", "));
     }
 }
 
@@ -105,7 +171,13 @@ fn has_category(w: &Word, test: impl Fn(&str) -> bool) -> bool {
 fn tables(code: &str, pos: &str, w: &Word, into: &mut Gathered) {
     let known = into.forms.len();
     let mut add = |form: &str, c: String| {
-        let form = if code == "ru" { forms::tidy_stress(form) } else { form.to_owned() };
+        let form = match code {
+            "ru" | "uk" => forms::tidy_stress(form),
+            // W75: the teaching accents of Italian tables ("pàrlo") are not written.
+            "it" => mitaii_core::lang::normalize::key("it", form),
+            "he" => form.trim_end_matches('־').to_owned(),
+            _ => form.to_owned(),
+        };
         if !into.forms.iter().any(|(f, x)| *f == form && *x == c) {
             into.forms.push((form, c));
         }
@@ -114,6 +186,8 @@ fn tables(code: &str, pos: &str, w: &Word, into: &mut Gathered) {
         return;
     }
     let mut feminine = false;
+    let romance = matches!(code, "es" | "fr" | "it" | "pt");
+    let mut full: Option<&str> = None;
     for f in &w.forms {
         // "(по)нове́е": the plain comparative, without the optional prefix.
         let form = match f.form.strip_prefix('(').and_then(|r| r.split_once(')')) {
@@ -123,24 +197,35 @@ fn tables(code: &str, pos: &str, w: &Word, into: &mut Gathered) {
         if form.is_empty() || form.contains([' ', '(', '/', '-', '*']) || matches!(form, "—" | "–") {
             continue;
         }
-        let noun = matches!(pos, "noun" | "name") && matches!(code, "es" | "fr");
+        let noun = matches!(pos, "noun" | "name") && romance;
         if noun && f.tags != ["plural"] {
             continue;
         }
-        let Some(mut c) = forms::code(code, pos, &f.tags) else {
+        let Some(mut c) = forms::code_in(code, pos, &f.tags) else {
             continue;
         };
-        if matches!(code, "es" | "fr") && pos == "adj" && (c == "f" || c == "m") {
+        if code == "he" {
+            // The spelling without points comes first, the one with points after it.
+            if !form.chars().any(forms::is_hebrew_point) {
+                full = Some(form);
+                add(form, c);
+                continue;
+            }
+            if let Some(pointed) = full.take().and_then(|text| forms::point_full_spelling(form, text)) {
+                add(&pointed, c.clone());
+            }
+        }
+        if romance && pos == "adj" && (c == "f" || c == "m") {
             feminine |= c == "f";
             c = format!("sg.{c}");
         }
         // Bare "genitive" and the like repeat the table; a table says the number too.
-        if code == "ru" && matches!(pos, "noun" | "name") && !c.contains("sg") && !c.contains("pl") {
+        if matches!(code, "ru" | "uk" | "pl" | "el") && matches!(pos, "noun" | "name") && !c.contains("sg") && !c.contains("pl") {
             continue;
         }
         add(form, c);
     }
-    if matches!(code, "es" | "fr") && known == 0 {
+    if romance && known == 0 {
         match pos {
             "noun" | "name" if !head_marks(w).contains(&"pl") => add(&w.word, "sg".into()),
             "adj" => add(&w.word, if feminine { "sg.m" } else { "sg" }.into()),

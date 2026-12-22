@@ -180,6 +180,8 @@ vi.mock('../lib/modules/types.ts', () => ({
   callModule: vi.fn(async (message: { type: string; line?: string; start?: number; end?: number; keys?: string[] }) => {
     modules.push(message);
     if (message.type === 'ai:status') return { enabled: false };
+    if (message.type === 'overlay:phrase') { const text = (message as unknown as { text: string }).text; return { token: word(text, 0, { lemma: text }), state: 'new' }; } // W70
+    if (message.type === 'comfort:ear') return Object.fromEntries((message.keys ?? []).map((k) => [k, k === 'kalt|x' ? 0.4 : 0.9])); // W70 (SUB-09)
     if (message.type === 'overlay:states') return Object.fromEntries((message.keys ?? []).filter((k) => k in partStates).map((k) => [k, partStates[k]]));
     if (message.type === 'overlay:resplit') {
       const text = message.line!.slice(message.start, message.end);
@@ -299,6 +301,98 @@ describe('the overlay draws and mines words', () => {
     await vi.waitFor(() => expect(mined().length).toBe(2));
     expect(mined()[1]).toMatchObject({ headword: 'jeden', itemKey: 'jeden|x', entryId: 13 });
     expect((mined()[1]!.scene as { marks: number[][] }).marks).toEqual([[12, 17]]);
+  });
+
+  // ---- W70 (UX-06, SUB-80)
+  const finger = async (target: Element, ms: number): Promise<void> => {
+    for (const type of ['pointerdown', 'pointerup']) {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: 15, clientY: 10 });
+      for (const [k, v] of Object.entries({ pointerType: 'touch', pointerId: 1, isPrimary: true })) Object.defineProperty(event, k, { value: v });
+      target.dispatchEvent(event);
+      if (type === 'pointerdown') await new Promise((r) => setTimeout(r, ms));
+    }
+    for (const type of ['mouseover', 'mousedown', 'mouseup', 'click']) target.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true }));
+  };
+  const popup = () => root().querySelector<HTMLElement>('.popup')!;
+  // The tests after these use the mouse at once: a real one going down ends a finger's echo.
+  afterEach(() => { window.dispatchEvent(Object.assign(new MouseEvent('pointerdown'), { pointerType: 'mouse' })); });
+
+  it('a tap is a glance and a second one puts it away; a long press is the panel, with buttons for the keys', async () => {
+    const text = 'Das ist auf jeden Fall gut';
+    analysis.set(text, expressionLine());
+    await open('de', [{ startMs: 1000, endMs: 3000, text }]);
+    await finger(wordEl('gut'), 20);
+    expect(popup().classList.contains('open')).toBe(true);
+    expect(popup().classList.contains('pinned')).toBe(false);
+    await finger(wordEl('gut'), 20);
+    expect(popup().classList.contains('open')).toBe(false);
+    await finger(wordEl('jeden'), 500);
+    expect(popup().classList.contains('pinned')).toBe(true);
+    expect(state.paused).toBe(true);
+    const actions = [...popup().querySelectorAll<HTMLElement>('.panel-action')];
+    expect(actions.map((b) => b.textContent)).toEqual(['Save “auf jeden Fall”', 'Known', 'Ignore', 'Close']);
+    actions[3]!.click();
+    expect(popup().classList.contains('open')).toBe(false);
+    expect(state.paused).toBe(false); // looking had paused it, so putting it away goes on
+  });
+
+  it('after a long press, a tap on another word looks up everything up to it (SUB-80)', async () => {
+    const text = 'Das ist auf jeden Fall gut';
+    analysis.set(text, expressionLine());
+    await open('de', [{ startMs: 1000, endMs: 3000, text }]);
+    await finger(wordEl('auf'), 500);
+    await finger(wordEl('Fall'), 20);
+    await vi.waitFor(() => expect(popup().querySelector('.headword')?.textContent).toContain('auf jeden Fall'));
+  });
+
+  it('hides a line whose words are all known and caught by ear, and shows it on the key (SUB-09)', async () => {
+    const lines = ['Das ist gut', 'Das ist warm', 'Das ist kalt', 'Das ist neu'];
+    for (const l of lines) {
+      const last = l.slice(8);
+      analysis.set(l, [word('Das', 0), gap(' ', 3), word('ist', 4), gap(' ', 7), word(last, 8)]);
+      if (last !== 'neu') for (const k of ['das|x', 'ist|x', `${last}|x`]) initialStates[k] = 'known';
+    }
+    const cues = lines.map((text, i) => ({ startMs: 1000 + i * 3000, endMs: 3500 + i * 3000, text }));
+    const at = async (i: number) => { state.time = 1.5 + i * 3; video.dispatchEvent(new Event('timeupdate')); await new Promise((r) => setTimeout(r, 0)); };
+    await open('de', cues);
+    await at(1);
+    expect(line().classList.contains('masked')).toBe(false); // off by default
+    const tools = (overlay as unknown as { tools: { settings: Record<string, unknown> } }).tools;
+    tools.settings = { ...tools.settings, hideKnown: true };
+    await at(0); // the figures of this line and the next ones are asked for
+    await at(1);
+    expect(line().textContent).toContain('warm');
+    expect(line().classList.contains('masked')).toBe(true);
+    press('q');
+    expect(line().classList.contains('masked')).toBe(false);
+    await at(2);
+    expect(line().classList.contains('masked')).toBe(false); // read well, not caught by ear
+    await at(3);
+    expect(line().classList.contains('masked')).toBe(false); // an unknown word
+    await at(0);
+    expect(line().classList.contains('masked')).toBe(true); // the key showed one line, not all of them
+  });
+
+  it('puts the word first, then its meaning here, and the rest behind "More", which is remembered (W70)', async () => {
+    const text = 'Das ist auf jeden Fall gut';
+    analysis.set(text, expressionLine());
+    entries.set(24, { id: 24, headword: 'gut', pos: ['adj'], forms: [], freq: 120, senses: [{ glosses: ['good'], tags: [] }, { glosses: ['well'], tags: [] }] } as unknown as Entry);
+    await open('de', [{ startMs: 1000, endMs: 3000, text }]);
+    wordEl('gut').click();
+    await vi.waitFor(() => expect(popup().querySelector('.panel-more-toggle')).not.toBeNull());
+    const before = (a: string, b: string) => Boolean(popup().querySelector(a)!.compareDocumentPosition(popup().querySelector(b)!) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(before('.head', '.gloss')).toBe(true);
+    expect(before('.gloss', '.panel-tools')).toBe(true);
+    const more = () => popup().querySelector<HTMLElement>('.panel-more-toggle')!;
+    expect(more().getAttribute('aria-expanded')).toBe('false');
+    expect(popup().querySelector<HTMLElement>('.panel-more')!.hidden).toBe(true);
+    expect(popup().querySelector('.panel-more .rank')).not.toBeNull();
+    more().click();
+    expect(more().getAttribute('aria-expanded')).toBe('true');
+    expect(popup().querySelector<HTMLElement>('.panel-more')!.hidden).toBe(false);
+    press('Escape');
+    wordEl('gut').click();
+    await vi.waitFor(() => expect(more().getAttribute('aria-expanded')).toBe('true'));
   });
 
   it('colours compound parts by their own state and marks a compound of known parts as likely understood', async () => {

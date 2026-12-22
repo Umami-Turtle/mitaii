@@ -17,6 +17,7 @@
  * Every change to the page is wrapped so that a failure in mitaii's code never breaks Netflix's.
  */
 import { fetchTrackText } from '../page-tracks.ts';
+import { pageEndpoints } from './profiles/page.ts';
 import { FROM_PAGE, SEEK, TO_PAGE, type NetflixReply, type NetflixRequest } from './netflix-bridge.ts';
 import {
   adjustManifestRequest,
@@ -76,6 +77,7 @@ export function installNetflixPage(win: Window & typeof globalThis = window, doc
   const nativeParse = win.JSON.parse;
   const nativeStringify = win.JSON.stringify;
   const nativeFetch = win.fetch.bind(win);
+  const endpoint = pageEndpoints(doc, 'netflix.com');
   const manifests = new Map<string, Manifest>();
   const metadata: unknown[] = [];
   let latest: string | undefined;
@@ -102,7 +104,7 @@ export function installNetflixPage(win: Window & typeof globalThis = window, doc
 
   win.JSON.stringify = function (this: unknown, value: unknown, replacer?: never, space?: string | number) {
     try {
-      const request = typeof value === 'object' && value !== null && typeof (value as { url?: unknown }).url === 'string' && /manifest/i.test((value as { url: string }).url);
+      const request = typeof value === 'object' && value !== null && typeof (value as { url?: unknown }).url === 'string' && (value as { url: string }).url.toLowerCase().includes(endpoint('manifest', 'manifest'));
       if (request) lastRequestAdjusted = active === true && adjustManifestRequest(value, targetLang);
     } catch {
       // as above
@@ -120,7 +122,7 @@ export function installNetflixPage(win: Window & typeof globalThis = window, doc
     const response = nativeFetch(input, init);
     try {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      if (url.includes('/metadata?')) {
+      if (url.includes(endpoint('metadata', '/metadata?'))) {
         void response
           .then((r) => r.clone().json())
           .then(keepMetadata)
@@ -134,7 +136,7 @@ export function installNetflixPage(win: Window & typeof globalThis = window, doc
   const open = win.XMLHttpRequest.prototype.open;
   win.XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
     try {
-      if (String(url).includes('/metadata?')) {
+      if (String(url).includes(endpoint('metadata', '/metadata?'))) {
         this.addEventListener('load', () => {
           try {
             const body: unknown = this.responseType === 'json' ? this.response : this.responseType === '' || this.responseType === 'text' ? nativeParse(this.responseText) : undefined;

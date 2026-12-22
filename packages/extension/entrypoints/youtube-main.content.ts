@@ -7,6 +7,7 @@
  * included) for other languages of the same video.
  */
 import { FROM_PAGE, TO_PAGE, type BridgeReply, type BridgeRequest, type CaptionTrack } from '../lib/youtube-bridge.ts';
+import { pageEndpoints } from '../lib/adapters/profiles/page.ts'; // W71 (PLAT-11)
 import type { AudioTrack } from '../lib/watch/dubbed.ts'; // W63
 import { installAheadPage } from '../lib/ocr/ahead/page.ts'; // W39
 
@@ -35,15 +36,19 @@ export default defineContentScript({
   runAt: 'document_start',
   main() {
     installAheadPage(); // W39: reading burned-in subtitles ahead of playback (lib/ocr/ahead)
+    const endpoint = pageEndpoints();
     /** A caption URL the player itself requested, per video. Ads have their own video ids. */
     const templates = new Map<string, string>();
+    /** W71 (SUB-50): the same without a token, as YouTube Music's player asks: used when none with a token comes. */
+    const plain = new Map<string, string>();
     const waiters = new Map<string, (() => void)[]>();
 
     const remember = (rawUrl: string) => {
       try {
         const url = new URL(rawUrl, location.origin);
         const videoId = url.searchParams.get('v');
-        if (!url.pathname.includes('/api/timedtext') || !videoId || !url.searchParams.get('pot')) return;
+        if (!url.pathname.includes(endpoint('captions', '/api/timedtext')) || !videoId) return;
+        if (!url.searchParams.get('pot')) return void plain.set(videoId, url.href);
         templates.set(videoId, url.href);
         for (const wake of waiters.get(videoId) ?? []) wake();
         waiters.delete(videoId);
@@ -105,8 +110,10 @@ export default defineContentScript({
       if (!p.isSubtitlesOn?.()) p.toggleSubtitlesOn?.();
       p.setOption?.('captions', 'track', { languageCode: track.languageCode });
       const timeout = new Promise<void>((_, reject) => setTimeout(() => reject(new Error('the player did not request captions')), 10000));
-      await Promise.race([arrived, timeout]);
-      return templates.get(videoId)!;
+      await Promise.race([arrived, timeout]).catch((error) => {
+        if (!plain.has(videoId)) throw error;
+      });
+      return templates.get(videoId) ?? plain.get(videoId)!;
     }
 
     async function answer(request: BridgeRequest): Promise<BridgeReply> {

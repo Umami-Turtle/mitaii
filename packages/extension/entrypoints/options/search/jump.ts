@@ -44,7 +44,7 @@ export function reveal(row: HTMLElement, control: HTMLElement): void {
     delete marked.el.dataset.found;
   }
   row.dataset.found = '';
-  row.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  row.scrollIntoView?.({ block: 'center', behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   control.focus({ preventScroll: true });
   marked = { el: row, timer: window.setTimeout(() => delete row.dataset.found, MARK_MS) };
 }

@@ -25,7 +25,7 @@ import { progressOf as readerProgressOf } from '../reader/progress.ts';
 import type { ReaderDoc, ReadingState } from '../reader/types.ts';
 import type { EpisodeRecord } from '../mining/episode.ts';
 import { labelFor, type Coverage, type DifficultyLabel } from './difficulty.ts';
-import { bookUnit, mangaUnit, type SourceIndex } from './corpus.ts';
+import { bookUnit, mangaUnit, mergeCounts, seriesSources, videoSeriesId, type SourceIndex } from './corpus.ts';
 import { mangaUrl, readerUrl, videoMomentUrl, type PlacedSummary, type VideoPlace } from './place.ts';
 import { videoKey } from './sources.ts';
 import type { TimeLog } from './timelog.ts';
@@ -34,6 +34,7 @@ import { firstWatching, understoodSince, wordsToReady } from './nearness.ts'; //
 import { labelAtPace, paceOf, type Pace, type Rate } from './pace.ts'; // W64 (LISTEN-07)
 import { ratesOf } from './rates.ts';
 import { coverageOf, type RecordOf } from './words.ts';
+import { pageKey, planParts, type Plan } from './plans.ts'; // W73 (DISC-06)
 
 export const HIDDEN_KEY = 'libraryHidden';
 
@@ -92,6 +93,17 @@ export interface LibraryEntry {
   pagesRead?: number;
   /** Manga: the page the reader is on, counted from 1. */
   atPage?: number;
+  /** W73 (DISC-06): its page on the web, its author, and its place on the learner's list (`Plan.id`). */
+  url?: string;
+  author?: string;
+  planned?: string;
+  /** W73: what `coverage` is worked out from when it is not the title's own text, and from how many episodes. */
+  basis?: 'series' | 'jiten';
+  basisCount?: number;
+  /** W73 (DISC-07): the title on Jiten its word counts are from. */
+  jiten?: { id: number; title: string };
+  /** W73: the newest episode watched of a series: the one after it, which mitaii has nothing of, and what to expect of it. */
+  nextEpisode?: { season?: number; episode: number; coverage: Coverage; episodes: number };
 }
 
 /** A printed page holds about this many words (a common rule for novels). **Assumed.** */
@@ -117,6 +129,8 @@ export interface CatalogInput {
   /** W64: a word's by-ear estimate, by language; absent when the engine could not be read. */
   earOf?: (lang: string) => EarOf;
   getURL: (path: string) => string;
+  /** W73 (DISC-06): the learner's list. */
+  plans?: readonly Plan[];
   /** Manga series titles by id. */
   mangaSeries: ReadonlyMap<string, string>;
 }
@@ -138,10 +152,10 @@ function coverageEntry(index: SourceIndex | undefined, recordOf: RecordOf, rates
   if (!index) return {};
   const counts = new Map(Object.entries(index.counts));
   const auto = new Set(index.auto);
-  const coverage = coverageOf(counts, auto, recordOf);
+  const coverage = coverageOf(counts, auto, recordOf, index.rest);
   const { rate, pace } = rates(index);
   const label = labelAtPace(labelFor(coverage), pace);
-  const toReady = started ? undefined : wordsToReady(counts, auto, recordOf);
+  const toReady = started ? undefined : wordsToReady(counts, auto, recordOf, undefined, index.rest);
   const ear = label && earOf ? earShare(counts, auto, recordOf, earOf) : undefined;
   return { coverage, ...(label && { label }), ...(ear !== undefined && { ear }), ...(rate && { rate }), ...(pace && { pace }), ...(toReady !== undefined && { toReady }) };
 }
@@ -255,6 +269,7 @@ export function buildCatalog(input: CatalogInput): LibraryEntry[] {
       ...(index?.season != null && { season: index.season }),
       ...(index?.episode != null && { episode: index.episode }),
       site: latest.host || video?.site,
+      ...(video?.url && { url: video.url }),
       ...(ended ? { progress: 1 } : atMs !== undefined && durationMs ? { progress: Math.min(1, atMs / durationMs) } : {}),
       ...(atMs !== undefined && { atMs }),
       ...(durationMs && { durationMs }),
@@ -278,7 +293,7 @@ export function buildCatalog(input: CatalogInput): LibraryEntry[] {
   // ---- the next episodes, fetched ahead
   const watchedEpisodes = new Set(input.indexes.filter((i) => i.kind === 'episode' && i.episode != null).map((i) => `${i.series}|${i.season ?? 0}|${i.episode}`));
   for (const index of input.indexes) {
-    if (index.kind !== 'subtitles' || !index.upcoming) continue;
+    if (index.kind !== 'subtitles' || !index.upcoming || index.id.startsWith('plan:')) continue;
     if (index.episode != null && watchedEpisodes.has(`${index.series}|${index.season ?? 0}|${index.episode}`)) continue;
     const id = `upcoming:${index.id.slice(4)}`;
     out.push({
@@ -321,6 +336,8 @@ export function buildCatalog(input: CatalogInput): LibraryEntry[] {
       series: id,
       seriesTitle: doc.title,
       ...(doc.source?.site && { site: doc.source.site }),
+      ...(doc.source?.url && { url: doc.source.url }),
+      ...(doc.author && { author: doc.author }),
       progress,
       timeMs: Math.max(state?.readingMs ?? 0, input.log.sources[id] ?? 0),
       wordsMet: position ? wordsBefore(index, bookUnit(position.chapter, position.block)) : 0,
@@ -369,7 +386,70 @@ export function buildCatalog(input: CatalogInput): LibraryEntry[] {
       ...(input.hidden.has(id) && { hidden: true }),
     });
   }
+  addPlans(out, input, rates);
+  addNextEpisodes(out, input);
   return out.sort((a, b) => b.lastAt - a.lastAt);
+}
+
+/** W73: the share of a series' watched episodes known, as what to expect of another episode of it. */
+function seriesExpectation(input: CatalogInput, lang: string, series: string): { coverage: Coverage; episodes: number } | undefined {
+  const watched = seriesSources(input.indexes.filter((i) => i.lang === lang && i.kind === 'episode'), series);
+  if (!watched.length) return undefined;
+  const { counts, auto } = mergeCounts(watched);
+  const coverage = coverageOf(counts, auto, input.recordOf(lang));
+  return labelFor(coverage) && { coverage, episodes: watched.length };
+}
+
+/** W73 (DISC-06): the learner's list: marks what is in the library already, and adds what is not. */
+function addPlans(out: LibraryEntry[], input: CatalogInput, rates: RatesFor): void {
+  const byPage = new Map(out.flatMap((e) => (e.url ? [[`${e.lang}|${pageKey(e.url)}`, e] as const] : [])));
+  for (const plan of input.plans ?? []) {
+    const { seriesTitle, season, episode } = planParts(plan);
+    const series = videoSeriesId(plan.lang, seriesTitle);
+    const there =
+      (plan.url && byPage.get(`${plan.lang}|${pageKey(plan.url)}`)) ||
+      (episode != null && out.find((e) => !e.planned && e.series === series && e.episode === episode && (e.season ?? 1) === (season ?? 1)));
+    if (there) {
+      there.planned = plan.id;
+      continue;
+    }
+    const index = input.indexes.find((i) => i.id === `plan:${plan.id}`);
+    const own = coverageEntry(index, input.recordOf(plan.lang), rates, input.earOf?.(plan.lang), false);
+    const expected = own.label ? undefined : seriesExpectation(input, plan.lang, series);
+    out.push({
+      id: `plan:${plan.id}`,
+      kind: plan.kind,
+      lang: plan.lang,
+      title: plan.title,
+      series,
+      seriesTitle,
+      ...(season != null && { season }),
+      ...(episode != null && { episode }),
+      ...(plan.url && { url: plan.url, open: plan.url, site: new URL(plan.url).hostname.replace(/^www\./, '') }),
+      planned: plan.id,
+      timeMs: 0,
+      wordsLearned: 0,
+      cards: 0,
+      lastAt: plan.added,
+      ...own,
+      ...(index && own.label && { source: index.id, upcoming: true }),
+      ...(index?.rest !== undefined || plan.words === 'jiten' ? { basis: 'jiten' as const, ...(plan.jiten && { jiten: plan.jiten }) } : {}),
+      ...(expected && { coverage: expected.coverage, label: labelFor(expected.coverage), basis: 'series' as const, basisCount: expected.episodes }),
+    });
+  }
+}
+
+/** W73 (DISC-06): the episode after the newest one watched to its end, when nothing in the library is that episode. */
+function addNextEpisodes(out: LibraryEntry[], input: CatalogInput): void {
+  const newest = new Map<string, LibraryEntry>();
+  const place = (e: LibraryEntry) => (e.season ?? 1) * 10_000 + e.episode!;
+  for (const e of out) if (e.kind === 'video' && e.episode != null && !e.upcoming && !e.id.startsWith('plan:') && (!newest.has(e.series) || place(e) > place(newest.get(e.series)!))) newest.set(e.series, e);
+  for (const [series, entry] of newest) {
+    if ((entry.progress ?? 0) < 0.95) continue;
+    if (out.some((e) => e.series === series && e.episode != null && place(e) === place(entry) + 1)) continue;
+    const expected = seriesExpectation(input, entry.lang, series);
+    if (expected) entry.nextEpisode = { ...(entry.season != null && { season: entry.season }), episode: entry.episode! + 1, ...expected };
+  }
 }
 
 /** Entries removed from the library (hidden; nothing else is touched). */

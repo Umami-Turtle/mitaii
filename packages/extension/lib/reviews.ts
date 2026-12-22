@@ -8,7 +8,7 @@ import { browser } from 'wxt/browser';
 import { buryUntil, DAY_MS, isAvailable, MATURE_DAYS, remark, type Card, type CardFlag, type CardView, type MineRequest } from './cards.ts';
 import { addMined, answersSince, cardsOf, framesFor, getCard, putCards, removeScene, saveAnswer, setSuspended, undoAnswer as undoAnswerInDb, updateCard } from './cards-db.ts';
 import { knowledgeFor, recordEvents, restoreKnowledge } from './db.ts';
-import { engineReady, entriesById } from './languages.ts';
+import { engineReady, entryForWord } from './languages.ts';
 import type { MineResult, MineUndo, ReviewCounts, ReviewQueue } from './protocol.ts';
 import { senseIndex, withFlags } from './review/flags.ts';
 import type { CardChanges, ReviewAnswer, SessionPlan } from './review/messages.ts';
@@ -38,7 +38,7 @@ const schedulers = new Map<string, Scheduler>();
  * The scheduler for a language: the learner's own memory curve when one was fitted and is in use
  * (SRS-02), the default one otherwise, at the learner's target retention.
  */
-async function scheduler(lang?: string): Promise<Scheduler> {
+export async function scheduler(lang?: string): Promise<Scheduler> {
   await engineReady();
   const [{ retention }, parameters] = await Promise.all([loadReviewSettings(), lang ? parametersFor(lang) : Promise.resolve([] as number[])]);
   const key = `${retention}|${parameters.join(',')}`;
@@ -74,10 +74,10 @@ export async function mine(request: MineRequest): Promise<MineResult> {
   let entry: Card['entry'];
   const extra: Partial<Card> = {};
   if (request.entryId != null) {
-    const [found] = await entriesById(request.lang, [request.entryId]).catch(() => []);
+    const found = await entryForWord(request.lang, request.entryId, request.headword).catch(() => undefined); // W75 (DICT-24)
     if (found) {
       entry = entryOf(found);
-      extra.entryId = request.entryId;
+      extra.entryId = found.id;
       if (found.common) extra.common = true;
       const rank = (found as Entry & { rank?: number }).rank;
       if (typeof rank === 'number') extra.rank = rank;
@@ -279,7 +279,7 @@ export async function reviewCounts(lang: string): Promise<ReviewCounts> {
 /** Cards mined before the entry was kept on the card get it from the dictionary, once. */
 async function withEntry(card: Card): Promise<Card> {
   if (card.entry || card.entryId == null) return card;
-  const [found] = await entriesById(card.lang, [card.entryId]).catch(() => []);
+  const found = await entryForWord(card.lang, card.entryId, card.headword).catch(() => undefined); // W75 (DICT-24)
   if (!found) return card;
   const entry = entryOf(found);
   return updateCard(card.id, (c) => withFlags({ ...c, entry, sense: c.sense ?? senseIndex({ gloss: c.gloss, entry }) }));
@@ -500,9 +500,14 @@ export async function openReviews(): Promise<null> {
   const [open] = await browser.tabs.query({ url }).catch(() => []);
   if (open?.id != null) {
     await browser.tabs.update(open.id, { active: true });
-    if (open.windowId != null) await browser.windows.update(open.windowId, { focused: true }).catch(() => {});
+    if (open.windowId != null && browser.windows?.update) await browser.windows.update(open.windowId, { focused: true }).catch(() => {});
   } else {
     await browser.tabs.create({ url });
   }
   return null;
+}
+
+/** W74 (ONB-10): a card was answered in Anki; its answers are in the history already (lib/anki-connect/two-way.ts). */
+export async function answeredInAnki(card: Card, last: { at: number; rating: Rating }): Promise<void> {
+  await cardEvent(card, last.at, last.rating !== 'again' && isMature(card));
 }

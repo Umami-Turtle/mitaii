@@ -94,7 +94,7 @@ fn main() -> ExitCode {
             }
             "-h" | "--help" => {
                 println!(
-                    "usage: mitaii-pack [--raw <dir>] [--out <dir>] [{}]...\n       mitaii-pack release [--out <dir>] [--dist <dir>] [--base <url>] [lang]...\nfrom the English Wiktionary, when named: {}",
+                    "usage: mitaii-pack [--raw <dir>] [--out <dir>] [{}]...\n       mitaii-pack release [--out <dir>] [--dist <dir>] [--base <url>] [lang]...\nfrom the English Wiktionary, when named: {}\nfrom CC-Canto and CC-CEDICT, when named: yue",
                     LANGUAGES.join("|"),
                     mitaii_pack::wiktionary::WIKI_LANGUAGES.iter().map(|l| l.code).collect::<Vec<_>>().join(" ")
                 );
@@ -102,7 +102,7 @@ fn main() -> ExitCode {
             }
             lang if LANGUAGES.contains(&lang) => wanted.push(arg),
             // W56 (LANG-03): packs from the English Wiktionary, built only when named.
-            lang if mitaii_pack::wiktionary::find(lang).is_some() => wanted.push(arg),
+            lang if mitaii_pack::wiktionary::find(lang).is_some() || lang == mitaii_pack::cantonese::CODE => wanted.push(arg),
             _ => {
                 eprintln!(
                     "unknown language pack: {arg} (available: {})",

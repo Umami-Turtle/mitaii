@@ -165,6 +165,21 @@
 .reader-content .w.learning { text-decoration-color: var(--r-learning); text-decoration-style: dotted; text-decoration-thickness: 3px; }
 .reader-content .w.ignored { opacity: 0.75; }
 .reader-content .w.auto { text-decoration-line: none; }
+/* W75 (LANG-70): the word with its stress or vowel marks, drawn over the word. The marks take no width of their own,
+   so nothing moves, and the text underneath stays what is copied, searched and read aloud. */
+.reader-content [data-marked] { position: relative; white-space: nowrap; -webkit-text-fill-color: transparent; }
+.reader-content [data-marked]::after {
+  content: attr(data-marked);
+  content: attr(data-marked) / '';
+  position: absolute;
+  /* Centred, since its line is as tall as the text's line spacing and the word's own box is not. */
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  transform: translateY(-50%);
+  -webkit-text-fill-color: currentColor;
+  text-decoration: none;
+  pointer-events: none;
+}
 .reader-content .w:hover, .reader-content .w.on { background: color-mix(in srgb, var(--r-fresh) 18%, transparent); }
 /* Furigana written in the text over words known: hidden when the learner wants (READ-18). */
 .reader-scroller.hide-known-ruby ruby.known > rt { visibility: hidden; }

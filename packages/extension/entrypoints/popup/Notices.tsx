@@ -14,8 +14,9 @@ import { callModule } from '../../lib/modules/types.ts';
 import { openOnboarding } from '../../lib/onboarding/open.ts';
 import { loadOnboarding } from '../../lib/onboarding/settings.ts';
 import { send, type PackStatus } from '../../lib/protocol.ts';
+import type { SyncView } from '../../lib/sync/messages.ts';
 import { CloseIcon } from './icons.tsx';
-import { openPlace } from './open.ts';
+import { extensionUrl, openPlace, openTab } from './open.ts';
 
 const megabytes = (bytes: number) => t('settings.about.megabytes', { n: Math.max(1, Math.round(bytes / 1e6)) });
 
@@ -65,6 +66,24 @@ export function PackNotice({ lang, pack, onChange }: { lang: string; pack: PackS
           </Button>
         </div>
       )}
+    </section>
+  );
+}
+
+/** Failures that stay until the learner does something; the others are tried again by themselves. */
+const NEEDS_YOU: ReadonlySet<string> = new Set(['auth', 'permission', 'passphrase', 'full', 'newer', 'other']);
+/** Whether the sync (W74) has stopped and waits for the learner. */
+export const syncNeedsYou = (view: SyncView | undefined): boolean => Boolean(view?.place && (view.status.hold || NEEDS_YOU.has(view.status.error?.kind ?? '')));
+
+/** Someone who does not open the settings would not learn that their devices drift apart. */
+export function SyncNotice() {
+  const t = useT();
+  return (
+    <section className="notice suggestion" data-kind="sync">
+      <p>{t('popup.sync.stopped')}</p>
+      <Button data-variant="outline" onClick={() => void openTab(extensionUrl('/options.html#data'))}>
+        {t('popup.sync.look')}
+      </Button>
     </section>
   );
 }

@@ -190,7 +190,7 @@ describe('what you know', () => {
     render(<LevelSection />);
     expect(await screen.findByRole('heading', { name: 'Choose your level' })).toBeTruthy();
     await user.click(screen.getByRole('combobox', { name: 'Your level' }));
-    expect(await screen.findByRole('option', { name: 'N3 (about 3,750 words)' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: 'N3 (about 3,050 words)' })).toBeTruthy();
     expect(screen.getByRole('textbox', { name: 'Your text' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Start the check' }).getAttribute('href')).toBe('/onboarding.html?step=check&lang=ja');
   });

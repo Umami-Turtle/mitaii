@@ -12,7 +12,6 @@ export const settings: Translation<typeof en> = {
   'settings.section.data': 'Deine Daten',
   'settings.section.about': 'Über mitaii und Lizenzen',
   'settings.section.picture': 'Aus dem Bild lesen', // W31
-  'settings.vocabCheck': 'Wortschatztest',
 
   'settings.review.intro': 'Wie viele Wiederholungen du bekommst und wie sie abgefragt werden.',
   'settings.review.less': 'Weniger: {label}',

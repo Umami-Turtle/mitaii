@@ -13,6 +13,7 @@ import { browser, type Browser } from 'wxt/browser';
 import { ensureI18n, onLocaleChange, t } from '../i18n/index.ts';
 import type { ModuleHandler } from '../modules/types.ts';
 import { askAccess } from './fetch-page.ts';
+import { MENU_LATER, saveForLater } from '../library/later-menu.ts'; // W73 (DISC-06)
 import { putInbox, sweepInbox, type InboxItem } from './inbox.ts';
 
 export const MENU_SELECTION = 'mitaii-read-selection';
@@ -37,6 +38,7 @@ async function makeItems(): Promise<void> {
     { id: MENU_SELECTION, title: t('readerMenu.selection'), contexts: ['selection'] },
     { id: MENU_PAGE, title: t('readerMenu.page'), contexts: ['page'], documentUrlPatterns: ['http://*/*', 'https://*/*', 'file:///*'] },
     { id: MENU_LINK, title: t('readMore.link.menu'), contexts: ['link'], targetUrlPatterns: ['http://*/*', 'https://*/*'] },
+    { id: MENU_LATER, title: t('next.menu'), contexts: ['page', 'link', 'video'], documentUrlPatterns: ['http://*/*', 'https://*/*'] }, // W73
   ];
   for (const item of items) {
     await new Promise<void>((resolve) => {
@@ -75,6 +77,7 @@ export async function readFromTab(menuItemId: string, info: Partial<Browser.cont
     await askAccess(info.linkUrl);
     return openInReader({ kind: 'link', url: info.linkUrl, at: Date.now() }, tab);
   }
+  if (menuItemId === MENU_LATER) return (await saveForLater(info, tab))?.id; // W73
   if (menuItemId !== MENU_SELECTION && menuItemId !== MENU_PAGE) return undefined;
   const kind: InboxItem['kind'] = menuItemId === MENU_SELECTION ? 'selection' : 'page';
   const at = Date.now();

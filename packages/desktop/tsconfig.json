@@ -1,0 +1,12 @@
+{
+  "extends": "../extension/.wxt/tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "paths": {}
+  },
+  "include": ["../extension/.wxt/wxt.d.ts", "web", "test", "scripts", "vite.config.ts", "vitest.config.ts"]
+}

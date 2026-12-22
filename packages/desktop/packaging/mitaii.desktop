@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=mitaii
+GenericName=Language learning
+GenericName[de]=Sprachen lernen
+Comment=Learn languages from what you read and watch
+Comment[de]=Sprachen lernen mit dem, was du liest und schaust
+Exec=mitaii
+Icon=io.github.umami-turtle.mitaii
+Terminal=false
+Categories=Education;Languages;
+Keywords=language;dictionary;subtitles;flashcards;
+StartupNotify=true
+Actions=Lookup;ReadScreen;
+
+[Desktop Action Lookup]
+Name=Look up the selected text
+Name[de]=Markierten Text nachschlagen
+Exec=mitaii --lookup
+
+[Desktop Action ReadScreen]
+Name=Read the screen
+Name[de]=Bildschirm lesen
+Exec=mitaii --read-screen

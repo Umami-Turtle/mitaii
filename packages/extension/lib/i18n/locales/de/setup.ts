@@ -141,7 +141,7 @@ export const setup: Translation<typeof en> = {
 
   'setup.level.title': 'Wähle dein Niveau',
   'setup.level.intro':
-    'Schneller, aber ungenauer als der Test. Die häufigsten Wörter bis etwa zu deinem Niveau gelten als bekannt. Die Niveaus sind danach bemessen, wie häufig Wörter sind, nicht nach der Wortliste des Niveaus.',
+    'Schneller, aber ungenauer als der Test. Die Wörter bis zu deinem Niveau gelten als bekannt: für Japanisch und Chinesisch aus den Wortlisten von JLPT und HSK, sonst die häufigsten Wörter bis etwa zur Größe des Niveaus.',
   'setup.level.label': 'Dein Niveau',
   'setup.level.hint': 'JLPT für Japanisch, HSK für Chinesisch, A1 bis C2 für Deutsch.',
   'setup.level.choose': 'Niveau wählen',

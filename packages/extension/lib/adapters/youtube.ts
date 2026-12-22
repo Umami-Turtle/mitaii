@@ -6,6 +6,9 @@
 import type { Cue } from '@mitaii/engine/view';
 import { LANGUAGES, send } from '../protocol.ts';
 import { askPage, type BridgeReply, type CaptionTrack } from '../youtube-bridge.ts';
+import { hidingRules } from './profiles/page.ts';
+import { isMusic, playingSong } from './music.ts'; // W71 (SUB-50)
+import { pageProfile } from './profiles/use.ts';
 import type { AdapterContext, SiteAdapter } from './types.ts';
 
 type TracksReply = Extract<BridgeReply, { tracks: CaptionTrack[] }>;
@@ -43,22 +46,25 @@ async function captionsWithRetry(track: CaptionTrack, tlang: string | undefined,
 }
 
 const hideNative = document.createElement('style');
-hideNative.textContent = '.ytp-caption-window-container{display:none!important}';
 let player: HTMLElement | null = null;
-const inAd = () => Boolean(player?.classList.contains('ad-showing'));
+const inAd = () => pageProfile().is('advert', player);
+
+/** YouTube Music goes on to the next song without a navigation of its own. */
+const NEXT_SONG = 'mitaii-next-song';
 
 export const youtube: SiteAdapter = {
   site: 'youtube',
-  navigationEvents: ['yt-navigate-finish'],
-  handles: (loc) => loc.pathname === '/watch',
+  navigationEvents: ['yt-navigate-finish', NEXT_SONG],
+  handles: (loc) => pageProfile().watches(loc.pathname),
   videoId: () => new URLSearchParams(location.search).get('v') ?? '',
-  title: () => document.title.replace(/^\(\d+\)\s*/, '').replace(/ - YouTube$/, ''),
-  url: () => `https://www.youtube.com/watch?v=${youtube.videoId()}`,
+  title: () => document.title.replace(/^\(\d+\)\s*/, '').replace(/ [-|] YouTube(?: Music)?$/, ''),
+  url: () => `https://${isMusic() ? 'music' : 'www'}.youtube.com/watch?v=${youtube.videoId()}`,
+  guess: () => (isMusic() ? playingSong(player?.querySelector('video')) : undefined),
 
   async findVideo({ stale }: AdapterContext) {
     let video: HTMLVideoElement | null = null;
     for (let i = 0; i < 120 && !stale(); i++) {
-      player = document.getElementById('movie_player');
+      player = pageProfile().find('player') ?? null;
       video = player?.querySelector('video') ?? null;
       if (player && video) break;
       await sleep(500);
@@ -73,7 +79,12 @@ export const youtube: SiteAdapter = {
   watch(session) {
     const observer = new MutationObserver(() => session.overlay.setHidden(inAd()));
     if (player) observer.observe(player, { attributes: true, attributeFilter: ['class'] });
-    return () => observer.disconnect();
+    const id = youtube.videoId();
+    const next = isMusic() ? setInterval(() => youtube.videoId() !== id && document.dispatchEvent(new CustomEvent(NEXT_SONG)), 1000) : undefined;
+    return () => {
+      observer.disconnect();
+      clearInterval(next);
+    };
   },
 
   cleanup: () => hideNative.remove(),
@@ -110,6 +121,7 @@ export const youtube: SiteAdapter = {
     const label = (t: CaptionTrack) => `YouTube: ${t.name ?? `${languageName(t.languageCode)}${t.kind === 'asr' ? ' (auto-generated)' : ''}`}`; // YouTube's own name says so already
     const load = (t: CaptionTrack, tlang?: string) => async () => {
       const cues = await captionsWithRetry(t, tlang, inAd, stale);
+      hideNative.textContent = hidingRules(pageProfile().own('captions'));
       document.head.append(hideNative);
       return { cues, format: 'youtube', lang: tlang ?? t.languageCode };
     };
@@ -118,6 +130,8 @@ export const youtube: SiteAdapter = {
       // No human translation: YouTube's machine translation of the target track.
       session.addSource({ label: `YouTube: machine translation into ${languageName(settings.nativeLang)}`, lang: settings.nativeLang, origin: 'site', kind: 'translated' }, load(track, settings.nativeLang));
     }
+    // SUB-50: few songs have captions; their lyrics are looked for instead.
+    if (!track && isMusic()) return session.noSubtitlesFound(languageName(lang));
     if (!track) {
       session.setMessage(`mitaii: this video has no ${languageName(lang)} subtitles. Shift+S to load a file or search, or drop a file onto the video`);
       setTimeout(() => !stale() && session.setMessage(''), 8000);

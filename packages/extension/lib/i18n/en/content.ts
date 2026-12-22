@@ -34,9 +34,12 @@ import { german } from './german.ts'; // W60
 import { cjkWords } from './cjkWords.ts'; // W61
 import { grammar } from './grammar.ts'; // W62
 import { watchMore } from './watchMore.ts'; // W63
+import { sites } from './sites.ts'; // W71
 import { practiceContent } from './practiceContent.ts'; // W64 (DICT-13)
 import { aiTools } from './aiTools.ts'; // W58 (AI-06, AI-07, AI-08, AI-14, AI-15)
+import { comfort } from './comfort.ts'; // W70
+import { grammarLens } from './grammarLens.ts'; // W73 (KNOW-17)
 
-export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix, know, subs, mined, langDetails, watchTools, coach, seedReasons, dictPanel, miningContent, subTools, libraryPanel, depth, knowing, aiTools, watchMore, practiceContent, german, cjkWords, grammar } as const;
+export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix, know, subs, mined, langDetails, watchTools, coach, seedReasons, dictPanel, miningContent, subTools, libraryPanel, depth, knowing, aiTools, watchMore, practiceContent, german, cjkWords, grammar, comfort, sites, grammarLens } as const;
 
-export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix, ...know, ...subs, ...mined, ...langDetails, ...watchTools, ...coach, ...seedReasons, ...dictPanel, ...miningContent, ...subTools, ...libraryPanel, ...depth, ...knowing, ...aiTools, ...watchMore, ...practiceContent, ...german, ...cjkWords, ...grammar } as const;
+export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix, ...know, ...subs, ...mined, ...langDetails, ...watchTools, ...coach, ...seedReasons, ...dictPanel, ...miningContent, ...subTools, ...libraryPanel, ...depth, ...knowing, ...aiTools, ...watchMore, ...practiceContent, ...german, ...cjkWords, ...grammar, ...comfort, ...sites, ...grammarLens } as const;

@@ -100,6 +100,7 @@ describe('pieces of the search', () => {
     expect(hitToken({ id: 7, itemKey: '橋|はし', entry: hashi })).toMatchObject({ text: '橋', lemma: '橋', reading: 'はし', entryIds: [7], gloss: 'bridge', itemKey: '橋|はし', pos: 'noun' });
     expect(howLabel({ how: 'form', matched: 'Hunde' })).toBe('as “Hunde”');
     expect(howLabel({ how: 'romaji', matched: 'はし' })).toBe('by romaji');
+    expect(howLabel({ how: 'pinyin', matched: 'nei5' }, 'yue')).toBe('by Jyutping');
     expect(howLabel({ how: 'word', matched: '橋' })).toBe('');
     expect(exampleScene(hashi)).toEqual({ sentence: '橋を渡る。', translation: 'to cross a bridge', marks: [[0, 1]] });
     expect(exampleScene(hashi2)).toEqual({ sentence: '', marks: [] });

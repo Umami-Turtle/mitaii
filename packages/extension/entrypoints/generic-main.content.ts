@@ -26,6 +26,7 @@ import {
   looksLikeTtml,
   looksLikeXml,
   looksLikeThumbnails,
+  NOW_PLAYING,
   timestampMapSeconds,
   TO_PAGE,
   TRACK_FOUND,
@@ -39,6 +40,10 @@ import { installBilibiliPage } from '../lib/adapters/bilibili-page.ts';
 import { isBilibiliHost } from '../lib/adapters/bilibili-urls.ts';
 import { isNetflixHost } from '../lib/adapters/netflix-bridge.ts';
 import { installNetflixPage } from '../lib/adapters/netflix-page.ts';
+import { isPlaybackInfo, itemPage, readItem, readPlayback, SERVER_SUBTITLE, type Playing } from '../lib/adapters/media-server.ts'; // W71 (SUB-48)
+import { ARD_FILE, ARD_ITEM, ardId, isArd, overhearWetv, readArd, readIqiyi, readWetv, readZdf, WETV_ANSWER, ZDF_ANSWER, type Programme } from '../lib/adapters/broadcasters.ts'; // W71 (SUB-45)
+import { pageEndpoints } from '../lib/adapters/profiles/page.ts';
+import type { AudioTrack } from '../lib/watch/dubbed.ts'; // W71
 import { installAheadPage } from '../lib/ocr/ahead/page.ts'; // W39
 
 /** Larger bodies are not subtitles. */
@@ -82,6 +87,63 @@ export default defineContentScript({
       document.dispatchEvent(new CustomEvent(TRACK_FOUND, { detail: JSON.stringify(visible) }));
     }
 
+    // W71 (SUB-48): what a home media server's player plays, and its sound tracks.
+    let playing: Playing | undefined;
+    /** Its site named every subtitle there is: files the player loads are those, or pieces of them. */
+    let listComplete = false;
+    let serverAudio: AudioTrack[] = [];
+
+    /** Something else plays on the same page: what is listed belongs to the film before. */
+    function startPlaying(now: Playing): () => void {
+      playing = now;
+      listComplete = false;
+      tracks.clear();
+      seenUrls.clear();
+      segmentUrls.clear();
+      const tell = () => void document.dispatchEvent(new CustomEvent(NOW_PLAYING, { detail: JSON.stringify(now) }));
+      tell();
+      return tell;
+    }
+
+    // W71 (SUB-45): ARD has its answer about a programme in the page itself: asked for once more, once per programme.
+    const endpoint = pageEndpoints();
+    let asked: string | undefined;
+    async function askArd(): Promise<void> {
+      const id = active && isArd(location.hostname) ? ardId(location.pathname) : undefined;
+      if (!id || id === asked) return;
+      asked = id;
+      const text = await fetchTrackText(`${endpoint('item', ARD_ITEM)}${id}?embedded=true&mcV6=true`, nativeFetch);
+      if (asked === id && active) showProgramme(readArd(id, location.href, text));
+    }
+    function showProgramme(found: Programme | undefined): void {
+      if (!found?.tracks.length || active === false) return;
+      if (playing?.id !== found.playing.id) startPlaying(found.playing);
+      for (const { hls, ...t } of found.tracks) add({ kind: hls ? 'hls' : 'file', ...t });
+      listComplete = true;
+    }
+
+    // W71 (SUB-77): WeTV's list of subtitles comes through a script tag, not a request that can be read.
+    if (/(?:^|\.)wetv\.vip$/.test(location.hostname)) overhearWetv(document, window as unknown as Record<string, unknown>, (text) => showProgramme(readWetv(location.href, text)));
+
+    function inspectPlayback(url: string, text: string): void {
+      const found = readPlayback(url, text);
+      if (!found || active === false) return;
+      serverAudio = found.audio;
+      if (playing?.id !== found.id) {
+        const now: Playing = { id: found.id, url: itemPage(location.href, found.id) };
+        const tell = startPlaying(now);
+        // Its name, as the page itself would ask for it.
+        const api = (window as unknown as { ApiClient?: { getItem?(user: string, id: string): Promise<object>; getCurrentUserId?(): string } }).ApiClient;
+        void (async () => {
+          const item = await api?.getItem?.(api.getCurrentUserId?.() ?? '', found.id);
+          if (!item || playing !== now) return;
+          Object.assign(now, readItem(item));
+          tell();
+        })().catch(() => {});
+      }
+      for (const t of found.tracks) add({ kind: 'file', ...t });
+    }
+
     function fileName(url: string): string {
       try {
         return decodeURIComponent(new URL(url).pathname.split('/').pop() || url);
@@ -96,12 +158,15 @@ export default defineContentScript({
       }
       if (isSubtitlePlaylist(text, url)) {
         for (const s of hlsSegments(text, url)) segmentUrls.add(s);
-        add({ kind: 'hls', url });
+        if (!listComplete) add({ kind: 'hls', url });
       }
     }
 
     function inspect(url: string, contentType: string, text: string): void {
       if (!text || text.length > MAX_BODY) return;
+      if (isPlaybackInfo(url)) return inspectPlayback(url, text); // W71
+      if (WETV_ANSWER.test(url)) return showProgramme(readWetv(location.href, text)); // W71 (SUB-77)
+      if (ZDF_ANSWER.test(url)) return showProgramme(readZdf(location.href, text)); // W71 (SUB-45)
       if (looksLikeHls(url, contentType) || text.startsWith('#EXTM3U')) return void inspectHls(url, text);
       if (looksLikeDash(url, contentType)) {
         try {
@@ -111,18 +176,25 @@ export default defineContentScript({
         }
         return;
       }
+      const iqiyi = looksLikeXml(contentType) ? readIqiyi(text) : undefined; // W71 (SUB-77)
+      if (iqiyi) {
+        // The next episode comes on the same page: a session of its own.
+        const id = `iqiyi:${location.pathname}`;
+        if (playing?.id !== id) startPlaying({ id, url: location.href.split(/[?#]/)[0]!, name: document.querySelector('.iqp-video-title')?.textContent?.trim() || undefined });
+        return add({ kind: 'file', url, label: 'iQIYI', text: iqiyi });
+      }
       // TTML served as plain XML (ARD Mediathek) is known only by its body.
-      if (!(looksLikeSubtitles(url, contentType) || (looksLikeXml(contentType) && looksLikeTtml(text))) || segmentUrls.has(url)) return;
+      if (!(looksLikeSubtitles(url, contentType) || (looksLikeXml(contentType) && looksLikeTtml(text))) || segmentUrls.has(url) || (playing && (SERVER_SUBTITLE.test(url) || ARD_FILE.test(url)))) return;
       // A piece of a segmented track, met before its playlist: wait for the playlist.
       if (timestampMapSeconds(text) !== undefined || looksLikeThumbnails(text)) return;
       // W63 (SUB-75): a known player that just loaded the file knows its language and name: its entry comes first.
       pollPlayers();
       const listed = [...tracks.values()].find((t) => t.url === url);
       if (listed && listed.kind === 'file') listed.text ??= text;
-      else add({ kind: 'file', url, label: fileLabel(url), text });
+      else if (!listComplete) add({ kind: 'file', url, label: fileLabel(url), text });
     }
 
-    const interesting = (url: string, type = '') => active !== false && (looksLikeSubtitles(url, type) || looksLikeHls(url, type) || looksLikeDash(url, type) || looksLikeXml(type));
+    const interesting = (url: string, type = '') => active !== false && (isPlaybackInfo(url) || ZDF_ANSWER.test(url) || WETV_ANSWER.test(url) || looksLikeSubtitles(url, type) || looksLikeHls(url, type) || looksLikeDash(url, type) || looksLikeXml(type));
 
     /** Players found in this frame, and their tracks as sources. */
     function pollPlayers(): string | undefined {
@@ -142,8 +214,11 @@ export default defineContentScript({
       }
       return found;
     }
-    let playerTimer: ReturnType<typeof setInterval> | undefined = setInterval(pollPlayers, PLAYER_POLL_MS);
-
+    const look = () => {
+      pollPlayers();
+      void askArd().catch(() => {}); // The page's own way still works: its player's subtitles, once turned on.
+    };
+    let playerTimer: ReturnType<typeof setInterval> | undefined = setInterval(look, PLAYER_POLL_MS);
 
     window.fetch = function (input: RequestInfo | URL, init?: RequestInit) {
       const promise = nativeFetch(input, init);
@@ -214,12 +289,13 @@ export default defineContentScript({
             clearInterval(playerTimer);
             playerTimer = undefined;
           } else {
-            playerTimer ??= setInterval(pollPlayers, PLAYER_POLL_MS);
+            playerTimer ??= setInterval(look, PLAYER_POLL_MS);
+            look();
           }
           return { ok: true };
         case 'list': {
           const player = pollPlayers();
-          return { ok: true, player, tracks: [...tracks.values()].map(({ text: _t, player: _p, key: _k, ...t }) => t) };
+          return { ok: true, player, playing, tracks: [...tracks.values()].map(({ text: _t, player: _p, key: _k, ...t }) => t) };
         }
         case 'fetch':
           return { ok: true, name: fileName(request.url), text: await fetchTrackText(request.url, nativeFetch) };
@@ -227,7 +303,7 @@ export default defineContentScript({
           for (const player of PLAYERS) if (player.present()) player.setCaptionsHidden(request.hidden);
           return { ok: true };
         case 'audio': // W63 (ACQ-14)
-          return { ok: true, audio: active === false ? [] : (PLAYERS.filter((p) => p.audio && p.present()).map((p) => p.audio!()).find((a) => a.length) ?? []) };
+          return { ok: true, audio: active === false ? [] : (PLAYERS.filter((p) => p.audio && p.present()).map((p) => p.audio!()).find((a) => a.length) ?? serverAudio) };
       }
       const track = tracks.get(request.id);
       if (!track) return { ok: false, error: 'that track is gone' };

@@ -17,6 +17,7 @@ import { hanOf, readingAndMeaning, type CharacterInfo } from '../../lib/lang-det
 import { callModule } from '../../lib/modules/types.ts';
 import { loadSettings } from '../../lib/protocol.ts';
 import { StrokeOrder } from './StrokeOrder.tsx';
+import { WritingCardButton } from './WritingCardButton.tsx'; // W73 (SRS-34)
 import { WritingPractice } from './WritingPractice.tsx';
 
 const CHARACTER_LANGS = ['ja', 'zh'];
@@ -109,6 +110,7 @@ export function CharacterPage() {
                   <SegmentedControlItem value="write">{t('cjk.write.write')}</SegmentedControlItem>
                 </SegmentedControl>
                 {mode === 'write' ? <WritingPractice char={info.char} lang={lang} data={info.strokes} /> : <StrokeOrder char={info.char} lang={lang} data={info.strokes} />}
+                {mode === 'write' && <WritingCardButton lang={lang} char={info.char} />} {/* W73 (SRS-34) */}
               </>
             ) : (
               <p className="muted">{t('character.noStrokes')}</p>

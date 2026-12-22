@@ -13,6 +13,8 @@ import { t } from '../../../lib/i18n/index.ts';
 import { useT } from '../../../lib/i18n/react.tsx';
 import { ChineseTonesSetting, WordMarksSetting } from './ChineseTones.tsx'; // W62
 import { appliesTo, clearLanguage, languagesWithOwnValues, languageValues, setLanguageValue, valueFor, type PerLanguageKey } from '../../../lib/per-language.ts';
+import { LearnThroughSetting } from '../../../lib/gloss-language-setting.tsx'; // W75 (LANG-13)
+import { LanguageLook } from './LanguageLook.tsx'; // W70 (UX-13)
 import { LANGUAGES } from '../../../lib/protocol.ts';
 import type { ModeSettings, WatchSettings } from '../../../lib/watching.ts';
 import { writesWithoutSpaces } from '../../../lib/lang-details/spacing.ts'; // W57 (LANG-54)
@@ -93,8 +95,10 @@ export function PerLanguageSettings({ w, change, setMode, chineseReading, chines
       {row('gender', t('watching.gender'), t('watching.genderHint'))}
       {chinese && chineseTones}
       {lang === 'th' && <ChineseTonesSetting thai />}
-      {(!lang || lang === 'ru' || lang === 'ar') && <WordMarksSetting />}
+      {(!lang || ['ru', 'ar', 'uk', 'he'].includes(lang)) && <WordMarksSetting />}
       {(!lang || writesWithoutSpaces(lang)) && <WordSpacingSetting />}
+      {lang && <LearnThroughSetting lang={lang} />}
+      {lang && <LanguageLook w={w} lang={lang} change={change} />}
       {lang && own && (
         <div>
           <Button data-variant="ghost" onClick={() => change((cur) => clearLanguage(cur, lang))}>

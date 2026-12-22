@@ -25,7 +25,13 @@
  * shows only vulgar, slang, insulting and old words), links out to other dictionaries and pictures
  * (DICT-20, `dictionaries/links.ts`), "Open in dictionary" (DICT-18), and nested lookup of the
  * learned language's words inside definitions and examples (DICT-17, `dictionaries/nested-lookup.ts`).
+ *
+ * Wave 13 (W70): the pinned panel answers first: the headword, then the meaning in this line, then the
+ * rest. How often the word was met, its rank and the links out are under "More" at the end, which
+ * remembers being opened. On a touch screen (UX-06) the quick popup opens the panel with a tap, and the
+ * panel's last line has buttons where it otherwise names keys.
  */
+import { browser } from 'wxt/browser'; // W70
 import { pinyinMarks, type Entry, type Explanation, type KnowledgeRecord, type KnowledgeState, type Token } from '@mitaii/engine/view';
 import { AI_TRANSLATION_LABEL, callAi } from './ai/client.ts';
 import { isAiTranslated, senseSource } from './ai/translated-sense.ts';
@@ -39,7 +45,7 @@ import { PACK_ID, type DictionaryHit } from './dictionaries/types.ts';
 import { toHiragana } from './dictionaries/yomitan.ts';
 import { loadGlossSettings, ownLanguage } from './gloss-language.ts';
 import { explainWord, undoChange } from './knowledge/messages.ts';
-import { getLocale, onLocaleChange, SOURCE_LOCALE, t } from './i18n/core.ts';
+import { englishText, getLocale, onLocaleChange, SOURCE_LOCALE, t } from './i18n/core.ts';
 import { explanationText } from './overlay/explain-text.ts';
 import { ensureOverlayI18n, languageNameOf } from './overlay/i18n.ts';
 import { keyHint } from './shortcuts.ts';
@@ -47,20 +53,21 @@ import { DETAIL_FACTS, detailLines, quickDetails } from './lang-details/popup.ts
 import { accentView, characterLinks, DEPTH_FACTS, governs, governsChip, otherReadings, withoutGoverns } from './lang-details/depth.ts'; // W57
 import { callModule } from './modules/types.ts';
 import { panelThemeCss, type PanelTheme } from './overlay-appearance.ts';
+import { loadWatching, normalizeWatching, type WatchSettings } from './watching.ts'; // W70 (UX-04)
 import { getNote, saveNote, type Note } from './portability/notes.ts';
 import { send } from './protocol.ts';
 import { faceArea, placeBeside, placePopup, type Rect } from './word-popup-placement.ts';
 import css from './word-popup.css?inline';
 import { DEFAULT_LINKS, loadLinks, watchLinks, type LinkOut } from './dictionaries/links.ts'; // W45
 import { markNested, NestedLookup, nestedText } from './dictionaries/nested-lookup.ts'; // W45
-import { linksLine, openInDictionaryButton } from './dictionaries/panel-extras.ts'; // W45
+import { linksLine, openInDictionaryButton, reportButton } from './dictionaries/panel-extras.ts'; // W45
 import { importantUsage, splitUsage, usageChips } from './dictionaries/usage-tags.ts'; // W45
 import type { GuessView } from './overlay/guess.ts'; // W64
-import { loadWatching } from './watching.ts'; // W45
 import { loadWordUses, wordUsesBody } from './library/panel.ts'; // W55 (DICT-08, DICT-11)
 import type { WordUses } from './library/service.ts'; // W55
 import { knowingBlock, loadKnowingPanel, type KnowingPanel } from './knowledge/panel.ts'; // W54 (KNOW-19, KNOW-20)
 import { germanLines, loadGermanFacts, quickGerman, type GermanFacts } from './lang-details/german.ts'; // W60
+import { lensBlock } from './knowledge/grammar/lens.ts'; // W73 (KNOW-17)
 import { formLine, GRAMMAR_FACTS, grammarLineIn, grammarLines, markedHeadword, nounGrammarIn, partLabel, quickGrammar, romanReading } from './lang-details/grammar.ts'; // W62
 import { CJK_FACTS, cjkLines, quickCjk } from './lang-details/cjk.ts'; // W61
 
@@ -165,6 +172,16 @@ export interface WordView {
   guess?: GuessView;
   /** The key that undoes an automatic change while pinned, shown on the Undo button ('' or absent: none). */
   undoKey?: string;
+  /** W70 (UX-06): opened with a finger: buttons for what the keys do (in the panel) and a tap for more (in the quick popup). */
+  touch?: { actions: () => readonly PanelAction[] };
+}
+
+/** W70 (UX-06): a button of the panel opened with a finger. */
+export interface PanelAction {
+  label: string;
+  run: () => void;
+  /** The one a learner wants most often. */
+  primary?: boolean;
 }
 
 /** Something to sit next to: a word's element, or a range of page text. */
@@ -206,6 +223,8 @@ interface PanelData {
   record?: KnowledgeRecord;
   explainSeq?: number;
   undoing?: boolean;
+  /** W70: something was undone in this panel: what is true now stays in sight. */
+  undone?: boolean;
   undoError?: string;
   /** AI translations asked for in this popup, per entry id (LANG-04). */
   translations?: Map<number, Translation>;
@@ -266,6 +285,8 @@ export class WordPopup {
   private aiOn = false;
   /** The learner's own language for meanings, once read. */
   private ownLang: string | undefined;
+  /** W75 (LANG-13): the language this one is learned through, whose words in the meanings can be looked up too. */
+  private through: string | undefined;
   /** W45 (DICT-20): links out, the learner's list. */
   private links: readonly LinkOut[] = DEFAULT_LINKS;
   private linksLoaded = false;
@@ -292,7 +313,7 @@ export class WordPopup {
     // Clicks inside the panel (fold a dictionary, play audio) are the popup's own business.
     this.el.addEventListener('click', (event) => {
       event.stopPropagation();
-      if (this.view && !this.view.pinned && this.options.interactive) this.options.onRequestPin?.();
+      if (this.view && !this.view.pinned && (this.options.interactive || this.view.touch)) this.options.onRequestPin?.();
     });
   }
 
@@ -344,6 +365,7 @@ export class WordPopup {
     this.render();
     try {
       const { record, explanation } = await undoChange(this.lang, key, of);
+      panel.undone = true;
       panel.explanation = explanation;
       panel.record = record;
       panel.explainSeq = (panel.explainSeq ?? 0) + 1;
@@ -405,6 +427,7 @@ export class WordPopup {
   destroy(): void {
     this.unwatch?.();
     this.unwatchLinks?.();
+    this.unfollowTextSize?.(); // W70
     this.nested.destroy();
     this.stopTranslating();
     this.hide();
@@ -508,7 +531,13 @@ export class WordPopup {
     const foreign = loaded.some((e) => e.glossLang && e.glossLang !== this.lang);
     if (!foreign) return;
     try {
-      this.ownLang = ownLanguage(await loadGlossSettings());
+      const settings = await loadGlossSettings();
+      this.ownLang = ownLanguage(settings, this.lang);
+      const through = settings.through?.[this.lang];
+      if (through !== this.through) {
+        this.through = through;
+        if (this.view?.token === token) this.render();
+      }
     } catch {
       return;
     }
@@ -586,11 +615,27 @@ export class WordPopup {
     if (this.view?.token === token) this.render();
   }
 
+  /** W70 (UX-04): the "Text size in the word panel" setting, wherever the panel opens. */
+  private unfollowTextSize?: () => void;
+  private async followTextSize(): Promise<void> {
+    const apply = (w: WatchSettings) => {
+      this.el.style.setProperty('--mitaii-panel-text', String(w.panelText));
+      this.replace();
+    };
+    const onChange = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area === 'local' && changes.watching) apply(normalizeWatching(changes.watching.newValue as Partial<WatchSettings> | undefined));
+    };
+    browser.storage.onChanged.addListener(onChange);
+    this.unfollowTextSize = () => browser.storage.onChanged.removeListener(onChange);
+    apply(await loadWatching());
+  }
+
   private async ensureSettings(): Promise<void> {
     if (this.settingsLoaded) return;
     this.settingsLoaded = true;
     try {
       this.settings = await loadDictionarySettings();
+      void this.followTextSize(); // W70 (UX-04)
       this.unwatch = watchDictionarySettings((s) => {
         this.settings = s;
         this.render();
@@ -615,14 +660,7 @@ export class WordPopup {
     }
     const best = this.entryFor(token);
     const body: Child[] = pinned ? this.fullPanel(view, best) : this.quickLook(token, best);
-    body.push(
-      h(
-        'div',
-        'foot',
-        h('span', `chip ${state}`, STATE_LABEL[state]),
-        h('span', 'keys', (typeof view.keys === 'function' ? view.keys() : view.keys) ?? defaultKeyHints(pinned)),
-      ),
-    );
+    body.push(this.foot(view));
     const focused = this.focusedControl();
     this.el.replaceChildren(...body.filter((c): c is Node => Boolean(c)));
     // W45 (DICT-17): the learned language's words in definitions and examples can be looked up.
@@ -630,8 +668,30 @@ export class WordPopup {
     if (focused) this.restoreFocus(focused);
     this.el.classList.add('open');
     this.el.classList.toggle('pinned', pinned);
+    this.el.classList.toggle('touch', Boolean(view.touch)); // W70
     this.el.setAttribute('aria-label', token.lemma ?? token.text);
     this.place(this.anchor);
+  }
+
+  /** The word's state and the keys, or with a finger (W70, UX-06) the buttons that do the same. */
+  private foot(view: WordView): HTMLElement {
+    const chip = h('span', `chip ${view.state}`, STATE_LABEL[view.state]);
+    if (view.touch && !view.guess) {
+      if (!view.pinned) return h('div', 'foot', chip, h('span', 'keys', t('comfort.touch.more')));
+      const buttons = view.touch.actions().map((action) => {
+        const b = h('button', `panel-action${action.primary ? ' primary' : ''}`, action.label);
+        b.type = 'button';
+        b.addEventListener('click', () => action.run());
+        return b;
+      });
+      return h('div', 'foot actions', chip, ...buttons);
+    }
+    return h('div', 'foot', chip, h('span', 'keys', (typeof view.keys === 'function' ? view.keys() : view.keys) ?? defaultKeyHints(view.pinned)));
+  }
+
+  /** W70: something else on screen moved (a message under it): sit next to the word again. */
+  replace(): void {
+    if (this.view && this.anchor) this.place(this.anchor);
   }
 
   /** At most four lines: headword, meaning, form breakdown, status. */
@@ -688,13 +748,17 @@ export class WordPopup {
     const { token } = view;
     const panel = this.panelFor(token);
     const hits = panel.hits ?? [];
-    const out: Child[] = [this.panelHead(token, best, hits, panel), this.panelTools(token, best), this.stateReason(token, panel), knowingBlock(panel.knowing, this.view?.state, this.lang)]; // W54: knowingBlock
+    // W70: the word, then its meaning in this line, then the rest; counts and links are under "More" at the end.
+    const reason = this.stateReason(token, panel);
+    const act = Boolean(reason && this.reasonMatters(token, panel));
+    const out: Child[] = [this.panelHead(token, best, hits, panel), this.meaningHere(token, best), view.ai ? this.aiBlock(token, view.ai) : null, act ? reason : null];
     const grammar = grammarLineIn(this.lang, best);
     if (grammar) out.push(grammar);
     // W37: verb forms and auxiliary, measure words, tones as said, kind of name.
     out.push(...detailLines(token, best));
     if (this.lang === 'ja' || this.lang === 'zh') out.push(...cjkLines(token, best, this.lang)); // W61
     out.push(...grammarLines(this.lang, token, best)); // W62
+    out.push(lensBlock(token)); // W73 (KNOW-17): with the grammar lens on
     if (this.lang === 'de') {
       // W60: words written alike, old and short spellings, phrases, English relatives, confusable words.
       out.push(
@@ -705,7 +769,6 @@ export class WordPopup {
       );
     }
     if (token.parts?.length) out.push(partsLine(token, this.lang));
-    if (view.ai) out.push(this.aiBlock(token, view.ai));
     // W55 (DICT-11): the learner's own examples first, then the dictionaries'.
     const own = wordUsesBody(panel.library, this.lang);
     if (own.length) out.push(this.section('library', t('libraryPanel.title'), own));
@@ -728,17 +791,69 @@ export class WordPopup {
       out.push(this.section('chars', PANEL_TEXT.characters, characterLinks(charactersBody(chars, this.lang, panel.chars ?? {}, kanji), chars, this.lang, panel.charsKnown)));
     }
 
-    out.push(this.noteSection(view, best, panel));
+    // An empty note is only a button: it goes in the last line, with the others.
+    const note = this.noteSection(view, best, panel);
+    const empty = note.classList.contains('empty');
+    if (!empty) out.push(note);
+    out.push(...this.panelEnd(token, best, panel, empty ? note : null, act ? null : reason));
     return out;
   }
 
-  /** W45: "Open in dictionary" (DICT-18) and the links out (DICT-20). */
-  private panelTools(token: Token, best: Entry | undefined): HTMLElement | null {
+  /** W70: what the word means in this line, right under it: the answer a lookup is for. */
+  private meaningHere(token: Token, best: Entry | undefined): HTMLElement | null {
+    const sense = best?.senses[activeSense(token, best)];
+    const text = sense?.glosses.join('; ') || token.gloss;
+    if (!text) return null;
+    const el = h('div', 'gloss here', h('span', 'here-text', text), sense ? usageChips(importantUsage(sense.tags)) : null);
+    if (best?.glossLang) el.lang = best.glossLang;
+    return el;
+  }
+
+  /**
+   * W70: whether the reason for the word's state belongs near the top: there is something to do about it
+   * (Undo), or it was just done. A plain count ("Looked up once.") waits under "More".
+   */
+  private reasonMatters(token: Token, panel: PanelData): boolean {
+    const ex = panel.explanation;
+    // "It was taken as known, but you looked it up": this look changed what mitaii takes for granted.
+    const noLongerKnown = (['word.why.lookedUpKnown', 'word.why.glancedKnown'] as const).some((key) => ex?.text.startsWith(englishText(key))); // the engine's reason is English always
+    return Boolean(panel.undoing || panel.undone || panel.undoError || noLongerKnown || this.undoOf(token) !== undefined || ex?.cause === 'undo');
+  }
+
+  /**
+   * W70: the panel's last line: a note, "Open in dictionary" (DICT-18), and "More": how common the word is,
+   * how often it was met, how well it is known by ear, the links out (DICT-20) and the report (DICT-25).
+   */
+  private panelEnd(token: Token, best: Entry | undefined, panel: PanelData, note: HTMLElement | null, reason: HTMLElement | null): HTMLElement[] {
     const word = best?.headword ?? token.lemma ?? token.text;
     const reading = best?.reading ?? token.reading;
-    const links = linksLine(this.links, this.lang, word, this.lang === 'ja' ? reading : undefined);
-    const open = this.options.onDictionaryPage ? null : openInDictionaryButton(this.lang, word);
-    return links || open ? h('div', 'panel-tools', open, links) : null;
+    const rank = best?.freq;
+    const rest = [
+      rank != null ? h('div', 'rank', rankText(rank)) : null,
+      reason,
+      knowingBlock(panel.knowing, this.view?.state, this.lang), // W54
+      linksLine(this.links, this.lang, word, this.lang === 'ja' ? reading : undefined),
+      best?.id != null ? reportButton(this.lang, best.id, word) : null, // W75 (DICT-25)
+    ].filter((c): c is HTMLElement => Boolean(c));
+    const open = this.settings.moreOpen;
+    const more = rest.length ? h('button', 'text-button panel-more-toggle', t('comfort.panel.more')) : null;
+    if (more) {
+      more.type = 'button';
+      more.setAttribute('aria-expanded', String(open));
+      more.addEventListener('click', () => {
+        this.settings = { ...this.settings, moreOpen: !open };
+        this.render();
+        void updateDictionarySettings(() => ({ moreOpen: !open })).catch(() => {});
+      });
+    }
+    const line = h('div', 'panel-tools', this.options.onDictionaryPage ? null : openInDictionaryButton(this.lang, word), note, more);
+    const out = [line];
+    if (rest.length) {
+      const box = h('div', 'panel-more', ...rest);
+      box.hidden = !open;
+      out.push(box);
+    }
+    return out;
   }
 
   /** KNOW-14: why the word is in its state, with Undo for an automatic change made before this look. */
@@ -877,7 +992,6 @@ export class WordPopup {
         packAccent,
         h('span', 'play-group', playButton(audio), menuButton(audio, best?.headword ?? token.lemma ?? token.text)),
         bandChip(rank),
-        rank != null && h('span', 'rank', rankText(rank)),
       ),
       this.readingChoice(token, best),
       audioLine(audio),
@@ -951,7 +1065,10 @@ export class WordPopup {
   /** A dictionary's block with a header that folds it away. */
   private section(id: string, title: string, body: Node[]): HTMLElement {
     const collapsed = this.settings.collapsed.includes(id);
-    const toggle = h('button', 'section-head', h('span', 'caret', collapsed ? '▸' : '▾'), title);
+    // W75: drawn in capitals, which on a Turkish page would be Turkish ones ("BUİLT-İN"). On the text, since the button's `all: unset` drops its language too.
+    const text = h('span', '', title);
+    text.lang = getLocale();
+    const toggle = h('button', 'section-head', h('span', 'caret', collapsed ? '▸' : '▾'), text);
     toggle.type = 'button';
     toggle.setAttribute('aria-expanded', String(!collapsed));
     toggle.setAttribute('aria-label', collapsed ? PANEL_TEXT.expand(title) : PANEL_TEXT.collapse(title));
@@ -982,6 +1099,8 @@ export class WordPopup {
       const asked = this.panels.get(token)?.translations?.get(e.id);
       // The gloss layer marks meanings not in the learner's own language: monolingual ones (DICT-12), or the pack's fallback.
       const glossLang = e.glossLang;
+      // W70: the panel's own head says the first entry's word; it is not said again right under it.
+      const said = n === 0 && e === this.entryFor(token);
       out.push(
         h(
           'div',
@@ -989,9 +1108,9 @@ export class WordPopup {
           h(
             'div',
             'entry-head',
-            grammar?.article && h('span', `article ${grammar.gender}`, grammar.article),
-            h('b', undefined, e.headword),
-            e.reading && ((this.lang === 'ja' && accentView(e.reading, e)) || h('span', 'reading', this.lang === 'zh' ? pinyinMarks(e.reading) : e.reading)),
+            !said && grammar?.article && h('span', `article ${grammar.gender}`, grammar.article),
+            !said && h('b', undefined, e.headword),
+            !said && e.reading && ((this.lang === 'ja' && accentView(e.reading, e)) || h('span', 'reading', this.lang === 'zh' ? pinyinMarks(e.reading) : e.reading)),
             h('span', 'pos', e.pos.join(', ')),
             e.forms?.length ? h('span', 'forms', e.forms.slice(0, 4).join(' · ')) : null,
             n > 0 ? bandChip(e.freq) : null,
@@ -1016,7 +1135,7 @@ export class WordPopup {
                 'li',
                 cls || undefined,
                 // W45 (DICT-17): learned-language words inside it can be looked up (all of a monolingual definition).
-                nestedText(s.glosses.join('; '), glossLang === this.lang ? 'all' : 'script'),
+                glossLang && glossLang === this.through ? nestedText(s.glosses.join('; '), 'all', undefined, glossLang) : nestedText(s.glosses.join('; '), glossLang === this.lang ? 'all' : 'script'),
                 usage.length ? ' ' : null,
                 usageChips(usage),
                 gov ? ' ' : null,
@@ -1050,7 +1169,7 @@ export class WordPopup {
     const line = anchorEl?.closest('.stack') ?? anchorEl?.closest('.line');
     const p = (this.options.beside?.() ? placeBeside : placePopup)({
       bounds,
-      viewport: { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight },
+      viewport: { left: 0, top: 0, right: (el.ownerDocument.defaultView ?? window).innerWidth, bottom: (el.ownerDocument.defaultView ?? window).innerHeight },
       anchor: rectOf(anchor),
       line: line ? rectOf(line) : undefined,
       size: { width: el.offsetWidth, height: el.offsetHeight },

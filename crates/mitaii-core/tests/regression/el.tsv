@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+2558154	giannis4	Μην τολμήσεις να λυπηθείς για μένα.	Μην{μη/particle} τολμήσεις{τολμάω/verb/2s.dep} να{/particle} λυπηθείς{λυπώ/verb/pass.2s.dep} για{/prep} μένα{εμένα/pron}
+3512219	Ricardo14	Η Αθήνα είναι στην Ελλάδα.	Η{ο/article/nom.sg.f} Αθήνα{/name/nom.sg} είναι{είμαι/verb/prs.3s} στην{/prep} Ελλάδα{/name/nom.sg}
+5423448	Zeus	Στην αρχή δεν μπόρεσα να το καταλάβω.	Στην{στην/prep} αρχή{/noun/nom.sg} δεν{/particle} μπόρεσα{μπορώ/verb/pst} να{/particle} το{/pron} καταλάβω{καταλαβαίνω/verb/1s.dep}
+5572948	Zeus	Πέστε του να σταματήσει.	Πέστε{λέω/verb/imp.2p} του{/pron} να{/particle} σταματήσει{σταματάω/verb/3s.dep}
+9167211	Nylez	Δείτε τι τρέχει και σήμερα στην πόλη.	Δείτε{βλέπω/verb/2p.dep} τι{/pron} τρέχει{τρέχω/verb/prs.3s} και{/conj} σήμερα{/adv} στην{/prep} πόλη{/noun/nom.sg}
+2402777	mululatv	Πως θα μπορούσα να είμαι ρομπότ; Τα ρομπότ δεν ονειρεύονται.	Πως{πως/conj} θα{/particle} μπορούσα{μπορώ/verb/impf.1s} να{/particle} είμαι{/verb/prs.1s} ρομπότ{/noun} Τα{ο/article/nom.pl.n} ρομπότ{/noun} δεν{/particle} ονειρεύονται{ονειρεύομαι/verb/pass.prs.3p}
+3228858	Zeus	Το κορίτσι είναι άσχημο.	Το{ο/article/nom.sg.n} κορίτσι{/noun/nom.sg} είναι{είμαι/verb/prs.3s} άσχημο{άσχημος/adj/n}
+11225576	janTuki	Τελείωσα ήδη αυτό το βιβλίο.	Τελείωσα{τελειώνω/verb/pst} ήδη{/adv} αυτό{αυτός/pron/nom.acc.voc.sg.n} το{ο/article/nom.sg.n} βιβλίο{/noun/nom.sg}
+5565678	Zeus	Πες της πως είμαι έτοιμη.	Πες{λέω/verb/imp.2s} της{/pron} πως{/conj} είμαι{/verb/prs.1s} έτοιμη{έτοιμος/adj/f}
+9889219	Nylez	Ίσως, θα έρθω στην Ελλάδα αυτό το καλοκαίρι.	Ίσως{ίσως/adv} θα{/particle} έρθω{έρχομαι/verb/pass.1s.dep} στην{/prep} Ελλάδα{/name/nom.sg} αυτό{αυτός/pron/nom.acc.voc.sg.n} το{ο/article/nom.sg.n} καλοκαίρι{/noun/nom.sg}
+5321966	Zeus	Δεν ξέρω, δεν τον ρώτησα ποτέ γι' αυτό.	Δεν{δεν/particle} ξέρω{/verb/prs.1s} δεν{/particle} τον{το/pron} ρώτησα{ρωτάω/verb/pst} ποτέ{/adv} γι{για/prep} αυτό{αυτός/pron/nom.acc.voc.sg.n}
+2782741	Zeus	Θέλω να φάω το τυρί.	Θέλω{θέλω/verb/prs.1s} να{/particle} φάω{τρώω/verb/1s.dep} το{ο/article/nom.sg.n} τυρί{/noun/nom.sg}
+2394094	mululatv	Βάλε το βιβλίο πάνω στα άλλα.	Βάλε{βάζω/verb/imp.2s} το{ο/article/nom.sg.n} βιβλίο{/noun/nom.sg} πάνω{/adv} στα{/prep} άλλα{άλλος/pron/nom.pl.n}
+9331985	Nylez	Ο πρωθυπουργός είναι κατά του πολέμου.	Ο{ο/article/nom.sg.m} πρωθυπουργός{/noun/nom.sg} είναι{είμαι/verb/prs.3s} κατά{/prep} του{ο/article/gen.sg.m} πολέμου{πόλεμος/noun/gen.sg}
+1663197	glavkos	Τα πουλιά πετούσαν σε ομάδα.	Τα{ο/article/nom.pl.n} πουλιά{πουλί/noun/pl} πετούσαν{πετάω/verb/impf.3p} σε{/prep} ομάδα{/noun/nom.sg}
+1503136	glavkos	Αυτός κερδίζει το ψωμί του ως συγγραφέας.	Αυτός{αυτός/det/nom.sg.m} κερδίζει{κερδίζω/verb/prs.3s} το{ο/article/nom.sg.n} ψωμί{/noun/nom.sg} του{/pron} ως{/prep} συγγραφέας{/noun/nom.sg}
+5576862	Zeus	Είσαι από την Αυστραλία;	Είσαι{είμαι/verb/prs.2s} από{/prep} την{ο/article/acc.sg.f} Αυστραλία{/name/nom.sg}
+1317086	enteka	Τι σκοπεύεις να κάνεις απόψε;	Τι{τι/pron} σκοπεύεις{σκοπεύω/verb/prs.2s} να{/particle} κάνεις{κάνω/verb/prs.2s} απόψε{/adv}
+5541165	Zeus	Δεν είσαι υποχρεωμένος να έρθεις.	Δεν{δεν/particle} είσαι{είμαι/verb/prs.2s} υποχρεωμένος{υποχρεώνω/verb/ptcp.pst.pass} να{/particle} έρθεις{έρχομαι/verb/pass.2s.dep}
+5488433	Zeus	Πού θέλεις να φας;	Πού{πού/adv} θέλεις{θέλω/verb/prs.2s} να{/particle} φας{τρώω/verb/2s.dep}
+11778964	carlosalberto	Οι διορθωτές βελτιώνουν πολύ την ποιότητα των προτάσεών μας.	Οι{ο/article/nom.pl.m} διορθωτές{} βελτιώνουν{βελτιώνω/verb/prs.3p} πολύ{/adv} την{ο/article/acc.sg.f} ποιότητα{/noun/nom.sg} των{ο/article/gen.pl.m} προτάσεών{} μας{/pron}
+5587329	Zeus	Σ' αρέσει το τένις;	Σ{σε/pron} αρέσει{αρέσω/verb/prs.3s} το{ο/article/nom.sg.n} τένις{/noun}
+9872007	Nylez	Η ανυπακοή του ήταν μια συνειδητή πράξη.	Η{ο/article/nom.sg.f} ανυπακοή{/noun/nom.sg} του{/pron} ήταν{είμαι/verb/impf.3s} μια{ένας/article/nom.f} συνειδητή{συνειδητός/adj/f} πράξη{/noun/nom.sg}
+5470682	Zeus	Βάψατε τα μαλλιά σας;	Βάψατε{βάφω/verb/pst.2p} τα{ο/article/nom.pl.n} μαλλιά{μαλλί/noun/pl} σας{/pron}
+5413466	Zeus	Είμαι ο γιατρός σου.	Είμαι{είμαι/verb/prs.1s} ο{/article/nom.sg.m} γιατρός{/noun/nom.sg} σου{/pron}
+5607555	Zeus	Πότε φεύγεις για τη Βοστώνη;	Πότε{πότε/adv} φεύγεις{φεύγω/verb/prs.2s} για{/prep} τη{ο/article/acc.sg.f} Βοστώνη{/name/nom.sg}
+13682084	ninefi	Δεν το περίμενα καθόλου.	Δεν{δεν/particle} το{/pron} περίμενα{περιμένω/verb/impf} καθόλου{/adv}
+3003823	mululatv	Άκουσα πως τα καρότα κάνουν καλό στα μάτια.	Άκουσα{ακούω/verb/pst} πως{/conj} τα{ο/article/nom.pl.n} καρότα{καρότο/noun/pl} κάνουν{κάνω/verb/prs.3p} καλό{/noun/nom.sg} στα{/prep} μάτια{μάτι/noun/pl}
+5612434	Zeus	Θα γυρίσω στην Αυστραλία σε δύο μέρες.	Θα{θα/particle} γυρίσω{γυρίζω/verb/1s.dep} στην{/prep} Αυστραλία{/name/nom.sg} σε{/prep} δύο{/num} μέρες{}
+5418480	Zeus	Δε θα το απολαύσεις.	Δε{δεν/particle} θα{/particle} το{/pron} απολαύσεις{απολαμβάνω/verb/2s.dep}
+3233114	glavkos	Μη κάνεις τον χαζό!	Μη{μη/particle} κάνεις{κάνω/verb/prs.2s} τον{ο/article/acc.sg.m} χαζό{χαζός/adj/n}
+5487770	Zeus	Ήθελαν να κλέψουν τ' αυτοκίνητο.	Ήθελαν{θέλω/verb/impf.3p} να{/particle} κλέψουν{κλέβω/verb/3p.dep} τ{ο/article/nom.sg.n} αυτοκίνητο{/noun/nom.sg}
+5362547	Zeus	Η τάξη αποτελούνταν από 15 αγόρια και πολλά κορίτσια.	Η{ο/article/nom.sg.f} τάξη{/noun/nom.sg} αποτελούνταν{αποτελώ/verb/pass.impf.3s} από{/prep} αγόρια{αγόρι/noun/pl} και{/conj} πολλά{πολύς/adj/nom.pl.n} κορίτσια{κορίτσι/noun/pl}
+7780356	eypros	Θα ήθελε να του κλείσω ένα ταξίδι για την Αυστραλία;	Θα{θα/particle} ήθελε{θέλω/verb/impf.3s} να{/particle} του{/pron} κλείσω{κλείνω/verb/1s.dep} ένα{ένας/article/nom.n} ταξίδι{/noun/nom.sg} για{/prep} την{ο/article/acc.sg.f} Αυστραλία{/name/nom.sg}
+13921558	carlosalberto	Πάρε το χέρι μου, είμαι ένας ξένος στον παράδεισο.	Πάρε{παίρνω/verb/imp.2s} το{ο/article/nom.sg.n} χέρι{/noun/nom.sg} μου{/pron} είμαι{/verb/prs.1s} ένας{/article/nom.m} ξένος{/noun/nom.sg} στον{/prep} παράδεισο{παράδεισος/noun/acc.sg}
+11593016	carlosalberto	Ποτέ δεν είναι πολύ αργά για να μάθεις.	Ποτέ{ποτέ/adv} δεν{/particle} είναι{είμαι/verb/prs.3s} πολύ{/adv} αργά{/adv} για{/prep} να{/particle} μάθεις{μαθαίνω/verb/2s.dep}
+5512678	Zeus	Θα πεθάνουμε, αν μείνουμε εδώ.	Θα{θα/particle} πεθάνουμε{πεθαίνω/verb/1p.dep} αν{/conj} μείνουμε{μένω/verb/1p.dep} εδώ{/adv}
+2882896	glavkos	Αυτό δεν εξαρτάται από μένα.	Αυτό{αυτός/pron/nom.acc.voc.sg.n} δεν{/particle} εξαρτάται{} από{/prep} μένα{εμένα/pron}
+12019777	carlosalberto	Πηγαίναμε προς την κουζίνα.	Πηγαίναμε{πηγαίνω/verb/impf.1p} προς{/prep} την{ο/article/acc.sg.f} κουζίνα{/noun/nom.sg}
+5634298	Zeus	Τη Δευτέρα θα 'μαι έτοιμη.	Τη{ο/article/acc.sg.f} Δευτέρα{/noun/nom.sg} θα{/particle} μαι{} έτοιμη{έτοιμος/adj/f}
+5611723	Zeus	Κανείς δεν είναι τέλειος.	Κανείς{κανένας/pron/nom.m} δεν{/particle} είναι{είμαι/verb/prs.3s} τέλειος{/adj/nom.sg.m}
+7789446	eypros	Τι χρώμα είναι το ποδήλατό σου;	Τι{τι/pron} χρώμα{/noun/nom.sg} είναι{είμαι/verb/prs.3s} το{/pron} ποδήλατό{} σου{/pron}
+5633886	Zeus	Δικό σου είναι αυτό το καπέλο;	Δικό{δικός/pron/n} σου{/pron} είναι{είμαι/verb/prs.3s} αυτό{αυτός/pron/nom.acc.voc.sg.n} το{ο/article/nom.sg.n} καπέλο{/noun/nom.sg}
+5565681	Zeus	Πείτε του πως είμαι έτοιμος.	Πείτε{λέω/verb/2p.dep} του{/pron} πως{/conj} είμαι{/verb/prs.1s} έτοιμος{/adj/nom.sg.m}
+13773867	carlosalberto	Έμαθα πολλά σημαντικά μαθήματα από αυτό το βιβλίο.	Έμαθα{μαθαίνω/verb/pst} πολλά{πολύ/adv} σημαντικά{σημαντικός/adj/nom.pl.n} μαθήματα{μάθημα/noun/pl} από{/prep} αυτό{αυτός/pron/nom.acc.voc.sg.n} το{ο/article/nom.sg.n} βιβλίο{/noun/nom.sg}
+7766421	eypros	Και γω είμαι κάπως κουρασμένος.	Και{και/conj} γω{} είμαι{/verb/prs.1s} κάπως{/adv} κουρασμένος{/verb/nom.sg.m}
+5506807	Zeus	Πού 'ν' η απόδειξη;	Πού{πού/adv} ν{να/particle} η{ο/article/nom.sg.f} απόδειξη{/noun/nom.sg}
+1334534	enteka	Δεν είμαι πρωινός τύπος.	Δεν{δεν/particle} είμαι{/verb/prs.1s} πρωινός{/adj/nom.sg.m} τύπος{/noun/nom.sg}
+7790824	eypros	Ο ποδοσφαιρικός αγώνας θα ξεκινήσει στις οχτώμιση.	Ο{ο/article/nom.sg.m} ποδοσφαιρικός{/adj/nom.sg.m} αγώνας{/noun/nom.sg} θα{/particle} ξεκινήσει{ξεκινάω/verb/3s.dep} στις{/prep} οχτώμιση{}
+1318683	enteka	Πρέπει να αλλάξω λεωφορείο;	Πρέπει{πρέπει/verb/prs.3s} να{/particle} αλλάξω{αλλάζω/verb/1s.dep} λεωφορείο{/noun/nom.sg}
+3186186	piterkeo	Έχω κάτι να κάνω.	Έχω{έχω/verb/prs.1s} κάτι{/pron} να{/particle} κάνω{/verb/1s.dep}
+2844555	glavkos	Που βρήκατε αυτό το κλειδί;	Που{που/pron} βρήκατε{βρίσκω/verb/pst.2p} αυτό{αυτός/pron/nom.acc.voc.sg.n} το{ο/article/nom.sg.n} κλειδί{/noun/nom.sg}
+1307891	enteka	Ο πατέρας μου έκοψε το τσιγάρο.	Ο{ο/article/nom.sg.m} πατέρας{/noun/nom.sg} μου{/pron} έκοψε{κόβω/verb/pst.3s} το{ο/article/nom.sg.n} τσιγάρο{/noun/nom.sg}
+3017166	glavkos	Στη γάτα αρέσει να παίζει στον κήπο.	Στη{στην/prep} γάτα{/noun/nom.sg} αρέσει{αρέσω/verb/prs.3s} να{/particle} παίζει{παίζω/verb/prs.3s} στον{/prep} κήπο{κήπος/noun/acc.sg}
+7810656	eypros	Στο δρόμο για το σπίτι πέτυχα ένα παλιό φίλο.	Στο{στο/prep} δρόμο{δρόμος/noun/acc.sg} για{/prep} το{ο/article/nom.sg.n} σπίτι{/noun/nom.sg} πέτυχα{πετυχαίνω/verb/pst} ένα{ένας/article/nom.n} παλιό{παλιός/adj/n} φίλο{φίλος/noun/acc.sg}
+2365132	mululatv	Το χρήμα πηγαίνει πάντα στο χρήμα.	Το{ο/article/nom.sg.n} χρήμα{/noun/nom.sg} πηγαίνει{πηγαίνω/verb/prs.3s} πάντα{/adv} στο{/prep} χρήμα{/noun/nom.sg}
+2418587	mululatv	Τα αποτελέσματα ήταν αρνητικά.	Τα{ο/article/nom.pl.n} αποτελέσματα{αποτέλεσμα/noun/pl} ήταν{είμαι/verb/impf.3s} αρνητικά{/adv}
+8231026	ellasevia	Αυτό που θέλω τώρα είναι κάτι να φάω.	Αυτό{αυτός/pron/nom.acc.voc.sg.n} που{/pron} θέλω{/verb/prs.1s} τώρα{/adv} είναι{είμαι/verb/prs.3s} κάτι{/pron} να{/particle} φάω{τρώω/verb/1s.dep}
+10675028	amoeba	Θα είμαι πιο προσεκτικός την επόμενη φορά.	Θα{θα/particle} είμαι{/verb/prs.1s} πιο{/adv} προσεκτικός{/adj/nom.sg.m} την{ο/article/acc.sg.f} επόμενη{επόμενος/adj/f} φορά{/noun/nom.sg}
+5506364	Zeus	Δε μ' αρέσει καθόλου αυτή η πόλη.	Δε{δεν/particle} μ{με/pron} αρέσει{αρέσω/verb/prs.3s} καθόλου{/adv} αυτή{αυτός/det/f} η{ο/article/nom.sg.f} πόλη{/noun/nom.sg}
+2844778	glavkos	Ο πατέρας μου πέθανε πριν πέντε χρόνια.	Ο{ο/article/nom.sg.m} πατέρας{/noun/nom.sg} μου{/pron} πέθανε{πεθαίνω/verb/pst.3s} πριν{/conj} πέντε{/num} χρόνια{/noun/nom.pl}
+9440721	Nylez	Η προστακτική στα αγγλικά είναι ακριβώς όπως και το απαρέμφατο.	Η{ο/article/nom.sg.f} προστακτική{/noun/nom.sg} στα{/prep} αγγλικά{/noun/nom.pl} είναι{είμαι/verb/prs.3s} ακριβώς{/adv} όπως{/adv} και{/conj} το{ο/article/nom.sg.n} απαρέμφατο{/noun/nom.sg}
+9953124	lucasmg123	Δεν ήξερα, ότι κατάλαβες γαλλικά.	Δεν{δεν/particle} ήξερα{ξέρω/verb/impf} ότι{/conj} κατάλαβες{καταλαβαίνω/verb/pst.2s} γαλλικά{γαλλικός/adj/nom.pl.n}
+5523013	Zeus	Θα σου δώσω το αμάξι μου.	Θα{θα/particle} σου{/pron} δώσω{δίνω/verb/1s.dep} το{ο/article/nom.sg.n} αμάξι{/noun/nom.sg} μου{/pron}
+7768038	eypros	Προσπάθησε να διατηρείς τον εαυτό σου ζεστό.	Προσπάθησε{προσπαθώ/verb/pst.3s} να{/particle} διατηρείς{διατηρώ/verb/prs.2s} τον{ο/article/acc.sg.m} εαυτό{εαυτός/pron/acc.sg} σου{/pron} ζεστό{ζεστός/adj/n}
+2834330	glavkos	"Που είναι η Θεσσαλονίκη;" - "Στην Ελλάδα".	Που{που/pron} είναι{είμαι/verb/prs.3s} η{ο/article/nom.sg.f} Θεσσαλονίκη{/name/nom.sg} Στην{στην/prep} Ελλάδα{/name/nom.sg}
+2700022	Zeus	Αυτό το πράγμα δεν είναι ζωντανό.	Αυτό{αυτός/pron/nom.acc.voc.sg.n} το{ο/article/nom.sg.n} πράγμα{/noun/nom.sg} δεν{/particle} είναι{είμαι/verb/prs.3s} ζωντανό{ζωντανός/adj/n}
+1319198	enteka	Αυτό περνάει τα όρια.	Αυτό{αυτός/pron/nom.acc.voc.sg.n} περνάει{περνάω/verb/prs.3s} τα{ο/article/nom.pl.n} όρια{όριο/noun/nom.pl}
+4155225	glavkos	Είμαι πολύ χαρούμενη που είσαι εδώ.	Είμαι{είμαι/verb/prs.1s} πολύ{/adv} χαρούμενη{χαρούμενος/verb/f} που{/pron} είσαι{είμαι/verb/prs.2s} εδώ{/adv}
+7970859	alabama	Πού είναι η γραβάτα σου;	Πού{πού/adv} είναι{είμαι/verb/prs.3s} η{ο/article/nom.sg.f} γραβάτα{/noun/nom.sg} σου{/pron}
+1334336	enteka	Η δικαιολογία είναι χειρότερη από την πράξη.	Η{ο/article/nom.sg.f} δικαιολογία{/noun/nom.sg} είναι{είμαι/verb/prs.3s} χειρότερη{κακός/adj/nom.sg.f.cmp} από{/prep} την{ο/article/acc.sg.f} πράξη{/noun/nom.sg}
+12329079	carlosalberto	Προσπαθήστε να αναπαράγετε τη μουσική στο μυαλό σας.	Προσπαθήστε{προσπαθώ/verb/imp.2p} να{/particle} αναπαράγετε{} τη{ο/article/acc.sg.f} μουσική{/noun/nom.sg} στο{/prep} μυαλό{/noun/nom.sg} σας{/pron}
+11180800	carlosalberto	Αυτό το κουτί είναι πολύ βαρύ.	Αυτό{αυτός/pron/nom.acc.voc.sg.n} το{ο/article/nom.sg.n} κουτί{/noun/nom.sg} είναι{είμαι/verb/prs.3s} πολύ{/adv} βαρύ{βαρύς/adj/n}
+5529011	Zeus	Τι ακριβώς προσπαθείτε να αποδείξετε;	Τι{τι/pron} ακριβώς{/adv} προσπαθείτε{προσπαθώ/verb/prs.2p} να{/particle} αποδείξετε{αποδεικνύω/verb/2p.dep}
+1129915	ellasevia	Η Μαρία έχει μακριά μαλλιά.	Η{ο/article/nom.sg.f} Μαρία{/name/nom.sg} έχει{έχω/verb/prs.3s} μακριά{μακρύς/adj/f} μαλλιά{μαλλί/noun/pl}
+1418143	enteka	Δεν ξέρω τι να το κάνω.	Δεν{δεν/particle} ξέρω{/verb/prs.1s} τι{/pron} να{/particle} το{/pron} κάνω{/verb/1s.dep}
+699028	promemoria	Ο Θεός νά'ναι μαζί μας.	Ο{ο/article/nom.sg.m} Θεός{θεός/noun/nom.sg} νά'ναι{} μαζί{/adv} μας{/pron}
+2367448	mululatv	Περιμένω τη μάνα μου.	Περιμένω{περιμένω/verb/prs.1s} τη{ο/article/acc.sg.f} μάνα{/noun/nom.sg} μου{/pron}
+12199198	carlosalberto	Γιατί δεν μένουμε σπίτι;	Γιατί{γιατί/conj} δεν{/particle} μένουμε{μένω/verb/prs.1p} σπίτι{/noun/nom.sg}
+5564525	Zeus	Δεν είστε ο ξάδερφός μου.	Δεν{δεν/particle} είστε{είμαι/verb/prs.2p} ο{/article/nom.sg.m} ξάδερφός{} μου{/pron}
+5311075	Zeus	Τώρα πάμε για ύπνο.	Τώρα{τώρα/adv} πάμε{πηγαίνω/verb/prs.1p} για{/prep} ύπνο{ύπνος/noun/acc.sg}
+13632012	ninefi	Είναι σαφές ότι έχεις επείγοντα προβλήματα στο μυαλό σου.	Είναι{είμαι/verb/prs.3s} σαφές{σαφής/adj/n} ότι{/conj} έχεις{έχω/verb/prs.2s} επείγοντα{επείγων/adj/acc.sg.m} προβλήματα{πρόβλημα/noun/pl} στο{/prep} μυαλό{/noun/nom.sg} σου{/pron}
+1563558	glavkos	Αυτή ανοίγει το παράθυρο.	Αυτή{αυτός/det/f} ανοίγει{ανοίγω/verb/prs.3s} το{ο/article/nom.sg.n} παράθυρο{/noun/nom.sg}
+1556485	glavkos	Αυτή είναι δική σου ευθύνη.	Αυτή{αυτός/det/f} είναι{είμαι/verb/prs.3s} δική{δικός/pron/f} σου{/pron} ευθύνη{/noun/nom.sg}
+13724317	gizmo	Η Μαρία ταξίδεψε στη Ρωσία στις 20 Ιουνίου.	Η{ο/article/nom.sg.f} Μαρία{/name/nom.sg} ταξίδεψε{ταξιδεύω/verb/pst.3s} στη{στην/prep} Ρωσία{/name/nom.sg} στις{/prep} Ιουνίου{Ιούνιος/name/gen.sg}
+9954385	Nylez	Το υπερεκτιμημένο πολυτελές αυτοκίνητο δεν απέδωσε καλά.	Το{το/pron} υπερεκτιμημένο{} πολυτελές{πολυτελής/adj/n} αυτοκίνητο{/noun/nom.sg} δεν{/particle} απέδωσε{} καλά{/adv}
+1503692	glavkos	Άφησε τους να μπουν μέσα.	Άφησε{αφήνω/verb/pst.3s} τους{/pron} να{/particle} μπουν{μπαίνω/verb/3p.dep} μέσα{/adv}
+1526668	glavkos	Αυτό το αεροπλάνο είναι τεράστιο!	Αυτό{αυτός/pron/nom.acc.voc.sg.n} το{ο/article/nom.sg.n} αεροπλάνο{/noun/nom.sg} είναι{είμαι/verb/prs.3s} τεράστιο{τεράστιος/adj/n}
+5395277	Zeus	Πείτε μου ότι δεν είναι αλήθεια αυτό.	Πείτε{λέω/verb/2p.dep} μου{/pron} ότι{/conj} δεν{/particle} είναι{είμαι/verb/prs.3s} αλήθεια{/noun/nom.sg} αυτό{αυτός/pron/nom.acc.voc.sg.n}
+1561069	glavkos	Έκοψες το χαρτί ;	Έκοψες{κόβω/verb/pst.2s} το{ο/article/nom.sg.n} χαρτί{/noun/nom.sg}
+2770240	Zeus	Η τρέχουσα κατάσταση της χώρας δεν είναι καλή.	Η{ο/article/nom.sg.f} τρέχουσα{τρέχων/noun} κατάσταση{/noun/nom.sg} της{ο/article/gen.sg.f} χώρας{χώρα/noun/gen.sg} δεν{/particle} είναι{είμαι/verb/prs.3s} καλή{καλός/adj/f}
+9630775	TurkishReform	Θα σου δώσω δωρεάν ευτυχία.	Θα{θα/particle} σου{/pron} δώσω{δίνω/verb/1s.dep} δωρεάν{/adv} ευτυχία{/noun/nom.sg}
+11228353	carlosalberto	Ο πατέρας μου μένει στο διπλανό σπίτι.	Ο{ο/article/nom.sg.m} πατέρας{/noun/nom.sg} μου{/pron} μένει{μένω/verb/prs.3s} στο{/prep} διπλανό{διπλανός/adj/n} σπίτι{/noun/nom.sg}
+2391972	glavkos	Η συμπεριφορά της δεν είναι φυσιολογική για κορίτσι.	Η{ο/article/nom.sg.f} συμπεριφορά{/noun/nom.sg} της{/pron} δεν{/particle} είναι{είμαι/verb/prs.3s} φυσιολογική{φυσιολογικός/adj/f} για{/prep} κορίτσι{/noun/nom.sg}
+9213122	Nylez	Όπου λαλούν πολλά κοκόρια αργεί να ξημερώσει.	Όπου{όπου/adv} λαλούν{} πολλά{πολύ/adv} κοκόρια{} αργεί{αργώ/verb/prs.3s} να{/particle} ξημερώσει{ξημερώνω/verb/3s.dep}
+7796627	janMiso	Σώσε τον εαυτό σου.	Σώσε{σώζω/verb/imp.2s} τον{ο/article/acc.sg.m} εαυτό{εαυτός/pron/acc.sg} σου{/pron}
+9982401	Nylez	Ο επίσκοπος κάθεται στην καθέδρα.	Ο{ο/article/nom.sg.m} επίσκοπος{/noun/nom.sg} κάθεται{κάθομαι/verb/pass.prs.3s} στην{/prep} καθέδρα{}
+3380529	emigonza	Μπορώ να δικαιολογήσω κάθε δεκάρα που ξόδεψα.	Μπορώ{μπορώ/verb/prs.1s} να{/particle} δικαιολογήσω{δικαιολογώ/verb/1s.dep} κάθε{/pron} δεκάρα{/noun/nom.sg} που{/pron} ξόδεψα{ξοδεύω/verb/pst}
+5425128	Zeus	Με βοήθησε η προπονήτριά μου.	Με{με/pron} βοήθησε{βοηθάω/verb/pst.3s} η{Η/num} προπονήτριά{} μου{/pron}
+11220299	carlosalberto	Αυτό δεν είναι αλήθεια. Ποιος το είπε αυτό;	Αυτό{αυτός/pron/nom.acc.voc.sg.n} δεν{/particle} είναι{είμαι/verb/prs.3s} αλήθεια{/adv} Ποιος{ποιος/pron/nom.sg.m} το{/pron} είπε{λέω/verb/pst.3s} αυτό{αυτός/pron/nom.acc.voc.sg.n}

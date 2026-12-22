@@ -271,3 +271,66 @@ describe('READ-05: the popup beside vertical text', () => {
     expect(left.top).toBe(800 - 8 - 200);
   });
 });
+
+/** W70 (UX-06): one finger, down (and up again after `ms`). */
+async function finger(target: Element, ms: number, x = 15, y = 10): Promise<void> {
+  for (const type of ['pointerdown', 'pointerup']) {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y });
+    for (const [k, v] of Object.entries({ pointerType: 'touch', pointerId: 1, isPrimary: true })) Object.defineProperty(event, k, { value: v });
+    target.dispatchEvent(event);
+    if (type === 'pointerdown') await new Promise((r) => setTimeout(r, ms));
+  }
+  // The mouse events browsers make up after a tap.
+  for (const type of ['mouseover', 'mousemove', 'mousedown', 'mouseup', 'click']) target.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, clientX: x, clientY: y }));
+}
+
+describe('the reader with a finger (UX-06)', () => {
+  const popupOf = () => document.querySelector('[data-mitaii="reader-popup"]')!.shadowRoot!.querySelector<HTMLElement>('.popup')!;
+  const buttons = () => [...popupOf().querySelectorAll('.panel-action')].map((b) => b.textContent);
+  const types = () => sent.filter((r) => r.type === 'event').map((r) => (r as { event: { type: string } }).event.type);
+
+  it('a tap is a glance, a second one puts it away, a long press is the full panel with buttons', async () => {
+    const { view, content } = setUp();
+    view.show('<p>Der Hund schläft.</p>', 0);
+    intersect();
+    await settle();
+    const word = (text: string) => [...content.querySelectorAll<HTMLElement>('span.w')].find((w) => w.textContent === text)!;
+    await finger(word('Hund'), 20);
+    await settle();
+    expect(popupOf().classList.contains('open')).toBe(true);
+    expect(popupOf().classList.contains('pinned')).toBe(false); // the click after the tap does not pin it
+    expect(popupOf().querySelector('.keys')!.textContent).toBe('tap here for more');
+    await finger(word('Hund'), 20);
+    expect(popupOf().classList.contains('open')).toBe(false);
+    expect(types()).not.toContain('lookup');
+    await finger(word('schläft'), 500);
+    await settle();
+    expect(popupOf().classList.contains('pinned')).toBe(true);
+    expect(buttons()).toEqual(['Save card', 'Known', 'Ignore', 'Close']);
+    expect(types()).toContain('lookup');
+    replies.event = () => ({ key: 'schläft', state: 'known' });
+    popupOf().querySelectorAll<HTMLElement>('.panel-action')[1]!.click();
+    await vi.waitFor(() => expect(word('schläft').className).toContain('known'));
+    expect(buttons()).toEqual(['Save card', 'Not known', 'Ignore', 'Close']);
+    popupOf().querySelectorAll<HTMLElement>('.panel-action')[3]!.click();
+    expect(popupOf().classList.contains('open')).toBe(false);
+    view.destroy();
+  });
+
+  it('a tap beside the text puts the word away, and a mouse still works after it', async () => {
+    const { view, content, scroller } = setUp();
+    view.show('<p>Der Hund schläft.</p>', 0);
+    intersect();
+    await settle();
+    const hund = [...content.querySelectorAll<HTMLElement>('span.w')].find((w) => w.textContent === 'Hund')!;
+    await finger(hund, 500);
+    expect(popupOf().classList.contains('pinned')).toBe(true);
+    await finger(scroller, 20);
+    expect(popupOf().classList.contains('open')).toBe(false);
+    await new Promise((r) => setTimeout(r, 950)); // no longer a finger's own mouse events
+    hund.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(popupOf().classList.contains('pinned')).toBe(true);
+    expect(popupOf().querySelector('.panel-action')).toBeNull();
+    view.destroy();
+  });
+});

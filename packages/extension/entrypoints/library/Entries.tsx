@@ -21,6 +21,8 @@ import type { EntryKind, LibraryEntry } from '../../lib/library/catalog.ts';
 import { library } from '../../lib/library/client.ts';
 import { fold } from '../../lib/library/corpus.ts';
 import type { UnitView } from '../../lib/library/service.ts';
+import { FeedPicks } from './FeedPicks.tsx'; // W73 (DISC-17)
+import { WhatNext } from './WhatNext.tsx'; // W73 (DISC-06)
 import { clock, DifficultyChip, formatTime, percent, rateText, roughPercent, SceneLine } from '../../lib/library/ui.tsx';
 
 type Kind = 'all' | EntryKind;
@@ -28,18 +30,14 @@ type Kind = 'all' | EntryKind;
 /** Entries that match the text typed and the kind chosen. */
 export function filterEntries(entries: readonly LibraryEntry[], text: string, kind: Kind, showRemoved: boolean): LibraryEntry[] {
   const needle = fold(text.trim());
-  return entries.filter((e) => (showRemoved || !e.hidden) && (kind === 'all' || e.kind === kind) && (!needle || fold(`${e.title} ${e.seriesTitle} ${e.site ?? ''}`).includes(needle)));
-}
-
-/** DISC-15: titles not started yet with enough text to tell, fewest words missing first. */
-export function notStarted(entries: readonly LibraryEntry[]): LibraryEntry[] {
-  return entries.filter((e) => !e.hidden && e.toReady !== undefined).sort((a, b) => a.toReady! - b.toReady! || b.lastAt - a.lastAt);
+  // W73: a title that is only on the learner's list is under "What next", and here when it is looked for.
+  return entries.filter((e) => (needle || !e.id.startsWith('plan:')) && (showRemoved || !e.hidden) && (kind === 'all' || e.kind === kind) && (!needle || fold(`${e.title} ${e.seriesTitle} ${e.site ?? ''}`).includes(needle)));
 }
 
 function Where({ entry }: { entry: LibraryEntry }) {
   const t = useT();
   const parts = [
-    entry.upcoming ? t('library.entry.upcoming') : t(`library.entry.${entry.kind}`),
+    entry.id.startsWith('plan:') ? t('next.saved') : entry.upcoming ? t('library.entry.upcoming') : t(`library.entry.${entry.kind}`),
     entry.seriesTitle && entry.seriesTitle !== entry.title ? entry.seriesTitle : '',
     entry.season != null && entry.episode != null ? t('library.entry.seasonEpisode', { season: entry.season, episode: entry.episode }) : entry.episode != null ? t('library.entry.episode', { episode: entry.episode }) : '',
     entry.volume != null ? t('library.entry.volume', { volume: entry.volume }) : '',
@@ -95,41 +93,6 @@ function Again({ lang, source, again }: { lang: string; source: string; again: N
   );
 }
 
-/** DISC-15 (W64): what is not started yet, the nearest first. One line until it is opened. */
-function NotStarted({ entries, onWords }: { entries: readonly LibraryEntry[]; onWords: (series: string) => void }) {
-  const t = useT();
-  const waiting = notStarted(entries);
-  const first = waiting[0];
-  if (!first) return null;
-  return (
-    <Collapsible className="lib-waiting">
-      <CollapsibleTrigger data-variant="ghost">
-        <span>
-          {t('practice.ready.title', { count: waiting.length })} <span className="muted">· {t('practice.ready.nearest', { title: first.title, when: readyText(first.toReady!) })}</span>
-        </span>
-      </CollapsibleTrigger>
-      <CollapsiblePanel>
-        <ul className="lib-waiting-list">
-          {waiting.map((e) => (
-            <li key={e.id}>
-              <span className="lib-waiting-title" lang={e.lang}>
-                {e.title}
-              </span>
-              <span className="muted">{readyText(e.toReady!)}</span>
-              {e.toReady! > 0 && (
-                <Button data-variant="ghost" onClick={() => onWords(e.series)} aria-label={t('practice.ready.learnName', { title: e.title })}>
-                  {t('practice.ready.learn')}
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
-        <p className="muted lib-note">{t('practice.ready.how')}</p>
-      </CollapsiblePanel>
-    </Collapsible>
-  );
-}
-
 function EntryItem({ entry, onWords, onPrime, onHide }: { entry: LibraryEntry; onWords: (series: string) => void; onPrime: (source: string) => void; onHide: (entry: LibraryEntry, hidden: boolean) => void }) {
   const t = useT();
   const figures = [
@@ -165,7 +128,7 @@ function EntryItem({ entry, onWords, onPrime, onHide }: { entry: LibraryEntry; o
       <HowFar entry={entry} />
       {known && (
         <p className="lib-entry-shares">
-          {entry.ear === undefined ? t('practice.ear.reading', { percent: known }) : `${t('practice.ear.reading', { percent: known })} · ${t('practice.ear.share', { percent: roughPercent(entry.ear) })}`}
+          {entry.basis ? t('next.aboutKnown', { percent: known }) : entry.ear === undefined ? t('practice.ear.reading', { percent: known }) : `${t('practice.ear.reading', { percent: known })} · ${t('practice.ear.share', { percent: roughPercent(entry.ear) })}`}
         </p>
       )}
       {entry.toReady !== undefined && entry.label && <p className="lib-entry-shares">{sentenceCase(readyText(entry.toReady))}</p>}
@@ -234,6 +197,9 @@ export function Entries({ lang, refresh, onWords, onPrime }: { lang: string; ref
 
   return (
     <section className="lib-entries" aria-label={t('library.tab.all')}>
+      {/* W73: what to watch or read next comes first; it is out of the way while the learner looks for something. */}
+      {entries && !text && kind === 'all' && <WhatNext lang={lang} entries={entries} onWords={onWords} onPrime={onPrime} onChange={load} />}
+      {entries && !text && kind === 'all' && <FeedPicks lang={lang} entries={entries} />}
       <div className="lib-filters">
         <Field className="lib-filter">
           <FieldLabel>{t('library.filter')}</FieldLabel>
@@ -265,7 +231,6 @@ export function Entries({ lang, refresh, onWords, onPrime }: { lang: string; ref
       {!entries && !problem && <p className="muted">{t('library.loading')}</p>}
       {entries && !entries.length && <p className="muted">{t('library.empty')}</p>}
       {entries && entries.length > 0 && !shown.length && text && <p className="muted">{t('library.noMatch', { text })}</p>}
-      {entries && !text && kind === 'all' && <NotStarted entries={entries} onWords={onWords} />}
       {shown.length > 0 && <p className="muted">{t('library.count', { count: shown.length })}</p>}
       <ul className="lib-list">
         {shown.map((e) => (

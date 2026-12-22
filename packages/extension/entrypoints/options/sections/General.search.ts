@@ -10,6 +10,8 @@ export const GENERAL_SETTINGS = defineSettings('general', [
   { id: 'watchTools.clickOnly', label: 'watchToolsPages.clickOnly', hint: 'watchToolsPages.clickOnlyHint', synonyms: 'watchToolsPages.syn.clickOnly' }, // W44 (UX-05)
   { id: 'watchTools.listenFirst', label: 'watchToolsPages.listenFirst', hint: 'watchToolsPages.listenFirstShort', synonyms: 'watchToolsPages.syn.listenFirst' }, // W44 (SUB-08)
   { id: 'practice.guessWatching', label: 'practice.settings.guessWatching', hint: 'practice.settings.guessWatchingShort', synonyms: 'practice.syn.guess' }, // W64 (DICT-13)
+  { id: 'comfort.slowDense', label: 'comfortPages.slowDense', hint: 'comfortPages.slowDenseHint', synonyms: 'comfortPages.syn.slowDense' }, // W70 (SUB-19)
+  { id: 'comfort.hideKnown', label: 'comfortPages.hideKnown', hint: 'comfortPages.hideKnownShort', synonyms: 'comfortPages.syn.hideKnown' }, // W70 (SUB-09)
   { id: 'watching.rewindAfter', label: 'watching.rewindAfter', hint: 'setup.hint.rewindAfter', synonyms: 'setup.syn.rewindAfter' },
   { id: 'watching.slowRate', label: 'watching.slowRate', hint: 'setup.hint.slowRate', synonyms: 'setup.syn.slowRate' },
   { id: 'perLang.scope', label: 'setup.perLang.scope', hint: 'setup.perLang.scopeHint', synonyms: 'setup.syn.perLang' },
@@ -22,7 +24,14 @@ export const GENERAL_SETTINGS = defineSettings('general', [
   { id: 'grammar.marks', label: 'grammar.marks', hint: 'grammar.marksHint', synonyms: 'grammar.marksSyn' }, // W62 (LANG-09, LANG-69)
   { id: 'depth.spacing', label: 'depth.spacing', hint: 'depth.spacingHint', synonyms: 'depth.spacingSyn' }, // W57 (LANG-54)
   { id: 'watching.panels', label: 'watching.panels', hint: 'setup.hint.panels', synonyms: 'setup.syn.panels' },
+  { id: 'comfort.panelText', label: 'comfortPages.panelText', hint: 'comfortPages.panelTextHint', synonyms: 'comfortPages.syn.panelText' }, // W70 (UX-04)
   { id: 'watching.font', label: 'watching.font', hint: 'setup.hint.font', synonyms: 'setup.syn.font' },
+  // W70 (UX-13): shown once a language is chosen
+  { id: 'comfort.lang.font', label: 'comfortPages.lang.font', hint: 'comfortPages.lang.fontHint', synonyms: 'comfortPages.syn.language', parent: 'perLang.scope' },
+  { id: 'comfort.lang.fontName', label: 'comfortPages.lang.fontName', hint: 'comfortPages.lang.fontNameHint', synonyms: 'comfortPages.syn.language', parent: 'perLang.scope' },
+  { id: 'comfort.lang.size', label: 'comfortPages.lang.size', hint: 'comfortPages.lang.sizeHint', synonyms: 'comfortPages.syn.language', parent: 'perLang.scope' },
+  { id: 'comfort.lang.autoPause', label: 'comfortPages.lang.autoPause', hint: 'watching.autoPauseHint', synonyms: 'setup.syn.autoPause', parent: 'perLang.scope' },
+  { id: 'comfort.lang.hoverDelay', label: 'comfortPages.lang.hoverDelay', hint: 'setup.hint.hoverDelay', synonyms: 'setup.syn.hoverDelay', parent: 'perLang.scope' },
   { id: 'watching.outline', label: 'watching.outline', hint: 'setup.hint.outline', synonyms: 'setup.syn.outline' },
   { id: 'watching.translationScale', label: 'watching.translationScale', hint: 'setup.hint.translationScale', synonyms: 'setup.syn.translationScale' },
   { id: 'watching.monochrome', label: 'watching.monochrome', hint: 'watching.monochromeHint', synonyms: 'setup.syn.monochrome' },

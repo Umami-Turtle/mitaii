@@ -35,6 +35,10 @@ export interface ToolboxSettings {
   holdTranslation: boolean;
   /** W63 (DISC-03): offer to get ready before a video. */
   offerReady: boolean;
+  /** W70 (SUB-19): lines full of new words, or said fast, play a little slower. */
+  slowDense: boolean;
+  /** W70 (SUB-09, an experiment): a line whose words are all known and likely caught by ear stays hidden. */
+  hideKnown: boolean;
   /** SUB-72: the transcript shows the sound notes and speaker names the line leaves out. */
   transcriptNotes: boolean;
 }
@@ -49,6 +53,8 @@ export const DEFAULT_TOOLBOX: ToolboxSettings = {
   songsAtOnce: true,
   holdTranslation: true,
   offerReady: true,
+  slowDense: false,
+  hideKnown: false,
   transcriptNotes: true,
 };
 
@@ -70,6 +76,8 @@ export function normalizeToolbox(raw: unknown): ToolboxSettings {
     songsAtOnce: v.songsAtOnce !== false,
     holdTranslation: v.holdTranslation !== false,
     offerReady: v.offerReady !== false,
+    slowDense: v.slowDense === true,
+    hideKnown: v.hideKnown === true,
     transcriptNotes: v.transcriptNotes !== false,
   };
 }

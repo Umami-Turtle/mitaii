@@ -18,6 +18,8 @@ pub mod register; // W61 (LANG-14, LANG-39) // W61 (LANG-59)
 pub mod strokes; // W57 (LANG-35, LANG-55)
 pub mod release;
 pub mod sources;
+pub mod cantonese; // W75 (LANG-57)
+pub mod fixes; // W75 (DICT-25)
 pub mod forms; // W62 (LANG-68)
 pub mod usage; // W62 (LANG-68)
 pub mod word_facts; // W62 (LANG-68)
@@ -80,6 +82,7 @@ pub fn load(lang: &str, paths: &Paths) -> Result<Built> {
         "de" => german::build(paths),
         "ja" => japanese::build(paths),
         "zh" => chinese::build(paths),
+        cantonese::CODE => cantonese::build(paths), // W75
         // W56 (LANG-03)
         other if wiktionary::find(other).is_some() => wiktionary::build(other, paths),
         _ => Err(format!("unknown language pack: {lang}").into()),
@@ -95,16 +98,43 @@ pub struct Report {
     pub freq_coverage: f64,
 }
 
+/// A digest of the files that belong to a pack besides `dictionary.pack`: the tokeniser, the meanings in
+/// other languages, the strokes and what a language adds. Empty when there are none (W75, PLAT-22).
+fn beside<'a>(dir: &std::path::Path, manifest: &PackManifest, extra: impl Iterator<Item = &'a str>) -> Result<Vec<u8>> {
+    let mut files: Vec<String> = manifest.glosses.iter().map(|g| g.file.clone()).collect();
+    if let Some(t) = &manifest.tokenizer {
+        files.extend(t.files.iter().map(|f| format!("{}/{f}", t.dir)));
+    }
+    files.push(strokes::FILE.to_owned());
+    files.extend(extra.map(str::to_owned));
+    files.sort();
+    let mut hash = sha1_smol::Sha1::new();
+    let mut any = false;
+    for file in files {
+        let path = dir.join(&file);
+        if path.exists() {
+            any = true;
+            hash.update(file.as_bytes());
+            hash.update(&std::fs::read(path)?);
+        }
+    }
+    Ok(if any { hash.digest().bytes().to_vec() } else { Vec::new() })
+}
+
 /// Builds one language's pack into `<out>/<lang>/`, with a file of meanings
 /// for each other gloss language the sources cover.
 pub fn build(lang: &str, paths: &Paths, options: PackOptions) -> Result<Report> {
     let Built {
         mut manifest,
-        entries,
+        mut entries,
         glosses,
         grammar,
         extra,
     } = load(lang, paths)?;
+    // W75 (DICT-25): our own corrections, before anything is numbered or written.
+    for line in fixes::apply(lang, &mut entries)? {
+        println!("  data/fixes/{lang}.tsv: nothing left to correct for {line:?}; take the line out");
+    }
     let dir = paths.out.join(lang);
     std::fs::create_dir_all(&dir)?;
     // Gloss files from an earlier build that this one no longer makes.
@@ -163,7 +193,8 @@ pub fn build(lang: &str, paths: &Paths, options: PackOptions) -> Result<Report> 
 
     manifest.entries = PACK_FILE.to_owned();
     let freq_coverage = frequency::coverage(&entries);
-    let (bytes, manifest) = write::build_pack_with(manifest, &entries, &grammar, options);
+    let beside = beside(&dir, &manifest, extra.iter().map(|(name, _)| name.as_str()))?;
+    let (bytes, manifest) = write::build_pack_with(manifest, &entries, &grammar, &beside, options);
     std::fs::write(dir.join(PACK_FILE), &bytes)?;
     std::fs::write(
         dir.join(MANIFEST_FILE),

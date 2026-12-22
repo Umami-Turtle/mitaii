@@ -20,6 +20,8 @@ import { loadWatching } from '../watching.ts';
 import { askBilibili, BILI_VIDEO_CHANGED, type BilibiliInfo, type BilibiliReply } from './bilibili-bridge.ts';
 import { bccToCues, bestTrack, orderTracks, type BilibiliTrack } from './bilibili-tracks.ts';
 import { bilibiliVideoId, bilibiliVideoUrl, isBilibiliWatchPath } from './bilibili-urls.ts';
+import { hidingRules } from './profiles/page.ts';
+import { pageProfile } from './profiles/use.ts';
 import { runAdapter } from './run.ts';
 import type { AdapterContext, SiteAdapter } from './types.ts';
 
@@ -42,8 +44,6 @@ let layer: HTMLElement | undefined;
 let resize: ResizeObserver | undefined;
 
 const hideNative = document.createElement('style');
-// Bilibili's own subtitles (logged in) would show the same words twice under our line.
-hideNative.textContent = '.bpx-player-subtitle-wrap{display:none!important}';
 
 export const infoKey = (i: Pick<BilibiliInfo, 'aid' | 'cid' | 'epId'>) => `${i.aid}:${i.cid}:${i.epId ?? ''}`;
 
@@ -72,7 +72,7 @@ function makeLayer(area: HTMLElement): HTMLElement {
   el.style.cssText = 'position:absolute;left:0;right:0;top:0;bottom:0;z-index:80;pointer-events:none;';
   area.append(el);
   const fit = () => {
-    const bar = area.querySelector<HTMLElement>('.bpx-player-control-wrap');
+    const bar = pageProfile().find('controls', area);
     const height = area.getBoundingClientRect().height;
     const barHeight = bar?.getBoundingClientRect().height ?? 0;
     el.style.bottom = `${Math.round(Math.min(barHeight, height * 0.25))}px`;
@@ -80,7 +80,7 @@ function makeLayer(area: HTMLElement): HTMLElement {
   fit();
   resize = new ResizeObserver(fit);
   resize.observe(area);
-  const bar = area.querySelector('.bpx-player-control-wrap');
+  const bar = pageProfile().find('controls', area);
   if (bar) resize.observe(bar);
   return el;
 }
@@ -119,6 +119,8 @@ async function loadTrack(track: BilibiliTrack, aid: number, cid: number): Promis
     if (!fresh || fresh.url === track.url) throw error;
     cues = await fetchFile(fresh.url);
   }
+  // Bilibili's own subtitles (logged in) would show the same words twice under our line.
+  hideNative.textContent = hidingRules(pageProfile().own('captions'));
   document.head.append(hideNative);
   return { cues, format: 'bilibili', lang: track.lang };
 }
@@ -136,7 +138,7 @@ export const bilibili: SiteAdapter = {
     let video: HTMLVideoElement | null = null;
     let area: HTMLElement | null = null;
     for (let i = 0; i < 120 && !stale(); i++) {
-      area = document.querySelector<HTMLElement>('.bpx-player-video-area');
+      area = pageProfile().find('player') ?? null;
       video = area?.querySelector('video') ?? document.querySelector<HTMLVideoElement>('.bpx-player-container video');
       if (area && video) {
         const reply = await askBilibili<InfoReply | Failed>({ cmd: 'info' }, 5000).catch(() => undefined);
@@ -212,6 +214,5 @@ export function startBilibili(): void {
     const key = (event as CustomEvent<string>).detail;
     if (siteOn && (!info || key !== infoKey(info))) void runner.restart();
   });
-  window.addEventListener('pagehide', () => runner.stop());
   void check();
 }

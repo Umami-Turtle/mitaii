@@ -242,7 +242,7 @@ try {
     let rows = [];
     for (let i = 0; i < 40 && !rows.some((r) => /Addic7ed/.test(r)); i++) {
       await sleep(500);
-      rows = await manager(() => [...document.querySelectorAll('.result')].map((r) => r.innerText.replace(/\n+/g, ' | ')));
+      rows = (await manager(() => [...document.querySelectorAll('.result')].map((r) => r.innerText.replace(/\n+/g, ' | ')))) ?? []; // undefined: the page is just being replaced
     }
     if (!rows.some((r) => /Addic7ed/.test(r))) throw new Error(`Gestdown found nothing for Dark S01E01: ${JSON.stringify(rows.slice(0, 3))}`);
     await manager(() => { const row = [...document.querySelectorAll('.result')].find((r) => /Addic7ed/.test(r.textContent)); [...row.querySelectorAll('[data-slot="button"]')].find((x) => x.textContent.trim() === 'Use').click(); return 1; });

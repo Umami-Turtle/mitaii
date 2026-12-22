@@ -58,58 +58,58 @@ beforeEach(() => {
 afterEach(() => closeMain());
 
 describe('levels', () => {
-  it('has JLPT N5–N1, HSK 1–9 and A1–C2, each bigger than the last, capped at the check’s 10,000 words', () => {
+  it('has JLPT N5–N1, HSK 1 to 7–9 and A1–C2, each bigger than the last, capped at the check’s 10,000 words', () => {
     expect(LEVELS.ja!.levels.map((l) => l.name)).toEqual(['N5', 'N4', 'N3', 'N2', 'N1']);
-    expect(LEVELS.zh!.levels.map((l) => l.name)).toEqual(['HSK 1', 'HSK 2', 'HSK 3', 'HSK 4', 'HSK 5', 'HSK 6', 'HSK 7', 'HSK 8', 'HSK 9']);
+    expect(LEVELS.zh!.levels.map((l) => l.name)).toEqual(['HSK 1', 'HSK 2', 'HSK 3', 'HSK 4', 'HSK 5', 'HSK 6', 'HSK 7–9']);
     expect(LEVELS.de!.levels.map((l) => l.name)).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
     for (const { levels } of Object.values(LEVELS)) {
       const ranks = levels.map(levelSeedRank);
       expect([...ranks].sort((a, b) => a - b)).toEqual(ranks);
       expect(Math.max(...ranks)).toBeLessThanOrEqual(10000);
     }
-    expect(levelSeedRank(findLevel('ja', 'N3')!)).toBe(Math.round(3750 * LEVEL_SHARE));
+    expect(levelSeedRank(findLevel('ja', 'N3')!)).toBe(Math.round(3050 * LEVEL_SHARE));
   });
 });
 
 describe('seeding from a level (ONB-11)', () => {
   it('takes the most common words up to the level as known, with its own reason, and never over a learner’s mark', async () => {
-    await recordEvents('ja', ['w1|noun'], { type: 'mark', at: 1, state: 'ignored' });
-    await recordEvents('ja', ['w2|noun'], { type: 'lookup', at: 1 });
-    const outcome = await seedLevel('ja', 'N5');
-    const rank = levelSeedRank(findLevel('ja', 'N5')!);
+    await recordEvents('de', ['w1|noun'], { type: 'mark', at: 1, state: 'ignored' });
+    await recordEvents('de', ['w2|noun'], { type: 'lookup', at: 1 });
+    const outcome = await seedLevel('de', 'A1');
+    const rank = levelSeedRank(findLevel('de', 'A1')!);
     expect(outcome.seeded).toBe(rank - 2);
     expect(outcome.kept).toBe(2);
-    const records = await knowledgeFor('ja', ['w1|noun', 'w2|noun', 'w3|noun', `w${rank}|noun`, `w${rank + 1}|noun`]);
+    const records = await knowledgeFor('de', ['w1|noun', 'w2|noun', 'w3|noun', `w${rank}|noun`, `w${rank + 1}|noun`]);
     expect(records.get('w1|noun')?.state).toBe('ignored');
     expect(records.get('w2|noun')?.state).not.toBe('known');
     expect(records.get('w3|noun')).toMatchObject({ state: 'known', confirmed: false, change: { cause: 'assumedKnown', at: outcome.at } });
     expect(records.get(`w${rank}|noun`)?.state).toBe('known');
     expect(records.has(`w${rank + 1}|noun`)).toBe(false);
-    expect((await loadOnboarding()).levels.ja).toMatchObject({ name: 'N5', at: outcome.at, seeded: outcome.seeded });
+    expect((await loadOnboarding()).levels.de).toMatchObject({ name: 'A1', at: outcome.at, seeded: outcome.seeded });
 
     // The word popup says where it came from, in English and (via the catalogue) German.
-    const explanation = (await explain('ja', 'w3|noun')) as { text: string; seedSource?: string };
+    const explanation = (await explain('de', 'w3|noun')) as { text: string; seedSource?: string };
     expect(explanation.text).toBe(SOURCE_TEXT[LEVEL_SOURCE]);
     expect(explanation.seedSource).toBe(LEVEL_SOURCE);
   });
 
   it('a lower level takes back what a higher one added; Undo takes a level back', async () => {
-    const high = await seedLevel('ja', 'N4');
-    const low = await seedLevel('ja', 'N5');
-    expect(low.unseeded).toBe(levelSeedRank(findLevel('ja', 'N4')!) - levelSeedRank(findLevel('ja', 'N5')!));
-    expect((await knowledgeFor('ja', [`w${levelSeedRank(findLevel('ja', 'N4')!)}|noun`])).get(`w${levelSeedRank(findLevel('ja', 'N4')!)}|noun`)?.state).not.toBe('known');
+    const high = await seedLevel('de', 'A2');
+    const low = await seedLevel('de', 'A1');
+    expect(low.unseeded).toBe(levelSeedRank(findLevel('de', 'A2')!) - levelSeedRank(findLevel('de', 'A1')!));
+    expect((await knowledgeFor('de', [`w${levelSeedRank(findLevel('de', 'A2')!)}|noun`])).get(`w${levelSeedRank(findLevel('de', 'A2')!)}|noun`)?.state).not.toBe('known');
     expect(high.at).toBeLessThanOrEqual(low.at);
   });
 
   it('Undo of one seeding leaves the vocabulary check’s and the learner’s words alone', async () => {
     const { seedKnowledge } = await import('../../lib/onboarding/seed.ts');
-    await seedKnowledge('ja', words(100), 10, () => 1, 1000, SEED_SOURCE);
-    const level = await seedLevel('ja', 'N5');
-    await recordEvents('ja', ['w500|noun'], { type: 'lookup', at: level.at + 1 });
-    const undone = await undoSeeding('ja', level.at, level.at + 2);
+    await seedKnowledge('de', words(100), 10, () => 1, 1000, SEED_SOURCE);
+    const level = await seedLevel('de', 'A1');
+    await recordEvents('de', ['w500|noun'], { type: 'lookup', at: level.at + 1 });
+    const undone = await undoSeeding('de', level.at, level.at + 2);
     // Words 1–10 came from the check (kept by the level), word 500 was looked up since.
     expect(undone).toBe(level.seeded - 1);
-    const records = await knowledgeFor('ja', ['w5|noun', 'w20|noun', 'w500|noun']);
+    const records = await knowledgeFor('de', ['w5|noun', 'w20|noun', 'w500|noun']);
     expect(records.get('w5|noun')?.state).toBe('known');
     expect(records.get('w20|noun')?.state).not.toBe('known');
     expect(records.get('w500|noun')?.state).not.toBe('known');

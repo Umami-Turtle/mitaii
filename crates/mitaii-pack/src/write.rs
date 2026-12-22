@@ -60,14 +60,17 @@ pub fn build_pack(
     entries: &[Entry],
     options: PackOptions,
 ) -> (Vec<u8>, PackManifest) {
-    build_pack_with(manifest, entries, &GrammarData::default(), options)
+    build_pack_with(manifest, entries, &GrammarData::default(), &[], options)
 }
 
 /// [`build_pack`] with a grammar part after the sections (W62, LANG-68).
+/// `beside` is a digest of the files that travel with the pack (W75, PLAT-22):
+/// a new tokeniser beside the same entries is a new version too.
 pub fn build_pack_with(
     mut manifest: PackManifest,
     entries: &[Entry],
     grammar: &GrammarData,
+    beside: &[u8],
     options: PackOptions,
 ) -> (Vec<u8>, PackManifest) {
     assert!(grammar.entries.is_empty() || grammar.entries.len() == entries.len());
@@ -145,6 +148,7 @@ pub fn build_pack_with(
     let mut hash = sha1_smol::Sha1::new();
     sections.iter().for_each(|s| hash.update(s));
     hash.update(&grammar);
+    hash.update(beside);
     manifest.version = format!("{}+{}", manifest.version, &hash.digest().to_string()[..8]);
     manifest.entry_count = entries.len() as u32;
     let manifest_json = serde_json::to_vec(&manifest).expect("a manifest is plain data");
@@ -353,6 +357,9 @@ mod tests {
         assert_eq!(a.version, again.version);
         assert_ne!(a.version, b.version);
         assert_eq!(b.entry_count, 11);
+        // W75 (PLAT-22): the same entries with another tokeniser beside them.
+        let (_, c) = build_pack_with(manifest(), &entries(10), &GrammarData::default(), &[1], options);
+        assert_ne!(a.version, c.version);
     }
 
     #[test]

@@ -4,6 +4,8 @@
  */
 import { t } from '../i18n/index.ts';
 import { clockTime } from './reset-time.ts'; // W63
+import { lrclib } from './lrclib.ts'; // W71 (SUB-50)
+import { subsource } from './subsource.ts'; // W71 (ACQ-28)
 import { bytesToBase64, DownloadsUsedUp, expectOk, fileNameFrom, normalizeTitle, SessionEnded, USER_AGENT, type ProviderContext, type SubtitleProvider, type SubtitleQuery, type SubtitleResult } from './types.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -92,16 +94,23 @@ export const openSubtitles: SubtitleProvider = {
   hosts: ['api.opensubtitles.com', '*.opensubtitles.com', '*.opensubtitles.org'],
   key: 'app',
   keyUrl: 'https://www.opensubtitles.com/en/consumers',
+  ids: ['imdb'],
   supports: (q) => q.title.length > 1,
-  async search(q, { fetch, key, account }) {
+  async search(q, ctx) {
+    const { fetch, key, account } = ctx;
     // Parameters sorted and lower-cased, as the API asks (it redirects otherwise).
-    const params: Record<string, string> = { languages: OS_LANGUAGES[q.lang] ?? q.lang, query: q.title.toLowerCase() };
+    const params: Record<string, string> = { languages: OS_LANGUAGES[q.lang] ?? q.lang };
+    // W71 (ACQ-27): by the work's id when it is known; a series' id is its episodes' parent.
+    const imdb = q.ids?.imdb?.replace(/^tt0*/, '');
+    if (!imdb) params.query = q.title.toLowerCase();
+    else params[q.season != null || q.episode != null ? 'parent_imdb_id' : 'imdb_id'] = imdb;
     if (q.season != null) params.season_number = String(q.season);
     if (q.episode != null) params.episode_number = String(q.episode);
-    if (q.year != null && q.season == null) params.year = String(q.year);
+    if (q.year != null && q.season == null && !imdb) params.year = String(q.year);
     const search = Object.keys(params).sort().map((k) => `${k}=${encodeURIComponent(params[k]!)}`).join('&');
     const res = await osAnswer(await fetch(`${osBase(account)}/subtitles?${search}`, { headers: osHeaders(key!, account) }), account);
     const body = (await res.json()) as { data?: OsSubtitle[] };
+    if (imdb && !body.data?.length) return openSubtitles.search({ ...q, ids: undefined }, ctx);
     return (body.data ?? [])
       .filter((s) => s.attributes.files[0])
       .map((s): SubtitleResult => {
@@ -186,18 +195,22 @@ export const subdl: SubtitleProvider = {
   hosts: ['api.subdl.com', 'dl.subdl.com'],
   key: 'user',
   keyUrl: 'https://subdl.com/panel/api',
+  ids: ['imdb'],
   supports: (q) => q.title.length > 1,
-  async search(q, { fetch, key }) {
-    const params = new URLSearchParams({ api_key: key!, film_name: q.title, languages: q.lang.toUpperCase(), subs_per_page: '30' });
+  async search(q, ctx): Promise<SubtitleResult[]> {
+    const { fetch, key } = ctx;
+    const imdb = q.ids?.imdb; // W71 (ACQ-27)
+    const params = new URLSearchParams({ api_key: key!, ...(imdb ? { imdb_id: imdb } : { film_name: q.title }), languages: q.lang.toUpperCase(), subs_per_page: '30' });
     if (q.season != null) {
       params.set('type', 'tv');
       params.set('season_number', String(q.season));
       if (q.episode != null) params.set('episode_number', String(q.episode));
-    } else if (q.year != null) {
+    } else if (q.year != null && !imdb) {
       params.set('year', String(q.year));
     }
     const res = await expectOk(await fetch(`https://api.subdl.com/api/v1/subtitles?${params}`), 'SubDL');
     const body = (await res.json()) as { status?: boolean; error?: string; subtitles?: SubdlSubtitle[]; results?: { name?: string; year?: number }[] };
+    if (imdb && (body.status === false || !body.subtitles?.length)) return subdl.search({ ...q, ids: undefined }, ctx);
     if (body.status === false) {
       if (/not found|can't find/i.test(body.error ?? '')) return [];
       throw new Error(body.error ? t('errors.source.failedDetail', { source: 'SubDL', detail: body.error }) : t('errors.source.failed', { source: 'SubDL' }));
@@ -233,11 +246,15 @@ export const jimaku: SubtitleProvider = {
   key: 'user',
   keyUrl: 'https://jimaku.cc/account',
   languages: ['ja'],
+  ids: ['anilist'],
   supports: (q) => q.lang === 'ja' && q.title.length > 1,
   async search(q, { fetch, key }) {
     const headers = { authorization: key!, 'x-client-id': USER_AGENT };
-    const entries = (await (await expectOk(await fetch(`https://jimaku.cc/api/entries/search?query=${encodeURIComponent(q.title)}`, { headers }), 'Jimaku')).json()) as JimakuEntry[];
-    const entry = bestTitle(entries, (e) => [e.name, e.english_name ?? '', e.japanese_name ?? ''], q.title) ?? entries[0];
+    const find = async (by: string) => (await (await expectOk(await fetch(`https://jimaku.cc/api/entries/search?${by}`, { headers }), 'Jimaku')).json()) as JimakuEntry[];
+    // W71 (ACQ-27): its entries are AniList's, one a season, so the id finds the right season.
+    const [known] = q.ids?.anilist ? await find(`anilist_id=${q.ids.anilist}`) : [];
+    const entries = known ? [] : await find(`query=${encodeURIComponent(q.title)}`);
+    const entry = known ?? bestTitle(entries, (e) => [e.name, e.english_name ?? '', e.japanese_name ?? ''], q.title) ?? entries[0];
     if (!entry) return [];
     const episode = q.episode != null ? `?episode=${q.episode}` : '';
     const files = (await (await expectOk(await fetch(`https://jimaku.cc/api/entries/${entry.id}/files${episode}`, { headers }), 'Jimaku')).json()) as JimakuFile[];
@@ -336,4 +353,4 @@ export const assrtNet: SubtitleProvider = {
   },
 };
 
-export const PROVIDERS: SubtitleProvider[] = [openSubtitles, gestdown, subdl, jimaku, assrtNet];
+export const PROVIDERS: SubtitleProvider[] = [openSubtitles, gestdown, subdl, jimaku, assrtNet, subsource, lrclib];

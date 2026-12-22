@@ -24,8 +24,11 @@ import type { Direction, MangaReading, MangaSeries, MangaVolume, PageFit, PageVi
 import { addReadPages, clampPage, markPagesOnce, pageChars, spreadOf, spreadsOf, volumeProgress } from '../../lib/manga/progress.ts';
 import { volumeJobs } from '../../lib/manga/jobs.ts';
 import { jobFor, ocrAvailability, pagesFor, readPageText, type OcrAvailability } from '../../lib/manga/reading.ts';
-import { getPage, getSeries, getVolume, loadMangaReading, loadPrefs, pageSizes, savePrefs, textsOf, updateMangaReading, updateText, updateVolume } from '../../lib/manga/store.ts';
-import { PrepareText } from '../../lib/ai/PrepareText.tsx';
+import { getPage, getSeries, getVolume, loadMangaReading, loadPrefs, pageSizes, putText, removeText, savePrefs, textsOf, updateMangaReading, updateText, updateVolume } from '../../lib/manga/store.ts';
+import { PrepareText, useAiOn } from '../../lib/ai/PrepareText.tsx';
+import { ReadPage } from '../../lib/ai/ReadPage.tsx'; // W72 (AI-16)
+import { readByAi, readPoorly } from '../../lib/ai/read-page.ts'; // W72
+import { AiTag } from '../../lib/ai/parts.tsx'; // W72
 import { PreparedSenses } from '../../lib/ai/text-senses.ts';
 import { volumeAiJobs } from '../../lib/manga/ai-volume.ts';
 import { otherLanguage } from '../../lib/manga/languages.ts';
@@ -38,6 +41,7 @@ import { mangaOcr } from '../../lib/ocr/manga/index.ts';
 import { resolveKeys } from '../../lib/shortcuts.ts';
 import { requestVoiceAccess } from '../../lib/tts/download.ts';
 import { DEFAULT_WATCHING, loadWatching, type WatchSettings } from '../../lib/watching.ts';
+import { watchingFor } from '../../lib/per-language.ts'; // W70 (UX-13)
 import { formatBytes, placeUrl, Toast, Toggle, useStored, useToast } from './shared.tsx';
 import { useImmersionTime } from '../../lib/library/useTime.ts'; // W55 (DISC-13)
 
@@ -235,7 +239,7 @@ export function Reading({ volumeId, start, highlight, onBack, onWords, onMoved }
       volumeId: volume.id,
       title,
       direction: volume.direction,
-      hoverDelayMs: watching.hoverDelayMs,
+      hoverDelayMs: watchingFor(watching, lang).hoverDelayMs, // W70 (UX-13)
       prepared,
       popupTheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
       keys: resolveKeys(watching.shortcuts),
@@ -256,7 +260,7 @@ export function Reading({ volumeId, start, highlight, onBack, onWords, onMoved }
   }, [volume?.id, lang]);
 
   useEffect(() => {
-    viewRef.current?.update({ hoverDelayMs: watching.hoverDelayMs, keys: resolveKeys(watching.shortcuts), direction, title, sideText });
+    viewRef.current?.update({ hoverDelayMs: watchingFor(watching, lang).hoverDelayMs, keys: resolveKeys(watching.shortcuts), direction, title, sideText });
   }, [watching, direction, title, viewReady, sideText]);
 
   // W55 (DISC-13): time spent on the volume, in the immersion time log.
@@ -446,6 +450,8 @@ export function Reading({ volumeId, start, highlight, onBack, onWords, onMoved }
     }
   };
 
+  const aiOn = useAiOn(); // W72 (AI-16)
+  const [failedPages, setFailedPages] = useState<ReadonlySet<number>>(new Set());
   const readThisPage = async (index: number) => {
     if (!volume || readingPage !== undefined) return;
     if (!(await ensureReady())) return;
@@ -456,6 +462,7 @@ export function Reading({ volumeId, start, highlight, onBack, onWords, onMoved }
       showToast({ text: text.blocks.length ? t('manga.ocr.pageDone', { count: text.blocks.length }) : t('manga.ocr.pageEmpty') });
     } catch (error) {
       showToast({ text: t('manga.ocr.pageFailed'), detail: error instanceof Error ? error.message : String(error) });
+      setFailedPages((s) => new Set(s).add(index)); // W72
     } finally {
       setReadingPage(undefined);
     }
@@ -628,6 +635,30 @@ export function Reading({ volumeId, start, highlight, onBack, onWords, onMoved }
   const done = reading ? volumeProgress({ read: reading.read, page }, total) : 0;
   const shownText = onScreen.find((p) => !texts.get(p));
   const noTextHere = shownText !== undefined;
+  // W72 (AI-16): a page this computer's reader failed on, found nothing on, read badly, or has no way to read.
+  const forAi = aiOn ? onScreen.find((p) => readPoorly(texts.get(p)) || (!texts.get(p) && (ocr?.kind === 'unavailable' || failedPages.has(p)))) : undefined;
+  const keepAiText = async (index: number, text: MangaPageText) => {
+    if (!volume) return;
+    const before = texts.get(index);
+    try {
+      await putText(volume.id, index, text);
+    } catch (error) {
+      return showToast({ text: t('manga.ocr.pageFailed'), detail: error instanceof Error ? error.message : String(error) });
+    }
+    pageText(index, text);
+    showToast({
+      text: text.blocks.length ? t('aiWriting.page.done', { count: text.blocks.length }) : t('aiWriting.page.empty'),
+      undo: () =>
+        void (before ? putText(volume.id, index, before) : removeText(volume.id, index)).then(() =>
+          setTexts((m) => {
+            const next = new Map(m);
+            if (before) next.set(index, before);
+            else next.delete(index);
+            return next;
+          }),
+        ),
+    });
+  };
   const pagesLabel = onScreen.length > 1 ? t('manga.pageOfPair', { a: Math.min(...onScreen) + 1, b: Math.max(...onScreen) + 1, total }) : t('manga.pageOf', { page: page + 1, total });
 
   return (
@@ -773,6 +804,13 @@ export function Reading({ volumeId, start, highlight, onBack, onWords, onMoved }
         {ocr?.kind === 'download' && noTextHere && !download && <span className="muted">{t('manga.ocr.needsDownload', { size: formatBytes(ocr.status.downloadBytes, getLocale()), licence: ocr.status.licence })}</span>}
         {download && <span className="muted" role="status">{t('manga.ocr.downloading', { done: formatBytes(download.done, getLocale()), total: formatBytes(download.total, getLocale()) })}</span>}
         {ocr?.kind === 'unavailable' && noTextHere && <span className="muted">{t('manga.ocr.unavailable', { language: languageName(volume?.lang ?? '') })}</span>}
+        {/* W72 (AI-16) */}
+        {forAi !== undefined && volume && <ReadPage key={forAi} lang={volume.lang} volume={volume.id} page={forAi} onRead={(text) => void keepAiText(forAi, text)} />}
+        {onScreen.some((p) => readByAi(texts.get(p))) && (
+          <span className="muted">
+            <AiTag /> {t('aiWriting.page.label')}
+          </span>
+        )}
         {other && volume && (
           <span className="other-language" role="status">
             {t('readMore.otherLanguage', { language: languageName(other) })}
@@ -780,7 +818,8 @@ export function Reading({ volumeId, start, highlight, onBack, onWords, onMoved }
           </span>
         )}
         <span className="manga-keys muted">
-          <Rich text={t('manga.keys', keyHints)} tags={KBD} />
+          <span className="by-keys"><Rich text={t('manga.keys', keyHints)} tags={KBD} /></span>
+          <span className="by-touch">{t('comfortPages.touch.keys')}</span>
           {reading && reading.readChars > 0 && (
             <>
               {t('common.separator')}

@@ -3,10 +3,12 @@ import { vi } from 'vitest';
 
 export function makePackBrowser() {
   const store = new Map<string, unknown>();
+  const session = new Map<string, unknown>();
   const granted = new Set<string>();
   const listeners = new Set<(changes: Record<string, { newValue?: unknown }>, area: string) => void>();
   return {
     store,
+    session,
     granted,
     browser: {
       storage: {
@@ -18,6 +20,13 @@ export function makePackBrowser() {
           set: vi.fn(async (items: Record<string, unknown>) => {
             for (const [k, v] of Object.entries(items)) store.set(k, structuredClone(v));
             for (const l of listeners) l(Object.fromEntries(Object.entries(items).map(([k, v]) => [k, { newValue: v }])), 'local');
+          }),
+        },
+        // W75 (DICT-24): emptied by a browser start.
+        session: {
+          get: vi.fn(async (key: string) => (session.has(key) ? { [key]: session.get(key) } : {})),
+          set: vi.fn(async (items: Record<string, unknown>) => {
+            for (const [k, v] of Object.entries(items)) session.set(k, v);
           }),
         },
         onChanged: {

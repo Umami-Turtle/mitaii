@@ -18,7 +18,7 @@ export const manga: Translation<typeof en> = {
   'manga.import.files': 'Dateien wählen',
   'manga.import.drop': 'Dateien oder Ordner irgendwo auf diese Seite ziehen',
   'manga.import.folder': 'Ordner wählen',
-  'manga.import.hint': 'CBZ-, CBR- und ZIP-Dateien, EPUB-Comics, PDF-Dateien, ein Ordner mit Bildern oder die Bilder selbst. Jede Datei und jeder Ordner wird ein Band; Reihe und Bandnummer werden aus den Namen erraten, du kannst sie ändern. Alles bleibt in deinem Browser.',
+  'manga.import.hint': 'CBZ-, CBR- und ZIP-Dateien, EPUB-Comics, PDF-Dateien, ein Ordner mit Bildern oder die Bilder selbst. Jede Datei und jeder Ordner wird ein Band; Reihe und Bandnummer werden aus den Namen erraten, du kannst sie ändern. Die Bilder bleiben in deinem Browser.',
   'manga.import.mokuro': 'Mit Mokuro-Dateien (.mokuro oder das ältere .html) kommt der Text jeder Sprechblase mit: füg sie zusammen mit den Bildern hinzu oder allein zu einem Band, der schon da ist.',
   'manga.import.progressLabel': 'Bände werden hinzugefügt',
   'manga.import.progress': 'Seite {page} von {pages}, Band {volume} von {volumes}',

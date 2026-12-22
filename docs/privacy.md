@@ -10,7 +10,8 @@ for language learners. It has no accounts, no server of its own, no analytics an
 
 - **Nothing is sent to the people who make mitaii.** There is no mitaii server to send it to.
 - **Everything you do stays in your browser:** your words, flashcards, reviews, settings and
-  backups are stored in the browser's own extension storage on your computer.
+  backups are stored in the browser's own extension storage on your computer. Only if you set up sync does a
+  copy go elsewhere: to the folder, WebDAV service or server you choose.
 - mitaii contacts other services only to **download** the files it needs (dictionaries, voices,
   the text reader) and, **only when you turn a feature on**, to look something up for you. Each case
   is listed below.
@@ -25,7 +26,7 @@ uninstalling mitaii deletes all of it.
 
 mitaii reads the subtitles and the video picture of the page you turn it on for, on your computer,
 to show interactive subtitles and to make flashcards. It does not send them anywhere, except as
-described under "AI help" below, which you have to set up yourself.
+described under "AI help" and sync below, which you have to set up yourself.
 
 ## Which sites mitaii works on
 
@@ -41,6 +42,10 @@ download sends (your IP address and the browser's standard request headers, to t
 
 - **Dictionaries ("language packs")**, from the packs repository's site on GitHub Pages
   (`umami-turtle.github.io/mitaii-packs`), when you first use a language and when a pack is updated.
+- **What mitaii knows of video sites** (names of the parts of their pages, never code), from the same place, once
+  a day.
+- **ARD Mediathek:** on a programme's page mitaii asks ARD's own service once for its list of subtitles, from inside
+  the page, as the page itself does.
 - **Computer voices** for saying words aloud, from Hugging Face (`huggingface.co`), only when you
   choose a built-in voice.
 - **The text reader** for subtitles that are part of the video picture (PaddleOCR), from Hugging Face,
@@ -50,20 +55,35 @@ download sends (your IP address and the browser's standard request headers, to t
 
 | Feature | Off until | What is sent | To whom |
 |---|---|---|---|
-| Searching subtitle sites | you search, after a one-time consent prompt | the video's title (and season and episode, if known) as the search; the file you pick is downloaded | the sites you search: Addic7ed through Gestdown (`api.gestdown.info`), OpenSubtitles, SubDL, Jimaku |
+| Searching subtitle sites | you search, after a one-time consent prompt | the video's title (and season and episode, if known) as the search; the file you pick is downloaded | the sites you search: Addic7ed through Gestdown (`api.gestdown.info`), OpenSubtitles, SubDL, Jimaku, Assrt, Subsource; for a song its name and artist go to LRCLIB (`lrclib.net`) instead. When a site that can be searched by a film's number is asked, the title first goes to Wikidata to find that number |
 | Recordings of words by native speakers | you turn on "look recordings up online" | the word you open, to find its recordings | Wikimedia Commons, and Tatoeba for example sentences |
 | AI help | you turn it on and enter your own key or local address | the subtitle lines around the word or line you ask about, the dictionary meanings to choose from, and your key | the AI service you choose: Anthropic, OpenRouter, an OpenAI-compatible service, or Ollama on your own computer |
 | AI help: questions, line translations, literal translations, preparing a whole video | AI help is on, and you ask, or turn the line or literal translations on, or press Start | the line and the lines before it (never later ones), your question and the conversation so far; for line translations the video's title is kept on your computer only; for literal translations also the translation shown with the line; when preparing a whole video, every line of it, after you have seen the estimate | the AI service you chose |
+| Syncing your devices | you set it up in Settings → Your data and name a place | your learning data: words, cards with their pictures and sounds, answers, notes, saved lines, books and minutes, with the titles and addresses they came from; encrypted before it is sent if you choose a passphrase. Never your settings, keys or passwords for other services | only the place you named: a folder on your computer, the mitaii app on the same computer, a WebDAV server, or a server you run yourself |
 | Translating lines in the browser (Chrome, Edge) | you turn on line translations and click the download offer | nothing: the browser translates on your computer; it downloads its language model from the browser maker once | — |
 
 What these services do with a request is governed by their own privacy policies. A key you enter
-for a subtitle site or an AI service is stored in your browser and sent only to that service.
+for a subtitle site or an AI service is stored in your browser and sent only to that service. So are the
+name and password or the token for the place you sync with; the passphrase is not stored at all.
 The AI spend meter, how often you changed the AI's meaning of a word, and your questions and their
 answers are kept on your computer only; they go into your backups, and nowhere else.
 
+## The desktop app
+
+The app keeps the same rules: your data stays with it on your computer, and it asks the same services only for the same reasons. Beyond
+that, only when you call it by its key or command:
+
+- **Looking up selected text:** it reads the text you have selected at that moment. It follows what you copy only while its small window is
+  open and you switched that on there.
+- **Reading the screen:** it asks your desktop for one picture, reads it on your computer, and forgets it when you close it. No picture is
+  saved or sent.
+- **Websites opened in the app** are the sites' own pages, with cookies of the app's own; what they do is up to those sites.
+
 ## What mitaii does not do
 
-- No analytics, tracking, crash reports or advertising.
+- No analytics, tracking, crash reports or advertising. If you turn on "Keep a list of errors for a
+  report" (Settings → About), the list stays in your browser until you copy it yourself, and holds no words,
+  titles or addresses.
 - No selling or sharing of data with anyone.
 - No reading of pages you have not turned mitaii on for, except YouTube, where it runs from
   installation. Looking up words on ordinary web pages (holding Shift) works only on the sites you

@@ -20,7 +20,7 @@ export function LeechActions({ card, onChanged, heading = false }: { card: Card;
   const [done, setDone] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const name = card.kind === 'word' ? card.headword : (card.scenes[0]?.sentence ?? card.headword);
+  const name = card.kind === 'word' || card.kind === 'writing' ? card.headword : (card.scenes[0]?.sentence ?? card.headword);
   const manyScenes = card.scenes.length > 1;
 
   const act = async (action: LeechAction, mnemonic?: string) => {

@@ -6,7 +6,7 @@
  */
 import { h } from '../dom.ts';
 import { t } from '../i18n/core.ts';
-import { openDictionary } from './history-client.ts';
+import { openDictionary, openReport } from './history-client.ts';
 import { fillLink, linkName, linksFor, type LinkOut } from './links.ts';
 
 /** "Look up elsewhere: Jisho · Weblio · Wiktionary · Pictures", or null when the language has no links. */
@@ -35,6 +35,18 @@ export function openInDictionaryButton(lang: string, word: string): HTMLElement 
   b.addEventListener('click', (event) => {
     event.stopPropagation();
     void openDictionary(lang, word).catch(() => {});
+  });
+  return b;
+}
+
+/** W75 (DICT-25): the quiet button at the panel's end that opens the report page for this entry. */
+export function reportButton(lang: string, id: number, word: string): HTMLElement {
+  const b = h('button', 'text-button report-mistake', t('dictPanel.report'));
+  b.type = 'button';
+  b.setAttribute('aria-label', t('dictPanel.openDictionaryLabel', { text: t('dictPanel.report'), word }));
+  b.addEventListener('click', (event) => {
+    event.stopPropagation();
+    void openReport(lang, id, word).catch(() => {});
   });
   return b;
 }

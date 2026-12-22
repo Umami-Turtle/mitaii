@@ -10,6 +10,7 @@ import { fitInput, fitSeen, saveFit, useFit } from './fit.ts';
 import { retireCards, retiredCards, suggestRetiring, unretireCard } from './retiring.ts';
 import { makePatternCard } from './pattern-cards.ts';
 import { starterDeck, starterInfo } from './starter.ts';
+import { writingCard } from './writing-cards.ts'; // W73 (SRS-34)
 import { guessFor } from './guessing.ts'; // W64 (DICT-13)
 
 export const reviewsHandler: ModuleHandler = (message) => {
@@ -72,6 +73,8 @@ export const reviewsHandler: ModuleHandler = (message) => {
       return starterInfo(m.lang);
     case 'reviews:starterDeck':
       return starterDeck(m.lang, m.count, m.level);
+    case 'reviews:writing':
+      return writingCard(m.lang, m.char, m.make); // W73 (SRS-34)
     case 'reviews:guess':
       return guessFor(m);
     default:

@@ -255,6 +255,13 @@ try {
     const shown = await h.until(async () => { const l = await h.evaluate('plain.html', LINE); return l?.text.includes('Kino') ? l : null; }, 'the second line is not shown', 10);
     assert.ok(shown);
     const pinned = await h.evaluate('plain.html', PIN, ['Kino']);
+    // W70: the figures are under "More" at the panel's end.
+    pinned.popup = await h.evaluate('plain.html', async () => {
+      const r = document.querySelector('[data-mitaii="overlay"]').shadowRoot;
+      if (r.querySelector('.popup .panel-more-toggle')?.getAttribute('aria-expanded') === 'false') r.querySelector('.popup .panel-more-toggle').click();
+      await new Promise((res) => setTimeout(res, 300));
+      return r.querySelector('.popup').innerText.replace(/\n+/g, ' | ');
+    });
     assert.match(pinned.popup, /by ear/, pinned.popup);
     h.say('heard', `“Kino” heard ${record.heard}× (read ${record.exposures ?? 0}×); ear ${channels.ear} vs reading ${channels.reading}; panel: “${pinned.popup.match(/[^|]*by ear[^|]*/)?.[0].trim()}”`);
   }

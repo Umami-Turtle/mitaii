@@ -19,7 +19,7 @@ const backend = {
   cards: new Map<string, Card>(),
   log: [] as { id: string; before: Card; ms?: number }[],
   plan: {} as Partial<SessionPlan>,
-  reviewSettings: { retention: 0.9, minutesPerDay: 20, maxNewPerDay: 10, simpleMode: false, dayStartsAt: 4, listening: true, audioCloze: true, typedLangs: [], production: false, dictation: false, guessFirst: false, exposureNudge: false } as ReviewSettings,
+  reviewSettings: { retention: 0.9, minutesPerDay: 20, maxNewPerDay: 10, simpleMode: false, dayStartsAt: 4, listening: true, audioCloze: true, typedLangs: [], production: false, dictation: false, guessFirst: false, exposureNudge: false, layout: 'meaning' } as ReviewSettings,
   messages: [] as ModuleMessage[],
 };
 
@@ -164,7 +164,7 @@ beforeEach(() => {
   backend.log = [];
   backend.plan = {};
   backend.messages = [];
-  backend.reviewSettings = { retention: 0.9, minutesPerDay: 20, maxNewPerDay: 10, simpleMode: false, dayStartsAt: 4, listening: true, audioCloze: true, typedLangs: [], production: false, dictation: false, guessFirst: false, exposureNudge: false };
+  backend.reviewSettings = { retention: 0.9, minutesPerDay: 20, maxNewPerDay: 10, simpleMode: false, dayStartsAt: 4, listening: true, audioCloze: true, typedLangs: [], production: false, dictation: false, guessFirst: false, exposureNudge: false, layout: 'meaning' };
 });
 
 describe('review page', () => {

@@ -160,6 +160,18 @@ export async function allBookmarks(): Promise<Record<string, LineBookmark[]>> {
   return Object.fromEntries(Object.entries(everything).filter(([key, value]) => key.startsWith(BOOKMARK_KEY_PREFIX) && Array.isArray(value)) as [string, LineBookmark[]][]);
 }
 
+/** W74 (DATA-04): changes one language's list (by its storage key) in turn with every other change; removed lines lose their moments as usual. */
+export function changeBookmarks(key: string, change: (list: LineBookmark[]) => LineBookmark[]): Promise<void> {
+  return queued(async () => {
+    const stored = (await browser.storage.local.get(key))[key];
+    const before = Array.isArray(stored) ? (stored as LineBookmark[]) : [];
+    const after = change(before);
+    await browser.storage.local.set({ [key]: after });
+    const kept = new Set(after.map((b) => b.id));
+    removed(before.filter((b) => !kept.has(b.id)).map((b) => b.id));
+  });
+}
+
 /** W51: put back saved lines from a backup, replacing those kept now. */
 export function restoreBookmarks(lists: Record<string, unknown>): Promise<number> {
   return queued(async () => {

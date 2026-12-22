@@ -11,7 +11,7 @@ export const reader: Translation<typeof en> = {
   'reader.paste.hint': 'Ein Artikel, eine Geschichte, eine Buchseite: alles, was du lesen möchtest. Oder füg die Adresse einer Webseite ein.',
   'reader.paste.read': 'Diesen Text lesen',
   'reader.file.choose': 'Datei wählen',
-  'reader.file.hint': 'Text (.txt), Markdown (.md), Webseiten (.html), EPUB-Bücher und PDFs mit Text. Alles bleibt in deinem Browser.',
+  'reader.file.hint': 'Text (.txt), Markdown (.md), Webseiten (.html), EPUB-Bücher und PDFs mit Text. Alles bleibt in deinem Browser und, wenn du ihn einrichtest, in deinem Abgleich.',
   'reader.file.drop': 'Datei hier ablegen, um sie zu lesen',
   'reader.opening': 'Wird geöffnet …',
   'reader.loading': 'Wird geladen …',

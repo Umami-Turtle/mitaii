@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "mitaii",
+  "identifier": "io.github.umami-turtle.mitaii",
+  "build": {},
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null,
+      "capabilities": [
+        "pages"
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "icons/icon.png",
+      "icons/icon.ico"
+    ],
+    "category": "Education",
+    "license": "AGPL-3.0-or-later",
+    "shortDescription": "Learn languages from what you read and watch"
+  }
+}

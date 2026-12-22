@@ -24,6 +24,16 @@ body {
   line-height: 1.45;
 }
 
+/* W70 (UX-04): less motion, where the system asks for it: things change at once instead of moving. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 h1, h2, p { margin: 0; }
 
 .muted { color: var(--ui-muted-foreground); }
@@ -47,4 +57,32 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* W70: phones and narrow windows (MOB-04). Widths in em follow the browser's text size, so large text on a wide
+   screen gets the narrow layout too (UX-04). */
+@media (max-width: 45em) {
+  /* A page's title, its language and its buttons go onto a second line instead of off the screen. */
+  main > header, #root > header, #root > * > header { flex-wrap: wrap; }
+  /* A progress bar with its count takes a line of its own rather than the edge of a full one. */
+  header > .progress { min-width: 9rem; }
+  /* Tabs keep their names in one piece; the row slides sideways when they do not all fit. */
+  [data-slot="tabs-list"][data-orientation="horizontal"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  [data-slot="segmented-control"] { max-width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  [data-slot="segmented-control-item"] { flex: none; }
+  /* A long name (German) goes onto a second line inside its button. */
+  [data-slot="button"] { white-space: normal; height: auto; min-height: calc(var(--ui-spacing) * 8); padding-block: 3px; }
+  [data-slot="tabs-tab"][data-orientation="horizontal"] { flex: none; margin-bottom: 0; white-space: nowrap; }
+}
+/* The page a link to a moment opens for an instant: one line of text, off the window's edge. */
+main.moment { padding: 20px 24px; overflow-wrap: anywhere; }
+/* "Show" beside its eye, inside the field: ui-sdk makes the button as wide as the eye alone. */
+[data-slot="password-input-toggle"] { width: auto; flex: none; gap: 4px; padding-inline: 6px; }
+/* The text inside a control never decides that the page scrolls sideways. */
+[data-slot="button"], [data-slot="select-trigger"] { max-width: 100%; }
+/* W70 (UX-06): what to do with a finger instead of the keys, on a screen without a mouse. */
+.by-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .by-keys { display: none; }
+  .by-touch { display: inline; }
 }

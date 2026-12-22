@@ -355,10 +355,10 @@ function RowContent({ row, now }: { row: CardRow; now: number }) {
     <>
       <span className="row-main">
         <span className="row-word" lang={row.lang}>
-          {row.kind === 'word' ? row.headword : row.sentence}
+          {row.kind === 'word' || row.kind === 'writing' ? row.headword : row.sentence}
           {row.kind === 'word' && row.reading && row.reading !== row.headword && <span className="row-reading"> {row.reading}</span>}
         </span>
-        <span className="row-gloss muted">{row.kind === 'word' ? (row.gloss ?? row.sentence) : (row.sources[0] ?? '')}</span>
+        <span className="row-gloss muted">{row.kind === 'writing' ? [t('writingCard.kind'), row.gloss].filter(Boolean).join(t('common.separator')) : row.kind === 'word' ? (row.gloss ?? row.sentence) : (row.sources[0] ?? '')}</span>
       </span>
       <span className="row-side">
         <span className="state-badge" data-state={row.state}>

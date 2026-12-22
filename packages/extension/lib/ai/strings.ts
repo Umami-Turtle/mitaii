@@ -78,6 +78,13 @@ export const AI_TEXT = {
   get noQuestion() {
     return t('aiTools.noQuestion');
   },
+  // W72
+  get noEpisode() {
+    return t('aiWriting.noEpisode');
+  },
+  get stopped() {
+    return t('aiWriting.stopped');
+  },
   testOkModels: (n: number) => t('ai.testOkModels', { count: n }),
   testModelMissing: (model: string) => t('ai.testModelMissing', { model }),
 };

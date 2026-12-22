@@ -18,7 +18,7 @@ use std::rc::Rc;
 
 /// The languages these modules cover.
 pub(crate) fn covers(code: &str) -> bool {
-    matches!(code, "es" | "fr" | "ru" | "ko" | "ar" | "th")
+    matches!(code, "es" | "fr" | "ru" | "ko" | "ar" | "th") || super::more::covers(code)
 }
 
 /// Where a word stands in its line.
@@ -56,8 +56,8 @@ pub(crate) fn plain(code: &str, text: &str, place: Place, found: &Found) -> Vec<
     }
     order_entries(code, text, &mut entries);
     let mut out: Vec<Candidate> = entries.into_iter().map(|e| read(code, text, e, found)).collect();
-    if matches!(code, "es" | "fr" | "ru") {
-        weigh_capitals(text, place, &mut out);
+    if matches!(code, "es" | "fr" | "ru") || super::more::capitals_mark_names(code) {
+        weigh_capitals(code, text, place, &mut out);
     }
     out
 }
@@ -90,7 +90,11 @@ fn canonical(code: &str, entry: &Entry, text: &str) -> Option<String> {
 
 /// Capitals in languages that keep them for names: "Sami" in the middle of a
 /// sentence is a person, not the adjective, and "taro" is no "Taro".
-fn weigh_capitals(text: &str, place: Place, out: &mut Vec<Candidate>) {
+fn weigh_capitals(code: &str, text: &str, place: Place, out: &mut Vec<Candidate>) {
+    let later = super::more::covers(code);
+    let lower = normalize::key(code, text);
+    // W75: a word with an entry of its own is no unknown name ("Υπουργός").
+    let mut listed = false;
     let capital = capitalized(text) && !place.shouting;
     let mut common = u32::MAX;
     let mut named = false;
@@ -109,8 +113,14 @@ fn weigh_capitals(text: &str, place: Place, out: &mut Vec<Candidate>) {
         if e.first_pos() == "noun" && e.headword.chars().count() == 1 {
             c.cost += 3.0; // the name of a letter
         }
+        if later {
+            // W75: AD is no "ad", and Η is "the" at the start of a Greek line, not the number 8.
+            let sign = e.headword.chars().all(char::is_uppercase);
+            c.cost += if sign && e.headword != text { 4.0 } else if sign && e.headword.chars().count() == 1 { 3.0 } else { 0.0 };
+            listed |= normalize::key(code, &e.headword) == lower;
+        }
     }
-    if capital && !place.starts && !named && !out.is_empty() && common > 15_000 && text.chars().count() > 1 {
+    if capital && !listed && !place.starts && !named && !out.is_empty() && common > 15_000 && text.chars().count() > 1 {
         // A name the dictionary does not have.
         out.push(Candidate { pos: "name", cost: -2.0, ..Default::default() });
     }
@@ -123,6 +133,9 @@ fn candidates(code: &str, text: &str, place: Place, found: &Found) -> Vec<Candid
         "ru" => ru::candidates(text, place, found),
         "ko" => ko::candidates(text, place.after, found),
         "ar" => ar::candidates(text, place, found),
+        "he" => super::he::candidates(text, place, found), // W75
+        "tr" => super::tr::candidates(text, place, found),
+        _ if super::more::covers(code) => super::more::candidates(code, text, place, found),
         _ => th::candidates(text, found),
     }
 }
@@ -132,7 +145,7 @@ fn split(code: &str, line: &str, found: &Found) -> Vec<Token> {
     match code {
         "fr" => fr::split(tokens, found),
         "th" => th::split(tokens, found),
-        _ => tokens,
+        _ => super::more::split(code, tokens, found), // W75
     }
 }
 
@@ -167,10 +180,12 @@ fn line_tokens(code: &str, line: &str, found: &Found) -> Vec<Token> {
     match code {
         "ru" => ru::settle(&mut words, found),
         "es" | "fr" => es::settle(&mut words),
+        "ko" => super::ko_sense::settle(&mut words), // W75 (LANG-71)
         _ => {}
     }
     for (i, (_, candidates, _)) in at.into_iter().zip(words) {
         fill(code, &mut tokens[i], candidates);
+        super::more::compound(code, &mut tokens[i], found); // W75
     }
     if code == "es" || code == "fr" {
         es::mark_reflexive(code, &mut tokens, found);
@@ -212,7 +227,7 @@ pub(crate) fn fill(code: &str, t: &mut Token, candidates: Vec<Candidate>) {
         info_text(e, "roman").filter(|_| own || code == "th").map(str::to_owned)
     });
     t.roman = best.roman.or_else(|| match &best.marked {
-        Some(m) if code == "ru" => romanize::for_word(code, &like(&t.text, m), None, None),
+        Some(m) if matches!(code, "ru" | "uk") => romanize::for_word(code, &like(&t.text, m), None, None),
         // Thai has no marked form to compare with: the entry's own romanisation is the word's.
         _ if code == "th" && headword_roman.is_some() => headword_roman,
         _ => romanize::for_word(code, &t.text, best.marked.as_deref(), headword_roman.as_deref()),
@@ -228,7 +243,8 @@ pub(crate) fn fill(code: &str, t: &mut Token, candidates: Vec<Candidate>) {
 /// Marks add something: a stress mark or ё in Russian, vowels in Arabic.
 fn worth_marking(code: &str, marked: &str) -> bool {
     match code {
-        "ru" => marked.contains(['\u{0301}', 'ё', 'Ё']),
+        "ru" | "uk" => marked.contains(['\u{0301}', 'ё', 'Ё']),
+        "he" => marked.chars().any(super::he::is_point), // W75
         "ar" => marked.chars().any(|c| matches!(c, '\u{064B}'..='\u{0652}' | '\u{0670}')),
         _ => false,
     }
@@ -289,7 +305,7 @@ pub(crate) fn entry_as(found: &Found, key: &str, pos: &[&str]) -> Option<Rc<Entr
 
 /// Whether the dictionary's page for these words is a phrase worth marking.
 pub(crate) fn accepts_expression(code: &str, entry: &Entry, tokens: &[&Token]) -> bool {
-    if !matches!(code, "es" | "fr" | "ru" | "ar") {
+    if !matches!(code, "es" | "fr" | "ru" | "ar" | "it" | "pt" | "pl" | "uk" | "el" | "nl" | "sv" | "he") {
         return true;
     }
     let words = |s: &str| s.split([' ', '-', '\'', '’']).filter(|w| !w.is_empty()).count();
@@ -323,7 +339,7 @@ pub(crate) fn set_expression(tokens: &mut [Token], members: &[usize], entry: &Rc
 /// is *tener en cuenta*, "il fait la vaisselle" is *faire la vaisselle*. The
 /// shared pass (`expressions.rs`) only inflects a phrase's last word.
 pub(crate) fn mark_verb_phrases(code: &str, tokens: &mut [Token], found: &Found) {
-    if !matches!(code, "es" | "fr" | "ru") {
+    if !matches!(code, "es" | "fr" | "ru" | "it" | "pt" | "pl" | "uk" | "el" | "nl" | "sv") {
         return;
     }
     let words: Vec<usize> = (0..tokens.len()).filter(|i| tokens[*i].is_word).collect();

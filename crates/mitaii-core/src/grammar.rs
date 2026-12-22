@@ -448,8 +448,9 @@ fn could_match(form: &str, key: &str) -> bool {
         return false;
     }
     // Vowelled Arabic is long, so its length says little: count the letters.
-    let letters = |s: &str| s.chars().filter(|c| !matches!(c, '\u{0640}' | '\u{064B}'..='\u{065F}' | '\u{0670}')).count();
-    !form.starts_with(|c| ('\u{0600}'..='\u{06FF}').contains(&c)) || letters(form) == letters(key)
+    // So is Hebrew with its points.
+    let letters = |s: &str| s.chars().filter(|c| !matches!(c, '\u{0640}' | '\u{064B}'..='\u{065F}' | '\u{0670}' | '\u{0591}'..='\u{05C7}')).count();
+    !form.starts_with(|c| ('\u{0590}'..='\u{06FF}').contains(&c)) || letters(form) == letters(key)
 }
 
 /// A rule's form for one word. `stem` is the headword without its last

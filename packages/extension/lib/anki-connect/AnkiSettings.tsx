@@ -6,7 +6,7 @@
  */
 import { Button } from '@ui-sdk/react/button';
 import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox';
-import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
 import { PasswordInput, PasswordInputControl, PasswordInputToggle } from '@ui-sdk/react/password-input';
 import { useCallback, useEffect, useState } from 'react';
@@ -17,11 +17,12 @@ import { SettingSwitch } from '../mining/MiningSettings.tsx';
 import { callModule } from '../modules/types.ts';
 import { Choice, LanguageChoice } from '../portability/ui/common.tsx';
 import { loadSettings } from '../protocol.ts';
-import { ANKI_ORIGIN, type AnkiErrorKind } from './client.ts';
+import { ANKI_ORIGIN, ANKI_PORT, type AnkiErrorKind } from './client.ts';
 import { defaultMapping, FIELD_SOURCES, type FieldMapping, type FieldSource } from './mapping.ts';
 import type { ReadResult } from './read.ts';
 import type { SendResult } from './send.ts';
-import { loadAnkiSettings, saveAnkiSettings, type AnkiReadSource, type AnkiSendTarget, type AnkiSettings } from './settings.ts';
+import type { TwoWayResult } from './two-way.ts';
+import { loadAnkiSettings, parsePort, saveAnkiSettings, type AnkiReadSource, type AnkiSendTarget, type AnkiSettings } from './settings.ts';
 import '../mining/mining.css';
 
 interface Connection {
@@ -55,6 +56,7 @@ export function AnkiSettingsPanel() {
   const [fields, setFields] = useState<string[]>([]);
   const [readFields, setReadFields] = useState<string[]>([]);
   const [status, setStatus] = useState('');
+  const [badPort, setBadPort] = useState(false);
 
   const connect = useCallback(async () => {
     setBusy(true);
@@ -95,6 +97,11 @@ export function AnkiSettingsPanel() {
   if (!settings || !lang) return null;
 
   const saveKey = (key: string) => void saveAnkiSettings((s) => ({ ...s, key: key.trim() || undefined })).then(setSettings);
+  const savePort = (text: string) => {
+    const port = parsePort(text);
+    setBadPort(port === null);
+    if (port !== null) void saveAnkiSettings((s) => ({ ...s, port })).then(setSettings);
+  };
   const saveTarget = (patch: Partial<AnkiSendTarget>) => void saveAnkiSettings((s) => ({ ...s, send: { ...s.send, [lang]: { ...NO_TARGET, ...s.send[lang], ...patch } } })).then(setSettings);
   const saveSource = (patch: Partial<AnkiReadSource>) => void saveAnkiSettings((s) => ({ ...s, read: { ...s.read, [lang]: { ...NO_SOURCE, ...s.read[lang], ...patch } } })).then(setSettings);
 
@@ -153,6 +160,22 @@ export function AnkiSettingsPanel() {
     }
   };
 
+  const inStep = async () => {
+    setBusy(true);
+    setStatus('');
+    try {
+      const r = await callModule<TwoWayResult>({ type: 'anki:twoWay', lang });
+      setStatus(t('anki.twoWayDone', { in: r.in, out: r.out, notes: r.notes }));
+      setSettings(await loadAnkiSettings());
+    } catch (e) {
+      const failed = errorKind(e);
+      if (failed.kind === 'anki') setStatus(t('anki.twoWayFailed', { error: failed.message }));
+      else setProblem(failed);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const sourceName = (s: FieldSource) => t(`mining.anki.source.${s}`);
   const deckOptions = (conn?.decks ?? []).map((d) => ({ value: d, label: d }));
   const modelOptions = (conn?.models ?? []).map((m) => ({ value: m, label: m }));
@@ -170,6 +193,12 @@ export function AnkiSettingsPanel() {
             <PasswordInputToggle aria-label={t('mining.anki.showKey')}>{(state) => (state.visible ? t('common.hide') : t('common.show'))}</PasswordInputToggle>
           </PasswordInput>
           <FieldDescription>{t('mining.anki.keyHint')}</FieldDescription>
+        </Field>
+        <Field invalid={badPort}>
+          <FieldLabel>{t('anki.port')}</FieldLabel>
+          <Input defaultValue={settings.port ? String(settings.port) : ''} onValueChange={savePort} inputMode="numeric" maxLength={5} placeholder={String(ANKI_PORT)} autoComplete="off" />
+          <FieldDescription>{t('anki.portHint')}</FieldDescription>
+          {badPort && <FieldError>{t('anki.portBad')}</FieldError>}
         </Field>
       </div>
 
@@ -222,12 +251,20 @@ export function AnkiSettingsPanel() {
               <Input defaultValue={target.tags} onValueChange={(tags) => saveTarget({ tags })} spellCheck={false} />
               <FieldDescription>{t('mining.anki.tagsHint')}</FieldDescription>
             </Field>
+            <SettingSwitch label={t('anki.twoWay')} description={t('anki.twoWayHint')} checked={target.twoWay === true} onChange={(twoWay) => saveTarget({ twoWay })} />
           </div>
           <div className="mining-actions">
             <Button onClick={() => void send()} disabled={busy || !target.deck || !target.model}>
               {t('mining.anki.sendNow')}
             </Button>
+            {target.twoWay && (
+              <Button onClick={() => void inStep()} disabled={busy || !target.model}>
+                {t('anki.twoWayNow')}
+              </Button>
+            )}
           </div>
+
+          {target.twoWay && target.lastTwoWay && <p className="section-note">{t('anki.twoWayLast', { date: formatDate(target.lastTwoWay.at) })}</p>}
 
           <h4>{t('mining.anki.readTitle')}</h4>
           <p className="section-note">{t('mining.anki.readHint')}</p>
@@ -240,7 +277,7 @@ export function AnkiSettingsPanel() {
                     checked={source.decks.includes(deck)}
                     onCheckedChange={(on) => saveSource({ decks: on === true ? [...source.decks, deck] : source.decks.filter((d) => d !== deck) })}
                   >
-                    <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+                    <CheckboxIndicator />
                   </Checkbox>
                   {deck}
                 </label>
@@ -254,6 +291,7 @@ export function AnkiSettingsPanel() {
                 onChange={(field) => saveSource({ field: unlessUnset(field) })}
               />
             )}
+            {source.lastRead && <SettingSwitch label={t('anki.readAuto')} description={t('anki.readAutoHint')} checked={source.auto !== false} onChange={(auto) => saveSource({ auto })} />}
           </div>
           <div className="mining-actions">
             <Button onClick={() => void read()} disabled={busy || !source.decks.length || !source.field}>

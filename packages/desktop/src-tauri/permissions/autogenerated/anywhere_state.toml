@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-anywhere-state"
+description = "Enables the anywhere_state command without any pre-configured scope."
+commands.allow = ["anywhere_state"]
+
+[[permission]]
+identifier = "deny-anywhere-state"
+description = "Denies the anywhere_state command without any pre-configured scope."
+commands.deny = ["anywhere_state"]

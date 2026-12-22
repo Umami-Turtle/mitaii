@@ -90,10 +90,11 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
   // Which source hosts still need the learner's permission, worked out ahead of the click:
   // Firefox only shows a permission prompt straight from a click, before any await.
   useEffect(() => {
-    const usable = PROVIDERS.filter((p) => p.key === 'none' || keys[p.id] || BUILT_IN_KEYS[p.id]);
+    // Lyrics sites are asked for songs only, the others for everything else.
+    const usable = PROVIDERS.filter((p) => Boolean(p.songs) === Boolean(query.song) && (p.key === 'none' || keys[p.id] || BUILT_IN_KEYS[p.id]));
     void Promise.all(usable.map(async (p) => ((await browser.permissions.contains({ origins: originsFor([p]) })) ? [] : originsFor([p])))).then((lists) => setMissing(lists.flat()));
     void consentRequest().then(setConsent);
-  }, [keys]);
+  }, [keys, Boolean(query.song)]);
 
   const search = async () => {
     setError('');
@@ -182,6 +183,14 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
           <Input value={query.title} onChange={(e) => setQuery({ ...query, title: e.currentTarget.value })} />
         </Field>
         <div className="search-row">
+          {/* W71 (SUB-50): a song has an artist, and no season, episode or year. */}
+          {query.song && (
+            <Field>
+              <FieldLabel>{t('sitesPages.artist')}</FieldLabel>
+              <Input value={query.song.artist} onChange={(e) => setQuery({ ...query, song: { ...query.song!, artist: e.currentTarget.value } })} />
+            </Field>
+          )}
+          {!query.song && <>
           <Field>
             <FieldLabel>{t('subtitles.search.season')}</FieldLabel>
             <Input inputMode="numeric" value={query.season != null ? String(query.season) : ''} onChange={(e) => setQuery({ ...query, season: number(e.currentTarget.value) })} />
@@ -194,6 +203,7 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
             <FieldLabel>{t('subtitles.search.year')}</FieldLabel>
             <Input inputMode="numeric" value={query.year != null ? String(query.year) : ''} onChange={(e) => setQuery({ ...query, year: number(e.currentTarget.value) })} />
           </Field>
+          </>}
           <Field>
             <FieldLabel>{t('common.language')}</FieldLabel>
             <Select value={lang} onValueChange={(v) => v && setLang(v)}>

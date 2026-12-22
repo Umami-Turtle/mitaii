@@ -2,7 +2,7 @@ import type { data as en } from '../../en/data.ts';
 import type { Translation } from '../../types.ts';
 
 export const data: Translation<typeof en> = {
-  'data.intro': 'Alles, was mitaii über dein Lernen weiß, bleibt auf diesem Computer. Bring mit, was du anderswo gelernt hast, nimm alles mit und leg Sicherungen an.',
+  'data.intro': 'Alles, was mitaii über dein Lernen weiß, bleibt auf diesem Computer, außer du richtest den Abgleich ein. Bring mit, was du anderswo gelernt hast, nimm alles mit und leg Sicherungen an.',
 
   'data.importTitle': 'Bring mit, was du schon kannst',
   'data.anki.title': 'Anki-Stapel',
@@ -115,7 +115,7 @@ export const data: Translation<typeof en> = {
 
   'data.media.title': 'Bilder und Töne',
   'data.media.rule':
-    'Bilder und Töne, die mitaii aus Videos speichert, sind für dein eigenes Lernen. Sie stammen oft aus Filmen und Serien, die jemand anderem gehören. Deshalb lädt mitaii sie nie hoch und teilt sie nie, und Exporte enthalten sie nur für dich. Bitte teile, veröffentliche und lade sie nicht hoch.',
+    'Bilder und Töne, die mitaii aus Videos speichert, sind für dein eigenes Lernen. Sie stammen oft aus Filmen und Serien, die jemand anderem gehören. Deshalb teilt mitaii sie nie: Nur der Abgleich kopiert sie, wenn du ihn einrichtest, an den Ort, den du gewählt hast, und Exporte enthalten sie nur für dich. Bitte teile, veröffentliche und lade sie nicht hoch.',
 
   'data.error': 'Das hat nicht geklappt: {message}',
 };

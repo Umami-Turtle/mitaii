@@ -140,3 +140,33 @@ jobs:
 
       - name: Extension tests
         run: bun run --cwd packages/extension test
+
+      - name: Script tests
+        run: bun test scripts
+
+      # W75 (PLAT-23): the extension as a contributor would build it. Nothing is
+      # published: the results are kept with the run for two weeks, and anyone
+      # signed in to GitHub can download them there.
+      - name: Build the extension for Chromium and Firefox
+        run: |
+          bun run --cwd packages/extension build
+          bun run --cwd packages/extension build:firefox
+        env:
+          # As in the store: the packs are downloaded, not bundled.
+          MITAII_STORE_BUILD: "1"
+
+      - name: Pack the engine for people without Rust
+        run: bun run engine:pack
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine
+          path: dist/engine
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: packages/extension/.output/*-mv3
+          include-hidden-files: true
+          retention-days: 14

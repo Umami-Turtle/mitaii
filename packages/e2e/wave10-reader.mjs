@@ -409,7 +409,7 @@ try {
     h.step = 'menu';
     const items = await h.message({ type: 'readerMenu:items' });
     const titles = items.map((x) => x.title);
-    assert.deepEqual(titles, ['Read selection in mitaii', 'Open this page in mitaii’s reader', 'Read this link in mitaii']);
+    assert.deepEqual(titles, ['Read selection in mitaii', 'Open this page in mitaii’s reader', 'Read this link in mitaii', 'Watch or read later with mitaii']);
     assert.deepEqual(items[0].contexts, ['selection']);
     await h.open(`${site}/selection.html`);
     const before = await h.evaluate('/selection.html', () => ({ html: document.documentElement.outerHTML.length, body: document.body.innerHTML, mitaii: document.querySelectorAll('[data-mitaii]').length }));

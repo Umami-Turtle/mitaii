@@ -22,7 +22,7 @@ import { onEngineReset } from '@mitaii/engine';
 import { GLOSS_SETTINGS_KEY, glossFileFor, glossTranslator, loadGlossSettings, ownLanguage, type GlossSettings } from './gloss-language.ts';
 import { UPDATE_CHECK_MS } from './packs/config.ts';
 import { installGlosses, installPack, installProgress, releasePackQuietly } from './packs/download.ts';
-import { readStoredFile, storedPack, updateStoredPack } from './packs/store.ts';
+import { applyHeld, readStoredFile, storedPack, updateStoredPack } from './packs/store.ts';
 import type { PackInfo } from './packs/types.ts';
 import type { PackStatus } from './protocol.ts';
 import { addUserWord, loadUserWords, removeUserWord } from './overlay/user-words.ts';
@@ -34,6 +34,21 @@ const packUrl = (lang: string, file: string) => url(`/packs/${lang}/${file}`);
 export const engineReady = (): Promise<unknown> => initEngine(url('/engine.wasm'));
 
 // ------------------------------------------------------------- pack files
+
+/**
+ * W75 (DICT-24): puts downloaded updates in use once per browser start. `storage.session` is empty exactly
+ * then (and after the extension itself was updated), while the background restarts many times in between.
+ */
+let updatesApplied: Promise<void> | undefined;
+const STARTED_KEY = 'packs:started';
+function applyUpdates(): Promise<void> {
+  updatesApplied ??= (async () => {
+    if ((await browser.storage.session.get(STARTED_KEY))[STARTED_KEY]) return;
+    await applyHeld();
+    await browser.storage.session.set({ [STARTED_KEY]: true });
+  })().catch(() => {});
+  return updatesApplied;
+}
 
 /** A language's files, from wherever they are. */
 interface PackFiles {
@@ -62,6 +77,7 @@ async function bundledFile(lang: string, path: string): Promise<Uint8Array> {
 }
 
 async function storedPackQuietly(lang: string) {
+  await applyUpdates();
   try {
     return await storedPack(lang);
   } catch {
@@ -140,11 +156,12 @@ function fetchInBackground(lang: string, update: boolean): void {
     const stored = await storedPackQuietly(lang);
     if (update && stored) {
       await updateStoredPack(lang, (p) => ({ ...p, checkedAt: Date.now() }));
-      if (stored.version === release.version) return;
+      if (stored.version === release.version || stored.held?.version === release.version) return;
     }
-    const want = [settings.monolingual ? lang : '', ownLanguage(settings), ...(stored?.glossLangs ?? [])].filter(Boolean);
-    await installPack(lang, want);
-    forgetLanguage(lang);
+    const want = [settings.monolingual ? lang : '', ownLanguage(settings, lang), ...(stored?.glossLangs ?? [])].filter(Boolean);
+    // W75 (DICT-24): an update waits for the browser's next start; a first download is used at once.
+    await installPack(lang, want, undefined, Boolean(stored));
+    if (!stored) forgetLanguage(lang);
   })().catch(() => {});
 }
 
@@ -263,7 +280,7 @@ function glossesById(layers: { lang: string; layer: Language }[], ids: number[])
  */
 async function withGlosses(lang: string, loaded: Loaded, entries: Entry[]): Promise<Entry[]> {
   const settings = await glossSettings();
-  const own = ownLanguage(settings);
+  const own = ownLanguage(settings, lang);
   const packGloss = loaded.files.manifest.glossLang;
   const layers = await layersFor(lang, loaded);
   if (!layers.length && own === packGloss) return entries;
@@ -350,6 +367,26 @@ export async function entriesById(lang: string, ids: number[]): Promise<Entry[]>
 }
 
 /**
+ * W75 (DICT-24): the entry a stored record (a card, a saved word list) was made from. Another version of the
+ * dictionary may have given its number to another word, so the word is checked and, if need be, looked up anew.
+ */
+export async function entryForWord(lang: string, id: number, headword: string): Promise<Entry | undefined> {
+  const isIt = (e: Entry | undefined) => e && (e.headword === headword || e.keys.includes(headword));
+  const [entry] = await entriesById(lang, [id]);
+  if (!entry || isIt(entry)) return entry;
+  const again = (await entriesByKey(lang, [headword])).get(headword)?.find(isIt);
+  // Written unlike any key of its entry (a phrase, a corrected word): the number is all there is to go by.
+  return again ? (await entriesById(lang, [again.id]))[0] : entry;
+}
+
+/** W75 (PLAT-18): loads a language so that the next word is answered at once. */
+export async function warmLanguage(lang: string): Promise<null> {
+  const loaded = await language(lang);
+  if (loaded) await layersFor(lang, loaded);
+  return null;
+}
+
+/**
  * The pack's entries listed under each key, as stored (no gloss files applied); keys with none are
  * absent. For special keys such as a kanji's KANJIDIC entry (`lib/dictionaries/kanjidic.ts`).
  */
@@ -391,6 +428,7 @@ export async function packInfo(lang: string): Promise<PackInfo> {
     latest: release?.version,
     downloadSize: release?.size,
     glossLangs: files?.glossLangs ?? [],
+    glossesOffered: [...new Set([...(files?.manifest.glosses ?? []).map((g) => g.lang), ...(release?.files ?? []).flatMap((f) => (f.glossLang ? [f.glossLang] : []))])].sort(), // W75 (LANG-13)
     install: installProgress(lang),
   };
 }
@@ -452,7 +490,7 @@ export async function searchDictionary(lang: string, query: string, limit: numbe
   const meanings = await meaningsLayer(lang, loaded);
   const result = loaded.language.search(query, limit, meanings);
   const entries = await withGlosses(lang, loaded, loaded.language.entries(result.hits.map((h) => h.id)));
-  const meaningsLang = meanings ? ownLanguage(await glossSettings()) : loaded.files.manifest.glossLang;
+  const meaningsLang = meanings ? ownLanguage(await glossSettings(), lang) : loaded.files.manifest.glossLang;
   return { result, entries, meaningsLang };
 }
 

@@ -20,7 +20,7 @@
  * in turn across where they came from (video, book, manga), so a word met in all three is not shown
  * from one source three times in a row.
  */
-import { cardStage, MATURE_DAYS, type Card, type CardStage, type Scene } from '../cards.ts';
+import { bareScene, cardStage, MATURE_DAYS, type Card, type CardStage, type Scene } from '../cards.ts';
 
 /** Stability (days) from which a word with a recorded line is sometimes asked by ear. */
 export const LISTEN_DAYS = 14;
@@ -32,7 +32,7 @@ export const PRODUCTION_DAYS = MATURE_DAYS;
 /** SRS-33: the longest line to type from hearing, in words (characters for Japanese, Chinese and Thai). **Assumed**: two breaths of speech. */
 export const MAX_DICTATION = { words: 12, characters: 26 } as const;
 
-export type ReviewKind = CardStage | 'listen' | 'audioCloze' | 'production' | 'pattern' | 'dictation';
+export type ReviewKind = CardStage | 'listen' | 'audioCloze' | 'production' | 'pattern' | 'dictation' | 'writing';
 
 export interface KindOptions {
   listening: boolean;
@@ -116,7 +116,7 @@ export function isTypable(kind: ReviewKind): boolean {
   return TYPABLE.has(kind);
 }
 
-const UNSPACED = /^(ja|zh|yue|th)\b/;
+const UNSPACED = /^(ja|zh|yue|th|lo|km|my|bo)\b/;
 
 /** Whether a line can be typed from hearing it: more than the card's word alone, and not too long. */
 export function dictatable(scene: Pick<Scene, 'sentence'>, card: Pick<Card, 'lang' | 'headword'>): boolean {
@@ -132,14 +132,14 @@ export function chooseQuestion(card: CardLike, options: KindOptions = DEFAULT_KI
   const reps = card.memory?.reps ?? 0;
   const stability = card.memory?.stability ?? 0;
   const pinned = card.pinnedScene ? card.scenes.find((s) => s.id === card.pinnedScene) : undefined;
-  const base: ReviewKind = card.kind === ('pattern' as Card['kind']) ? 'pattern' : cardStage(card);
+  const base: ReviewKind = card.kind === 'pattern' || card.kind === 'writing' ? card.kind : cardStage(card); // W73: writing (SRS-34)
   // A leech's chosen scene (SRS-13) is shown as it is.
   if (pinned) return { kind: base, scene: pinned, typed: options.typed && isTypable(base) && card.kind === 'word', voiced: !pinned.hasAudio && canHear(pinned, options) };
 
   const heard = card.scenes.filter((s) => canHear(s, options));
   const dictated = options.dictation ? heard.filter((s) => dictatable(s, card)) : [];
   const kinds: ReviewKind[] = [base];
-  if (base !== 'pattern') {
+  if (base !== 'pattern' && base !== 'writing') {
     if (options.listening && stability >= LISTEN_DAYS && heard.length) kinds.push('listen');
     if (stability >= LISTEN_DAYS && dictated.length) kinds.push('dictation');
     if (card.kind === 'word') {
@@ -152,6 +152,6 @@ export function chooseQuestion(card: CardLike, options: KindOptions = DEFAULT_KI
   const turn = Math.floor(reps / kinds.length);
   const usable =
     kind === 'dictation' ? dictated : kind === 'listen' ? heard : kind === 'audioCloze' ? heard.filter((s) => s.marks.length > 0) : kind === 'production' ? card.scenes.filter((s) => s.translation && s.marks.length > 0) : card.scenes;
-  const scene = sceneAt(usable, turn) ?? card.scenes[0]!;
+  const scene = sceneAt(usable, turn) ?? card.scenes[0] ?? bareScene(card); // W74: a card without a line
   return { kind, scene, typed: options.typed && isTypable(kind) && card.kind === 'word', voiced: !scene.hasAudio && canHear(scene, options) };
 }

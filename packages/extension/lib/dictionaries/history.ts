@@ -10,6 +10,7 @@
  */
 import type { SceneSource } from '../cards.ts';
 import { anySiteMoment } from '../adapters/moment.ts'; // W53 (PLAT-24)
+import { profileDb } from '../profiles/names.ts'; // W74 (DATA-12)
 
 export const LOOKUPS_DB = 'mitaii-lookups';
 /** Lookups kept; older ones are dropped as new ones come. */
@@ -87,8 +88,8 @@ const result = <T>(req: IDBRequest<T>) =>
 let opening: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
-  opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(LOOKUPS_DB, 1);
+  opening ??= profileDb(LOOKUPS_DB).then((name) => new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => {
       const store = req.result.createObjectStore('lookups', { keyPath: 'id', autoIncrement: true });
       store.createIndex('at', 'at');
@@ -102,7 +103,7 @@ function open(): Promise<IDBDatabase> {
       resolve(db);
     };
     req.onerror = () => reject(req.error);
-  });
+  }));
   opening.catch(() => (opening = undefined));
   return opening;
 }
@@ -194,6 +195,17 @@ export async function replaceLookups(records: readonly LookupRecord[]): Promise<
   for (const { id: _id, ...record } of keep) store.add(record);
   await done(tx);
   return keep.length;
+}
+
+/** W74 (DATA-04): adds and removes single lookups (by their number here), in one step. */
+export async function editLookups(add: readonly LookupRecord[], remove: readonly number[]): Promise<void> {
+  if (!add.length && !remove.length) return;
+  const db = await open();
+  const tx = db.transaction('lookups', 'readwrite');
+  const store = tx.objectStore('lookups');
+  for (const id of remove) store.delete(id);
+  for (const { id: _id, ...record } of add) store.add(record);
+  await done(tx);
 }
 
 // ------------------------------------------------------------------ for the page

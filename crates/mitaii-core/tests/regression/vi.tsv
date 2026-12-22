@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+1547556	trieuho	tôi không có thời gian để ngồi nói chuyện.	tôi{/pron} không{/adv} có{/verb} thời gian{/noun} để{/conj} ngồi{/verb} nói chuyện{/verb}
+4653190	xunglv	Tôi không thể tin bất kỳ ai nữa.	Tôi{tôi/pron} không{/adv} thể{/noun} tin{/noun} bất kỳ{bất kì/det} ai{/pron} nữa{/adv}
+3364826	panpayavn	Có phải bạn tự tay nướng bánh không?	Có{có/verb} phải{/verb} bạn{/noun} tự{/prep} tay{/noun} nướng{/verb} bánh{/noun} không{/adv}
+8931296	dotheduyet1999	Phô mai tan ra trong miệng.	Phô mai{phô mai/noun} tan{/verb} ra{/noun} trong{/prep} miệng{/noun}
+13581091	leucammieuvu	Lấy giấy ra mà viết đi.	Lấy{lấy/verb} giấy{/noun} ra{/noun} mà{/conj} viết{/verb} đi{/verb}
+9035069	dotheduyet1999	Giá vàng thay đổi theo từng ngày.	Giá{giá/noun} vàng{/noun} thay đổi{/verb} theo{/prep} từng{/pron} ngày{/noun}
+8974381	dotheduyet1999	Bạn đang đi du lịch một mình có phải không?	Bạn{bạn/noun} đang{/particle} đi{/verb} du lịch{/noun} một{/num} mình{/pron} có{/verb} phải{/verb} không{/adv}
+13877251	leucammieuvu	Tôi đi dạo vào lúc sáu giờ tối.	Tôi{tôi/pron} đi dạo{/verb} vào{/prep} lúc{/noun} sáu{/num} giờ tối{/noun}
+10233027	dotheduyet1999	Tôi thích tiếng Pháp lắm.	Tôi{tôi/pron} thích{/verb} tiếng Pháp{/noun} lắm{/adv}
+3309266	trieuho	Những ngôi sao ở quá xa.	Những{những/det} ngôi{/noun} sao{/adv} ở{/verb} quá{/adv} xa{/adj}
+4178281	angemon	Công việc này bạn đừng làm thì hơn.	Công{công/noun} việc{/noun} này{/det} bạn{/noun} đừng{/verb} làm{/verb} thì{/particle} hơn{/adv}
+557091	autuno	Trọng âm của từ ở âm tiết thứ hai.	Trọng âm{trọng âm/noun} của{/prep} từ{/conj} ở{/prep} âm tiết{/noun} thứ hai{/noun}
+13485366	leucammieuvu	Ngôi nhà trắng đó đã cũ.	Ngôi{ngôi/noun} nhà{/noun} trắng{/adj} đó{/pron} đã{/particle} cũ{/adj}
+13340217	leucammieuvu	Chúng ta thích chó.	Chúng ta{chúng ta/pron} thích{/verb} chó{/noun}
+8982172	dotheduyet1999	Tôi thích cờ vua.	Tôi{tôi/pron} thích{/verb} cờ vua{/noun}
+11446875	chaule3	Cậu bé đã ném một hòn đá vào con ếch.	Cậu bé{cậu bé/noun} đã{/particle} ném{/verb} một{/num} hòn{/counter} đá{/noun} vào{/prep} con{/noun} ếch{/noun}
+5923	khoaharp	Tôi không biết cái gì có thể xấu hơn nữa.	Tôi{tôi/pron} không{/adv} biết{/verb} cái gì{/pron} có{/verb} thể{/noun} xấu{/adj} hơn nữa{/adv}
+8958687	dotheduyet1999	Bạn có thể vào bồn tắm trước.	Bạn{bạn/noun} có{/verb} thể{/noun} vào{/prep} bồn tắm{/noun} trước{/prep}
+9722146	dotheduyet1999	Cô ấy vui đến mức ngất xỉu đi.	Cô ấy{cô ấy/pron} vui{/adj} đến mức{/adj} ngất xỉu{/verb} đi{/verb}
+10270659	Alex_do	Algeria đã chọn một thứ khác.	Algeria{} đã{/particle} chọn{/verb} một{/num} thứ{/noun} khác{/adj}
+9005748	dotheduyet1999	Anh ấy đã phải dọn phòng.	Anh ấy{anh ấy/pron} đã{/particle} phải{/verb} dọn{/verb} phòng{/noun}
+9001502	dotheduyet1999	Bạn có thích San Francisco không?	Bạn{bạn/noun} có{/verb} thích{/verb} San{san/verb} Francisco{} không{/adv}
+8953592	dotheduyet1999	Bạn vẫn là sinh viên à?	Bạn{bạn/noun} vẫn{/adv} là{/verb} sinh viên{/noun} à{/particle}
+4173136	AqQoyriq_1	Xôi hỏng bỏng không.	Xôi{xôi/noun} hỏng{/adj} bỏng{/adj} không{/adv}
+12570916	thanhcona40	Bạn sẽ chỉ đứng ở đó cả ngày à ?	Bạn{bạn/noun} sẽ{/particle} chỉ{/adv} đứng{/verb} ở{/prep} đó{/pron} cả ngày{/adv} à{/particle}
+10222485	dotheduyet1999	Tôi phải đến đó.	Tôi{tôi/pron} phải{/verb} đến{/prep} đó{/pron}
+9168902	dotheduyet1999	Hãy nhìn thật kỹ.	Hãy{hãy/adv} nhìn{/verb} thật{/adv} kỹ{kĩ/adj}
+9010502	dotheduyet1999	Điều ước của bạn đã trở thành sự thật chưa?	Điều ước{điều ước/noun} của{/prep} bạn{/noun} đã{/particle} trở thành{/verb} sự thật{/noun} chưa{/particle}
+11475632	OneJanuary	Tin đồn nhanh chống lan đi.	Tin đồn{tin đồn/noun} nhanh{/adj} chống{/verb} lan{/noun} đi{/verb}
+11353479	chaule3	Việc bắt động vật hoang dã là sai trái.	Việc{việc/noun} bắt{/verb} động vật{/noun} hoang dã{/noun} là{/verb} sai trái{/adj}
+496262	khungla	Trí nhớ của bạn tốt đấy.	Trí nhớ{trí nhớ/noun} của{/prep} bạn{/noun} tốt{/adj} đấy{/particle}
+552160	autuno	Nhờ bạn tôi mà tôi có tên anh.	Nhờ{nhờ/verb} bạn{/noun} tôi{/pron} mà{/conj} tôi{/pron} có{/verb} tên{/noun} anh{/noun}
+8834882	dotheduyet1999	Cô ơi, em bị ngứa "chỗ ấy".	Cô{cô/noun} ơi{/particle} em{/noun} bị{/verb} ngứa{/verb} chỗ{/noun} ấy{/pron}
+8853628	dotheduyet1999	Hãy làm như tôi nói.	Hãy{hãy/adv} làm{/verb} như{/particle} tôi{/pron} nói{/verb}
+12071774	mqd	Trời lạnh quá tôi không thể ngủ được	Trời{trời/noun} lạnh{/adj} quá{/adv} tôi{/pron} không{/adv} thể{/noun} ngủ{/verb} được{/particle}
+8977851	dotheduyet1999	Cái đó có nguy hiểm với sức khỏe không?	Cái{cái/noun} đó{/pron} có{/verb} nguy hiểm{/adj} với{/prep} sức khỏe{sức khoẻ/noun} không{/adv}
+12026303	mqd	Bạn đã cho cô ấy một câu trả lời?	Bạn{bạn/noun} đã{/particle} cho{/prep} cô ấy{/pron} một{/num} câu{/noun} trả lời{/verb}
+13173190	leucammieuvu	Tôi cảm thấy mình quên thứ gì đó.	Tôi{tôi/pron} cảm thấy{/verb} mình{/pron} quên{/verb} thứ{/noun} gì{/pron} đó{/pron}
+3709260	trieuho	Ngoài cách này ra, chả có cách nào.	Ngoài{ngoài/prep} cách{/noun} này{/det} ra{/noun} chả{/adv} có{/verb} cách{/noun} nào{/det}
+11265035	chaule3	Điều này sẽ mất một thời gian để giải thích.	Điều{điều/noun} này{/det} sẽ{/particle} mất{/verb} một{/num} thời gian{/noun} để{/conj} giải thích{/verb}
+9013908	dotheduyet1999	Anh ta không phải là người xấu.	Anh{anh/noun} ta{/pron} không{/adv} phải{/verb} là{/verb} người{/noun} xấu{/adj}
+8956197	dotheduyet1999	Bạn lúc nào cũng giúp đỡ tôi rất nhiều.	Bạn{bạn/noun} lúc{/noun} nào{/det} cũng{/adv} giúp đỡ{/verb} tôi{/pron} rất{/adv} nhiều{/det}
+8958542	dotheduyet1999	Anh ấy rửa rau xà lách.	Anh ấy{anh ấy/pron} rửa{/verb} rau{nhau/noun} xà lách{/noun}
+3839345	letuananh	Tất cả các cậu phản bội tôi.	Tất cả{tất cả/noun} các{/det} cậu{/noun} phản bội{/verb} tôi{/pron}
+684848	Alta	Tôi đã đến Australio ba lần.	Tôi{tôi/pron} đã{/particle} đến{/verb} Australio{} ba{/num} lần{/noun}
+13657140	leucammieuvu	Tôi đã quên tên của bộ phim.	Tôi{tôi/pron} đã{/particle} quên{/verb} tên{/noun} của{/prep} bộ{/noun} phim{/noun}
+13249793	leucammieuvu	Tôi tắt ti vi.	Tôi{tôi/pron} tắt{/verb} ti vi{/noun}
+5161400	truongap	Bạn có muốn ngồi phía trước không?	Bạn{bạn/noun} có{/verb} muốn{/verb} ngồi{/verb} phía{/noun} trước{/prep} không{/adv}
+9715082	dotheduyet1999	Chúng tôi không có nước.	Chúng{chúng/pron} tôi{/pron} không{/adv} có{/verb} nước{/noun}
+13861502	leucammieuvu	"Tôi thích mùa đông". "Tôi cũng thế"	Tôi{tôi/pron} thích{/verb} mùa đông{/noun} Tôi{tôi/pron} cũng{/adv} thế{/adv}
+8957729	dotheduyet1999	Tao có việc cần nhờ mày.	Tao{tao/pron} có{/verb} việc{/noun} cần{/verb} nhờ{/verb} mày{/noun}
+13334134	leucammieuvu	Tatoeba là một cơ sở dữ liệu câu từ.	Tatoeba{} là{/verb} một{/num} cơ sở dữ liệu{/noun} câu{/noun} từ{/conj}
+13340158	leucammieuvu	Nó đã bắt đầu.	Nó{nó/pron} đã{/particle} bắt đầu{/verb}
+13634577	leucammieuvu	Đám con gái cười.	Đám{đám/noun} con gái{/noun} cười{/verb}
+1598582	trieuho	Sự khác biệt giữa làng và thị trấn là gì.	Sự{} khác biệt{/adj} giữa{/prep} làng{/noun} và{/conj} thị trấn{/noun} là{/verb} gì{/pron}
+9810767	dotheduyet1999	Tôi chắc chắn tôi không thể làm việc đó được.	Tôi{tôi/pron} chắc chắn{/adj} tôi{/pron} không{/adv} thể{/noun} làm{/verb} việc{/noun} đó{/pron} được{/particle}
+8998200	dotheduyet1999	Tôi không muốn ôm bạn đâu.	Tôi{tôi/pron} không{/adv} muốn{/verb} ôm{/verb} bạn{/noun} đâu{/particle}
+5159629	truongap	Tôi ước là tôi đã không nói ra điều đó.	Tôi{tôi/pron} ước{/verb} là{/verb} tôi{/pron} đã{/particle} không{/adv} nói{/verb} ra{/noun} điều{/noun} đó{/pron}
+5757	khoaharp	"Tôi muốn đánh bài." "Tôi cũng vậy."	Tôi{tôi/pron} muốn{/verb} đánh{/verb} bài{/noun} Tôi{tôi/pron} cũng{/adv} vậy{/particle}
+11326213	mqd	Nào, hãy nói cho chúng tôi biết!	Nào{nào/det} hãy{/adv} nói{/verb} cho{/prep} chúng{/pron} tôi{/pron} biết{/verb}
+8944139	dotheduyet1999	Ken chạy nhanh hơn bạn.	Ken{} chạy{/verb} nhanh{/adj} hơn{/adv} bạn{/noun}
+13921315	leucammieuvu	Anh ấy bị trúng mũi tên và chết trên đường.	Anh ấy{anh ấy/pron} bị{/verb} trúng{/verb} mũi tên{/noun} và{/conj} chết{/verb} trên{/prep} đường{/noun}
+13901160	leucammieuvu	Từ giờ trở đi, mọi thứ sẽ khác.	Từ{từ/conj} giờ{/noun} trở{/verb} đi{/verb} mọi{/det} thứ{/noun} sẽ{/particle} khác{/adj}
+10222456	dotheduyet1999	Đây không phải là tình yêu thật sự.	Đây{đây/pron} không{/adv} phải{/verb} là{/verb} tình yêu{/noun} thật sự{/adj}
+1654531	BlueLagoon	Trách nhau chi buồn lắm người ơi.	Trách{trách/verb} nhau{/noun} chi{gì/pron} buồn{/verb} lắm{/adv} người{/noun} ơi{/particle}
+496382	khungla	Thời tiết đã ấm lên đột ngột.	Thời tiết{thời tiết/noun} đã{/particle} ấm{/adj} lên{/adv} đột ngột{/adv}
+8951550	dotheduyet1999	Cô ấy ngồi xổm ở chỗ cánh cổng.	Cô ấy{cô ấy/pron} ngồi xổm{/verb} ở{/prep} chỗ{/noun} cánh{/noun} cổng{/noun}
+13740762	leucammieuvu	Xung quanh ngôi nhà là những cánh đồng.	Xung quanh{xung quanh/noun} ngôi{/noun} nhà{/noun} là{/verb} những{/det} cánh{/counter} đồng{/noun}
+9010977	dotheduyet1999	Bạn có thuốc giảm đau không?	Bạn{bạn/noun} có{/verb} thuốc{/noun} giảm đau{/verb} không{/adv}
+11326949	chaule3	Hãy cẩn thận với cửa kính trước mặt bạn.	Hãy{hãy/adv} cẩn thận{/adj} với{/prep} cửa{/noun} kính{/noun} trước{/prep} mặt{/noun} bạn{/noun}
+9010285	Kenbi93	Algeria cần thiết xây dựng các trang trại gió.	Algeria{} cần thiết{/adj} xây dựng{/verb} các{/det} trang trại{/noun} gió{/noun}
+8942980	dotheduyet1999	Chắc là trời sẽ mưa.	Chắc{chắc/adj} là{/verb} trời{/noun} sẽ{/particle} mưa{/verb}
+1554925	trieuho	Viết bằng tay trái của bạn.	Viết{viết/verb} bằng{/prep} tay{/noun} trái{/adj} của{/prep} bạn{/noun}
+9735865	dotheduyet1999	Tôi nghĩ đó là mục đích của anh ta.	Tôi{tôi/pron} nghĩ{/verb} đó{/pron} là{/verb} mục đích{/noun} của{/prep} anh{/noun} ta{/pron}
+8996842	dotheduyet1999	Người người đang chết dần.	Người{người/noun} người{/noun} đang{/particle} chết{/verb} dần{/adv}
+13496499	leucammieuvu	Tôi nghe thấy cô ấy gào thét trong đau đớn.	Tôi{tôi/pron} nghe{/verb} thấy{/verb} cô ấy{/pron} gào{/verb} thét{/verb} trong{/prep} đau đớn{/adj}
+9006204	dotheduyet1999	Tôi thích những cái màu đỏ trên cái giá đó.	Tôi{tôi/pron} thích{/verb} những{/det} cái{/noun} màu{/noun} đỏ{/adj} trên{/prep} cái{/noun} giá{/noun} đó{/pron}
+9172278	dotheduyet1999	Tôi sẽ không đi tới đó nữa.	Tôi{tôi/pron} sẽ{/particle} không{/adv} đi{/verb} tới{/prep} đó{/pron} nữa{/adv}
+13493228	leucammieuvu	Cô ấy rất lo cho con gái cô.	Cô ấy{cô ấy/pron} rất{/adv} lo{/verb} cho{/prep} con gái{/noun} cô{/noun}
+1717026	dreznovk	Cô ta ngây thơ đến mức khó tin.	Cô ta{cô ta/pron} ngây thơ{/adj} đến mức{/adj} khó{/adj} tin{/verb}
+5758784	yippe	Đó là của chúng ta.	Đó{đó/pron} là{/verb} của{/prep} chúng ta{/pron}
+9916663	dotheduyet1999	Bà ta đã xì mũi.	Bà{bà/noun} ta{/pron} đã{/particle} xì{/verb} mũi{/noun}
+8897211	dotheduyet1999	Mưa bắt đầu rơi.	Mưa{mưa/noun} bắt đầu{/verb} rơi{/verb}
+12024310	mqd	gạch ngang, gạch nối	gạch ngang{dấu gạch ngang/noun} gạch{/noun} nối{/verb}
+9867647	dotheduyet1999	Mẹ của ông ta từng là một giáo viên.	Mẹ{mẹ/noun} của{/prep} ông{/noun} ta{/pron} từng{/adv} là{/verb} một{/num} giáo viên{/noun}
+8833145	dotheduyet1999	Theo những chú mèo, mèo rất là quan trọng.	Theo{theo/prep} những{/det} chú{/noun} mèo{/noun} mèo{/noun} rất{/adv} là{/verb} quan trọng{/adj}
+3468393	tucm	Gạo này đã bị nhiễm độc asen.	Gạo{gạo/noun} này{/det} đã{/particle} bị{/verb} nhiễm độc{/verb} asen{/noun}
+540707	autuno	Tại lễ hội, mọi người đều ăn mặc đẹp.	Tại{tại/conj} lễ hội{/noun} mọi người{/pron} đều{/adv} ăn mặc{/verb} đẹp{/adj}
+1564041	trieuho	Bước ra khỏi bãi cỏ.	Bước{bước/noun} ra khỏi{/verb} bãi cỏ{/noun}
+3544004	trieuho	Cùng nhau tới nhé.	Cùng nhau{cùng nhau/adv} tới{/verb} nhé{/particle}
+10278637	Alex_do	Anh là ai mà phán xét tôi?	Anh{anh/noun} là{/verb} ai{/pron} mà{/conj} phán xét{/verb} tôi{/pron}
+5829	trieuho	Sao không ăn rau vậy?	Sao{sao/adv} không{/adv} ăn{/verb} rau{nhau/noun} vậy{/particle}
+639954	autuno	Có vô kể những thiên thể trong vũ trụ.	Có{có/verb} vô kể{/adj} những{/det} thiên thể{/noun} trong{/prep} vũ trụ{/noun}
+11278037	chaule3	Nhẹ ngược lại với nặng.	Nhẹ{nhẹ/adj} ngược lại{/adv} với{/prep} nặng{/adj}
+3538046	trieuho	Sao anh cứ nói mãi.	Sao{sao/adv} anh{/noun} cứ{/adv} nói{/verb} mãi{/adv}
+1550796	trieuho	Mẹ của anh có ở nhà không?	Mẹ{mẹ/noun} của{/prep} anh{/noun} có{/verb} ở{/prep} nhà{/noun} không{/adv}
+9753789	dotheduyet1999	Tôi đã đưa nó cho anh ấy hôm qua.	Tôi{tôi/pron} đã{/particle} đưa{/verb} nó{/pron} cho{/prep} anh ấy{/pron} hôm qua{/noun}
+13599672	leucammieuvu	Đấy không phải sở trường của tôi.	Đấy{đấy/pron} không{/adv} phải{/verb} sở trường{/noun} của{/prep} tôi{/pron}
+8945719	dotheduyet1999	Ở đây có ai biết nói tiếng Anh không?	Ở{ở/prep} đây{/pron} có{/verb} ai{/pron} biết{/verb} nói{/verb} tiếng Anh{/noun} không{/adv}
+9006385	dotheduyet1999	Bạn phải tin vào trực giác của mình.	Bạn{bạn/noun} phải{/verb} tin{/noun} vào{/particle} trực giác{/adj} của{/prep} mình{/pron}

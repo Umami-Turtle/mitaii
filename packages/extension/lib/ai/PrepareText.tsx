@@ -21,7 +21,7 @@ export function useAiOn(): boolean {
     let alive = true;
     const read = () =>
       void callAi({ type: 'ai:status' }).then(
-        (s) => alive && setOn(s.enabled && !s.problem),
+        (s) => alive && setOn(Boolean(s?.enabled && !s.problem)),
         () => {},
       );
     read();

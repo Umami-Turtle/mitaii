@@ -6,10 +6,10 @@
 2110851	JanAson	난 내 집이 좋아.	난{나/pron/topic} 내{/pron} 집이{집/noun/subject} 좋아{좋다/adj/casual}
 8533874	Eunhee	기차는 두 시간마다 운행돼.	기차는{기차/noun/topic} 두{/num} 시간마다{시간/counter/every} 운행돼{운행/noun/become+casual}
 913812	futureboy	너 어떻게 알게 됐어?	너{/pron} 어떻게{/adv} 알게{알다/verb/sothat} 됐어{되다/verb/past+casual}
-13587217	LeviHighway	이 개는 흰색이에요.	이{/det} 개는{개/counter/topic} 흰색이에요{흰색/noun/be+polite}
+13587217	LeviHighway	이 개는 흰색이에요.	이{/det} 개는{개/noun/topic} 흰색이에요{흰색/noun/be+polite}
 3675042	Uwe	처칠은 연설에서 사원을 짓는다는 은유를 들었다.	처칠은{처칠/name/topic} 연설에서{연설/noun/from} 사원을{사원/noun/object} 짓는다는{짓다/verb/quote} 은유를{은유/noun/object} 들었다{들다/verb/past+plain}
 11105600	intertime	그들은 당신을 지켜보고 있다.	그들은{그/pron/plural+topic} 당신을{당신/pron/object} 지켜보고{지켜보다/verb/and} 있다{/verb}
-13535199	LeviHighway	나는 사과가 몇 개 있어요.	나는{나/pron/topic} 사과가{사과/noun/subject} 몇{/det} 개{/noun} 있어요{있다/verb/polite}
+13535199	LeviHighway	나는 사과가 몇 개 있어요.	나는{나/pron/topic} 사과가{사과/noun/subject} 몇{/det} 개{/counter} 있어요{있다/verb/polite}
 911957	Sudajaengi	참 귀여운 아기구나!	참{/adv} 귀여운{귀엽다/adj/mod.pst} 아기구나{}
 11124427	Eunhee	남자와 여자는 똑같이 운전을 잘 못한다.	남자와{남자/noun/with} 여자는{여자/noun/topic} 똑같이{/adv} 운전을{운전/noun/object} 잘{/adv} 못한다{못하다/verb/plain}
 13561174	LeviHighway	너의 방은 어디야?	너의{너/pron/of} 방은{방/noun/topic} 어디야{어디/pron/calling}
@@ -29,9 +29,9 @@
 8370326	baehyunsol	너는 어떤 기분이니?	너는{너/pron/topic} 어떤{/det} 기분이니{기분/noun/be+q.casual}
 13190220	atitarev	일본과 한국은 이웃나라입니다.	일본과{일본/name/with} 한국은{한국/name/topic} 이웃나라입니다{이웃나라/noun/be+formal}
 13161729	atitarev	너한테 관심 없어.	너한테{너/pron/to} 관심{/noun} 없어{없다/verb/casual}
-7802060	HappyMidnight	샌드위치가 아직 몇 개나 남아 있지요?	샌드위치가{샌드위치/noun/subject} 아직{/adv} 몇{/det} 개나{개/noun/or} 남아{남다/verb/casual} 있지요{있다/verb/right.polite}
+7802060	HappyMidnight	샌드위치가 아직 몇 개나 남아 있지요?	샌드위치가{샌드위치/noun/subject} 아직{/adv} 몇{/det} 개나{개/counter/or} 남아{남다/verb/casual} 있지요{있다/verb/right.polite}
 10605402	ssuss32	그걸 기억해.	그걸{그것/pron/object} 기억해{기억하다/verb/casual}
-8365273	Eunhee	근육은 수백 개의 얇은 섬유로 만들어져 있어.	근육은{근육/noun/topic} 수백{/noun} 개의{개/noun/of} 얇은{얇다/adj/mod.pst} 섬유로{섬유/noun/by} 만들어져{만들다/verb/aux.become+casual} 있어{있다/verb/casual}
+8365273	Eunhee	근육은 수백 개의 얇은 섬유로 만들어져 있어.	근육은{근육/noun/topic} 수백{/noun} 개의{개/counter/of} 얇은{얇다/adj/mod.pst} 섬유로{섬유/noun/by} 만들어져{만들다/verb/aux.become+casual} 있어{있다/verb/casual}
 13400549	Uwe	구스타보는 본래 리마를 고문하는데 쓰이던 의자에 묶였다.	구스타보는{구스타보//topic} 본래{/noun} 리마를{리마/name/object} 고문하는데{고문하다/verb/but} 쓰이던{쓰이다/verb/mod.recall} 의자에{의자/noun/at} 묶였다{묶다/verb/past+plain}
 13948187	LeviHighway	와, 진짜 잘하시네요.	와{/adv} 진짜{/adv} 잘하시네요{잘하다/verb/hon+notice.polite}
 11133298	Eunhee	그 사람은 그 때 무슨 생각을 했을까?	그{/det} 사람은{사람/noun/topic} 그{/det} 때{/noun} 무슨{/det} 생각을{생각/noun/object} 했을까{하다/verb/past+shall}
@@ -99,7 +99,7 @@
 14106409	Ldyhippo	길에 개가 한 마리 누워 있어요.	길에{길/name/at} 개가{개/noun/subject} 한{/num} 마리{/counter} 누워{눕다/verb/casual} 있어요{있다/verb/polite}
 11082056	Eunhee	모두들 잘 지내고 있지?	모두들{모두/noun/plural} 잘{/adv} 지내고{지내다/verb/and} 있지{있다/verb/right}
 942394	Sudajaengi	직업이 무엇입니까?	직업이{직업/noun/subject} 무엇입니까{무엇/pron/be+formal.q}
-4950396	rainbow4us	이야기를 마저 들어 봅시다.	이야기를{이야기/noun/object} 마저{/adv} 들어{들다/verb/casual} 봅시다{보다/verb/lets.formal}
+4950396	rainbow4us	이야기를 마저 들어 봅시다.	이야기를{이야기/noun/object} 마저{/adv} 들어{듣다/verb/casual} 봅시다{보다/verb/lets.formal}
 13515316	LeviHighway	오늘은 날씨가 정말 온화해서 산책하기 딱 좋아요.	오늘은{오늘/noun/topic} 날씨가{날씨/noun/subject} 정말{/adv} 온화해서{온화하다/adj/so} 산책하기{산책하다/verb/noun} 딱{/noun} 좋아요{좋다/adj/polite}
 13166576	atitarev	결혼해 줄래요?	결혼해{결혼하다/verb/casual} 줄래요{주다/verb/want.polite}
 13198935	atitarev	성은 무엇입니까?	성은{성/noun/topic} 무엇입니까{무엇/pron/be+formal.q}
@@ -138,7 +138,7 @@
 5526114	raining211	오늘 밤에 일해야 하니?	오늘{/noun} 밤에{밤/noun/at} 일해야{일하다/verb/must} 하니{하다/verb/q.casual}
 8367771	Eunhee	라일라는 기침했어.	라일라는{라일라//topic} 기침했어{기침하다/verb/past+casual}
 13252558	atitarev	정치에 관심 있나요?	정치에{정치/noun/at} 관심{/noun} 있나요{있다/verb/q.polite}
-11105195	intertime	차를 두 대 가진 사람은 적다.	차를{차/noun/object} 두{/num} 대{/noun} 가진{가다/verb/not} 사람은{사람/noun/topic} 적다{/verb}
+11105195	intertime	차를 두 대 가진 사람은 적다.	차를{차/noun/object} 두{/num} 대{/counter} 가진{가다/verb/not} 사람은{사람/noun/topic} 적다{/verb}
 8367802	Eunhee	케이트는 몸매가 좋아.	케이트는{케이트/noun/topic} 몸매가{몸매/noun/subject} 좋아{좋다/adj/casual}
 7999551	ciwlx	목사가 결혼에 대해 대체 뭘 알겠어?	목사가{목사/noun/subject} 결혼에{결혼/noun/at} 대해{대하다/verb/casual} 대체{/adv} 뭘{무엇/pron/object} 알겠어{알다/verb/will+casual}
 11106179	intertime	당신에게 키스할래요.	당신에게{당신/pron/to} 키스할래요{키스하다/verb/want.polite}

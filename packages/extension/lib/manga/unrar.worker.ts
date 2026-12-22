@@ -3,7 +3,6 @@
  * `open-rar.ts` for one file and ended with it, which gives its memory back.
  */
 import create from 'libarchive.js/src/webworker/wasm-gen/libarchive.js';
-import wasmUrl from 'libarchive.js/src/webworker/wasm-gen/libarchive.wasm?url';
 import type { RarReply, RarRequest } from './open-rar.ts';
 import { RarError, RarFile } from './unrar.ts';
 
@@ -14,7 +13,7 @@ self.addEventListener('message', (event: MessageEvent<RarRequest>) => {
   const reply = (message: RarReply, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(message, transfer);
   void (async () => {
     if (request.type === 'open') {
-      rar = await RarFile.open(request.file, create, wasmUrl);
+      rar = await RarFile.open(request.file, create, new URL('/libarchive.wasm', self.location.href).href);
       return reply({ id: request.id, entries: rar.entries });
     }
     const bytes = rar!.read(request.order);

@@ -59,5 +59,7 @@ export interface PackInfo {
   downloadSize?: number;
   /** Gloss languages installed for this pack (besides the pack's own English). */
   glossLangs: string[];
+  /** W75 (LANG-13): languages the pack has meanings in, installed or not, besides the pack's own. */
+  glossesOffered?: string[];
   install: { state: InstallState; received: number; total: number; error?: string };
 }

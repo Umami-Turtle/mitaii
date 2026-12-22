@@ -112,7 +112,7 @@ export async function addStarterDeck(lang: string, candidates: readonly RankedWo
   }
   // Meanings in the learner's own language for the card's front-of-mind gloss.
   const entries = new Map((await entriesById(lang, chosen.map((w) => w.id)).catch(() => [])).map((e) => [e.id, e]));
-  const examples: Examples | undefined = chosen.length ? await loadExamples(lang, ownLanguage(await loadGlossSettings())).catch(() => undefined) : undefined;
+  const examples: Examples | undefined = chosen.length ? await loadExamples(lang, ownLanguage(await loadGlossSettings(), lang)).catch(() => undefined) : undefined;
   let added = 0;
   let withExample = 0;
   for (const word of chosen) {

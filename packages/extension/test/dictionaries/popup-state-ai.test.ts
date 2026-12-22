@@ -95,6 +95,29 @@ describe('why the word is in its state (KNOW-14)', () => {
     expect(popup.canUndo).toBe(false);
   });
 
+  it('keeps what is true after an Undo in sight; the same line on another day waits under "More" (W70)', async () => {
+    const plain = { state: 'lookedUp', confirmed: false, cause: 'lookup', at: longAgo, text: 'Looked up once.', pKnown: 0.1 } as Explanation;
+    undone = { record: { state: 'lookedUp' }, explanation: plain };
+    const { popup, anchor, el } = popupFor();
+    popup.show({ token: bankToken, pinned: true, state: 'known' }, anchor);
+    await vi.waitFor(() => expect(popup.canUndo).toBe(true));
+    await popup.undo();
+    expect(text(el.querySelector('.wp-reason-text'))).toBe('Looked up once.');
+    expect(el.querySelector('.panel-more .wp-reason')).toBeNull();
+    explanation = plain;
+    const other = popupFor();
+    other.popup.show({ token: { ...bankToken }, pinned: true, state: 'lookedUp' }, other.anchor);
+    await vi.waitFor(() => expect(other.el.querySelector('.panel-more .wp-reason')).toBeTruthy());
+  });
+
+  it('says near the top when this look took back "known" (W70)', async () => {
+    explanation = { state: 'lookedUp', confirmed: false, cause: 'lookup', at: Date.now() + 5, text: 'It was taken as known, but you looked it up.', pKnown: 0.1 };
+    const { popup, anchor, el } = popupFor();
+    popup.show({ token: bankToken, pinned: true, state: 'known' }, anchor);
+    await vi.waitFor(() => expect(el.querySelector('.wp-reason')).toBeTruthy());
+    expect(el.querySelector('.panel-more .wp-reason')).toBeNull();
+  });
+
   it('undoes from a key press through undo(), and says nothing when there is nothing to undo', async () => {
     const { popup, anchor } = popupFor();
     expect(await popup.undo()).toBe(false);

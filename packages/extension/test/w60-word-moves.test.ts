@@ -42,6 +42,7 @@ let entriesNow: Entry[] = OLD;
 vi.mock('../lib/languages.ts', () => ({
   engineReady: async () => initEngine(await wasm),
   entriesById: async (_: string, ids: number[]) => entriesNow.filter((e) => ids.includes(e.id)),
+  entryForWord: async (_: string, id: number) => entriesNow.find((e) => e.id === id), // W75
   analyzeLines: async () => [],
 }));
 

@@ -3,6 +3,7 @@
  * the older shared settings (`settings.retention`, `settings.newPerDay`) seed them.
  */
 import { browser } from 'wxt/browser';
+import { CARD_LAYOUTS, type CardLayout } from './layouts.ts';
 
 export interface ReviewSettings {
   /** Share of reviews the learner wants to get right (0.75 to 0.97); higher means more reviews. */
@@ -29,6 +30,8 @@ export interface ReviewSettings {
   guessFirst: boolean;
   /** SRS-17 (bet): seeing a word in the wild without looking it up nudges its review a little later. */
   exposureNudge: boolean;
+  /** SRS-26 (W73): how the answer side of a card is laid out (review/layouts.ts). */
+  layout: CardLayout;
 }
 
 export const REVIEW_SETTINGS_KEY = 'reviewSettings';
@@ -46,6 +49,7 @@ export const DEFAULT_REVIEW_SETTINGS: ReviewSettings = {
   dictation: false,
   guessFirst: false,
   exposureNudge: false,
+  layout: 'meaning',
 };
 
 export const LIMITS = {
@@ -73,6 +77,7 @@ export function normalize(saved: Partial<ReviewSettings> | undefined, seed: Part
     dictation: typeof saved?.dictation === 'boolean' ? saved.dictation : base.dictation,
     guessFirst: typeof saved?.guessFirst === 'boolean' ? saved.guessFirst : base.guessFirst,
     exposureNudge: typeof saved?.exposureNudge === 'boolean' ? saved.exposureNudge : base.exposureNudge,
+    layout: CARD_LAYOUTS.find((l) => l === saved?.layout) ?? base.layout,
   };
 }
 

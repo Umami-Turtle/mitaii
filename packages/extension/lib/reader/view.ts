@@ -37,13 +37,19 @@ import { mineTarget, readingText, type ChineseReading } from '../overlay/words.t
 import { send, type AnalyzeResult, type MineUndo } from '../protocol.ts';
 import type { MineRequest } from '../cards.ts';
 import { defaultKeyHints, WORD_POPUP_CSS, WordPopup } from '../word-popup.ts';
+import { byFinger, TouchGestures, type TouchAt } from '../touch.ts';
+import { wordActions } from '../touch-actions.ts';
 import { blockText, countChars, countWords, leafBlocks, offsetIn, rangeOf, rubySpans, type BlockText, type RubySpan } from './dom-text.ts';
 import { MARK_COLOURS, type ReaderMark } from './types.ts';
 import { cursorStep, romanOver } from '../overlay/direction.ts'; // W56 (LANG-07, LANG-11)
 import { sanitizeNode, parseMarkup } from './sanitize.ts';
+import { followLens } from '../knowledge/grammar/lens.ts'; // W73
 import { wordMarks } from '../knowledge/marks.ts'; // W54
+import { markedInLine } from '../lang-details/grammar.ts'; // W75 (LANG-70)
 import { applySpacing, knownShare, spacingGap, type SpacingMode } from '../lang-details/spacing.ts'; // W57 (LANG-54)
 import { followWordSpacing } from '../lang-details/spacing-setting.ts'; // W61 (LANG-54)
+import { callModule } from '../modules/types.ts';
+import { warmOnReturn } from '../packs/warm.ts'; // W75 (PLAT-18)
 import { aiPickOf, type PreparedSenses } from '../ai/text-senses.ts';
 import type { SenseChoice } from '../ai/types.ts';
 import type { ParallelRow } from './parallel.ts';
@@ -110,6 +116,8 @@ export interface ReaderViewOptions {
   /** Show readings over words not yet known (the subtitle "readings" setting). */
   readings: boolean;
   chineseReading: ChineseReading;
+  /** W75 (LANG-70): stress and vowel marks on words not known yet, as in subtitles. */
+  wordMarks?: boolean;
   /** The word popup's colours. */
   popupTheme: 'dark' | 'light';
   onToast: (toast: ReaderToast) => void;
@@ -220,14 +228,21 @@ export class ReaderView {
   /** W57 (LANG-54) */
   private wordSpacing: SpacingMode = 'auto';
   private stopSpacing: () => void;
+  private readonly stopWarming: () => void; // W75 (PLAT-18)
+  private readonly stopLens: () => void; // W73 (KNOW-17)
+  /** W70 (UX-06): fingers, and whether the open word was opened with one. */
+  private readonly fingers: TouchGestures;
+  private byTouch = false;
 
   constructor(options: ReaderViewOptions) {
     this.options = options;
     // W57 (LANG-54): the word spacing setting (Settings → General), shared with the subtitle line.
+    this.stopWarming = warmOnReturn(options.lang, callModule); // W75 (PLAT-18)
     this.stopSpacing = followWordSpacing((mode) => {
       this.wordSpacing = mode;
       for (const index of this.analysed.keys()) if (this.blocks[index]?.dataset.wrapped) this.paintBlock(index);
     });
+    this.stopLens = followLens(() => { for (const index of this.analysed.keys()) this.paintBlock(index); }); // W73 (KNOW-17)
     this.analyze = options.analyze ?? ((lang, lines) => send({ type: 'analyze', lang, lines }));
     this.host.dataset.mitaii = 'reader-popup';
     this.host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646;';
@@ -253,11 +268,21 @@ export class ReaderView {
     this.host.addEventListener('mouseleave', () => this.linger());
     document.addEventListener('keydown', this.onKey, true);
     document.addEventListener('mousedown', this.onDown, true);
+    this.fingers = new TouchGestures(scroller, {
+      wants: (at) => Boolean(this.wordAt(at.target)),
+      tap: (at) => this.tapWord(at),
+      hold: (at) => this.holdWord(at),
+      keepMenu: true, // the text stays selectable, for marks (READ-07)
+    });
+    document.addEventListener('pointerdown', this.onFingerDown, true);
+    document.addEventListener('selectionchange', this.onSelecting);
     this.applyPaged();
   }
 
   destroy(): void {
     this.stopSpacing();
+    this.stopWarming();
+    this.stopLens();
     this.reset();
     const { scroller } = this.options;
     scroller.removeEventListener('mouseover', this.onOver);
@@ -267,14 +292,18 @@ export class ReaderView {
     scroller.removeEventListener('wheel', this.onWheel);
     document.removeEventListener('keydown', this.onKey, true);
     document.removeEventListener('mousedown', this.onDown, true);
+    this.fingers.destroy();
+    document.removeEventListener('pointerdown', this.onFingerDown, true);
+    document.removeEventListener('selectionchange', this.onSelecting);
     this.popup.destroy();
     this.host.remove();
     for (const name of HIGHLIGHT_NAMES) highlights()?.delete(name);
   }
 
   /** Settings that can change while reading. */
-  update(patch: Partial<Pick<ReaderViewOptions, 'hoverDelayMs' | 'readings' | 'chineseReading' | 'popupTheme' | 'title' | 'keys'>>): void {
-    const readingsChanged = (patch.readings !== undefined && patch.readings !== this.options.readings) || (patch.chineseReading !== undefined && patch.chineseReading !== this.options.chineseReading);
+  update(patch: Partial<Pick<ReaderViewOptions, 'hoverDelayMs' | 'readings' | 'chineseReading' | 'wordMarks' | 'popupTheme' | 'title' | 'keys'>>): void {
+    const readingsChanged = (patch.readings !== undefined && patch.readings !== this.options.readings) || (patch.chineseReading !== undefined && patch.chineseReading !== this.options.chineseReading)
+      || (patch.wordMarks !== undefined && patch.wordMarks !== this.options.wordMarks);
     this.options = { ...this.options, ...patch };
     if (patch.popupTheme) this.host.dataset.theme = patch.popupTheme;
     if (readingsChanged) for (const index of this.analysed.keys()) this.paintBlock(index);
@@ -850,10 +879,19 @@ export class ReaderView {
         : !auto && !span.closest('ruby:not([data-gen])') ? romanOver(token, state, this.options.readings && UNKNOWN.has(state)) : undefined; // W56 (LANG-11)
       const has = span.querySelector('ruby[data-gen]');
       if (want && has?.querySelector('rt')?.textContent !== want) {
-        const ruby = h('ruby', undefined, token.text, h('rt', undefined, want));
+        const base = h('span', undefined, token.text);
+        const ruby = h('ruby', undefined, base, h('rt', undefined, want));
         ruby.setAttribute('data-gen', '');
         span.replaceChildren(ruby);
       } else if (!want && has) span.replaceChildren(token.text);
+      // W75 (LANG-70): молоко́, كِتَاب. The marks are drawn over the word by reader.css: the text itself, and so every
+      // place in it, stays as the book has it.
+      const marked = markedInLine(this.options.lang, token, auto ? 'known' : state, this.options.wordMarks !== false);
+      const on = span.querySelector<HTMLElement>('ruby[data-gen] > span') ?? span;
+      for (const el of [span, on]) {
+        if (marked && el === on) el.dataset.marked = marked;
+        else delete el.dataset.marked;
+      }
     }
   }
 
@@ -892,6 +930,7 @@ export class ReaderView {
   }
 
   private onOver = (event: MouseEvent): void => {
+    if (byFinger(event)) return; // W70
     const word = this.wordAt(event.target);
     const a = this.active;
     if (a?.pinned) return;
@@ -907,14 +946,15 @@ export class ReaderView {
     this.hoverTimer = window.setTimeout(() => this.open(word, false), this.options.hoverDelayMs);
   };
 
-  private onLeave = (): void => {
+  private onLeave = (event: MouseEvent): void => {
+    if (byFinger(event)) return; // W70
     clearTimeout(this.hoverTimer);
     if (this.active && !this.active.pinned) this.linger();
   };
 
   private onClick = (event: MouseEvent): void => {
     const word = this.wordAt(event.target);
-    if (!word) return;
+    if (!word || byFinger(event)) return; // W70: a finger's tap came already (`tapWord`)
     // A drag that selected text is for a highlight (READ-07), not a look-up.
     const selection = document.getSelection();
     if (selection && !selection.isCollapsed && selection.toString().trim()) return;
@@ -932,10 +972,54 @@ export class ReaderView {
   };
 
   private onDown = (event: MouseEvent): void => {
-    if (!this.active?.pinned) return;
+    if (!this.active?.pinned || byFinger(event)) return;
     const path = event.composedPath();
     if (path.includes(this.host)) return;
     if (this.wordAt(event.target)) return;
+    this.close();
+  };
+
+  // ---------------------------------------------------------------- W70: fingers (UX-06)
+
+  /** A tap: a glance, as pointing does with a mouse. On the same word again: put away. */
+  private tapWord(at: TouchAt): void {
+    const word = this.wordAt(at.target);
+    if (!word) return;
+    this.options.onActivity?.();
+    const token = this.tokenOf(word);
+    if (token && this.options.onWordClick?.({ block: word.block, offset: token.start })) return;
+    const a = this.active;
+    if (a && a.block === word.block && a.token === word.token) return this.close();
+    this.setCursor({ block: word.block, token: word.token });
+    this.open(word, false, false, true);
+  }
+
+  /** A long press: depth, as a click does with a mouse. */
+  private holdWord(at: TouchAt): void {
+    const word = this.wordAt(at.target);
+    if (!word) return;
+    this.setCursor({ block: word.block, token: word.token });
+    this.open(word, true, false, true);
+  }
+
+  /** A tap anywhere else puts the word away. */
+  private onFingerDown = (event: PointerEvent): void => {
+    if (event.pointerType !== 'touch' || !this.active || event.composedPath().includes(this.host) || this.wordAt(event.target)) return;
+    this.close();
+  };
+
+  /** Whether what is selected lies inside the word a long press opened (the browser selects it too). */
+  private onlyHeldWord(sel: Selection | null): boolean {
+    const a = this.active;
+    if (!a || !this.byTouch || !sel?.rangeCount) return false;
+    const spans = this.spansOf(a);
+    return [sel.anchorNode, sel.focusNode].every((node) => spans.some((s) => s.contains(node))) || sel.toString().trim() === this.tokenOf(a)?.text;
+  }
+
+  /** The selection was drawn on past the held word: it is for a mark now, the panel makes room. */
+  private onSelecting = (): void => {
+    const sel = document.getSelection();
+    if (!this.active || !this.byTouch || !sel || sel.isCollapsed || !this.options.content.contains(sel.anchorNode) || this.onlyHeldWord(sel)) return;
     this.close();
   };
 
@@ -990,10 +1074,11 @@ export class ReaderView {
     return [...(this.blocks[a.block]?.querySelectorAll<HTMLElement>(`span.w[data-t="${a.token}"]`) ?? [])];
   }
 
-  private open(word: { el: HTMLElement; block: number; token: number }, pinned: boolean, byCursor = false): void {
+  private open(word: { el: HTMLElement; block: number; token: number }, pinned: boolean, byCursor = false, byTouch = false): void {
     const token = this.tokenOf(word);
     if (!token) return;
     this.close();
+    this.byTouch = byTouch; // W70
     clearTimeout(this.lingerTimer);
     this.options.onActivity?.();
     this.active = { ...word, pinned, state: this.stateOf(token), glanced: pinned, byCursor };
@@ -1025,7 +1110,7 @@ export class ReaderView {
     const a = this.active;
     const token = a && this.tokenOf(a);
     if (!a || !token) return;
-    const show = () => this.popup.show({ token, pinned: a.pinned, state: a.state, keys: () => defaultKeyHints(a.pinned), undoKey: UNDO_KEY, ...(a.ai && { ai: a.ai }) }, a.el.isConnected ? a.el : (this.spansOf(a)[0] ?? a.el));
+    const show = () => this.popup.show({ token, pinned: a.pinned, state: a.state, keys: () => defaultKeyHints(a.pinned), undoKey: UNDO_KEY, ...(a.ai && { ai: a.ai }), ...(this.byTouch && { touch: { actions: () => this.touchActions(a, token) } }) }, a.el.isConnected ? a.el : (this.spansOf(a)[0] ?? a.el));
     show();
     // W65 (AI-17): the meaning AI help chose for this sentence, when the text was prepared
     const entry = this.analysed.get(a.block);
@@ -1034,6 +1119,17 @@ export class ReaderView {
       if (this.active !== a || a.ai) return;
       a.ai = choice ?? null;
       if (choice) show();
+    });
+  }
+
+  private touchActions(a: Active, token: Token) {
+    const entry = this.analysed.get(a.block);
+    const target = entry && mineTarget(entry.tokens, a.token, false);
+    return wordActions({
+      state: a.state,
+      ...(token.itemKey && { mark: (to) => void this.mark(to) }),
+      ...(target && { save: { ...(target.kind === 'expression' && { text: target.headword }), run: () => void this.mine() } }),
+      close: () => this.close(),
     });
   }
 
@@ -1523,7 +1619,7 @@ export class ReaderView {
   /** What is selected in the text, as places (READ-07); undefined when nothing is. */
   selection(): Selected | undefined {
     const sel = document.getSelection();
-    if (!sel || sel.isCollapsed || !sel.rangeCount) return undefined;
+    if (!sel || sel.isCollapsed || !sel.rangeCount || this.onlyHeldWord(sel)) return undefined; // W70
     const range = sel.getRangeAt(0);
     if (!this.options.content.contains(range.commonAncestorContainer)) return undefined;
     const blockOf = (node: Node): number | undefined => {

@@ -24,6 +24,8 @@ import { dumpKnowing, KNOWING_PART, restoreKnowing } from '../knowledge/backup.t
 import { dumpToneStats, restoreToneStats, TONE_STATS_PART } from '../library/tone-stats.ts'; // W61 (LANG-58)
 import { dumpFeeds, FEEDS_PART, restoreFeeds } from '../reader/feeds.ts'; // W65 (READ-15)
 import { dumpLookups, LOOKUPS_PART, restoreLookups } from '../dictionaries/history-out.ts'; // W65 (DICT-33)
+import { dumpWatched, restoreWatched, WATCHED_PART } from '../knowledge/history.ts'; // W74
+import { dataReplaced } from '../sync/hooks.ts'; // W74 (DATA-04)
 
 export const SNAPSHOT_FORMAT = 'mitaii-backup';
 
@@ -77,6 +79,8 @@ export const SNAPSHOT_EXTRAS: SnapshotExtra[] = [
   { name: FEEDS_PART, dump: () => dumpFeeds(), restore: (data) => restoreFeeds(data) },
   // W61 (LANG-58): which tones and pitch patterns the learner hears rightly.
   { name: TONE_STATS_PART, dump: () => dumpToneStats(), restore: (data) => restoreToneStats(data) },
+  // W74: watched minutes by day and the summaries of what was watched (they were in no backup before).
+  { name: WATCHED_PART, dump: () => dumpWatched(), restore: (data) => restoreWatched(data) },
 ];
 
 async function dumpExtras(): Promise<Record<string, unknown>> {
@@ -162,6 +166,9 @@ export function asSnapshot(value: unknown): Snapshot {
  */
 export async function restoreMain(snapshot: Snapshot, options: { keepMediaIfMissing?: boolean } = {}): Promise<Record<string, number>> {
   asSnapshot(snapshot);
+  // W74 (DATA-04): sync waits until the learner says which data counts, instead of telling other browsers
+  // that what this backup lacks was deleted.
+  await dataReplaced();
   const db = await main();
   const names = [...db.objectStoreNames];
   const tx = db.transaction(names, 'readwrite');

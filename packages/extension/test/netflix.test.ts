@@ -42,6 +42,7 @@ vi.mock('../lib/overlay/i18n.ts', () => ({
 vi.mock('../lib/adapters/run.ts', () => ({ runAdapter: vi.fn(() => ({ stop() {}, restart: async () => {} })) }));
 
 const { netflix, seekThroughPlayer, trackLabel, resetNetflixState } = await import('../lib/adapters/netflix.ts');
+const { forgetPageProfile, PageProfile } = await import('../lib/adapters/profiles/use.ts');
 
 // ---------------------------------------------------------------- synthetic shapes
 
@@ -361,12 +362,14 @@ function fakeSession() {
 describe('the Netflix adapter (SUB-41)', () => {
   let win: ReturnType<typeof fakePage>;
   beforeEach(() => {
+    forgetPageProfile(new PageProfile(undefined, 'www.netflix.com')); // W71 (PLAT-11)
     resetNetflixState();
     sent.length = 0;
     history.replaceState({}, '', '/watch/80000001');
   });
   afterEach(() => {
     document.head.innerHTML = '';
+    forgetPageProfile();
   });
 
   it('handles watch pages only, and only once Netflix is turned on', () => {

@@ -89,6 +89,8 @@ export interface LineCaptureOptions {
   maxWaitMs?: number;
   /** Poll interval for the video clock and pictures. */
   intervalMs?: number;
+  /** W71 (ACQ-31): the name of the language the video's sound is in, when it is not the one of the lines. */
+  otherSound?: () => string | undefined;
   /** See `cutRecording`. */
   latencyMs?: number;
 }
@@ -111,6 +113,7 @@ export class LineCapture {
   private poster: Promise<string | undefined> | undefined;
   private alive = true;
   private replaying = false;
+  private toldOther = false; // W71
   /** The background was told this tab plays a copy-protected video (for the toolbar button). */
   private reportedProtected = false;
   /** W51 (MINE-09): one recording per line, when the learner keeps clips instead of stills. */
@@ -138,7 +141,7 @@ export class LineCapture {
     this.ready = (async () => {
       const saved: CaptureSettings = await loadCaptureSettings(options.settingsStore).catch(() => CAPTURE_DEFAULTS);
       this.settings = { ...saved, ...options.settings };
-      if (this.settings.clip && this.alive) this.clips = new VideoClipRecorder(video, { audioTrack: () => this.tap?.outputTrack() }); // W51 (MINE-09)
+      if (this.settings.clip && this.alive) this.clips = new VideoClipRecorder(video, { audioTrack: () => (this.options.otherSound?.() ? undefined : this.tap?.outputTrack()) }); // W51 (MINE-09)
       if (isProtected(video)) this.poster ??= this.fetchPoster();
       await this.startAudio();
     })();
@@ -365,6 +368,13 @@ export class LineCapture {
   private async recordLine(range: LineRange, options: CaptureOptions): Promise<AudioOutcome> {
     await this.ready;
     if (!this.settings.audio) return {};
+    // W71 (ACQ-31): the words of the line are not in this sound. Said once per video; every card says why it has none.
+    const other = this.options.otherSound?.();
+    if (other) {
+      const note = this.toldOther ? undefined : CAPTURE_TEXT.otherLanguage(other);
+      this.toldOther = true;
+      return { note, missing: 'otherLanguage' };
+    }
     if (isProtected(this.video)) return this.recordFromTab(range, options);
     await this.startAudio();
     const tap = this.tap;

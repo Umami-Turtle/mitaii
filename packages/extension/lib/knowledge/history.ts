@@ -116,3 +116,22 @@ export async function loadSweepState(): Promise<SweepState> {
 export async function saveSweepState(state: SweepState): Promise<void> {
   await browser.storage.local.set({ [SWEEP_KEY]: state });
 }
+
+// ------------------------------------------------------------------ in backups (W74)
+
+export const WATCHED_PART = 'watched';
+
+export async function dumpWatched(): Promise<WatchHistory | undefined> {
+  return (await browser.storage.local.get(HISTORY_KEY))[HISTORY_KEY] as WatchHistory | undefined;
+}
+
+/** Puts the summaries and the minutes per day back as a backup has them; returns how many summaries came back. */
+export async function restoreWatched(data: unknown): Promise<number> {
+  const stored = data as Partial<WatchHistory> | null;
+  if (!stored || typeof stored !== 'object') return 0;
+  const sessions = (Array.isArray(stored.sessions) ? stored.sessions : []).flatMap((s) => cleanSummary(s) ?? []).slice(0, MAX_SESSIONS);
+  const days: WatchHistory['days'] = {};
+  for (const [lang, byDay] of Object.entries(stored.days ?? {})) for (const [day, ms] of Object.entries(byDay ?? {})) if (/^\d{4}-\d\d-\d\d$/.test(day) && num(ms)) (days[lang] ??= {})[day] = num(ms);
+  await browser.storage.local.set({ [HISTORY_KEY]: { sessions, days } satisfies WatchHistory });
+  return sessions.length;
+}

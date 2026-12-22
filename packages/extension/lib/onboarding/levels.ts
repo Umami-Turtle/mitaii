@@ -1,18 +1,22 @@
 /**
- * ONB-11: level presets, a quick alternative to the vocabulary check. A level stands for a number of
- * words, and the most common words up to a share of that number are taken as known, through the
- * same seeding as the check (seed.ts) but with its own reason, so it can be undone.
+ * ONB-11, ONB-12: level presets, a quick alternative to the vocabulary check. Choosing a level takes its
+ * words as known, through the same seeding as the check (seed.ts) but with its own reason, so it can be undone.
  *
- * No level's own word list is used: JLPT has published no official list since 2010, the HSK and
- * Goethe-Institut lists carry no open licence we could rely on, and community lists differ. Levels are
- * matched to frequency bands by their usual size instead, and the page says "about": a rough guide.
+ * **Which words.** Japanese and Chinese use the level's own list (level-lists.ts; W73). The Japan Foundation has
+ * published no JLPT list since 2010, so the JLPT ones are a teacher's reconstruction from older exams. Every
+ * other language takes the most common words up to a share of the level's size: the Goethe-Institut's lists
+ * carry no open licence, EFLLex and its family are non-commercial.
  *
- * Sizes (cumulative words): JLPT N5–N1 as commonly cited (about 800, 1,500, 3,750, 6,000, 10,000;
- * **Assumed**); HSK 3.0 levels 1–6 from the 2021 standard (500, 1,272, 2,245, 3,245, 4,316, 5,456)
- * and levels 7–9, one band of 11,092 there, spread across 7,000, 9,000 and 11,000 (**Assumed**);
- * CEFR A1–C2 for German after the Goethe-Institut's A1–B1 lists (about 650, 1,300, 2,400) and
- * rough steps above (4,000, 6,500, 9,000; **Assumed**). Everything is capped at the 10,000 words the
- * check covers.
+ * **Sizes** (cumulative words), checked 22 December 2026:
+ * - HSK: **Documented**, the standard GF 0025-2021 itself: 500, 1,272, 2,245, 3,245, 4,316, 5,456, and 11,092
+ *   for levels 7–9, which it does not divide. Our list has 30 words fewer (not in the dictionary).
+ * - JLPT: the lists' own sizes, as found in our dictionary: 684, 1,322, 3,067, 4,869, 8,261. **Documented**
+ *   check: the last official specification (2004) had 728, 1,409, 5,035 and 8,009 words for the old levels 4,
+ *   3, 2 and 1, which became N5, N4, N2 and N1; N3 was new in 2010 and lies between. (The often cited 800,
+ *   1,500, 3,750, 6,000, 10,000 are estimates; they stood here until W73.)
+ * - CEFR: the Goethe-Institut's lists state about 650 (A1) and 1,300 (A2) entries, **Documented**; 2,400 for
+ *   B1 is a Goethe-Institut blog's lower figure; 4,000, 6,500, 9,000 above are **Assumed**.
+ * Everything ranked by frequency is capped at the 10,000 words the check covers.
  */
 import { TOP_WORDS } from './vocab-test.ts';
 
@@ -29,11 +33,11 @@ export const LEVELS: Record<string, { scale: LevelScale; levels: readonly Level[
   ja: {
     scale: 'jlpt',
     levels: [
-      { name: 'N5', words: 800 },
-      { name: 'N4', words: 1500 },
-      { name: 'N3', words: 3750 },
-      { name: 'N2', words: 6000 },
-      { name: 'N1', words: 10000 },
+      { name: 'N5', words: 700 },
+      { name: 'N4', words: 1300 },
+      { name: 'N3', words: 3050 },
+      { name: 'N2', words: 4850 },
+      { name: 'N1', words: 8200 },
     ],
   },
   zh: {
@@ -45,9 +49,7 @@ export const LEVELS: Record<string, { scale: LevelScale; levels: readonly Level[
       { name: 'HSK 4', words: 3245 },
       { name: 'HSK 5', words: 4316 },
       { name: 'HSK 6', words: 5456 },
-      { name: 'HSK 7', words: 7000 },
-      { name: 'HSK 8', words: 9000 },
-      { name: 'HSK 9', words: 11000 },
+      { name: 'HSK 7–9', words: 11092 },
     ],
   },
   de: {
@@ -71,7 +73,7 @@ export const LEVELS: Record<string, { scale: LevelScale; levels: readonly Level[
  * National Corpus. Languages without a pack have no levels, and the level choice is not shown for them.
  */
 const CEFR_ROUGH = LEVELS.de!.levels;
-for (const lang of ['es', 'fr', 'it', 'pt', 'ru', 'uk', 'pl', 'el', 'tr', 'ar', 'he', 'fa', 'nl', 'sv', 'th']) LEVELS[lang] = { scale: 'cefr', levels: CEFR_ROUGH };
+for (const lang of ['es', 'fr', 'it', 'pt', 'ru', 'uk', 'pl', 'el', 'tr', 'ar', 'he', 'fa', 'nl', 'sv', 'th', 'vi', 'hi', 'id', 'ur']) LEVELS[lang] = { scale: 'cefr', levels: CEFR_ROUGH };
 LEVELS.ko = {
   scale: 'topik',
   levels: [
@@ -101,7 +103,7 @@ export function findLevel(lang: string, name: string): Level | undefined {
   return levelsFor(lang).find((l) => l.name === name);
 }
 
-/** How many of the most common words a level seeds. */
+/** How many of the most common words a level without a list of its own seeds. */
 export function levelSeedRank(level: Level): number {
   return Math.min(TOP_WORDS, Math.round(Math.min(level.words, TOP_WORDS) * LEVEL_SHARE));
 }

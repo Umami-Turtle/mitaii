@@ -1,0 +1,80 @@
+{
+ "MediaSources": [
+  {
+   "Protocol": "File",
+   "Id": "b8ab887b9b12a2c130d5f9992d7074f9",
+   "Path": "/mnt/shows/Der Fluss/Season 01/Der Fluss - S01E02.mp4",
+   "Type": "Default",
+   "Container": "mp4",
+   "Name": "Der Fluss - S01E02",
+   "RunTimeTicks": 600000000,
+   "SupportsTranscoding": false,
+   "SupportsDirectStream": true,
+   "SupportsDirectPlay": true,
+   "VideoType": "VideoFile",
+   "MediaStreams": [
+    {
+     "Codec": "subrip",
+     "Language": "deu",
+     "LocalizedLanguage": "German",
+     "DisplayTitle": "German - SUBRIP - External",
+     "IsInterlaced": false,
+     "IsDefault": false,
+     "IsForced": false,
+     "IsHearingImpaired": false,
+     "Type": "Subtitle",
+     "Index": 0,
+     "IsExternal": true,
+     "DeliveryMethod": "External",
+     "DeliveryUrl": "/Videos/b8ab887b-9b12-a2c1-30d5-f9992d7074f9/b8ab887b9b12a2c130d5f9992d7074f9/Subtitles/0/0/Stream.vtt?ApiKey=KEY",
+     "IsTextSubtitleStream": true,
+     "SupportsExternalStream": true,
+     "Path": "/mnt/shows/Der Fluss/Season 01/Der Fluss - S01E02.de.srt"
+    },
+    {
+     "Codec": "subrip",
+     "Language": "eng",
+     "LocalizedLanguage": "English",
+     "DisplayTitle": "English - SUBRIP - External",
+     "IsInterlaced": false,
+     "IsDefault": false,
+     "IsForced": false,
+     "IsHearingImpaired": false,
+     "Type": "Subtitle",
+     "Index": 1,
+     "IsExternal": true,
+     "DeliveryMethod": "External",
+     "DeliveryUrl": "/Videos/b8ab887b-9b12-a2c1-30d5-f9992d7074f9/b8ab887b9b12a2c130d5f9992d7074f9/Subtitles/1/0/Stream.vtt?ApiKey=KEY",
+     "IsTextSubtitleStream": true,
+     "SupportsExternalStream": true,
+     "Path": "/mnt/shows/Der Fluss/Season 01/Der Fluss - S01E02.en.srt"
+    },
+    {
+     "Codec": "h264",
+     "Language": "und",
+     "DisplayTitle": "360p H264 SDR",
+     "IsDefault": true,
+     "Height": 360,
+     "Width": 640,
+     "Type": "Video",
+     "Index": 2
+    },
+    {
+     "Codec": "aac",
+     "Language": "deu",
+     "LocalizedLanguage": "German",
+     "DisplayTitle": "German - AAC - Mono - Default",
+     "ChannelLayout": "mono",
+     "Channels": 1,
+     "IsDefault": true,
+     "Type": "Audio",
+     "Index": 3
+    }
+   ],
+   "Bitrate": 223661,
+   "DefaultAudioStreamIndex": 3,
+   "DefaultSubtitleStreamIndex": 0
+  }
+ ],
+ "PlaySessionId": "cbaf3ccef3874915817de66050f438f3"
+}

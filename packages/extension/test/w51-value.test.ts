@@ -136,7 +136,7 @@ describe('the after-watching page’s data', () => {
         throw new Error(message.type);
       },
     });
-    expect(asked).toEqual(['mining:episode', 'mining:wordFacts', 'mining:seriesLines']);
+    expect(asked).toEqual(['mining:episode', 'mining:wordFacts', 'mining:seriesLines', 'library:planned']); // W73 (MINE-27)
     // Hund and ruft share the entry with a rank (id 28); bellt has none and comes once: fine to skip.
     expect(view!.suggestions.map((s) => [s.key, s.skip])).toEqual([
       ['hund|x', false],

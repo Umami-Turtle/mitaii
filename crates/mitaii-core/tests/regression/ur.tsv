@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+1474885	nabeel_tahir	میں نے یہ ٹی وی انسٹالمنٹ میں خریدا ہے۔	میں{/pron} نے{/prep} یہ{/pron} ٹی{} وی{} انسٹالمنٹ{} میں{/prep} خریدا{خریدنا/verb} ہے{/particle}
+1677007	nabeel_tahir	برف پگھل رہی ہے۔	برف{/noun} پگھل{} رہی{رہنا/verb} ہے{/particle}
+5690263	eeyinn	رہنما لوگ سماج کی خدمت کرتے ہیں۔	رہنما{/noun} لوگ{/noun} سماج{/noun} کی{کا/particle} خدمت{/noun} کرتے{کرنا/verb} ہیں{ہونا/verb}
+2446868	nabeel_tahir	ہمیں سزائے موت ختم کر دینی چاہئیے۔	ہمیں{ہم/pron} سزائے{} موت{/noun} ختم{/adj} کر{کرنا/verb} دینی{/adj} چاہئیے{}
+4211226	nabeel_tahir	تم جہاں جانا چاہو جا سکتی ہو۔	تم{/pron} جہاں{/adv} جانا{/verb} چاہو{چاہنا/verb} جا{/noun} سکتی{سکنا/verb} ہو{ہونا/verb}
+1465767	nabeel_tahir	اکاؤنٹس کو آڈٹ کر دیا گیا ہے۔	اکاؤنٹس{} کو{/prep} آڈٹ{} کر{کرنا/verb} دیا{/noun} گیا{/noun} ہے{/particle}
+1647999	nabeel_tahir	آپ اپنی سیٹ تھوڑی اوپر کر سکتے ہے؟	آپ{/pron} اپنی{اپنا/pron} سیٹ{/noun} تھوڑی{تھوڑا/adj} اوپر{/adv} کر{کرنا/verb} سکتے{سکتہ/noun} ہے{/particle}
+12902431	Roomba_Unit	اسٹریلیا میں کیا کیا دیکھا؟	اسٹریلیا{آسٹریلیا/name} میں{/prep} کیا{/particle} کیا{/particle} دیکھا{دیکھنا/verb}
+4571969	tariquehussaingop	ہم امن پسند لوگ ہیں	ہم{/pron} امن{/noun} پسند{/adj} لوگ{/noun} ہیں{ہونا/verb}
+3069961	warriorbit	میرا نام حسسان ہے	میرا{میں/pron} نام{/noun} حسسان{} ہے{/particle}
+1440765	nabeel_tahir	وہ پیانو کی روذ مشق کرتی ہے۔	وہ{/pron} پیانو{/noun} کی{کا/particle} روذ{} مشق{/noun} کرتی{کرنا/verb} ہے{/particle}
+2446901	nabeel_tahir	تم یہاں بیٹھ سکتے ہو۔	تم{/pron} یہاں{/adv} بیٹھ{بیٹھنا/verb} سکتے{سکتہ/noun} ہو{ہونا/verb}
+4282271	nabeel_tahir	مجھے ایک مشورہ دو۔	مجھے{میں/pron} ایک{/num} مشورہ{/noun} دو{/num}
+2326404	nabeel_tahir	اس کی گاڑی دو سال پرانی ہے۔	اس{/pron} کی{کا/particle} گاڑی{/noun} دو{/num} سال{/noun} پرانی{پرانا/adj} ہے{/particle}
+1652140	nabeel_tahir	میرے ابو کو گزرے ہوئے پانچ سال ہو گئے ہے۔	میرے{میرا/pron} ابو{/noun} کو{/prep} گزرے{} ہوئے{ہونا/verb} پانچ{/num} سال{/noun} ہو{ہونا/verb} گئے{جانا/verb} ہے{/particle}
+1452260	nabeel_tahir	ٹھنڈا موسم اور کتنا عرصہ رہے گا؟	ٹھنڈا{/adj} موسم{/noun} اور{/adv} کتنا{/det} عرصہ{/noun} رہے{رہنا/verb} گا{گانا/verb}
+4573103	tariquehussaingopa	زندگی انمول هے اسےیوں فضول ضایح نه كرو	زندگی{/noun} انمول{/adj} هے{} اسےیوں{} فضول{/adj} ضایح{} نه{} كرو{کرنا/verb}
+1432847	nabeel_tahir	کتابیں پڑھ کے اسے بہت خوشی ملتی ہے۔	کتابیں{کتاب/noun} پڑھ{پڑھنا/verb} کے{کا/particle} اسے{یہ/pron} بہت{/adj} خوشی{/noun} ملتی{ملنا/verb} ہے{/particle}
+2608339	nabeel_tahir	فرانسیسی ڈبر روٹی بہت مزیدار یے۔	فرانسیسی{/adj} ڈبر{} روٹی{/noun} بہت{/adj} مزیدار{/adj} یے{}
+5055679	eeyinn	وہ ٹام کو معلوم نہیں ہے۔	وہ{/pron} ٹام{} کو{/prep} معلوم{/adj} نہیں{/adv} ہے{/particle}
+4223650	nabeel_tahir	مجھے کافی پسند ہے۔	مجھے{میں/pron} کافی{/noun} پسند{/adj} ہے{/particle}
+2056600	RadiumCat	ہم ہر روز ٹیننس کھلتے ہیں.	ہم{/pron} ہر{/det} روز{/noun} ٹیننس{} کھلتے{کھلنا/verb} ہیں{ہونا/verb}
+1445819	nabeel_tahir	ان کو اپنی قسمت قبول کرنا پڑی۔	ان{اس/det} کو{/prep} اپنی{اپنا/pron} قسمت{/noun} قبول{/noun} کرنا{/verb} پڑی{پڑنا/verb}
+12486807	Roomba_Unit	یانی شاپنگ مال میں تھی۔	یانی{} شاپنگ{} مال{/noun} میں{/prep} تھی{ہونا/verb}
+10823937	Roomba_Unit	ٹوم کے لیے تحفہ ہے، ہےنا؟	ٹوم{} کے{کا/particle} لیے{/prep} تحفہ{/noun} ہے{/particle} ہےنا{}
+1462354	nabeel_tahir	آپ نے نانا ابو کی ویل چیئر دیکھی ہے؟	آپ{/pron} نے{/prep} نانا{/noun} ابو{/noun} کی{کا/particle} ویل{} چیئر{} دیکھی{دیکھنا/verb} ہے{/particle}
+10812599	Roomba_Unit	اتنی محنت نہ کرو۔	اتنی{اتنا/adj} محنت{/noun} نہ{/particle} کرو{کرنا/verb}
+2849566	Akmal_Butt	وہ مجھے نہیں معلوم ۔	وہ{/pron} مجھے{میں/pron} نہیں{/adv} معلوم{/adj}
+1450570	nabeel_tahir	ممکن ہے کہ وہ آجائے گی۔	ممکن{/adj} ہے{/particle} کہ{/conj} وہ{/pron} آجائے{} گی{}
+13388304	Roomba_Unit	میں اتنی بھوکی تھی۔	میں{/pron} اتنی{اتنا/adj} بھوکی{بھوکا/adj} تھی{ہونا/verb}
+6112603	eeyinn	میرے خیال سے عام زندگی جینا بہت اچھی بات ہے۔	میرے{میرا/pron} خیال{/noun} سے{/prep} عام{/adj} زندگی{/noun} جینا{/verb} بہت{/adj} اچھی{اچھا/adj} بات{/noun} ہے{/particle}
+2116724	nabeel_tahir	ابھی ختم کیا ہے۔	ابھی{/adv} ختم{/adj} کیا{/particle} ہے{/particle}
+13390816	Roomba_Unit	میں تمہیں کم از کم گلے لگا لوں؟	میں{/pron} تمہیں{تم/pron} کم{/adv} از{/prep} کم{/adv} گلے{گلا/noun} لگا{لگانا/verb} لوں{}
+1445588	nabeel_tahir	میں نے پورے یورپ کا سفر کیا۔	میں{/pron} نے{/prep} پورے{پورا/adj} یورپ{/name} کا{/particle} سفر{/noun} کیا{/particle}
+1438773	nabeel_tahir	فرج گوشت کو تازہ رکھتا ہے۔	فرج{/noun} گوشت{/noun} کو{/prep} تازہ{/adj} رکھتا{رکھنا/verb} ہے{/particle}
+1450201	nabeel_tahir	پہلے مجھے لگا کہ وہ آپ کا بھائی ہے۔	پہلے{پہلا/adj} مجھے{میں/pron} لگا{لگانا/verb} کہ{/conj} وہ{/pron} آپ{/pron} کا{/particle} بھائی{/noun} ہے{/particle}
+4229948	nabeel_tahir	ہمارا دفتر عمارت کے شمال جانب ہے۔	ہمارا{ہم/det} دفتر{/noun} عمارت{/noun} کے{کا/particle} شمال{/noun} جانب{/noun} ہے{/particle}
+1507243	nabeel_tahir	مجھے اپنی زندگی اور پیسے سے بہت پیار ہے۔	مجھے{میں/pron} اپنی{اپنا/pron} زندگی{/noun} اور{/adv} پیسے{پیسہ/noun} سے{/prep} بہت{/adj} پیار{/noun} ہے{/particle}
+1672327	nabeel_tahir	کیا میں جلدی ٹھیک ہو جائو گا؟	کیا{/particle} میں{/prep} جلدی{/adv} ٹھیک{/adj} ہو{ہونا/verb} جائو{} گا{گانا/verb}
+5398156	eeyinn	اس نے اس کو کچھ پیسے مانگے۔	اس{/pron} نے{/prep} اس{/pron} کو{/prep} کچھ{/pron} پیسے{پیسہ/noun} مانگے{مانگنا/verb}
+13545929	Roomba_Unit	میں کل چڑیا گھر گئی۔	میں{/pron} کل{/adj} چڑیا{/noun} گھر{/noun} گئی{جانا/verb}
+1474901	nabeel_tahir	برائے مہربانی زیادہ تیز نہ چلے۔	برائے{} مہربانی{/noun} زیادہ{/adj} تیز{/adj} نہ{/particle} چلے{چلنا/verb}
+4229943	nabeel_tahir	یہ وہ کیک ہیں جو اس نے خود بنائے ہے۔	یہ{/pron} وہ{/pron} کیک{/noun} ہیں{ہونا/verb} جو{/noun} اس{/pron} نے{/prep} خود{/pron} بنائے{بنانا/verb} ہے{/particle}
+1648016	nabeel_tahir	مجھے ایک اور گھڑی دکھائے۔	مجھے{میں/pron} ایک{/num} اور{/adv} گھڑی{/noun} دکھائے{دکھانا/verb}
+13415654	Roomba_Unit	بس اس کا بہت ہو گیا ہے۔	بس{/adv} اس{/pron} کا{/particle} بہت{/adj} ہو{ہونا/verb} گیا{/noun} ہے{/particle}
+2608383	nabeel_tahir	میز کے اوپر پڑی پوئی لغت میری ہے۔	میز{/noun} کے{کا/particle} اوپر{/adv} پڑی{پڑنا/verb} پوئی{پونا/adj} لغت{/noun} میری{میرا/pron} ہے{/particle}
+2446899	nabeel_tahir	مجھے ایک اور گاڑی کی ضرورت نہیں ہے۔	مجھے{میں/pron} ایک{/num} اور{/adv} گاڑی{/noun} کی{کا/particle} ضرورت{/noun} نہیں{/adv} ہے{/particle}
+4367336	nabeel_tahir	ہم سارے کافی زیادہ روئے۔	ہم{/pron} سارے{سارا/det} کافی{/noun} زیادہ{/adj} روئے{رونا/verb}
+5418112	eeyinn	مجھے یہ کھیل پسند نہیں ہے۔	مجھے{میں/pron} یہ{/pron} کھیل{/noun} پسند{/adj} نہیں{/adv} ہے{/particle}
+1515442	nabeel_tahir	بہت خوبصورت نام ہے تمہارا۔	بہت{/adj} خوبصورت{/adj} نام{/noun} ہے{/particle} تمہارا{/pron}
+1564754	nabeel_tahir	میں تمھارے دانتوں کے کچھ ایکس -رے لوں گا۔	میں{/pron} تمھارے{تمہارا/pron} دانتوں{دانت/noun} کے{کا/particle} کچھ{/pron} ایکس{} رے{/intj} لوں{} گا{گانا/verb}
+1733367	nabeel_tahir	غربت نے اسے چوری کرنے پر مجبور کیا۔	غربت{/noun} نے{/prep} اسے{یہ/pron} چوری{/noun} کرنے{کرنا/verb} پر{/prep} مجبور{/adj} کیا{/particle}
+10812521	Roomba_Unit	پھولوں کو پانی دیجیے۔	پھولوں{پھول/noun} کو{/prep} پانی{/noun} دیجیے{دینا/verb}
+1465733	nabeel_tahir	تم نے اس گھڑی کی مرمت کروانی ہے؟	تم{/pron} نے{/prep} اس{/pron} گھڑی{/noun} کی{کا/particle} مرمت{/noun} کروانی{کروانا/verb} ہے{/particle}
+1564771	nabeel_tahir	مجھے صرف قینچیاں ملی ہے۔	مجھے{میں/pron} صرف{/adv} قینچیاں{قینچی/noun} ملی{/noun} ہے{/particle}
+1450219	nabeel_tahir	یہ تم کو خطرے میں مبتلا کر سکتا ہے۔	یہ{/pron} تم{/pron} کو{/prep} خطرے{خطرہ/noun} میں{/prep} مبتلا{/adj} کر{کرنا/verb} سکتا{سکنا/verb} ہے{/particle}
+13545979	Roomba_Unit	میں نے کہا کہ شاید جائے گا۔	میں{/pron} نے{/prep} کہا{/noun} کہ{/conj} شاید{/adv} جائے{جانا/verb} گا{گانا/verb}
+8314561	FakharShafi	کیا تم ایسٹر بنی میں یقین رکھتے ہو؟	کیا{/particle} تم{/pron} ایسٹر{/name} بنی{بنا/prep} میں{/prep} یقین{/adj} رکھتے{رکھنا/verb} ہو{ہونا/verb}
+10823971	Roomba_Unit	میں نے ٹوم کی مدد کی۔	میں{/pron} نے{/prep} ٹوم{} کی{کا/particle} مدد{/noun} کی{کا/particle}
+1450827	nabeel_tahir	تم ہمیشہ دیر سے کیوں آتے ہو؟	تم{/pron} ہمیشہ{/adj} دیر{/noun} سے{/prep} کیوں{/adv} آتے{آنا/verb} ہو{ہونا/verb}
+10812577	Roomba_Unit	کیا آپ مفصل کر سکتے ہیں؟	کیا{/particle} آپ{/pron} مفصل{} کر{کرنا/verb} سکتے{سکتہ/noun} ہیں{ہونا/verb}
+1440773	nabeel_tahir	اس نے سب کچھ جیت لیا۔	اس{/pron} نے{/prep} سب{/det} کچھ{/pron} جیت{/noun} لیا{لینا/verb}
+2657573	sabretou	سچائی کہ ہی جیت ہوتی ہے.	سچائی{/noun} کہ{/conj} ہی{/particle} جیت{/noun} ہوتی{ہونا/verb} ہے{/particle}
+2493100	nabeel_tahir	تمہاری ماں بس راستے میں ہو گی۔	تمہاری{تمہارا/det} ماں{/noun} بس{/adv} راستے{راستہ/noun} میں{/prep} ہو{ہونا/verb} گی{}
+2123910	nabeel_tahir	ٹام بوریت کا شکار ہو رہا ہے۔	ٹام{} بوریت{/noun} کا{/particle} شکار{/noun} ہو{ہونا/verb} رہا{/adj} ہے{/particle}
+10814935	Roomba_Unit	تم ہمیشہ مجھ سے اختلاف کرتے ہو۔	تم{/pron} ہمیشہ{/adj} مجھ{میں/pron} سے{/prep} اختلاف{/noun} کرتے{کرنا/verb} ہو{ہونا/verb}
+3100983	nabeel_tahir	میرا خیال ہے یہ ممکن ہے۔	میرا{میں/pron} خیال{/noun} ہے{/particle} یہ{/pron} ممکن{/adj} ہے{/particle}
+1452074	nabeel_tahir	مجھے یہ فلم بہت دلچسپ لگی ہے۔	مجھے{میں/pron} یہ{/pron} فلم{/noun} بہت{/adj} دلچسپ{/adj} لگی{لگنا/verb} ہے{/particle}
+1535346	nabeel_tahir	ہم اپنے منہ سے کھاتے ہے۔	ہم{/pron} اپنے{اپنا/pron} منہ{/noun} سے{/prep} کھاتے{کھانا/verb} ہے{/particle}
+2608294	nabeel_tahir	میں یہ کام چار سال سے کر رہا ہوں۔	میں{/pron} یہ{/pron} کام{/noun} چار{/num} سال{/noun} سے{/prep} کر{کرنا/verb} رہا{/adj} ہوں{ہونا/verb}
+4272506	nabeel_tahir	آپ سنائے، بال بچے کیسے ہیں؟	آپ{/pron} سنائے{سنانا/verb} بال{/noun} بچے{بچہ/noun} کیسے{/adv} ہیں{ہونا/verb}
+2043284	nabeel_tahir	انگریزی میری مادری زبان ہے۔	انگریزی{/adj} میری{میرا/pron} مادری{/adj} زبان{/noun} ہے{/particle}
+1865983	nabeel_tahir	مجھے حیرانی نہیں ہو گی۔	مجھے{میں/pron} حیرانی{} نہیں{/adv} ہو{ہونا/verb} گی{}
+4190782	nabeel_tahir	تم نے تو فیصلہ نہیں کر لیا نہ جانے کا؟	تم{/pron} نے{/prep} تو{/pron} فیصلہ{/noun} نہیں{/adv} کر{کرنا/verb} لیا{لینا/verb} نہ{/particle} جانے{جانا/verb} کا{/particle}
+13388328	Roomba_Unit	مجھے یقین ہے کہ ہم جیتیں گے۔	مجھے{میں/pron} یقین{/adj} ہے{/particle} کہ{/conj} ہم{/pron} جیتیں{جیت/noun} گے{/noun}
+5128683	eeyinn	ٹینس میں أین کسی سع کم نہیں۔	ٹینس{/noun} میں{/pron} أین{} کسی{کوئی/adj} سع{} کم{/adv} نہیں{/adv}
+5127575	eeyinn	آپ کو گرفتار کیا جاتا ہے۔	آپ{/pron} کو{/prep} گرفتار{/adj} کیا{/particle} جاتا{جانا/verb} ہے{/particle}
+6313826	eeyinn	کیا اپ اپنی داڑھی بڑھا رہے ہیں؟	کیا{/particle} اپ{آپ/pron} اپنی{اپنا/pron} داڑھی{/noun} بڑھا{بڑھنا/verb} رہے{رہنا/verb} ہیں{ہونا/verb}
+1946069	nabeel_tahir	میں کل رات سکون سے سویا۔	میں{/pron} کل{/adj} رات{/noun} سکون{/noun} سے{/prep} سویا{سونا/verb}
+13835193	Roomba_Unit	ہمیں کام کرنا چاہیے۔	ہمیں{ہم/pron} کام{/noun} کرنا{/verb} چاہیے{/verb}
+10814939	Roomba_Unit	آپ اپنے ساتھ کیا کرنے چاہتے ہو؟	آپ{/pron} اپنے{اپنا/pron} ساتھ{/adv} کیا{/particle} کرنے{کرنا/verb} چاہتے{چاہنا/verb} ہو{ہونا/verb}
+12032680	Roomba_Unit	تمہیں پہلے کچھ کپڑے تو پہنے چاہیے۔	تمہیں{تم/pron} پہلے{پہلا/adj} کچھ{/pron} کپڑے{کپڑا/noun} تو{/pron} پہنے{پہننا/verb} چاہیے{/verb}
+9159967	jungnet	میرے اہل خانہ کو کسی چیز پر شبہ نہیں تھا۔	میرے{میرا/pron} اہل{/noun} خانہ{/noun} کو{/prep} کسی{کوئی/pron} چیز{/noun} پر{/prep} شبہ{} نہیں{/adv} تھا{ہونا/verb}
+12486661	Roomba_Unit	دو کولا، براےٴ مہربانی	دو{/num} کولا{} براےٴ{} مہربانی{/noun}
+4263204	nabeel_tahir	میں ہنسے بغیر نہیں رہ سکتا تھا۔	میں{/pron} ہنسے{ہنسنا/verb} بغیر{/prep} نہیں{/adv} رہ{رہنا/verb} سکتا{سکنا/verb} تھا{ہونا/verb}
+12902421	Roomba_Unit	کیا آپ ابھی بھی چل سکتے ہیں؟	کیا{/particle} آپ{/pron} ابھی{/adv} بھی{/adv} چل{چلنا/verb} سکتے{سکتہ/noun} ہیں{ہونا/verb}
+1652169	nabeel_tahir	میں معافی چاہتا ہوں۔ میں یہاں خود نیا ہوں۔	میں{/pron} معافی{/noun} چاہتا{چاہنا/verb} ہوں{ہونا/verb} میں{/pron} یہاں{/adv} خود{/pron} نیا{/adj} ہوں{ہونا/verb}
+1601729	nabeel_tahir	اس ہفتے کو تم کیا کر رہی ہو؟	اس{/pron} ہفتے{ہفتہ/noun} کو{/prep} تم{/pron} کیا{/particle} کر{کرنا/verb} رہی{رہنا/verb} ہو{ہونا/verb}
+1505837	nabeel_tahir	مجھے کوئی وجہ نظر نہیں آ رہی۔	مجھے{میں/pron} کوئی{/pron} وجہ{/noun} نظر{/noun} نہیں{/adv} آ{آنا/verb} رہی{رہنا/verb}
+1473834	nabeel_tahir	تمھیں زیادہ پڑھنا چاہئیے۔	تمھیں{تم/det} زیادہ{/adj} پڑھنا{/verb} چاہئیے{}
+1481154	nabeel_tahir	میں پاکستان سے آیا ہوں۔	میں{/pron} پاکستان{/name} سے{/prep} آیا{/noun} ہوں{ہونا/verb}
+1518758	ABChessel	فرانس مغربی یورپ میں ہے.	فرانس{/name} مغربی{/adj} یورپ{/name} میں{/prep} ہے{/particle}
+1470356	nabeel_tahir	وہ ایک کسان بننا چاھتا تھا۔	وہ{/pron} ایک{/num} کسان{/noun} بننا{/verb} چاھتا{} تھا{ہونا/verb}
+6112933	eeyinn	یہ نص عبرانی میں لکھے تھے، آشوری میں نہیں۔	یہ{/pron} نص{} عبرانی{/adj} میں{/prep} لکھے{لکھنا/verb} تھے{ہونا/verb} آشوری{} میں{/prep} نہیں{/adv}
+13388296	Roomba_Unit	ٹام نے دروازہ کھلا چھوڑ دیا۔	ٹام{} نے{/prep} دروازہ{/noun} کھلا{کھلنا/verb} چھوڑ{چھوڑنا/verb} دیا{/noun}
+5529368	eeyinn	ٹام غریب ہے لیکن وہ خوش ہے۔	ٹام{} غریب{/adj} ہے{/particle} لیکن{/conj} وہ{/pron} خوش{/adj} ہے{/particle}
+4241498	nabeel_tahir	میں ماضی کو زیادہ کریدنا نہیں چاہتا۔	میں{/pron} ماضی{/adj} کو{/prep} زیادہ{/adj} کریدنا{} نہیں{/adv} چاہتا{چاہنا/verb}
+13151697	Roomba_Unit	وہ قابلِ رحم صورتحال میں رہ رہے ہیں۔	وہ{/pron} قابلِ{قابل/adj} رحم{/noun} صورتحال{} میں{/prep} رہ{رہنا/verb} رہے{رہنا/verb} ہیں{ہونا/verb}
+5055681	eeyinn	ٹام بہت بدصورت ہے۔	ٹام{} بہت{/adj} بدصورت{/adj} ہے{/particle}
+1535298	nabeel_tahir	اس دوائی سے تمہیں ٹھنڈ سے افاقہ ملے گا۔	اس{/pron} دوائی{/noun} سے{/prep} تمہیں{تم/pron} ٹھنڈ{/noun} سے{/prep} افاقہ{} ملے{ملا/noun} گا{گانا/verb}

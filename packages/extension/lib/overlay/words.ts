@@ -183,9 +183,9 @@ export function fades(count: LineCount): boolean {
 
 export type ChineseReading = 'pinyin' | 'zhuyin';
 
-/** The reading to show over a word (LANG-52): Chinese as tone-marked pinyin or as zhuyin; others as they are. */
+/** The reading to show over a word (LANG-52): Chinese as tone-marked pinyin or as zhuyin; others, Jyutping too, as they are. */
 export function readingText(reading: string, lang: string, chinese: ChineseReading): string {
-  if (!/^(zh|yue)(-|$)/i.test(lang)) return reading;
+  if (!/^zh(-|$)/i.test(lang)) return reading;
   return chinese === 'zhuyin' ? pinyinToZhuyin(reading) : pinyinMarks(reading);
 }
 

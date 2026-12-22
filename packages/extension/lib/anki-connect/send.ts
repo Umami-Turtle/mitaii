@@ -67,7 +67,7 @@ export async function sendCards(cards: Card[], target: AnkiSendTarget, client: A
         if (!(error instanceof AnkiError && error.kind === 'anki' && /duplicate/i.test(error.message))) throw error;
         out.duplicates++;
       }
-      await updateCard(card.id, (c) => ({ ...c, anki: { noteId: noteId || 0, sentAt: Date.now() } })).catch(() => undefined);
+      await updateCard(card.id, (c) => ({ ...c, anki: { noteId: noteId || 0, sentAt: Date.now(), scene: scene.id } })).catch(() => undefined);
     } catch (error) {
       out.failed++;
       if (!out.error) {

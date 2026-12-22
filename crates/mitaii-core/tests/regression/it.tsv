@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+10710139	carlosalberto	Giove e Saturno sono giganti gassosi.	Giove{/name/sg} e{/conj} Saturno{/name/sg} sono{essere/verb/prs.3p} giganti{gigante/noun/pl} gassosi{gassoso/adj/pl.m}
+7608604	Guybrush88	Va a fare affari in Giappone.	Va{andare/verb/prs.3s} a{/prep} fare{/verb/inf} affari{affare/noun/pl} in{/prep} Giappone{/name/sg}
+6735616	Guybrush88	Andate in vacanza in Etiopia?	Andate{andare/verb/prs.2p} in{/prep} vacanza{/noun/sg} in{/prep} Etiopia{/name/sg}
+3471109	Guybrush88	Suo figlio diventò un famoso pianista.	Suo{suo/det} figlio{/noun/sg} diventò{diventare/verb/ps.3s} un{uno/article} famoso{/adj/sg.m} pianista{/noun/sg}
+3156650	Guybrush88	Quando devi ricevere da Dio, presentati con le mani aperte.	Quando{quando/conj} devi{dovere/verb/prs.2s} ricevere{/verb/inf} da{/prep} Dio{/name/sg} presentati{presentarsi/verb/imp.2s} con{/prep} le{/article/pl.f} mani{mano/noun/pl} aperte{aperto/adj/pl.f}
+3689305	Guybrush88	Puoi aggiungere questi numeri?	Puoi{potere/verb/prs.2s} aggiungere{/verb/inf} questi{questo/det/pl.m} numeri{numero/noun/pl}
+13156331	Guybrush88	Andavamo ancora a scuola.	Andavamo{andare/verb/impf.1p} ancora{/adv} a{/prep} scuola{/noun/sg}
+1509427	Guybrush88	Lui ha lasciato la sua auto nel garage.	Lui{lui/pron} ha{avere/verb/prs.3s} lasciato{lasciare/verb/ptcp.pst} la{/article} sua{suo/det/f} auto{/noun/sg} nel{/prep} garage{/noun/sg}
+3176630	Guybrush88	Gli italiani non li vogliono.	Gli{gli/pron/pl} italiani{italiano/noun/pl} non{/adv} li{/pron} vogliono{volere/verb/prs.3p}
+1523449	Shadd	Non l'ho detto io.	Non{non/adv} l'{lo/pron} ho{avere/verb/prs.1s} detto{dire/verb/ptcp.pst} io{/pron}
+11232533	Guybrush88	La Terra è il nostro unico pianeta.	La{la/article} Terra{/name/sg} è{essere/verb/prs.3s} il{/article/sg.m} nostro{/det} unico{/adj/sg.m} pianeta{/noun/sg}
+3077000	Guybrush88	Non deve dimenticare i suoi libri a scuola.	Non{non/adv} deve{dovere/verb/prs.3s} dimenticare{/verb/inf} i{/article/pl.m} suoi{suo/det/pl.m} libri{libro/noun/pl} a{/prep} scuola{/noun/sg}
+383920	Pharamp	Quella bicicletta appartiene alla nostra scuola.	Quella{quello/pron/f} bicicletta{biciclettare/verb/prs.3s} appartiene{appartenere/verb/prs.3s} alla{/prep} nostra{nostro/pron/f} scuola{/noun/sg}
+14035685	Guybrush88	Oleg assunse una ragazza.	Oleg{} assunse{assumere/verb/ps.3s} una{uno/article/sg.f} ragazza{/noun/sg}
+5605137	dnnywld	Mi piacciono gli elefanti.	Mi{mi/pron} piacciono{piacere/verb/prs.3p} gli{/pron/pl} elefanti{elefante/noun/pl}
+7661548	Guybrush88	Vado a costruire basi militari in Uruguay?	Vado{andare/verb/prs.1s} a{/prep} costruire{/verb/inf} basi{base/noun/pl} militari{militare/adj/pl} in{/prep} Uruguay{/name/sg}
+7424023	Guybrush88	Per lavoro vanno in Brasile.	Per{per/prep} lavoro{/noun/sg} vanno{andare/verb/prs.3p} in{/prep} Brasile{/name/sg}
+8372833	Guybrush88	Non li stiamo incolpando.	Non{non/adv} li{/pron} stiamo{stare/verb/prs.1p} incolpando{incolpare/verb/ger}
+3224073	Guybrush88	È tanto stupido quanto testardo.	È{essere/verb/prs.3s} tanto{/adv} stupido{/adj/sg.m} quanto{/adv} testardo{/adj/sg.m}
+621082	Guybrush88	Spero di vedervi presto.	Spero{sperare/verb/prs.1s} di{/prep} vedervi{/verb} presto{/adv}
+11085110	carlosalberto	Se ti piace ascoltare, imparerai; se tendi l'orecchio, sarai saggio.	Se{se/conj} ti{si/pron/sg} piace{piacere/verb/prs.3s} ascoltare{/verb/inf} imparerai{imparare/verb/fut.2s} se{/conj} tendi{tendere/verb/prs.2s} l'{il/article} orecchio{/noun/sg} sarai{essere/verb/fut.2s} saggio{/noun/sg}
+5981349	Guybrush88	La casa sembra vuota.	La{la/article} casa{/noun/sg} sembra{sembrare/verb/prs.3s} vuota{vuotare/verb/prs.3s}
+2864400	Guybrush88	Lui sta pulendo il suo armadio.	Lui{lui/pron} sta{stare/verb/prs.3s} pulendo{pulire/verb/ger} il{/article/sg.m} suo{/det} armadio{/noun/sg}
+5709535	Guybrush88	Hai bisogno di un'ambulanza?	Hai{avere/verb/prs.2s} bisogno{/noun/sg} di{/prep} un'{uno/article} ambulanza{/noun/sg}
+5350663	Guybrush88	I messicani si sono arresi.	I{i/article/pl.m} messicani{messicano/noun/pl} si{/pron} sono{essere/verb/prs.3p} arresi{arrendersi/verb/ptcp.pst.pl.m}
+2471018	Guybrush88	Il giorno successivo Gesù decise di partire per la Galilea.	Il{il/article/sg.m} giorno{/noun/sg} successivo{/adj/sg.m} Gesù{/name/sg} decise{decidere/verb/ps.3s} di{/prep} partire{/verb/inf} per{/prep} la{/article} Galilea{/name/sg}
+9098764	Guybrush88	Disse che lo perdonò.	Disse{dire/verb/ps.3s} che{/pron} lo{/pron} perdonò{perdonare/verb/ps.3s}
+10772642	dnnywld	Il prossimo è tuo.	Il{il/article/sg.m} prossimo{/adj/sg.m} è{essere/verb/prs.3s} tuo{/det}
+2942868	Guybrush88	Qual è il salario minimo in Norvegia?	Qual{quale/pron} è{essere/verb/prs.3s} il{/article/sg.m} salario{/noun/sg} minimo{piccolo/adj/sup} in{/prep} Norvegia{/name/sg}
+3948146	farinello	Per maggior sicurezza perché non ti porti un ombrello?	Per{per/prep} maggior{maggiore/adj} sicurezza{/noun/sg} perché{/conj} non{/adv} ti{si/pron/sg} porti{portare/verb/prs.2s} un{uno/article} ombrello{/noun/sg}
+3145772	Guybrush88	A chi non vuol far fatiche il terreno produce ortiche.	A{a/prep} chi{/pron} non{/adv} vuol{} far{fare/verb} fatiche{fatica/noun/pl} il{/article/sg.m} terreno{/noun/sg} produce{produrre/verb/prs.3s} ortiche{ortica/noun/pl}
+6987359	Guybrush88	Perché non vuoi andare in Argentina?	Perché{perché/conj} non{/adv} vuoi{volere/verb/prs.2s} andare{/verb/inf} in{/prep} Argentina{/name/sg}
+375432	martin	Non è più qua.	Non{non/adv} è{essere/verb/prs.3s} più{/adv} qua{/adv}
+13312629	Guybrush88	Vi piace lo yogurt gelato?	Vi{vi/pron} piace{piacere/verb/prs.3s} lo{/article} yogurt{/noun/sg} gelato{/adj/sg.m}
+7641939	Guybrush88	Non vai a costruire mattatoi in Estonia?	Non{non/adv} vai{andare/verb/prs.2s} a{/prep} costruire{/verb/inf} mattatoi{mattatoio/noun/pl} in{/prep} Estonia{/name/sg}
+13950968	Guybrush88	Sapevi che ero via.	Sapevi{sapere/verb/impf.2s} che{/pron} ero{essere/verb/impf.1s} via{/adv}
+2893203	Guybrush88	Da ora in poi aggiungerò solamente frasi sensate su Tatoeba.	Da{da/prep} ora{/noun/sg} in{/prep} poi{/adv} aggiungerò{aggiungere/verb/fut.1s} solamente{/adv} frasi{frase/noun/pl} sensate{sensato/adj/pl.f} su{/adv} Tatoeba{}
+1200507	riccioberto	A causa della sua malattia non ha potuto lavorare.	A{a/prep} causa{/noun/sg} della{/prep} sua{suo/det/f} malattia{/noun/sg} non{/adv} ha{avere/verb/prs.3s} potuto{potere/verb/ptcp.pst} lavorare{/verb/inf}
+8085400	Guybrush88	Perché non fa un salto?	Perché{perché/conj} non{/adv} fa{fare/verb/prs.3s} un{uno/article} salto{/noun/sg}
+13418535	Guybrush88	Versò il tè per me.	Versò{versare/verb/ps.3s} il{/article/sg.m} tè{/noun/sg} per{/prep} me{/pron}
+14135431	Guybrush88	Boris difese il suo amico.	Boris{/name/sg} difese{difendere/verb/ps.3s} il{/article/sg.m} suo{/det} amico{/noun/sg}
+7063000	Guybrush88	Il cielo è pieno di stelle stasera.	Il{il/article/sg.m} cielo{/noun/sg} è{essere/verb/prs.3s} pieno{/adj/sg.m} di{/prep} stelle{stella/noun/pl} stasera{/adv}
+13984460	Guybrush88	Io ho una sorella che ha circa la vostra età.	Io{io/pron} ho{avere/verb/prs.1s} una{uno/article/sg.f} sorella{/noun/sg} che{/pron} ha{avere/verb/prs.3s} circa{/prep} la{/article} vostra{vostro/det/f} età{/noun/sg}
+5399858	Guybrush88	Il paesaggio era mozzafiato.	Il{il/article/sg.m} paesaggio{/noun/sg} era{essere/verb/impf.3s} mozzafiato{/adj/sg}
+7618167	Guybrush88	Vado a costruire strade in Svezia?	Vado{andare/verb/prs.1s} a{/prep} costruire{/verb/inf} strade{strada/noun/pl} in{/prep} Svezia{/name/sg}
+13562290	Guybrush88	Ti darò questa e quella.	Ti{si/pron/sg} darò{dare/verb/fut.1s} questa{questo/pron/f} e{/conj} quella{quello/pron/f}
+9948394	Guybrush88	Questo liquore sa di anice.	Questo{questo/det} liquore{/noun/sg} sa{sapere/verb/prs.3s} di{/prep} anice{/noun/sg}
+3526014	Guybrush88	Io pensavo che questo sarebbe stato più divertente.	Io{io/pron} pensavo{pensare/verb/impf.1s} che{/pron} questo{/pron} sarebbe{essere/verb/cond.3s} stato{essere/verb/ptcp.pst} più{/adv} divertente{/adj/sg}
+8553437	Guybrush88	Abbiamo una camera singola per 50 dollari a notte.	Abbiamo{avere/verb/prs.1p} una{uno/article/sg.f} camera{/noun/sg} singola{singolo/adj/sg.f} per{/prep} dollari{dollaro/noun/pl} a{/prep} notte{/noun/sg}
+8456761	Guybrush88	Non andate mai da nessuna parte da soli.	Non{non/adv} andate{andare/verb/prs.2p} mai{/adv} da{/prep} nessuna{nessuno/det/f} parte{/noun/sg} da{/prep} soli{solo/adj/pl.m}
+13288833	Guybrush88	La gatta è apprezzata.	La{la/article} gatta{/noun/sg} è{essere/verb/prs.3s} apprezzata{apprezzare/verb/ptcp.pst.sg.f}
+7573713	Guybrush88	Penso che non andremo per soldi in Lituania.	Penso{pensare/verb/prs.1s} che{/conj} non{/adv} andremo{andare/verb/fut.1p} per{/prep} soldi{soldo/noun/pl} in{/prep} Lituania{/name/sg}
+6600967	dnnywld	Io e mia moglie viviamo a Boston.	Io{io/pron} e{/conj} mia{mio/pron/f} moglie{/noun/sg} viviamo{vivere/verb/prs.1p} a{A/noun/sg} Boston{}
+5177940	Guybrush88	In questo posto è vietata la balneazione?	In{in/prep} questo{/det} posto{/noun/sg} è{essere/verb/prs.3s} vietata{vietare/verb/ptcp.pst.sg.f} la{/article} balneazione{/noun/sg}
+3157742	Guybrush88	Quanti anni hanno tuo padre e tua madre?	Quanti{quanto/det/pl.m} anni{anno/noun/pl} hanno{avere/verb/prs.3p} tuo{/det} padre{/noun/sg} e{/conj} tua{tuo/det/f} madre{/noun/sg}
+13147919	Adelpa	Ognuno ha la sua opinione.	Ognuno{ognuno/pron} ha{avere/verb/prs.3s} la{/article} sua{suo/det/f} opinione{/noun/sg}
+6533927	Guybrush88	Immagino che prenderò un taxi.	Immagino{immaginare/verb/prs.1s} che{/pron} prenderò{prendere/verb/fut.1s} un{uno/article} taxi{/noun/sg}
+10107182	Guybrush88	Non hanno infranto le loro promesse.	Non{non/adv} hanno{avere/verb/prs.3p} infranto{infrangere/verb/ptcp.pst} le{/article/pl.f} loro{/det} promesse{promessa/noun/pl}
+3679396	Guybrush88	Che bella cugina che ho!	Che{che/conj} bella{bello/adj/sg.f} cugina{/noun/sg} che{/pron} ho{avere/verb/prs.1s}
+13356359	Guybrush88	Feci riparare il mio computer.	Feci{fare/verb/ps.1s} riparare{/verb/inf} il{/article/sg.m} mio{/det} computer{/noun/sg}
+11711662	Guybrush88	Questa è la tua birra?	Questa{questo/pron/f} è{essere/verb/prs.3s} la{/article} tua{tuo/det/f} birra{/noun/sg}
+5769054	dnnywld	Detroit è la città più grande del Michigan.	Detroit{} è{essere/verb/prs.3s} la{/article} città{/noun/sg} più{/adv} grande{/adj/sg} del{/prep} Michigan{/name/sg}
+5982950	Guybrush88	Non voglio parlare con lei.	Non{non/adv} voglio{volere/verb/prs.1s} parlare{/verb/inf} con{/prep} lei{/pron}
+2769643	Guybrush88	Non vi posso promettere niente.	Non{non/adv} vi{/pron} posso{potere/verb/prs.1s} promettere{/verb/inf} niente{/pron}
+7713530	Guybrush88	Ho dato la mia vecchia bici a mio fratello.	Ho{avere/verb/prs.1s} dato{dare/verb/ptcp.pst} la{/article} mia{mio/pron/f} vecchia{vecchio/adj/sg.f} bici{/noun/sg} a{/prep} mio{/det} fratello{/noun/sg}
+1115587	Guybrush88	Perché sei così arrabbiato?	Perché{perché/conj} sei{essere/verb/prs.2s} così{/adv} arrabbiato{/adj/sg.m}
+13393579	Guybrush88	Questo mi fa ribollire il sangue.	Questo{questo/pron} mi{/pron} fa{fare/verb/prs.3s} ribollire{/verb/inf} il{/article/sg.m} sangue{/noun/sg}
+13282489	Guybrush88	La vita ci ha dato una lezione.	La{la/article} vita{/noun/sg} ci{/pron} ha{avere/verb/prs.3s} dato{dare/verb/ptcp.pst} una{uno/article/sg.f} lezione{/noun/sg}
+5427872	dnnywld	È vero quello che credi.	È{essere/verb/prs.3s} vero{/adj/sg.m} quello{/pron} che{/pron} credi{credere/verb/prs.2s}
+3101993	Guybrush88	Queste calze sporche puzzano.	Queste{questo/det/pl.f} calze{calza/noun/pl} sporche{sporco/adj/pl.f} puzzano{puzzare/verb/prs.3p}
+1122813	Guybrush88	Ho visto un uomo vestito come un ninja.	Ho{avere/verb/prs.1s} visto{vedere/verb/ptcp.pst} un{uno/article} uomo{/noun/sg} vestito{/adj/sg.m} come{/conj} un{uno/article} ninja{/noun/sg}
+4473436	Guybrush88	Non mi lasciate da solo.	Non{non/adv} mi{/pron} lasciate{lasciare/verb/prs.2p} da{/prep} solo{/adv}
+6749752	Guybrush88	"Di che nazionalità sono le sue sorelle?" "Nigeriana."	Di{di/prep} che{/pron} nazionalità{/noun/sg} sono{essere/verb/prs.3p} le{/article/pl.f} sue{Suo/det/pl.f} sorelle{sorella/noun/pl} Nigeriana{nigeriano/adj/sg.f}
+9723311	Guybrush88	Qualsiasi tipo di bullismo non va bene.	Qualsiasi{qualsiasi/det} tipo{/noun/sg} di{/prep} bullismo{/noun/sg} non{/adv} va{andare/verb/prs.3s} bene{/adv}
+417031	shoras	Ha perso il lavoro.	Ha{avere/verb/prs.3s} perso{perdere/verb/ptcp.pst} il{/article/sg.m} lavoro{/noun/sg}
+6587237	dnnywld	Tutti conoscono il monte Fuji.	Tutti{tutti/pron} conoscono{conoscere/verb/prs.3p} il{/article/sg.m} monte{/noun/sg} Fuji{}
+3831776	Guybrush88	Lui non ha accettato i regali.	Lui{lui/pron} non{/adv} ha{avere/verb/prs.3s} accettato{accettare/verb/ptcp.pst} i{/article/pl.m} regali{regalo/noun/pl}
+2512519	Guybrush88	Dove posso prendere una cartina?	Dove{dove/adv} posso{potere/verb/prs.1s} prendere{/verb/inf} una{uno/article/sg.f} cartina{/noun/sg}
+7630097	Guybrush88	Vado a costruire cimiteri in Bangladesh?	Vado{andare/verb/prs.1s} a{/prep} costruire{/verb/inf} cimiteri{cimitero/noun/pl} in{/prep} Bangladesh{/name/sg}
+8949318	Guybrush88	Mi chiedo cosa gli sia successo.	Mi{mi/pron} chiedo{chiedere/verb/prs.1s} cosa{/pron} gli{/pron/pl} sia{essere/verb/imp.ud} successo{succedere/verb/ptcp.pst}
+3013182	Guybrush88	Ricordo la foto, la situazione e le persone.	Ricordo{ricordare/verb/prs.1s} la{/article} foto{/noun/sg} la{/article} situazione{/noun/sg} e{/conj} le{/article/pl.f} persone{persona/noun/pl}
+8453402	Guybrush88	Non avevamo scuola ieri.	Non{non/adv} avevamo{avere/verb/impf.1p} scuola{/noun/sg} ieri{/adv}
+14126511	Guybrush88	Non ho più bisogno di andare a scuola.	Non{non/adv} ho{avere/verb/prs.1s} più{/adv} bisogno{/noun/sg} di{/prep} andare{/verb/inf} a{/prep} scuola{/noun/sg}
+9112714	Guybrush88	Ha perso le sue scarpe.	Ha{avere/verb/prs.3s} perso{perdere/verb/ptcp.pst} le{/article/pl.f} sue{Suo/det/pl.f} scarpe{scarpa/noun/pl}
+7640409	Guybrush88	Non vado a costruire ristoranti in Francia?	Non{non/adv} vado{andare/verb/prs.1s} a{/prep} costruire{/verb/inf} ristoranti{ristorante/noun/pl} in{/prep} Francia{/name/sg}
+3240908	carlosalberto	Quali sono i tuoi punti di forza?	Quali{quale/pron/pl} sono{essere/verb/prs.3p} i{/article/pl.m} tuoi{tuo/det/pl.m} punti{punto/noun/pl} di{/prep} forza{/noun/sg}
+10089907	Guybrush88	Ho visto cadere un fagiolino.	Ho{avere/verb/prs.1s} visto{vedere/verb/ptcp.pst} cadere{/verb/inf} un{uno/article} fagiolino{/noun/sg}
+1700501	Guybrush88	Alcuni bambini stanno nuotando nel mare.	Alcuni{alcuno/adj/pl.m} bambini{bambino/noun/pl} stanno{stare/verb/prs.3p} nuotando{nuotare/verb/ger} nel{/prep} mare{/noun/sg}
+2356109	Guybrush88	Ha negato di esserci stata.	Ha{avere/verb/prs.3s} negato{negare/verb/ptcp.pst} di{/prep} esserci{/verb/inf} stata{essere/verb/ptcp.pst.sg.f}
+7740387	Guybrush88	Io non sono esattamente un esperto.	Io{io/pron} non{/adv} sono{essere/verb/prs.3p} esattamente{/adv} un{uno/article} esperto{/noun/sg}
+3022704	Guybrush88	È un treno lento?	È{essere/verb/prs.3s} un{uno/article} treno{/noun/sg} lento{/adj/sg.m}
+3702274	Guybrush88	Sto andando in campagna con i miei amici.	Sto{stare/verb/prs.1s} andando{andare/verb/ger} in{/prep} campagna{/noun/sg} con{/prep} i{/article/pl.m} miei{mio/det/pl.m} amici{amico/noun/pl}
+7594544	Guybrush88	Non vanno a studiare in Egitto?	Non{non/adv} vanno{andare/verb/prs.3p} a{/prep} studiare{/verb/inf} in{/prep} Egitto{/name/sg}
+2925337	Guybrush88	Ci furono dieci incidenti in altrettanti giorni.	Ci{ci/pron} furono{essere/verb/ps.3p} dieci{/num} incidenti{incidente/noun/pl} in{/prep} altrettanti{altrettanto/det/pl.m} giorni{giorno/noun/pl}
+2844734	Guybrush88	I test del DNA hanno mostrato che era innocente.	I{i/article/pl.m} test{/noun/sg} del{/prep} DNA{/noun/sg} hanno{avere/verb/prs.3p} mostrato{mostrare/verb/ptcp.pst} che{/pron} era{essere/verb/impf.3s} innocente{/adj/sg}
+7706247	Guybrush88	Io devo essere onesto con lei.	Io{io/pron} devo{dovere/verb/prs.1s} essere{/verb/inf} onesto{/adj/sg.m} con{/prep} lei{/pron}
+3506823	Guybrush88	Io potrei avere qualcosa da offrirvi.	Io{io/pron} potrei{potere/verb/cond.1s} avere{/verb/inf} qualcosa{/pron} da{/prep} offrirvi{/verb}
+6756576	Guybrush88	"Di che nazionalità sono i suoi studenti?" "Uruguaiana."	Di{di/prep} che{/pron} nazionalità{/noun/sg} sono{essere/verb/prs.3p} i{/article/pl.m} suoi{suo/det/pl.m} studenti{studente/noun/pl} Uruguaiana{uruguaiano/adj/sg.f}
+997469	Guybrush88	È stata una vera e propria carneficina!	È{essere/verb/prs.3s} stata{essere/verb/ptcp.pst.sg.f} una{uno/article/sg.f} vera{vero/adj/sg.f} e{/conj} propria{proprio/adj/sg.f} carneficina{/noun/sg}
+3579303	Guybrush88	Lui ha risparmiato molto denaro.	Lui{lui/pron} ha{avere/verb/prs.3s} risparmiato{risparmiare/verb/ptcp.pst} molto{/adv} denaro{/noun/sg}

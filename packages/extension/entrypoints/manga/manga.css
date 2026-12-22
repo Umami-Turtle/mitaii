@@ -113,7 +113,7 @@
 
 .manga-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: min(640px, calc(100vw - 32px)); padding: 8px 10px 8px 14px; background: var(--ui-foreground); color: var(--ui-background); border-radius: var(--ui-radius); box-shadow: var(--ui-shadow); z-index: 20; }
 .manga-toast .muted { color: color-mix(in srgb, var(--ui-background) 70%, transparent); }
-.manga-toast [data-slot="button"] { color: inherit; }
+.manga-toast [data-slot="button"] { color: inherit; background: transparent; border-color: currentColor; } /* W72: it was dark on dark */
 
 /* ---------------------------------------------------------------- word lists */
 .manga-words { box-sizing: border-box; max-width: 1000px; margin: 0 auto; padding: 0 0 48px; display: flex; flex-direction: column; gap: 18px; }

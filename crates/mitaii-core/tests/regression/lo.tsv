@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+8991666	Analu_Kalaka	ລາວບໍ່ຕຸ້ຍຈັກໜ້ອຍ.	ລາວ{/pron} ບໍ່{/particle} ຕຸ້ຍ{/adj} ຈັກ{/adj} ໜ້ອຍ{}
+8981595	Analu_Kalaka	ລຸງຂ້ອຍເປັນພະນັກງານລັດ.	ລຸງ{/noun} ຂ້ອຍ{/pron} ເປັນ{/verb} ພະນັກງານ{/noun} ລັດ{/verb}
+8983145	Analu_Kalaka	ພວກເຮົາຈະລົມກັນພາຍຫຼັງ.	ພວກເຮົາ{/pron} ຈະ{/verb} ລົມ{/noun} ກັນພາຍ{} ຫຼັງ{/noun}
+8983125	Analu_Kalaka	ຂ້ອຍຊື້ປຶ້ມຫົວນີ້ຢູ່ຮ້ານຂາຍປຶ້ມນັ້ນ.	ຂ້ອຍ{/pron} ຊື້{/verb} ປຶ້ມ{/noun} ຫົວ{/noun} ນີ້{/noun} ຢູ່{/verb} ຮ້ານ{/noun} ຂາຍ{/verb} ປຶ້ມ{/noun} ນັ້ນ{/noun}
+8987885	Analu_Kalaka	ເຈົ້າເວົ້າພາສາອັງກິດເປັນລ່ຽນບໍ?	ເຈົ້າ{/pron} ເວົ້າ{/verb} ພາສາ{/noun} ອັງກິດ{/name} ເປັນ{/verb} ລ່ຽນບໍ{}
+1897943	LanguageExpert	ດີໃຈທີ່ຮູ້ກັບເຈົ້າ.	ດີ{/adj} ໃຈ{/noun} ທີ່{/prep} ຮູ້{/verb} ກັບ{} ເຈົ້າ{/pron}
+8987883	Analu_Kalaka	ເຈົ້າເວົ້າພາສາອັງກິດໄດ້ລ່ຽນໄຫຼ່ບໍ?	ເຈົ້າ{/pron} ເວົ້າ{/verb} ພາສາ{/noun} ອັງກິດ{/name} ໄດ້{/verb} ລ່ຽນໄຫຼ່ບໍ{}
+8977022	Analu_Kalaka	ໝາກມ່ວງເຈົ້າແມ່ນໜ່ວຍໃດ?	ໝາກ{/noun} ມ່ວງ{/adj} ເຈົ້າ{/pron} ແມ່ນ{/particle} ໜ່ວຍ{/noun} ໃດ{}
+8980181	Analu_Kalaka	ໝາກກ້ຽງນີ້ບໍ່ແຊບ.	ໝາກ{/noun} ກ້ຽງ{} ນີ້{/noun} ບໍ່{/particle} ແຊບ{/adj}
+8981600	Analu_Kalaka	ຄູບາເຮັດວຽກຢູ່ວັດ.	ຄູ{/noun} ບາ{} ເຮັດ{/verb} ວຽກ{/noun} ຢູ່{/verb} ວັດ{/noun}
+8975831	Analu_Kalaka	ລາວຮຽນພາສາອັງກິດຢູ່ໂຮງຮຽນ.	ລາວ{/pron} ຮຽນ{/verb} ພາສາ{/noun} ອັງກິດ{/name} ຢູ່{/verb} ໂຮງຮຽນ{/noun}
+8978765	Analu_Kalaka	ລາວບໍ່ແມ່ນຄົນຈີນ.	ລາວ{/pron} ບໍ່{/particle} ແມ່ນ{/particle} ຄົນ{/noun} ຈີນ{/name}
+8977026	Analu_Kalaka	ນີ້ແມ່ນຊື່ເຈົ້າບໍ?	ນີ້{/noun} ແມ່ນ{/particle} ຊື່{/noun} ເຈົ້າ{/noun} ບໍ{}
+8670349	pastelite	ຂ້ອຍຮັກແອບເປີ້ນ	ຂ້ອຍ{/pron} ຮັກ{/verb} ແອບເປີ້ນ{}
+8986485	Analu_Kalaka	ລາວອາຍຸສາມສິບຫ້າປີ.	ລາວ{/pron} ອາຍຸ{/noun} ສາມສິບຫ້າ{/num} ປີ{/noun}
+8975841	Analu_Kalaka	ມື້ນີ້ເຈົ້າຊິໄປໃສ?	ມື້ນີ້{/noun} ເຈົ້າ{/noun} ຊິ{} ໄປ{/verb} ໃສ{/pron}
+8986510	Analu_Kalaka	ລາວມີອາຍຸແຕ່ແປດປີ.	ລາວ{/pron} ມີ{/verb} ອາຍຸ{/noun} ແຕ່{/conj} ແປດ{/num} ປີ{/noun}
+8975747	Analu_Kalaka	ຂ້ອຍຊິອ້ວນແບບນີ້.	ຂ້ອຍ{/noun} ຊິອ້ວນແບບ{} ນີ້{/noun}
+8984938	Analu_Kalaka	ລາວຂາຍໝາກໄມ້ທຸກໆມື້ຢູ່ຕະຫຼາດ.	ລາວ{/pron} ຂາຍ{/verb} ໝາກໄມ້{/noun} ທຸກໆ{} ມື້{/noun} ຢູ່{/verb} ຕະຫຼາດ{/noun}
+8990234	Analu_Kalaka	ເຈົ້າຫຼີ້ນເປຍໂນເປັນບໍ?	ເຈົ້າ{/noun} ຫຼີ້ນ{} ເປ{/noun} ຍໂນ{} ເປັນ{/verb} ບໍ{}
+8995298	Analu_Kalaka	ເຈົ້າຢາກກິນກາເຟຫຼືນ້ຳຊາບໍ?	ເຈົ້າ{/pron} ຢາ{/noun} ກ{} ກິນ{/verb} ກາເຟ{/noun} ຫຼື{/conj} ນ້ຳ{/noun} ຊາ{/noun} ບໍ{}
+8980191	Analu_Kalaka	ພໍ່ແມ່ຂ້ອຍເປັນຄົນອະເມຣິກາ.	ພໍ່ແມ່{/noun} ຂ້ອຍ{/pron} ເປັນ{/verb} ຄົນ{/noun} ອະເມຣິກາ{ອາເມລິກາ/name}
+8997054	Analu_Kalaka	ເຈົ້າມັກລະຄອນໄທຫຼືລະຄອນເກົາຫຼີຫຼາຍກວ່າ?	ເຈົ້າ{/pron} ມັກ{/verb} ລະຄອນ{/noun} ໄທ{/noun} ຫຼື{/conj} ລະຄອນ{/noun} ເກົາຫຼີ{/name} ຫຼາຍ{/adj} ກວ່າ{/adv}
+8980185	Analu_Kalaka	ອັນນີ້ແມ່ນໝາກໄມ້ຫຍັງ?	ອັນນີ້{/pron} ແມ່ນ{/particle} ໝາກໄມ້{/noun} ຫຍັງ{/particle}
+8975803	Analu_Kalaka	ເຈົ້າຮຽນພາສາອັງກິດທຸກໆມື້ບໍ?	ເຈົ້າ{/pron} ຮຽນ{/verb} ພາສາ{/noun} ອັງກິດ{/name} ທຸກໆ{} ມື້{/noun} ບໍ{}
+8981598	Analu_Kalaka	ປູ່ຂ້ອຍບໍ່ແມ່ນຕຳຫຼວດ.	ປູ່{/noun} ຂ້ອຍ{/pron} ບໍ່{/particle} ແມ່ນ{/particle} ຕຳຫຼວດ{/noun}
+8975845	Analu_Kalaka	ເຮືອນເຈົ້າຢູ່ໃສ?	ເຮືອນ{/noun} ເຈົ້າ{/pron} ຢູ່{/verb} ໃສ{/pron}
+8975789	Analu_Kalaka	ຂໍໂທດ.	ຂໍໂທດ{/verb}
+8978758	Analu_Kalaka	ຂ້ອຍບໍ່ຢາກກິນອັນນັ້ນ.	ຂ້ອຍ{/pron} ບໍ່{/particle} ຢາ{/noun} ກ{} ກິນ{/verb} ອັນ{} ນັ້ນ{/noun}
+8975827	Analu_Kalaka	ອາຈານຊື່ຫຍັງ?	ອາຈານ{/noun} ຊື່{/noun} ຫຍັງ{/particle}
+8997052	Analu_Kalaka	ເຈົ້າຈື່ຂຶ້ນໃຈຄໍາສັບໃໝ່ທັງໝົດແລ້ວຫຼືບໍ?	ເຈົ້າ{/pron} ຈື່{/verb} ຂຶ້ນ{} ໃຈ{/noun} ຄໍາສັບ{} ໃໝ່{/adj} ທັງໝົດ{/adv} ແລ້ວ{/verb} ຫຼື{/conj} ບໍ{}
+8993581	Analu_Kalaka	ເຈົ້າລອຍນ້ຳໜຶ່ງຮ້ອຍແມັດໄດ້ບໍ?	ເຈົ້າ{/pron} ລອຍນ້ຳ{/verb} ໜຶ່ງ{/num} ຮ້ອຍ{/num} ແມັດ{/noun} ໄດ້{/verb} ບໍ{}
+13108115	xaypanya17	ທອມອອກໄປແລ້ວ	ທອມອອກ{} ໄປ{/verb} ແລ້ວ{/verb}
+8995300	Analu_Kalaka	ລູກຊາຍເຈົ້າຢາກເປັນໝໍຫຼືນັກກົດໝາຍ?	ລູກ{/noun} ຊາຍ{/noun} ເຈົ້າ{/pron} ຢາ{/noun} ກ{} ເປັນ{/verb} ໝໍ{/noun} ຫຼື{/conj} ນັກ{/noun} ກົດໝາຍ{/noun}
+8984932	Analu_Kalaka	ຕຳໝາກຫຸ່ງນີ້ບໍ່ແຊບປານໃດ.	ຕຳ{/verb} ໝາກຫຸ່ງ{/noun} ນີ້{/noun} ບໍ່{/particle} ແຊບ{/adj} ປາ{/verb} ນໃດ{}
+8983142	Analu_Kalaka	ພວກເຮົາຊິລົມກັນມື້ແລງ.	ພວກເຮົາ{/pron} ຊິ{} ລົມ{/noun} ກັນ{} ມື້{/noun} ແລງ{}
+8981593	Analu_Kalaka	ອາສາສະໝັກຜູ້ນັ້ນບໍ່ໄດ້ມາຈາກຝຣັ່ງ.	ອາ{/noun} ສາ{/noun} ສະໝັກ{} ຜູ້{/noun} ນັ້ນ{/noun} ບໍ່{/particle} ໄດ້{/verb} ມາ{/verb} ຈາກ{/prep} ຝຣັ່ງ{}
+8991667	Analu_Kalaka	ລາວໄດ້ບໍ່ຕຸ້ຍ.	ລາວ{/pron} ໄດ້{/verb} ບໍ່{/particle} ຕຸ້ຍ{/adj}
+8993579	Analu_Kalaka	ລາວຕຸ້ຍໂພດ.	ລາວ{/pron} ຕຸ້ຍ{/adj} ໂພດ{}
+8975843	Analu_Kalaka	ມະຫາວິທະຍາໄລຢູ່ໃສ?	ມະຫາວິທະຍາໄລ{/noun} ຢູ່{/verb} ໃສ{/pron}
+8987881	Analu_Kalaka	ພວກເຮົາຊື້ຜ້າໄໝຢູ່ຕະຫຼາດນັ້ນໄດ້ບໍ?	ພວກເຮົາ{/pron} ຊື້{/verb} ຜ້າ{/noun} ໄໝ{/noun} ຢູ່{/verb} ຕະຫຼາດ{/noun} ນັ້ນ{/noun} ໄດ້{/verb} ບໍ{}
+8986514	Analu_Kalaka	ລາວອາຍຸຫຼາຍກວ່າຂ້ອຍສອງປີ.	ລາວ{/pron} ອາຍຸ{/noun} ຫຼາຍ{/adj} ກວ່າ{/adv} ຂ້ອຍ{/pron} ສອງ{/num} ປີ{/noun}
+8977019	Analu_Kalaka	ອັນນີ້ແມ່ນຫຍັງ?	ອັນນີ້{/pron} ແມ່ນ{/particle} ຫຍັງ{/particle}
+8975706	Analu_Kalaka	ຂ້ອຍຮັກເຈົ້າ.	ຂ້ອຍຮັກເຈົ້າ{/phrase}
+8986501	Analu_Kalaka	ມັນອາຍຸປະມານສິບຫ້າປີ.	ມັນ{/pron} ອາຍຸ{/noun} ປະ{/verb} ມາ{/verb} ນ{} ສິບຫ້າ{/num} ປີ{/noun}
+8991654	Analu_Kalaka	ຂ້ອຍຟັງເພັງຢູ່ໃນຫ້ອງຕອນທີ່ຂ້ອຍຖ້າເຈົ້າ.	ຂ້ອຍ{/pron} ຟັງ{/verb} ເພັງ{/noun} ຢູ່ໃນ{/prep} ຫ້ອງ{/noun} ຕອນ{} ທີ່{/prep} ຂ້ອຍ{/noun} ຖ້າ{} ເຈົ້າ{/pron}
+8975752	Analu_Kalaka	ຂອບໃຈຫຼາຍ.	ຂອບໃຈ{/verb} ຫຼາຍ{/adj}
+8975742	Analu_Kalaka	ເຈົ້າເມື່ອຍບໍ່?	ເຈົ້າ{/pron} ເມື່ອຍ{/adj} ບໍ່{/particle}
+8983134	Analu_Kalaka	ພໍ່ໝູ່ຂ້ອຍໄປໂຮງຮຽນມື້ນີ້.	ພໍ່{/noun} ໝູ່{/noun} ຂ້ອຍ{/pron} ໄປ{/verb} ໂຮງຮຽນ{/noun} ມື້ນີ້{/noun}
+8975833	Analu_Kalaka	ລາວບໍ່ກິນໝາກໄມ້.	ລາວ{/pron} ບໍ່{/particle} ກິນ{/verb} ໝາກໄມ້{/noun}
+13115622	atitarev	ຂ້ອຍຊື່ທອມ	ຂ້ອຍຊື່{/phrase} ທອມ{}
+8991656	Analu_Kalaka	ທະຫານຕ້ອງລໍຖ້າຕຳຫຼວດມາ.	ທະຫານ{/noun} ຕ້ອງ{/verb} ລໍ{/verb} ຖ້າ{} ຕຳຫຼວດ{/noun} ມາ{/verb}
+8986499	Analu_Kalaka	ອາພາດເມັນເຈົ້າອາຍຸຈັກປີ?	ອາ{/noun} ພາດເມັນ{} ເຈົ້າ{/pron} ອາຍຸ{/noun} ຈັກ{/adj} ປີ{/noun}
+8983127	Analu_Kalaka	ເມຍລາວໄປຕະຫຼາດ.	ເມຍ{/noun} ລາວ{/pron} ໄປ{/verb} ຕະຫຼາດ{/noun}
+8670347	pastelite	ຂ້ອຍຢາກກິນ	ຂ້ອຍ{/pron} ຢາ{/noun} ກ{} ກິນ{/verb}
+8977020	Analu_Kalaka	ອັນນັ້ນແມ່ນໝາກມ່ວງ.	ອັນ{} ນັ້ນ{/noun} ແມ່ນ{/particle} ໝາກ{/noun} ມ່ວງ{/adj}
+8984936	Analu_Kalaka	ລູກຊາຍລາວເປັນນັກສຶກສາຢູ່ນິວຢອກ.	ລູກ{/noun} ຊາຍ{/noun} ລາວ{/pron} ເປັນ{/verb} ນັກສຶກສາ{/noun} ຢູ່{/verb} ນິວຢອກ{}
+1897951	LanguageExpert	ຂອບໃຈ!	ຂອບໃຈ{/verb}
+13108121	xaypanya17	ເຈົ້າໄປໃສມາ	ເຈົ້າ{/pron} ໄປ{/verb} ໃສ{/pron} ມາ{/verb}
+8987869	Analu_Kalaka	ເຈົ້າມາປະເທດລາວປີນີ້ໄດ້ບໍ?	ເຈົ້າ{/pron} ມາ{/verb} ປະເທດລາວ{/name} ປີ{/noun} ນີ້{/noun} ໄດ້{/verb} ບໍ{}
+8986494	Analu_Kalaka	ໝາໝູ່ເຈົ້າອາຍຸຈັກປີ?	ໝາ{/noun} ໝູ່{/noun} ເຈົ້າ{/pron} ອາຍຸ{/noun} ຈັກ{/adj} ປີ{/noun}
+8991673	Analu_Kalaka	ລາວເປັນຄົນຕຸ້ຍ.	ລາວ{/pron} ເປັນ{/verb} ຄົນ{/noun} ຕຸ້ຍ{/adj}
+8993584	Analu_Kalaka	ເຈົ້າແຕ່ງອາຫານລາວຄືກັບແມ່ເຈົ້າໄດ້ບໍ?	ເຈົ້າ{/pron} ແຕ່ງ{/verb} ອາຫານ{/noun} ລາວ{/pron} ຄື{/verb} ກັບ{} ແມ່{/noun} ເຈົ້າ{/pron} ໄດ້{/verb} ບໍ{}
+8978775	Analu_Kalaka	ນັ້ນບໍ່ແມ່ນໂຮງຮຽນຂ້ອຍ.	ນັ້ນ{/noun} ບໍ່{/particle} ແມ່ນ{/particle} ໂຮງຮຽນ{/noun} ຂ້ອຍ{/pron}
+8975807	Analu_Kalaka	ຂ້ອຍຮຽນພາສາລາວທຸກໆມື້.	ຂ້ອຍ{/pron} ຮຽນ{/verb} ພາສາ{/noun} ລາວ{/noun} ທຸກໆ{} ມື້{/noun}
+8987872	Analu_Kalaka	ເຈົ້າກິນທຸລຽນໄດ້ບໍ?	ເຈົ້າ{/pron} ກິນ{/verb} ທຸລຽນ{/noun} ໄດ້{/verb} ບໍ{}
+8975744	Analu_Kalaka	ເຈົ້າເດ?	ເຈົ້າ{/noun} ເດ{}
+8990242	Analu_Kalaka	ລາວເປັນຫວັດມື້ນີ້. ລາວກິນເຂົ້າໄດ້ບໍ?	ລາວ{/pron} ເປັນ{/verb} ຫວັດ{/noun} ມື້ນີ້{/noun} ລາວ{/pron} ກິນເຂົ້າ{/verb} ໄດ້{/verb} ບໍ{}
+8975785	Analu_Kalaka	ຍິນດີທີ່ໄດ້ຮູ້ຈັກ.	ຍິນດີ{/adj} ທີ່{/prep} ໄດ້{/verb} ຮູ້{/verb} ຈັກ{/adj}
+8977004	Analu_Kalaka	ມື້ນີ້ຂ້ອຍຊິບໍ່ຊື້ຫມາກໄມ້ຢູ່ຕະຫຼາດ.	ມື້ນີ້{/noun} ຂ້ອຍ{/noun} ຊິ{} ບໍ່{/particle} ຊື້{/verb} ຫມາກໄມ້{/noun} ຢູ່{/verb} ຕະຫຼາດ{/noun}
+8981608	Analu_Kalaka	ໂຮງແຮມນີ້ແພງ.	ໂຮງແຮມ{/noun} ນີ້{/noun} ແພງ{/adj}
+9356681	Balamax	ພວກເຮົາ​ຕ້ອງການ​ປະໂຫຍກທີ່ສົມບູນ	ພວກເຮົາ{/pron} ຕ້ອງ{/verb} ການ{/noun} ປະໂຫຍກ{/noun} ທີ່{/prep} ສົມ{/verb} ບູນ{}
+8980183	Analu_Kalaka	ພາສາຫວຽດນາມບໍ່ແມ່ນພາສາງ່າຍປານໃດ.	ພາສາ{/noun} ຫວຽດນາມ{/name} ບໍ່{/particle} ແມ່ນ{/particle} ພາສາ{/noun} ງ່າຍ{/adj} ປາ{/verb} ນໃດ{}
+8975749	Analu_Kalaka	ຂ້ອຍເມົາລົດ.	ຂ້ອຍ{/pron} ເມົາ{/verb} ລົດ{/verb}
+8990246	Analu_Kalaka	ຄອບຄົວພວກຂ້ອຍກຳລັງກິນເຂົ້າແລງ.	ຄອບຄົວ{/noun} ພວກ{/particle} ຂ້ອຍ{/pron} ກຳລັງ{/verb} ກິນເຂົ້າ{/verb} ແລງ{}
+1897940	LanguageExpert	ເຈົ້າຊື່ຫຍັງ?	ເຈົ້າ{/pron} ຊື່{/noun} ຫຍັງ{/particle}
+8975815	Analu_Kalaka	ມື້ນີ້ນັກຮຽນຮຽນຢູ່ເຮືອນ.	ມື້ນີ້{/noun} ນັກ{/noun} ຮຽນ{/verb} ຮຽນ{/verb} ຢູ່{/verb} ເຮືອນ{/noun}
+8981606	Analu_Kalaka	ແມ່ຂ້ອຍບໍ່ມັກແມ່ຄ້າຜູ້ນັ້ນ.	ແມ່{/noun} ຂ້ອຍ{/pron} ບໍ່{/particle} ມັກ{/verb} ແມ່{/noun} ຄ້າ{} ຜູ້{/noun} ນັ້ນ{/noun}
+14057584	ninefi	ຂ້ອຍບໍ່ຢາກໄປໂຮງຮຽນ	ຂ້ອຍ{/pron} ບໍ່{/particle} ຢາ{/noun} ກ{} ໄປ{/verb} ໂຮງຮຽນ{/noun}
+8987867	Analu_Kalaka	ຂ້ອຍກັບສຸກສົມບູນອາຍຸເທົ່າກັນ.	ຂ້ອຍ{/noun} ກັບສຸກ{} ສົມ{/verb} ບູນ{} ອາຍຸ{/noun} ເທົ່າ{/adv} ກັນ{}
+8995283	Analu_Kalaka	ນັກຮຽນສະຫຼາດຜູ້ນັ້ນບໍ່ຕ້ອງການຮຽນຫຼາຍ.	ນັກ{/noun} ຮຽນ{/verb} ສະຫຼາດ{/adj} ຜູ້{/noun} ນັ້ນ{/noun} ບໍ່{/particle} ຕ້ອງ{/verb} ການ{/noun} ຮຽນ{/verb} ຫຼາຍ{/adj}
+8975835	Analu_Kalaka	ຂ້ອຍໄປໂຮງຮຽນເພື່ອສອນພາສາອັງກິດ.	ຂ້ອຍ{/pron} ໄປ{/verb} ໂຮງຮຽນ{/noun} ເພື່ອ{/conj} ສອນ{/verb} ພາສາ{/noun} ອັງກິດ{/name}
+8986481	Analu_Kalaka	ເຈົ້າອາຍຸຈັກປີ?	ເຈົ້າ{/pron} ອາຍຸ{/noun} ຈັກ{/adj} ປີ{/noun}
+8977028	Analu_Kalaka	ຂ້ອຍບໍ່ຢາກຊື້ໝາກຖຸລຽນນັ້ນ.	ຂ້ອຍ{/pron} ບໍ່{/particle} ຢາ{/noun} ກ{} ຊື້{/verb} ໝາກ{/noun} ຖຸລຽນ{} ນັ້ນ{/noun}
+8975790	Analu_Kalaka	ຂໍໂທດ, ເຈົ້າຊື່ຫຍັງ?	ຂໍໂທດ{/verb} ເຈົ້າ{/pron} ຊື່{/noun} ຫຍັງ{/particle}
+1897933	LanguageExpert	ສະບາຍດີ!	ສະບາຍດີ{/verb}
+8986496	Analu_Kalaka	ຂ້ອຍຄິດວ່າມັນອາຍຸຫ້າປີ.	ຂ້ອຍ{/noun} ຄິດວ່າ{} ມັນ{/pron} ອາຍຸ{/noun} ຫ້າ{/num} ປີ{/noun}
+8978774	Analu_Kalaka	ຜູ້ນັ້ນບໍ່ແມ່ນພໍ່ຂ້ອຍ.	ຜູ້{/noun} ນັ້ນ{/noun} ບໍ່{/particle} ແມ່ນ{/particle} ພໍ່{/noun} ຂ້ອຍ{/pron}
+14057539	ninefi	ຂ້ອຍຈະບໍ່ຊື້ປຶ້ມຫົວນີ້	ຂ້ອຍ{/pron} ຈະ{/verb} ບໍ່{/particle} ຊື້{/verb} ປຶ້ມ{/noun} ຫົວ{/noun} ນີ້{/noun}
+8980196	Analu_Kalaka	ລາວບໍ່ແມ່ນຜູ້ຊ່ຽວຊານ.	ລາວ{/pron} ບໍ່{/particle} ແມ່ນ{/particle} ຜູ້{/noun} ຊ່ຽວ{} ຊາ{/noun} ນ{}
+8978771	Analu_Kalaka	ຜູ້ນີ້ບໍ່ແມ່ນອ້າຍຂ້ອຍ.	ຜູ້{/noun} ນີ້{/noun} ບໍ່{/particle} ແມ່ນ{/particle} ອ້າຍ{/noun} ຂ້ອຍ{/pron}
+8978767	Analu_Kalaka	ແມ່ຂ້ອຍບໍ່ມັກກາເຟນີ້.	ແມ່{/noun} ຂ້ອຍ{/pron} ບໍ່{/particle} ມັກ{/verb} ກາເຟ{/noun} ນີ້{/noun}
+8983139	Analu_Kalaka	ພວກເຂົາໄປນຳກັນຕະຫຼາດເພື່ອກິນເຂົ້າ.	ພວກ{/particle} ເຂົາ{/pron} ໄປ{/verb} ນຳກັນ{} ຕະຫຼາດ{/noun} ເພື່ອ{/conj} ກິນເຂົ້າ{/verb}
+8986505	Analu_Kalaka	ລູກສາວເຈົ້າອາຍຸສິບປີບໍ?	ລູກ{/noun} ສາວ{/noun} ເຈົ້າ{/pron} ອາຍຸ{/noun} ສິບ{/num} ປີ{/noun} ບໍ{}
+8983129	Analu_Kalaka	ຜົວລາວບໍ່ແມ່ນພະນັກງານບໍລິສັດ.	ຜົວ{/noun} ລາວ{/pron} ບໍ່{/particle} ແມ່ນ{/particle} ພະນັກງານ{/noun} ບໍລິສັດ{/noun}
+8984942	Analu_Kalaka	ລາວເຮັດວຽກຢູ່ຮ້ານຂາຍຢາ.	ລາວ{/pron} ເຮັດ{/verb} ວຽກ{/noun} ຢູ່{/verb} ຮ້ານຂາຍຢາ{/noun}
+13108120	xaypanya17	ຫິວເຂົ້າບໍ່	ຫິວ{/adj} ເຂົ້າ{/verb} ບໍ່{/particle}
+8983131	Analu_Kalaka	ພໍ່ເຖົ້າພວກຂ້ອຍບໍ່ມັກກາເຟ.	ພໍ່{/noun} ເຖົ້າ{} ພວກ{/particle} ຂ້ອຍ{/pron} ບໍ່{/particle} ມັກ{/verb} ກາເຟ{/noun}
+8984940	Analu_Kalaka	ລາວບໍ່ເຮັດວຽກຢູ່ໂຮງໝໍ.	ລາວ{/pron} ບໍ່{/particle} ເຮັດ{/verb} ວຽກ{/noun} ຢູ່{/verb} ໂຮງໝໍ{/noun}
+8995278	Analu_Kalaka	ຄົນຕຸ້ຍຕ້ອງບໍ່ກິນຂອງຫວານ.	ຄົນ{/noun} ຕຸ້ຍ{/adj} ຕ້ອງ{/verb} ບໍ່{/particle} ກິນ{/verb} ຂອງຫວານ{/noun}

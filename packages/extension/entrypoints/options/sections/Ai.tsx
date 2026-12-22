@@ -21,7 +21,7 @@ import { AiMore } from './AiMore.tsx'; // W58
 
 /** Today's use: requests, the estimated cost when the provider reports prices, and saved answers. */
 function usageText(s: AiStatus): string {
-  const saved = s.cache.choices + s.cache.explanations + s.cache.glosses;
+  const saved = s.cache.choices + s.cache.explanations + s.cache.glosses + (s.cache.texts ?? 0);
   if (!s.usage.costUsd) return t('settings.ai.usage', { count: s.usage.requests, saved });
   const cost = formatNumber(s.usage.costUsd, { style: 'currency', currency: 'USD', maximumFractionDigits: s.usage.costUsd < 0.01 ? 4 : 2 });
   return t('settings.ai.usageCost', { count: s.usage.requests, cost, saved });
@@ -240,6 +240,13 @@ export function AiSection() {
 
       {/* W58: depth, line translations, literal translations, the monthly limit and spending, prices, accuracy. */}
       <AiMore settings={settings} locale={locale} save={save} />
+
+      {/* W72 (OUT-02) */}
+      {settings.enabled && (
+        <p className="section-note">
+          {t('aiWriting.journal.about')} <a href="/write.html">{t('aiWriting.journal.open')}</a>
+        </p>
+      )}
 
       {settings.enabled && access === false && (
         <div className="setting-row">

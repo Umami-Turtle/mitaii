@@ -1,0 +1,53 @@
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  box-sizing: border-box;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+.start header { display: flex; align-items: center; gap: 8px; }
+.start h1 { flex: 1; display: flex; align-items: center; gap: 10px; font-size: 22px; }
+.start h1 img { border-radius: 6px; }
+.start h2 { margin-bottom: 10px; font-size: 16px; }
+.start header [data-slot="select-trigger"].language { width: auto; max-width: 220px; border-color: transparent; background: transparent; font-weight: 600; }
+.start header [data-slot="select-trigger"].language:hover { background: var(--ui-muted); }
+/* The support level and what is due show in the open list, not in the closed choice. */
+[data-slot="select-trigger"] .tier-label { display: none; }
+.tier-label { color: var(--ui-muted-foreground); font-size: 0.9em; }
+
+.due { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.due p { display: flex; flex-direction: column; }
+.due[data-ready] { padding: 14px 16px; border-radius: var(--ui-radius); background: var(--ui-muted); }
+.due[data-ready] strong { font-size: 16px; }
+
+.start a[data-slot="button"] { text-decoration: none; }
+
+.continue, .pages { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.continue { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.pages { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.continue a, .pages a {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  color: inherit;
+  text-decoration: none;
+}
+.continue a:hover, .pages a:hover { background: var(--ui-muted); }
+.continue a:focus-visible, .pages a:focus-visible { outline: 2px solid var(--ui-ring); outline-offset: 1px; }
+.continue svg, .pages svg { flex: none; color: var(--ui-muted-foreground); }
+.pages a > span { display: flex; flex-direction: column; min-width: 0; }
+.pages .muted, .continue .muted { font-size: 13px; }
+.continue-kind { display: flex; }
+.continue-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.continue-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continue-text [data-slot="progress"] { margin-top: 4px; }
+.welcome { font-size: 15px; }
+.site-row { display: flex; gap: 8px; }
+.site-row [data-slot="input"] { flex: 1; max-width: 460px; }

@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'wxt';
+import { textSizePlugin } from './lib/text-size.ts'; // W70 (UX-04)
+import { oneLibarchive } from './lib/one-wasm.ts'; // W71 (ACQ-28)
 
 /**
  * Development keys from the repository's `.env.local` (git-ignored; see `.env.example`), then the
@@ -49,6 +51,8 @@ export default defineConfig({
       // W52 (READ-20): "Read selection in mitaii" and "Open this page in mitaii's reader" (Firefox: `menus`).
       'contextMenus',
       ...(browser === 'firefox' ? [] : ['offscreen']),
+      // packages/e2e/wave14-bridge.mjs cannot click the prompt for the desktop app either.
+      ...(process.env.WXT_E2E_NATIVE ? ['nativeMessaging'] : []),
       // packages/e2e/voices.mjs records a tab's sound next to the voice: it cannot click the popup's prompt.
       ...(browser !== 'firefox' && process.env.WXT_E2E_VOICES ? ['tabCapture'] : []),
     ],
@@ -67,7 +71,8 @@ export default defineConfig({
     optional_host_permissions: ['*://*/*'],
     // Chromium: the sound of protected videos is recorded from the tab (lib/capture/tab-audio.ts),
     // asked for from the toolbar popup when wanted; `offscreen` shows no install warning.
-    ...(browser !== 'firefox' && !process.env.WXT_E2E_VOICES && { optional_permissions: ['tabCapture'] }),
+    // W84 (PLAT-05): `nativeMessaging` reaches the mitaii app on this computer, asked for when the learner chooses it.
+    optional_permissions: [...(process.env.WXT_E2E_NATIVE ? [] : ['nativeMessaging']), ...(browser !== 'firefox' && !process.env.WXT_E2E_VOICES ? ['tabCapture'] : [])],
     commands: {
       'open-reviews': {
         suggested_key: { default: 'Alt+Shift+R' },
@@ -103,13 +108,22 @@ export default defineConfig({
           // Nothing leaves the browser unless the learner searches subtitle
           // sites: that sends a title (read from the page, or typed) to them,
           // asked for at the first search (lib/sources/consent.ts).
+          // W74 (DATA-04): sync sends the learner's data to a place they name themselves, asked for when it
+          // is set up (lib/sync/ui/consent.ts).
           // The test build cannot click the consent prompt, so it is given at install.
-          data_collection_permissions: process.env.WXT_E2E_HOSTS ? { required: ['websiteContent', 'searchTerms'] } : { required: ['none'], optional: ['websiteContent', 'searchTerms'] },
+          data_collection_permissions: process.env.WXT_E2E_HOSTS ? { required: ['websiteContent', 'searchTerms', 'browsingActivity', 'authenticationInfo'] } : { required: ['none'], optional: ['websiteContent', 'searchTerms', 'browsingActivity', 'authenticationInfo'] },
         },
+        // W70 (MOB-04): offered on Firefox for Android too, from the same version on. Checked at a phone's
+        // size with touches made by the browser, not on a phone.
+        gecko_android: {},
       },
     }),
   }),
   vite: () => ({
+    plugins: [textSizePlugin(), oneLibarchive()],
+    worker: { plugins: () => [oneLibarchive()] }, // the manga page unpacks in a worker
+    // W74 (DATA-12): `storage.local` shows each profile its own keys (lib/profiles/browser.ts).
+    resolve: { alias: [{ find: /^wxt\/browser$/, replacement: fileURLToPath(new URL('./lib/profiles/browser.ts', import.meta.url)) }] },
     define: { __MITAII_OPENSUBTITLES_KEY__: JSON.stringify(env.OPENSUBTITLES_API_KEY ?? '') },
   }),
   hooks: {
@@ -126,6 +140,11 @@ export default defineConfig({
       files.push({
         absoluteSrc: fileURLToPath(new URL('../engine/pkg/optimise/mitaii_optimise_bg.wasm', import.meta.url)),
         relativeDest: 'optimise.wasm',
+      });
+      // W71 (ACQ-28): RAR and 7-Zip archives of subtitles, read in the background when one comes.
+      files.push({
+        absoluteSrc: fileURLToPath(new URL('./node_modules/libarchive.js/src/webworker/wasm-gen/libarchive.wasm', import.meta.url)),
+        relativeDest: 'libarchive.wasm',
       });
     },
   },

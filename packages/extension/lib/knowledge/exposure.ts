@@ -48,11 +48,12 @@ export function pageConditions(video: HTMLVideoElement, state: { masked: boolean
   }
   return {
     playing: !video.paused && !video.ended,
-    visible: document.visibilityState === 'visible',
+    // W70 (PLAT-14): in the small window on top, that window counts, not the page it came from.
+    visible: video.ownerDocument !== document || document.visibilityState === 'visible',
     onScreen: onScreen(video),
     masked: state.masked,
     hidden: state.hidden,
-    focused: document.hasFocus(),
+    focused: video.ownerDocument !== document || document.hasFocus(),
     inFrame,
   };
 }

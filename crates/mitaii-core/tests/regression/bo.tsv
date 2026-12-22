@@ -1,0 +1,11 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+2371425	urusu_tom	ང་ཚོ་ལོག་འགྲོ་དགོས།	ང་ཚོ{/pron} ལོག{ལྡོག/verb} འགྲོ{/verb} དགོས{/verb}
+2370808	urusu_tom	ཁོང་ཚོ་སློབ་གཉེར་བ་རེད།	ཁོང{/pron} ཚོ{/particle} སློབ{/verb} གཉེར{} བ{/particle} རེད{/verb}
+2381928	urusu_tom	འདིར་ནག་ཁུང་འདུག།	འདིར{/adv} ནག{/adj} ཁུང{} འདུག{/verb}
+2371668	urusu_tom	ཏོམ་པགས་པ་ནག་པོ་འདུག།	ཏོམ{} པགས་པ{/noun} ནག་པོ{/adj} འདུག{/verb}
+2381573	urusu_tom	ཁོང་སྲིད་འཛིན་སྒོ་འབྱེད་བྱེད་སོང་།	ཁོང{/pron} སྲིད་འཛིན{/noun} སྒོ{/noun} འབྱེད{/verb} བྱེད{/verb} སོང{འགྲོ/verb}
+2381933	urusu_tom	ང་ཁྱོད་ལ་ཆུ་ཚོད་ལྔ་སྒུག་བསྡད་ཡོད།	ང{/pron} ཁྱོད{} ལ{/prep} ཆུ་ཚོད{/noun} ལྔ{/num} སྒུག{/verb} བསྡད{སྡོད/verb} ཡོད{/verb}
+2368465	urusu_tom	དེར་ཡར་ཕེབས་རོགས་གནང་།	དེར{/adv} ཡར{} ཕེབས{} རོགས{} གནང{/verb}
+2381545	urusu_tom	ཁོང་ཤི་དགོས་འདུག།	ཁོང{/pron} ཤི{འཆི/verb} དགོས{/verb} འདུག{/verb}
+2374163	urusu_tom	བྱི་ལ་དོམ་ཆེན་རྒྱ་ནག་ལ་འབའ་ཞིག་ཡོད་རེད།	བྱི་ལ{/noun} དོམ{/noun} ཆེན{/adj} རྒྱ་ནག{/name} ལ{/prep} འབའ{/verb} ཞིག{/particle} ཡོད{/verb} རེད{/verb}
+2368408	urusu_tom	ཏོམ་ཉ་ཤ་ཟ་ཡག་ལ་དགའ་གྱི་མི་འདུག་	ཏོམ{} ཉ་ཤ{/noun} ཟ{/verb} ཡག{} ལ{/prep} དགའ{/verb} གྱི{/particle} མི{/noun} འདུག{/verb}

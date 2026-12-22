@@ -2,6 +2,13 @@
  * The English interface texts: the source every other language translates. One file per area,
  * keys prefixed with the area, so areas can be converted and translated independently.
  */
+import { whatNext } from './whatNext.ts'; // W73
+import { grammarLens, grammarLensPages } from './grammarLens.ts'; // W73
+import { listeningCheck } from './listeningCheck.ts'; // W73
+import { cardLayout } from './cardLayout.ts'; // W73
+import { handsFree } from './handsFree.ts'; // W73
+import { levelLists } from './levelLists.ts'; // W73
+import { writingCard } from './writingCard.ts'; // W73
 import { common } from './common.ts';
 import { data } from './data.ts';
 import { review } from './review.ts';
@@ -77,6 +84,14 @@ import { watchMore } from './watchMore.ts'; // W63
 import { watchMorePages } from './watchMorePages.ts'; // W63
 import { practice } from './practice.ts'; // W64
 import { readMore } from './readMore.ts'; // W65
+import { aiWriting } from './aiWriting.ts'; // W72
+import { report } from './report.ts'; // W75
+import { desktop } from './desktop.ts'; // W84
+import { comfort } from './comfort.ts'; // W70
+import { comfortPages } from './comfortPages.ts'; // W70
+import { sites } from './sites.ts'; // W71
+import { sitesPages } from './sitesPages.ts'; // W71
+import { dataSync } from './dataSync.ts'; // W74
 
 /** Each area on its own (the translation files mirror these). One line per area. */
 export const EN_AREAS = {
@@ -153,6 +168,22 @@ export const EN_AREAS = {
   watchMorePages, // W63
   practice, // W64
   readMore, // W65
+  aiWriting, // W72
+  report, // W75
+  desktop, // W84
+  whatNext, // W73
+  grammarLens, // W73
+  grammarLensPages, // W73
+  listeningCheck, // W73
+  cardLayout, // W73
+  handsFree, // W73
+  levelLists, // W73
+  writingCard, // W73
+  comfort, // W70
+  comfortPages, // W70
+  sites, // W71
+  sitesPages, // W71
+  dataSync, // W74
 } as const;
 
 export const en = {
@@ -229,5 +260,21 @@ export const en = {
   ...watchMorePages, // W63
   ...practice, // W64
   ...readMore, // W65
+  ...aiWriting, // W72
+  ...report, // W75
+  ...desktop, // W84
+  ...whatNext, // W73
+  ...grammarLens, // W73
+  ...grammarLensPages, // W73
+  ...listeningCheck, // W73
+  ...cardLayout, // W73
+  ...handsFree, // W73
+  ...levelLists, // W73
+  ...writingCard, // W73
+  ...comfort, // W70
+  ...comfortPages, // W70
+  ...sites, // W71
+  ...sitesPages, // W71
+  ...dataSync, // W74
 } as const;
 

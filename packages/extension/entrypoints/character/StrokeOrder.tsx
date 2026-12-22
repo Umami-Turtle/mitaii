@@ -8,6 +8,7 @@ import { Button } from '@ui-sdk/react/button';
 import { useEffect, useState } from 'react';
 import { useT } from '../../lib/i18n/react.tsx';
 import type { StrokeData } from '../../lib/lang-details/characters.ts';
+import './strokes.css'; // W73: shared with the review page
 
 /** How long one stroke takes to draw, and the pause after it. */
 const STROKE_MS = 550;

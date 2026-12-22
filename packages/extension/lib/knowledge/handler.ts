@@ -36,6 +36,8 @@
  * - `knowledge:due` `{lang, keys}` → the keys whose card is due today (SRS-15).
  * - `knowledge:gotIt` `{lang, keys}` → `WildAnswer & {key}`, null (no due word) or `{off: true}`: the
  *   got-it key on a due word (SRS-16).
+ * W73 (KNOW-17), all → `GrammarRecords`: `knowledge:grammar` `{lang}`; `knowledge:grammarMet`
+ *   `{lang, ids, line, title}`: a watched line had these patterns; `knowledge:grammarMark` `{lang, id, known}`.
  */
 import { browser } from 'wxt/browser';
 import { explainState, explainStateAt, linesComprehension, type AutoIgnore, type Comprehension, type Explanation, type KnowledgeEvent, type KnowledgeRecord } from '@mitaii/engine';
@@ -43,6 +45,7 @@ import { done, knowledgeFor, main, recordEvents } from '../db.ts';
 import { lastCompaction, runCompaction } from './compact.ts'; // W54 (KNOW-26)
 import { dueKeysIn, wildAnswer } from './due.ts'; // W54 (SRS-15, SRS-16)
 import { familyHint } from './family.ts'; // W54 (KNOW-20)
+import { loadGrammar, markGrammar, meetGrammar } from './grammar/store.ts'; // W73 (KNOW-17)
 import { loadKnowingSettings } from './settings.ts'; // W54
 import { recentInferences, withdrawInferences } from './inference.ts'; // W54 (KNOW-08)
 import { channelsOf, missedWords, recordHeard, titleScoresOf } from './listening.ts'; // W54 (KNOW-19, KNOW-27, LISTEN-02)
@@ -187,6 +190,13 @@ async function handle(message: ModuleMessage): Promise<unknown> {
     }
     case 'knowledge:due':
       return dueKeysIn(str(message.lang, 'lang'), strings(message.keys, 'keys'));
+    // W73 (KNOW-17): grammar patterns met and marked, see grammar/store.ts.
+    case 'knowledge:grammarMet':
+      return meetGrammar(str(message.lang, 'lang'), strings(message.ids, 'ids').slice(0, 30), typeof message.line === 'string' ? message.line : '', typeof message.title === 'string' ? message.title : '');
+    case 'knowledge:grammarMark':
+      return markGrammar(str(message.lang, 'lang'), str(message.id, 'id'), message.known === true);
+    case 'knowledge:grammar':
+      return loadGrammar(str(message.lang, 'lang'));
     case 'knowledge:gotIt': {
       // The first due word of those on screen; `{off: true}` when the setting is off.
       const lang = str(message.lang, 'lang');
@@ -231,6 +241,10 @@ const MESSAGES = new Set([
   'knowledge:family',
   'knowledge:due',
   'knowledge:gotIt',
+  // W73
+  'knowledge:grammar',
+  'knowledge:grammarMet',
+  'knowledge:grammarMark',
 ]);
 
 export const knowledgeHandler: ModuleHandler = (message: ModuleMessage) => (MESSAGES.has(message?.type) ? handle(message) : undefined);

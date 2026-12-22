@@ -8,7 +8,7 @@ export const watchToolsPages = {
   'watchToolsPages.clickOnly': 'Open words by clicking only',
   'watchToolsPages.clickOnlyHint': 'Resting the pointer on a word does nothing; a click opens it. The keys work as before.',
   'watchToolsPages.font.easyRead': 'Easier to read (wide spacing)',
-  'watchToolsPages.fontHint': '“Easier to read” uses OpenDyslexic or Atkinson Hyperlegible if you have them installed, otherwise Verdana or a similar wide font, with more space between letters and words, in the line and the word panel.',
+  'watchToolsPages.fontHint': '“Easier to read” uses Atkinson Hyperlegible, a font whose letters are hard to mix up (or OpenDyslexic, if you have it installed), with more space between letters and words, in the line and the word panel.',
   'watchToolsPages.tab': 'Bookmarked lines',
   'watchToolsPages.empty': 'No bookmarked lines yet. While watching, press <kbd>{key}</kbd> to bookmark the line on screen.',
   'watchToolsPages.note': 'Open the moment and press <kbd>{key}</kbd> on a word to save a card with the picture and the sound. A card made here takes the picture and sound kept with the line, if any; otherwise it has the line only.',

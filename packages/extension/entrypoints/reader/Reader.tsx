@@ -49,7 +49,9 @@ import { addMark, addReadingTime, bookmarkAt, marksOf, newMarkId, quote, reading
 import { addRead, markOnce, progressOf, startPosition } from '../../lib/reader/progress.ts';
 import { ReadAloud, type AloudStatus } from '../../lib/reader/read-aloud.ts';
 import { DEFAULT_READER_SETTINGS, loadReaderSettings, saveReaderSettings, type ReaderSettings } from '../../lib/reader/settings.ts';
-import { PrepareText } from '../../lib/ai/PrepareText.tsx';
+import { EasierPanel } from '../../lib/ai/EasierPanel.tsx'; // W72 (AI-12)
+import { PrepareText, useAiOn } from '../../lib/ai/PrepareText.tsx';
+import { MAX_PASSAGE } from '../../lib/ai/writing.ts'; // W72
 import { PreparedSenses } from '../../lib/ai/text-senses.ts';
 import { chapterJobs } from '../../lib/reader/ai-chapter.ts';
 import { getAnalysis, getChapter, getDoc, getFiles, listDocs, loadReading, putAnalysis, removeDoc, saveDoc, updateDoc, updateReading } from '../../lib/reader/store.ts';
@@ -57,6 +59,7 @@ import type { Look, MarkColour, Position, ReaderDoc, ReaderMark, ReadingState } 
 import { ReaderView, type Place, type ReaderToast, type Selected } from '../../lib/reader/view.ts';
 import { resolveKeys } from '../../lib/shortcuts.ts';
 import { DEFAULT_WATCHING, loadWatching, modeSettings, normalizeWatching, type WatchSettings } from '../../lib/watching.ts';
+import { watchingFor } from '../../lib/per-language.ts'; // W70 (UX-13)
 import type { ScanFacts } from '../../lib/manga/scanned.ts';
 import { PictureChapter } from './PictureChapter.tsx'; // W65
 import { ScanQuestion } from './ScanQuestion.tsx'; // W65
@@ -437,6 +440,10 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
   const [files, setFiles] = useState<Map<string, string>>();
   const [page, setPage] = useState<{ page: number; pages: number }>();
   const [cursorWord, setCursorWord] = useState<string>();
+  const aiOn = useAiOn(); // W72 (AI-12)
+  const aiOnRef = useRef(aiOn);
+  aiOnRef.current = aiOn;
+  const [easier, setEasier] = useState<string>();
   const [selected, setSelected] = useState<{ sel: Selected; top: number; left: number }>();
   const [marksOpen, setMarksOpen] = useState(false);
   const [wordsOpen, setWordsOpen] = useState(false);
@@ -549,6 +556,16 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
     } else showToast({ text: t('readerTools.highlight.added'), undo: () => void changeReading((s) => removeMark(s, mark.id)) });
   };
 
+  // W72 (AI-12): an easier version of the passage chosen, beside it.
+  const showEasier = () => {
+    const text = selected?.sel.text.trim();
+    if (!text) return;
+    if (text.length > MAX_PASSAGE) return showToast({ text: t('aiWriting.easier.tooLong', { max: MAX_PASSAGE }) });
+    document.getSelection()?.removeAllRanges();
+    setSelected(undefined);
+    setEasier(text);
+  };
+
   const jumpTo = (target: Jump) => {
     const view = viewRef.current;
     if (!view) return;
@@ -614,9 +631,10 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
       lang,
       docId: doc.id,
       title: doc.title,
-      hoverDelayMs: watching.hoverDelayMs,
+      hoverDelayMs: watchingFor(watching, lang).hoverDelayMs, // W70 (UX-13)
       readings: modeSettings(watching).readings,
       chineseReading: words.chineseReading,
+      wordMarks: words.wordMarks, // W75 (LANG-70)
       popupTheme: look?.theme === 'dark' ? 'dark' : 'light',
       keys: resolveKeys(watching.shortcuts),
       onToast: showToast,
@@ -679,9 +697,10 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
 
   useEffect(() => {
     viewRef.current?.update({
-      hoverDelayMs: watching.hoverDelayMs,
+      hoverDelayMs: watchingFor(watching, lang).hoverDelayMs, // W70 (UX-13)
       readings: modeSettings(normalizeWatching(watching)).readings,
       chineseReading: words.chineseReading,
+      wordMarks: words.wordMarks, // W75 (LANG-70)
       popupTheme: look?.theme === 'dark' ? 'dark' : 'light',
       keys: resolveKeys(normalizeWatching(watching).shortcuts),
     });
@@ -759,7 +778,7 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
         const range = sel ? document.getSelection()?.getRangeAt(0) : undefined;
         if (!sel || !range) return setSelected(undefined);
         const r = typeof range.getBoundingClientRect === 'function' ? range.getBoundingClientRect() : { top: 50, left: 4 };
-        setSelected({ sel, top: Math.max(4, r.top - 46), left: Math.min(Math.max(4, r.left), window.innerWidth - 320) });
+        setSelected({ sel, top: Math.max(4, r.top - 46), left: Math.min(Math.max(4, r.left), window.innerWidth - (aiOnRef.current ? 420 : 320)) });
       }, 120);
     };
     document.addEventListener('selectionchange', onSelection);
@@ -1175,7 +1194,8 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
       )}
 
       <p className="reader-keys muted">
-        <Rich text={t('reader.keys')} tags={KBD} />
+        <span className="by-keys"><Rich text={t('reader.keys')} tags={KBD} /></span>
+        <span className="by-touch">{t('comfortPages.touch.keys')}</span>
         {reading && reading.readChars > 0 && (
           <span className="read-count">
             {t('common.separator')}
@@ -1232,7 +1252,9 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
         {cursorWord && <span lang={doc?.lang}>{cursorWord}</span>}
       </p>
 
-      {selected && <SelectionBar top={selected.top} left={selected.left} onHighlight={highlight} />}
+      {selected && <SelectionBar top={selected.top} left={selected.left} onHighlight={highlight} onEasier={aiOn ? showEasier : undefined} />}
+      {/* W72 (AI-12) */}
+      {easier && doc && <EasierPanel lang={doc.lang} text={easier} onClose={() => setEasier(undefined)} />}
 
       {toast && (
         <div className="reader-toast" role="status" key={toast.at}>

@@ -21,6 +21,7 @@ const E2E = fileURLToPath(new URL('./', import.meta.url));
 
 export const DEFAULT_SCRIPTS = [
   'wave12-cjk', 'wave12-german', 'wave12-langs', 'wave12-popup', 'wave12-read', 'wave12-review', 'wave12-watch',
+  'wave13-ai', 'wave13-comfort', 'wave13-langs', 'wave13-next', 'wave13-sites', 'wave13-sync',
   'wave11-ai', 'wave11-depth', 'wave11-know', 'wave11-langs', 'wave11-library', 'wave11-manga',
   'wave10-manga', 'wave10-manga-ocr', 'wave10-mining', 'wave10-reader', 'wave10-review', 'wave10-subs',
   'wave9-dict', 'wave9-read', 'wave9-setup', 'wave9-watch',
@@ -62,9 +63,9 @@ const secs = (ms) => `${Math.round(ms / 1000)} s`;
 
 /**
  * Ports of lane `n`: never 8765/8764 (wave10-mining), 9333 or 6080 (checks run by hand). Checks that
- * start a server of their own put it 100 or more above the site's port, each at its own distance.
+ * start servers of their own put them 100 to 999 above the site's port, so the lanes lie 1,000 apart.
  */
-const ports = (n) => ({ E2E_CDP_PORT: String(9400 + n), E2E_RDP_PORT: String(6100 + n), E2E_SITE_PORT: String(8771 + n) });
+const ports = (n) => ({ E2E_CDP_PORT: String(9400 + n), E2E_RDP_PORT: String(6100 + n), E2E_SITE_PORT: String(21000 + n * 1000) });
 
 /** Stops a browser a check left running on this lane's port (a crash, a timeout). */
 function sweep(lane) {

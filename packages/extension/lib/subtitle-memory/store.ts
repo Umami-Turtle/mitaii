@@ -12,6 +12,7 @@
 import type { Cue } from '@mitaii/engine/view';
 import type { SourceOrigin, SubtitleRole } from '../protocol.ts';
 import type { SubtitleQuery, SubtitleResult } from '../sources/types.ts';
+import { profileDb } from '../profiles/names.ts'; // W74 (DATA-12)
 
 export const SUBTITLE_DB = 'mitaii-subtitles';
 const VERSION = 1;
@@ -90,8 +91,8 @@ function done(tx: IDBTransaction): Promise<void> {
 }
 
 export function openSubtitleDb(): Promise<IDBDatabase> {
-  opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const r = indexedDB.open(SUBTITLE_DB, VERSION);
+  opening ??= profileDb(SUBTITLE_DB).then((name) => new Promise<IDBDatabase>((resolve, reject) => {
+    const r = indexedDB.open(name, VERSION);
     r.onupgradeneeded = () => {
       const d = r.result;
       const files = d.createObjectStore('files', { keyPath: 'id' });
@@ -105,7 +106,7 @@ export function openSubtitleDb(): Promise<IDBDatabase> {
       opening = undefined;
       reject(r.error);
     };
-  });
+  }));
   return opening;
 }
 

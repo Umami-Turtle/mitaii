@@ -54,6 +54,8 @@ bun run packs     # downloads open dictionary data and builds the language packs
 bun run build     # builds the engine, then the extension for Chromium and Firefox
 ```
 
+Without Rust: `bun install`, `bun run engine:fetch`, then `bunx wxt build` in `packages/extension`; the dictionaries are downloaded when needed. How to add a site or a language: [docs/contributing](docs/contributing/README.md).
+
 **Chromium, Chrome, Edge:** open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick `packages/extension/.output/chrome-mv3`.
 
 **Firefox** (128 or newer): open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on…" and pick `packages/extension/.output/firefox-mv3/manifest.json`. A temporary add-on is removed when Firefox closes; a permanent install needs the signed release, which does not exist yet.

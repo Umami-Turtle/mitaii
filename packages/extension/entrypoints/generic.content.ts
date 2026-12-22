@@ -11,7 +11,7 @@
 import type { Cue } from '@mitaii/engine/view';
 import { browser } from 'wxt/browser';
 import { guessLanguage } from '../lib/language-guess.ts';
-import { askPage, TRACK_FOUND, type PageReply, type PageTrack } from '../lib/page-tracks.ts';
+import { askPage, NOW_PLAYING, TRACK_FOUND, type PageReply, type PageTrack } from '../lib/page-tracks.ts';
 import { loadSettings, send, type ParsedSubtitles, type Settings } from '../lib/protocol.ts';
 import { VideoSession } from '../lib/session.ts';
 import { Stage } from '../lib/stage.ts';
@@ -25,6 +25,10 @@ import { isBilibiliHost } from '../lib/adapters/bilibili-urls.ts';
 import { isNetflixHost } from '../lib/adapters/netflix-bridge.ts';
 import { startNetflix } from '../lib/adapters/netflix.ts';
 import { takeMoment } from '../lib/adapters/moment.ts'; // W53 (PLAT-24)
+import type { Playing } from '../lib/adapters/media-server.ts'; // W71 (SUB-48)
+import { advertOver, somethingBefore } from '../lib/adapters/broadcasters.ts'; // W71 (SUB-45)
+import { tellPage } from '../lib/adapters/profiles/page.ts'; // W71 (PLAT-11)
+import { loadPageProfile, pageProfile } from '../lib/adapters/profiles/use.ts';
 import { chosenVideo, pageKey, printOf, recognise, rememberVideo, type VideoPrint } from '../lib/adapters/video-memory.ts'; // W63 (SUB-68)
 
 const names = new Intl.DisplayNames(['en'], { type: 'language' });
@@ -108,6 +112,8 @@ export default defineContentScript({
     /** A known player keeps the real list (lib/players.ts); the video's text tracks only mirror it. */
     let player: string | undefined;
     let playerCaptionsHidden = false;
+    /** W71 (SUB-48): what a home media server plays; its page has one address for everything. */
+    let playing: Playing | undefined;
 
     function stop(): void {
       if (video && onAddTrack) video.textTracks.removeEventListener('addtrack', onAddTrack);
@@ -159,7 +165,8 @@ export default defineContentScript({
     }
 
     function addTextTrack(track: TextTrack, index: number): void {
-      if (!session || player || textTracks.has(track) || !['subtitles', 'captions'].includes(track.kind)) return;
+      // `playing` (W71): the server's list has them all; Jellyfin's “manualTrack” is a copy of the one it shows.
+      if (!session || player || playing || textTracks.has(track) || !['subtitles', 'captions'].includes(track.kind)) return;
       textTracks.add(track);
       const trackSrc = [...(video?.querySelectorAll('track') ?? [])].find((el) => el.track === track)?.src; // W34 (SUB-76)
       session.addSource({ id: `t${index}`, label: track.label || `Page track ${index + 1}`, lang: track.language || undefined, origin: 'page', url: trackSrc || undefined, kind: track.kind === 'captions' ? 'cc' : undefined }, async () => {
@@ -180,14 +187,14 @@ export default defineContentScript({
       if (!settings) return;
       video = v;
       stage = new Stage(v);
-      const titleKey = `web:${location.host}${location.pathname}`;
-      const title = () => document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content || top?.document?.title || document.title || location.host;
+      const titleKey = playing ? `web:${location.host}/${playing.id}` : `web:${location.host}${location.pathname}`;
+      const title = () => playing?.name || document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content || top?.document?.title || document.title || location.host;
       session = new VideoSession({
         video: v,
         mount: stage.el,
         settings,
         titleKey,
-        guess: () => guessTitle(document),
+        guess: () => playing?.guess ?? guessTitle(document),
         otherVideos: () => usableVideos().filter((other) => other !== v).length,
         switchVideo: () => {
           const all = usableVideos();
@@ -210,7 +217,7 @@ export default defineContentScript({
           }
         },
         source: () => {
-          const url = location.href.split('#')[0]!;
+          const url = playing?.url ?? location.href.split('#')[0]!;
           return { site: 'web', id: url, title: session?.state().title ?? document.title, url };
         },
       });
@@ -242,6 +249,14 @@ export default defineContentScript({
         t.mode = 'hidden';
         hiddenTracks.push(t);
       }
+    }
+
+    /** W71 (SUB-45, SUB-77): no lines over an advert, before the video in the same player or laid over it. */
+    function stepAside(): void {
+      if (!video || !session) return;
+      const state = session.state();
+      const own = state.sources.find((s) => s.id === state.subtitles)?.origin === 'network';
+      session.overlay.setHidden((own && somethingBefore(video.duration, session.overlay.currentCues.at(-1)?.endMs)) || advertOver(video, pageProfile().own('advert')));
     }
 
     /** Videos big enough to be watched, in this frame (open shadow roots included). */
@@ -285,6 +300,8 @@ export default defineContentScript({
     function scan(): void {
       if (!active || !settings?.enabled) return;
       hideNative();
+      stepAside();
+      if (video && video.ownerDocument !== document) return; // W70 (PLAT-14): it plays in the small window on top
       if (video && (!video.isConnected || area(video) === 0)) stop();
       if (pinned && (!pinned.isConnected || pinned !== video)) pinned = undefined;
       if (pinned && wantedFor && wantedFor !== pageKey()) pinned = undefined; // W63: another page
@@ -298,17 +315,29 @@ export default defineContentScript({
 
     document.addEventListener(TRACK_FOUND, (event) => addPageTrack(JSON.parse((event as CustomEvent<string>).detail) as PageTrack));
 
+    // W71 (SUB-48): something else plays on the same page: a new session with its own tracks. A second message only names it.
+    document.addEventListener(NOW_PLAYING, (event) => {
+      const next = JSON.parse((event as CustomEvent<string>).detail) as Playing;
+      const other = next.id !== playing?.id;
+      playing = next;
+      if (!other) return;
+      pageTracks.clear();
+      stop();
+    });
+
     let active = false;
 
     async function start(): Promise<void> {
       settings = await loadSettings();
       stop();
       active = await send({ type: 'siteActive' }).catch(() => false);
+      await loadPageProfile().then(tellPage, () => {}); // W71 (PLAT-11)
       void askPage({ cmd: 'active', active }, 3000).catch(() => {});
       if (!active || !settings.enabled) return;
       const reply = await askPage<Extract<PageReply, { tracks: PageTrack[] }> | Extract<PageReply, { ok: false }>>({ cmd: 'list' }, 3000).catch(() => undefined);
       if (reply?.ok) {
         if (reply.player) usePlayer(reply.player);
+        playing = reply.playing; // W71
         reply.tracks.forEach(addPageTrack);
       }
       scan();
@@ -327,7 +356,9 @@ export default defineContentScript({
     // Videos come and go without any event we could rely on, inside shadow roots too.
     setInterval(scan, SCAN_MS);
     document.addEventListener('play', scan, true);
+    document.addEventListener('durationchange', () => active && stepAside(), true); // W71 (SUB-45)
     window.addEventListener('pagehide', stop);
+    window.addEventListener('pageshow', (event) => void (event.persisted && start())); // W71: back from the browser's cache
     void start();
   },
 });

@@ -1,4 +1,4 @@
-# right: 357 of 385
+# right: 358 of 385
 # Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, what is right, checked by hand (see tests/regression.rs)
 @ 안={안:adv} 수={수:noun} 이={이:det} 그={그:det} 내={나|내:pron,det} 나는={나:pron} 저는={저:pron} 난={나:pron} 넌={너} 너는={너} 네가={너|네} 우리는={우리:pron,noun} 우리가={우리:pron,noun} 우리를={우리:pron,noun} 그는={그:pron} 그녀는={그녀} 있다={있다} 있어요={있다} 있어={있다} 있었다={있다} 없다={없다} 하려고={하다:verb} 해={하다:verb} 돼={되다:verb} 좋아해={좋아하다} 한={하나|한:num,det} 두={둘|두:num,det} 세={셋|세:num,det} 거야={것|거} 주세요={주다} 것은={것} 것을={것}
 8365154	Eunhee	모든 사람은 법 아래에 동등해.	모든 사람은{사람} 법 아래에{아래} 동등해{동등하다}

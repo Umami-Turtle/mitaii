@@ -422,8 +422,8 @@ describe('marks on words and settings', () => {
   });
 
   it('reads settings with their defaults', () => {
-    expect(cleanKnowingSettings(undefined)).toEqual({ sentenceInference: true, dueDots: true, wildReview: false });
-    expect(cleanKnowingSettings({ wildReview: true, dueDots: 'x' })).toEqual({ sentenceInference: true, dueDots: true, wildReview: true });
+    expect(cleanKnowingSettings(undefined)).toEqual({ sentenceInference: true, dueDots: true, wildReview: false, grammarLens: false });
+    expect(cleanKnowingSettings({ wildReview: true, dueDots: 'x' })).toEqual({ sentenceInference: true, dueDots: true, wildReview: true, grammarLens: false });
   });
 
   it('marks the learned-language words of a guess in Settings with their language', async () => {

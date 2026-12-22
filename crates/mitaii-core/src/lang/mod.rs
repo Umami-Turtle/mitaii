@@ -4,9 +4,13 @@ pub(crate) mod ar; // W62 (LANG-09, LANG-63)
 pub(crate) mod context; // W62 (LANG-68)
 pub mod de;
 pub(crate) mod deep; // W62 (LANG-68)
+pub(crate) mod he; // W75 (LANG-62, LANG-09)
+pub(crate) mod more; // W75 (LANG-62)
+pub(crate) mod tr; // W75 (LANG-10)
 pub(crate) mod es; // W62 (LANG-68)
 pub(crate) mod fr; // W62 (LANG-68)
-pub(crate) mod ko; // W62 (LANG-10)
+pub(crate) mod ko;
+mod ko_sense; // W75 (LANG-71) // W62 (LANG-10)
 pub(crate) mod ru; // W62 (LANG-69)
 pub(crate) mod th; // W62 (LANG-63)
 mod de_aux; // W60 (DICT-28): haben, sein, werden as helpers or verbs of their own

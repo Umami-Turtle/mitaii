@@ -117,24 +117,23 @@ export async function undoSeeding(lang: string, at: number, now = Date.now()): P
  * same event as KNOW-14's undo, so they go back to what their own history says.
  */
 export async function unseedAbove(lang: string, words: readonly RankedWord[], seedRank: number, seedTimes: readonly number[], at = Date.now()): Promise<number> {
+  return unseedExcept(lang, keysUpTo(words, seedRank), seedTimes, at);
+}
+
+/** The same for a level with its own word list (ONB-12): everything seeded at `seedTimes` but `keep`. */
+export async function unseedExcept(lang: string, keep: { has(key: string): boolean }, seedTimes: readonly number[], at = Date.now()): Promise<number> {
   if (!seedTimes.length) return 0;
   const times = new Set(seedTimes);
-  const above = [...keysUpTo(words, Infinity)].filter(([, rank]) => rank > seedRank).map(([key]) => key);
-  if (!above.length) return 0;
   const db = await main();
   const tx = db.transaction('knowledge');
-  const store = tx.objectStore('knowledge');
-  const byTime = new Map<number, string[]>();
-  for (const key of above) {
-    const req = store.get([lang, key]);
-    req.onsuccess = () => {
-      const r = req.result as KnowledgeRecord | undefined;
-      const change = r?.change;
-      if (r?.state !== 'known' || r.confirmed || change?.cause !== 'assumedKnown' || !times.has(change.at)) return;
-      byTime.set(change.at, [...(byTime.get(change.at) ?? []), key]);
-    };
-  }
+  const req = tx.objectStore('knowledge').getAll(IDBKeyRange.bound([lang], [lang, []]));
   await done(tx);
+  const byTime = new Map<number, string[]>();
+  for (const r of req.result as KnowledgeRecord[]) {
+    const change = r.change;
+    if (r.state !== 'known' || r.confirmed || change?.cause !== 'assumedKnown' || !times.has(change.at) || keep.has(r.key)) continue;
+    byTime.set(change.at, [...(byTime.get(change.at) ?? []), r.key]);
+  }
   let count = 0;
   for (const [of, keys] of byTime) {
     await recordEvents(lang, keys, { type: 'undo', at, of });

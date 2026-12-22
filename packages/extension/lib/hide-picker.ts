@@ -51,6 +51,8 @@ export function usableSelector(selector: string | undefined, root: ParentNode = 
 export class CaptionHider {
   private readonly style = document.createElement('style');
   private selector: string | undefined;
+  /** W71 (SUB-65): where the site profiles say the site and the known players draw them; used until the learner picks. */
+  private known: readonly string[] = [];
   private on = false;
 
   constructor() {
@@ -59,6 +61,11 @@ export class CaptionHider {
 
   setSelector(selector: string | undefined): void {
     this.selector = usableSelector(selector) ? selector : undefined;
+    this.apply();
+  }
+
+  setKnown(selectors: readonly string[]): void {
+    this.known = selectors;
     this.apply();
   }
 
@@ -72,11 +79,14 @@ export class CaptionHider {
   }
 
   private apply(): void {
-    if (!this.on || !this.selector) {
+    // Looked at each time: what a name means on this page can change.
+    const known = this.on ? this.known.filter((s) => s !== this.selector && usableSelector(s)) : [];
+    if (!this.on || (!this.selector && !known.length)) {
       this.style.remove();
       return;
     }
-    this.style.textContent = `${this.selector} { visibility: hidden !important; }`;
+    // A player's captions can be drawn with parts that say they are visible: see-through hides those too.
+    this.style.textContent = [this.selector && `${this.selector} { visibility: hidden !important; }`, ...known.map((s) => `${s} { visibility: hidden !important; opacity: 0 !important; }`)].filter(Boolean).join('\n');
     if (!this.style.isConnected) (document.head ?? document.documentElement).append(this.style);
   }
 }
@@ -89,7 +99,7 @@ export function pickElement(hint: string): Promise<string | undefined> {
   return new Promise((resolve) => {
     const box = document.createElement('div');
     box.dataset.mitaii = 'picker';
-    box.style.cssText = 'position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #ffb454;background:rgba(255,180,84,.18);border-radius:4px;transition:all 60ms;display:none;';
+    box.style.cssText = `position:fixed;pointer-events:none;z-index:2147483647;border:2px solid #ffb454;background:rgba(255,180,84,.18);border-radius:4px;transition:${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'all 60ms'};display:none;`;
     const label = document.createElement('div');
     label.dataset.mitaii = 'picker';
     label.textContent = hint;

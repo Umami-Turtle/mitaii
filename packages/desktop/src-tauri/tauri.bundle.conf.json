@@ -1,0 +1,19 @@
+{
+  "bundle": {
+    "resources": {
+      "../../../target/desktop-app/": "app/"
+    },
+    "linux": {
+      "deb": {
+        "depends": ["gstreamer1.0-plugins-good"],
+        "recommends": ["gstreamer1.0-libav", "wl-clipboard"]
+      },
+      "rpm": {
+        "depends": ["gstreamer1-plugins-good"]
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    }
+  }
+}

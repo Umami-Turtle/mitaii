@@ -43,6 +43,7 @@ import { packSpeech } from './capture/speech.ts'; // W63 (ACQ-23)
 import { soundNote, type AudioTrack } from './watch/dubbed.ts'; // W63 (ACQ-14)
 import { noteTitle } from './watch/site-health.ts'; // W63 (PLAT-12)
 import { onceFor } from './overlay/toolbox.ts'; // W63
+import { loadPageProfile } from './adapters/profiles/use.ts'; // W71 (PLAT-11, SUB-65)
 
 /** Which kind of track wins when several match: the site's own beats one we sniffed. */
 const ORIGIN_RANK: Record<SourceOrigin, number> = { site: 0, page: 1, network: 2, online: 3, file: 4, picture: 5 };
@@ -237,11 +238,13 @@ export class VideoSession {
       onToggleMode: () => this.toggleMode(),
       watchStartedAt: this.startedAt,
       fixesKey: options.titleKey, // W53 (SUB-70)
+      otherSound: () => this.otherSound(), // W71 (ACQ-31)
       ready: options.source && { open: () => this.getReady(), series: () => { const ids = this.ids(); return ids.series && ids.episode != null ? ids.titleId : undefined; } }, // W63 (DISC-03)
     });
     this.overlay.setAppearance(options.settings.appearance);
     this.startW34(); // W34
     this.startHealth(); // W63 (PLAT-12)
+    void loadPageProfile().then((p) => this.alive && this.hider.setKnown(p.names('captions'))); // W71 (SUB-65)
     window.addEventListener('dragover', this.onDragOver, true);
     window.addEventListener('drop', this.onDrop, true);
     browser.storage.onChanged.addListener(this.onStorage);
@@ -1052,6 +1055,12 @@ export class VideoSession {
     clearInterval(this.audioTimer);
     this.audioTimer = setInterval(() => void look(), 5000);
     void look();
+  }
+
+  /** W71 (ACQ-31): the language of the sound playing, by name, when the site says it is not the one being learned. */
+  private otherSound(): string | undefined {
+    const playing = this.audio.find((a) => a.on);
+    return playing?.lang && !sameLanguage(playing.lang, this.settings.targetLang) ? languageNameOf(playing.lang) || playing.lang : undefined;
   }
 
   private checkSound(): void {

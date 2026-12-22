@@ -15,7 +15,7 @@
  * by item in short transactions, so recording a new event never waits long. The last result is kept
  * (`knowledgeCompaction` in local storage) for Settings → Knowing words, which can also run it now.
  */
-import { compactEvents, type KnowledgeEvent } from '@mitaii/engine';
+import { compactEvents, replayEvents, type KnowledgeEvent } from '@mitaii/engine';
 import { browser } from 'wxt/browser';
 import { done, main } from '../db.ts';
 import { engineReady } from '../languages.ts';
@@ -50,7 +50,7 @@ export interface CompactionResult {
   ms: number;
 }
 
-type Row = KnowledgeEvent & { lang: string; key: string };
+type Row = KnowledgeEvent & { lang: string; key: string; /** W74: the synced browser that saw it (lib/sync/events.ts). */ dev?: string };
 
 const size = (row: unknown) => JSON.stringify(row).length;
 
@@ -73,6 +73,24 @@ export async function compactLog(options: { lang?: string; before?: number; now?
   }
   out.ms = Date.now() - started;
   return out;
+}
+
+/**
+ * What may be folded of a word's rows. W74 (DATA-11): exposures that came from another synced browser are its
+ * to fold, so only this one's own are; and as the engine then decides without knowing the others, the result is
+ * replayed against the original and left alone when it differs.
+ */
+function foldRows(rows: readonly Row[], before: number): { drop: number[]; add: KnowledgeEvent[] } {
+  const { lang, key } = rows[0]!;
+  if (!rows.some((r) => r.dev)) return compactEvents(lang, key, rows as Row[], before, KNOWLEDGE_RULES);
+  const own = rows.flatMap((r, i) => (r.dev ? [] : [i]));
+  if (!own.length) return { drop: [], add: [] };
+  const c = compactEvents(lang, key, own.map((i) => rows[i]!), before, KNOWLEDGE_RULES);
+  const drop = c.drop.map((i) => own[i]!);
+  if (!drop.length) return { drop: [], add: [] };
+  const gone = new Set(drop);
+  const replay = (list: KnowledgeEvent[]) => JSON.stringify(replayEvents(lang, key, [...list].sort((a, b) => a.at - b.at), KNOWLEDGE_RULES));
+  return replay(rows as Row[]) === replay([...rows.filter((_, i) => !gone.has(i)), ...c.add]) ? { drop, add: c.add } : { drop: [], add: [] };
 }
 
 /** One batch; returns the last item done, or undefined at the end of the log. */
@@ -100,7 +118,7 @@ async function compactBatch(db: IDBDatabase, lang: string | undefined, after: [s
     out.bytesBefore += bytes;
     let c: { drop: number[]; add: KnowledgeEvent[] } = { drop: [], add: [] };
     try {
-      c = compactEvents(first.lang, first.key, group.rows, before, KNOWLEDGE_RULES);
+      c = foldRows(group.rows, before);
     } catch (error) {
       // An item the engine cannot read is left as it is.
       console.warn('[mitaii] compaction skipped an item', first.lang, first.key, error);

@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+698236	martinod	Halt, of ik schiet.	Halt{halt/intj} of{/conj} ik{/pron/sg} schiet{schieten/verb/prs.3s}
+8928800	Ag12x	Wil iemand een wandeling naar het strand maken?	Wil{willen/verb/prs.3s} iemand{/pron} een{/article} wandeling{/noun} naar{/prep} het{de/article/n} strand{/noun} maken{/verb/inf}
+11521896	megamanenm	Wil je een grotere?	Wil{willen/verb/prs.3s} je{/pron/sg} een{/article} grotere{groot/adj/sg.cmp}
+540655	rabbel	Dit is misschien niet zo'n goed idee.	Dit{deze/pron/n} is{zijn/verb/prs.3s} misschien{/adv} niet{/adv} zo'n{/det} goed{/adj/sg.n} idee{/noun}
+10074748	Micsmithel	Is dit de eerste keer dat je dit symptoom hebt?	Is{zijn/verb/prs.3s} dit{deze/pron/n} de{/article} eerste{/adj/sg} keer{/noun} dat{/conj} je{/pron/sg} dit{deze/det/n} symptoom{/noun} hebt{hebben/verb/prs.2s}
+8075643	Elsofie	Ik zal wachten tot je klaar bent.	Ik{ik/pron/sg} zal{zullen/verb/prs.3s} wachten{/verb/inf} tot{/prep} je{/pron/sg} klaar{/adj/sg.n} bent{zijn/verb/prs.2s}
+7462051	MarijnKp	Het kasteel is mooi.	Het{de/article/n} kasteel{/noun} is{zijn/verb/prs.3s} mooi{/adj/sg.n}
+4537968	Raizin	Hij is gek op dit soort muziek.	Hij{hij/pron/sg.m} is{zijn/verb/prs.3s} gek{/adj/sg.n} op{/prep} dit{deze/det/n} soort{/noun} muziek{/noun}
+7926801	MarijnKp	Komt deze wijn uit Argentinië?	Komt{komen/verb/prs.3s} deze{/det} wijn{/noun} uit{/prep} Argentinië{/name}
+4306552	Aubrey	Uitstelgedrag is een groot probleem onder studenten.	Uitstelgedrag{uitstelgedrag/noun} is{zijn/verb/prs.3s} een{/article} groot{/adj/sg.n} probleem{/noun} onder{/prep} studenten{student/noun/pl}
+10954004	Adelpa	Hij woont in de stad.	Hij{hij/pron/sg.m} woont{wonen/verb/prs.3s} in{/prep} de{/article} stad{/noun}
+10204765	Micsmithel	Het is ruimschoots voldoende.	Het{het/pron/sg.n} is{zijn/verb/prs.3s} ruimschoots{/adv} voldoende{/det}
+3568735	vvv123	Ruik ik niet lekker?	Ruik{ruiken/verb/prs.1s} ik{/pron/sg} niet{/adv} lekker{/adj/sg.n}
+9740478	Micsmithel	Wat zegt u daar, hemeltje lief! Dit is onmogelijk!	Wat{wat/pron} zegt{zeggen/verb/prs.3s} u{/pron/sg} daar{/adv} hemeltje{/intj} lief{/adj/sg.n} Dit{deze/pron/n} is{zijn/verb/prs.3s} onmogelijk{/adj/sg.n}
+446755	Citrine	Ken heeft een gitaar.	Ken{kennen/verb/prs.1s} heeft{hebben/verb/prs.3s} een{/article} gitaar{/noun}
+4372791	Svalbard	Dat wil ik niet.	Dat{dat/pron} wil{willen/verb/prs.3s} ik{/pron/sg} niet{/adv}
+798307	martinod	Ik strijk mijn zakdoeken.	Ik{ik/pron/sg} strijk{strijken/verb/prs.1s} mijn{/det/sg} zakdoeken{zakdoek/noun/pl}
+3524221	Henkert	Gister werd mijn horloge gestolen.	Gister{gisteren/adv} werd{worden/verb/pst.3s} mijn{/det/sg} horloge{/noun} gestolen{stelen/verb/ptcp.pst}
+701924	martinod	Ze viel flauw toen ze bloed zag.	Ze{ze/pron/sg.f} viel{vallen/verb/pst.3s} flauw{/adj/sg.n} toen{/conj} ze{/pron/sg.f} bloed{/noun} zag{zien/verb/pst.3s}
+9357725	Nylez	Van zwemmen krijg je sterke benen.	Van{van/prep} zwemmen{/verb/inf} krijg{krijgen/verb/prs.1s} je{/pron/sg} sterke{sterk/adj/sg} benen{been/noun/pl}
+10790053	megamanenm	Ik ben al drie jaar met pensioen.	Ik{ik/pron/sg} ben{zijn/verb/prs.1s} al{/adv} drie{/num} jaar{/noun} met{/prep} pensioen{/noun}
+10637778	rose_d	Ik gebruik dat soort woorden niet.	Ik{ik/pron/sg} gebruik{/noun} dat{/conj} soort{/noun} woorden{woord/noun/pl} niet{/adv}
+7451017	MarijnKp	Ik kom niet uit Australië.	Ik{ik/pron/sg} kom{komen/verb/prs.1s} niet{/adv} uit{/prep} Australië{/name}
+10655009	rose_d	Hoe heb jij je weekend doorgebracht?	Hoe{hoe/adv} heb{hebben/verb/prs.1s} jij{/pron/sg} je{/pron/sg} weekend{/noun} doorgebracht{doorbrengen/verb/ptcp.pst}
+9002293	obsessed_polyglot	Mijn Frans is nog niet zo goed.	Mijn{mijn/det/sg} Frans{/name} is{zijn/verb/prs.3s} nog{/adv} niet{/adv} zo{/adv} goed{/adj/sg.n}
+6623069	Raizin	Je weet maar nooit.	Je{je/pron/sg} weet{weten/verb/prs.3s} maar{/conj} nooit{/adv}
+5005243	LinguisticFusion	Ik zal u mij niet langer orders laten geven.	Ik{ik/pron/sg} zal{zullen/verb/prs.3s} u{/pron/sg} mij{/pron/sg} niet{/adv} langer{lang/adj/cmp} orders{order/noun/pl} laten{/verb/inf} geven{/verb/inf}
+6133093	Ag12x	Wat is dit voor een geluid?	Wat{wat/pron} is{zijn/verb/prs.3s} dit{deze/pron/n} voor{/prep} een{/article} geluid{/noun}
+9731274	MarijnKp	Ik mis mijn kat.	Ik{ik/pron/sg} mis{missen/verb/prs.1s} mijn{/det/sg} kat{/noun}
+6369569	PaulP	Je moet eindelijk eens woordjes leren!	Je{je/pron/sg} moet{moeten/verb/prs.3s} eindelijk{/adv} eens{/adv} woordjes{woordje/noun/pl} leren{/verb/inf}
+7481233	MarijnKp	Het land heeft een verandering nodig.	Het{de/article/n} land{/noun} heeft{hebben/verb/prs.3s} een{/article} verandering{/noun} nodig{/adj/sg.n}
+10547736	Ag12x	Ik werd gedwongen te gaan.	Ik{ik/pron/sg} werd{worden/verb/pst.3s} gedwongen{dwingen/verb/ptcp.pst} te{/prep} gaan{/verb/inf}
+5047196	LinguisticFusion	Dit is een erg handig boek.	Dit{deze/pron/n} is{zijn/verb/prs.3s} een{/article} erg{/adj/sg.n} handig{/adj/sg.n} boek{/noun}
+847856	Vulgaris	Zondag komt na zaterdag.	Zondag{zondag/noun} komt{komen/verb/prs.3s} na{/prep} zaterdag{/noun}
+10018481	Nylez	Heb je begrepen wat ik daarmee bedoelde?	Heb{hebben/verb/prs.1s} je{/pron/sg} begrepen{begrijpen/verb/ptcp.pst} wat{/pron} ik{/pron/sg} daarmee{met/prep} bedoelde{bedoelen/verb/pst.3s}
+714308	martinod	Karl Valentin was een filosoof.	Karl{} Valentin{} was{zijn/verb/pst.3s} een{/article} filosoof{/noun}
+13650238	doemaar14	Waag het niet dat nog eens te doen.	Waag{wagen/verb/prs.1s} het{/pron/sg.n} niet{/adv} dat{/conj} nog{/adv} eens{/adv} te{/prep} doen{/verb/inf}
+10626211	mdc1600	Blijf op de hoogte.	Blijf{blijven/verb/prs.1s} op{/prep} de{/article} hoogte{/noun}
+8449585	doemaar14	Je weet heel goed wie ik ben.	Je{je/pron/sg} weet{weten/verb/prs.3s} heel{/adj/sg.n} goed{/adj/sg.n} wie{/pron} ik{/pron/sg} ben{zijn/verb/prs.1s}
+8244384	Elsofie	Dit medicijn zal de pijn verminderen.	Dit{deze/det/n} medicijn{/noun} zal{zullen/verb/prs.3s} de{/article} pijn{/noun} verminderen{/verb/inf}
+3763043	PaulP	Het is duidelijk een fout.	Het{het/pron/sg.n} is{zijn/verb/prs.3s} duidelijk{/adj/sg.n} een{/article} fout{/noun}
+9818681	Raizin	Waar en wanneer heb je het cadeau gekregen?	Waar{waar/adv} en{/conj} wanneer{/adv} heb{hebben/verb/prs.1s} je{/pron/sg} het{de/article/n} cadeau{/noun} gekregen{krijgen/verb/ptcp.pst}
+10676829	rose_d	Wat is jullie favoriete actiefilm?	Wat{wat/pron} is{zijn/verb/prs.3s} jullie{/pron/pl} favoriete{favoriet/adj/sg} actiefilm{/noun}
+9825319	Raizin	"Kan je me de suiker aangeven?" "Alsjeblieft."	Kan{kunnen/verb/prs.3s} je{/pron/sg} me{/pron/sg} de{/article} suiker{/noun} aangeven{/verb/inf} Alsjeblieft{alsjeblieft/adv}
+2323477	Citrine	Ik wil geen geslurp horen.	Ik{ik/pron/sg} wil{willen/verb/prs.3s} geen{/det} geslurp{} horen{/verb/inf}
+2346447	PaulP	Je kunt dat niet ontkennen.	Je{je/pron/sg} kunt{kunnen/verb/prs.2s} dat{/pron} niet{/adv} ontkennen{/verb/inf}
+7322997	MarijnKp	Er stroomt water door je aderen.	Er{er/adv} stroomt{stromen/verb/prs.3s} water{/noun} door{/prep} je{/pron/sg} aderen{ader/noun/pl}
+753164	Citrine	Weet je of Grace thuis is of niet?	Weet{weten/verb/prs.3s} je{/pron/sg} of{/conj} Grace{} thuis{/adv} is{zijn/verb/prs.3s} of{/conj} niet{/adv}
+3610156	PaulP	Ze zegt dat ze morgen zal komen.	Ze{ze/pron/sg.f} zegt{zeggen/verb/prs.3s} dat{/conj} ze{/pron/sg.f} morgen{/adv} zal{zullen/verb/prs.3s} komen{/verb/inf}
+12316648	doemaar14	Heb je een bibliotheekpas?	Heb{hebben/verb/prs.1s} je{/pron/sg} een{/article} bibliotheekpas{/noun}
+7216318	PaulP	Ik ben een aanhanger van de platte-aarde-theorie.	Ik{ik/pron/sg} ben{zijn/verb/prs.1s} een{/article} aanhanger{/noun} van{/prep} de{/article} platte{plat/adj/sg} aarde{/noun} theorie{/noun}
+7853745	MarijnKp	Ik reed de auto naar buiten.	Ik{ik/pron/sg} reed{rijden/verb/pst.3s} de{/article} auto{/noun} naar{/prep} buiten{/prep}
+6103320	Raizin	Het was aan het regenen.	Het{het/pron/sg.n} was{zijn/verb/pst.3s} aan{/prep} het{de/article/n} regenen{/verb/inf}
+9820241	Raizin	Ik heb in de dierentuin een nijlpaard gezien.	Ik{ik/pron/sg} heb{hebben/verb/prs.1s} in{/prep} de{/article} dierentuin{/noun} een{/article} nijlpaard{/noun} gezien{zien/verb/ptcp.pst}
+2120270	martinod	Ik ging het koffiehuis binnen.	Ik{ik/pron/sg} ging{gaan/verb/pst.3s} het{de/article/n} koffiehuis{/noun} binnen{/prep}
+10740336	megamanenm	Ik heb drie broers en twee zussen.	Ik{ik/pron/sg} heb{hebben/verb/prs.1s} drie{/num} broers{broer/noun/pl} en{/conj} twee{/num} zussen{zus/noun/pl}
+880033	guusbosman	Dit zijn mijn boeken, dat zijn die van hem.	Dit{deze/pron/n} zijn{/verb/inf} mijn{/det/sg} boeken{boek/noun/pl} dat{/pron} zijn{/verb/inf} die{/pron} van{/prep} hem{/pron/sg.m}
+3007579	megamanenm	Ik spreek Spaans tegen mijn kat.	Ik{ik/pron/sg} spreek{spreken/verb/prs.1s} Spaans{/adv} tegen{/prep} mijn{/det/sg} kat{/noun}
+6700823	Micsmithel	Ik wou dat ik maar meer geld kon geven.	Ik{ik/pron/sg} wou{willen/verb/pst.3s} dat{/conj} ik{/pron/sg} maar{/adv} meer{veel/det/cmp} geld{/noun} kon{kunnen/verb/pst.3s} geven{/verb/inf}
+693112	martinod	Dag na dag wordt het kouder.	Dag{dag/noun} na{/prep} dag{/noun} wordt{worden/verb/prs.3s} het{de/article/n} kouder{koud/adj/cmp}
+8290651	martinod	Ik zette een stap opzij, om hem te laten doorgaan.	Ik{ik/pron/sg} zette{zetten/verb/pst.3s} een{/article} stap{/noun} opzij{/adv} om{/prep} hem{/pron/sg.m} te{/prep} laten{/verb/inf} doorgaan{/verb/inf}
+2967338	Globetrotter	Ik gebruik Google bijna elke dag.	Ik{ik/pron/sg} gebruik{/noun} Google{} bijna{/adv} elke{elk/det/sg} dag{/noun}
+8429897	Elsofie	Ik beschouw mezelf een goede echtgenote.	Ik{ik/pron/sg} beschouw{beschouwen/verb/prs.1s} mezelf{/pron} een{/article} goede{goed/adj/sg} echtgenote{/noun}
+12120721	megamanenm	Geef haar de sleutels.	Geef{geven/verb/prs.1s} haar{/pron/sg.f} de{/article} sleutels{sleutel/noun/pl}
+12997104	Tom9358	Hij wil volgende maand beginnen met afvallen.	Hij{hij/pron/sg.m} wil{willen/verb/prs.3s} volgende{volgend/adj/sg} maand{/noun} beginnen{/verb/inf} met{/prep} afvallen{afval/noun/pl}
+7804277	MarijnKp	Waarom heb je gehuild?	Waarom{waarom/adv} heb{hebben/verb/prs.1s} je{/pron/sg} gehuild{huilen/verb/ptcp.pst}
+10954730	vvv123	Gaat iemand het lezen?	Gaat{gaan/verb/prs.3s} iemand{/pron} het{/pron/sg.n} lezen{/verb/inf}
+4053214	martinod	Mijn zus heeft mij opgebeld, maar mijn broer niet.	Mijn{mijn/det/sg} zus{/noun} heeft{hebben/verb/prs.3s} mij{/pron/sg} opgebeld{opbellen/verb/ptcp.pst} maar{/conj} mijn{/det/sg} broer{/noun} niet{/adv}
+13049233	PaulP	Ook ik ga vandaag terug naar Boston.	Ook{ook/adv} ik{/pron/sg} ga{gaan/verb/prs.1s} vandaag{/adv} terug{/adv} naar{/prep} Boston{/name}
+6878781	Micsmithel	Ik heb geen zin vandaag om tennis te spelen.	Ik{ik/pron/sg} heb{hebben/verb/prs.1s} geen{/det} zin{/noun} vandaag{/adv} om{/prep} tennis{/noun} te{/prep} spelen{/verb/inf}
+11477035	megamanenm	Wereldwijd zijn auto's voor velen een populair vervoermiddel.	Wereldwijd{wereldwijd/adj/sg.n} zijn{/det/sg.m} auto's{auto/noun/pl} voor{/prep} velen{veel/pron/pl} een{/article} populair{/adj/sg.n} vervoermiddel{vervoersmiddel/noun}
+7547548	MarijnKp	Laten we er nog eentje nemen!	Laten{laten/verb/inf} we{/pron/pl} er{/adv} nog{/adv} eentje{/noun} nemen{/verb/inf}
+11158123	SunnyMoon	Zag je hem die nacht?	Zag{zien/verb/pst.3s} je{/pron/sg} hem{/pron/sg.m} die{/det} nacht{/noun}
+12198281	martinod	Ik heb twee oudere broers.	Ik{ik/pron/sg} heb{hebben/verb/prs.1s} twee{/num} oudere{oud/adj/sg.cmp} broers{broer/noun/pl}
+10740858	megamanenm	Ik moet meer tijd hebben.	Ik{ik/pron/sg} moet{moeten/verb/prs.3s} meer{veel/det/cmp} tijd{/noun} hebben{/verb/inf}
+3301103	simonbr	Wat doet mijn boek hier?	Wat{wat/pron} doet{doen/verb/prs.3s} mijn{/det/sg} boek{/noun} hier{/adv}
+634670	Citrine	Dit is een niet-rokencoupé.	Dit{deze/pron/n} is{zijn/verb/prs.3s} een{/article} niet{/adv} rokencoupé{/noun}
+10536357	mdc1600	Ik heb je niet gehoord.	Ik{ik/pron/sg} heb{hebben/verb/prs.1s} je{/pron/sg} niet{/adv} gehoord{horen/verb/ptcp.pst}
+7717489	MarijnKp	Dit is een bom.	Dit{deze/pron/n} is{zijn/verb/prs.3s} een{/article} bom{/noun}
+10644266	rose_d	Ik weet wie hier achter zit.	Ik{ik/pron/sg} weet{weten/verb/prs.3s} wie{/pron} hier{/adv} achter{/prep} zit{zitten/verb/prs.3s}
+11497047	carlosalberto	De zeven muzen hielpen de kunstenaars.	De{de/article} zeven{/num} muzen{muze/noun/pl} hielpen{helpen/verb/pst.pl} de{/article} kunstenaars{kunstenaar/noun/pl}
+10752121	megamanenm	Ik probeer om grote mensenmassa's te vermijden.	Ik{ik/pron/sg} probeer{proberen/verb/prs.1s} om{/prep} grote{groot/adj/sg} mensenmassa's{mensenmassa/noun/pl} te{/prep} vermijden{/verb/inf}
+8505803	Elsofie	Ik wil graag een raamplaats, alstublieft.	Ik{ik/pron/sg} wil{willen/verb/prs.3s} graag{/adv} een{/article} raamplaats{/noun} alstublieft{/intj}
+6087499	Mandalay	Onze wetten eisen dat je je moet verantwoorden.	Onze{ons/pron} wetten{wet/noun/pl} eisen{/verb/inf} dat{/conj} je{/pron/sg} je{/pron/sg} moet{moeten/verb/prs.3s} verantwoorden{/verb/inf}
+12976775	MarijnKp	Ik heb mijn haar laten knippen bij de barbier.	Ik{ik/pron/sg} heb{hebben/verb/prs.1s} mijn{/det/sg} haar{/pron/sg.f} laten{/verb/inf} knippen{/verb/inf} bij{/prep} de{/article} barbier{/noun}
+10325852	doemaar14	Ik hoefde dat niet te doen.	Ik{ik/pron/sg} hoefde{hoeven/verb/pst.3s} dat{/pron} niet{/adv} te{/prep} doen{/verb/inf}
+8541612	simonbr	Dit is een werkwoord.	Dit{deze/pron/n} is{zijn/verb/prs.3s} een{/article} werkwoord{/noun}
+9709731	megamanenm	Bedankt, maar toch liever niet.	Bedankt{bedankt/intj} maar{/conj} toch{/adv} liever{/adv} niet{/adv}
+13018193	Tom9358	De zonnepanelen konden niet gebruikt worden.	De{de/article} zonnepanelen{zonnepaneel/noun/pl} konden{kunnen/verb/pst.pl} niet{/adv} gebruikt{gebruiken/verb/prs.3s} worden{/verb/inf}
+4671057	LinguisticFusion	Het bureau is stoffig.	Het{de/article/n} bureau{/noun} is{zijn/verb/prs.3s} stoffig{/adj/sg.n}
+2244555	wezy	Ik kon niet gaan werken want ik was ziek.	Ik{ik/pron/sg} kon{kunnen/verb/pst.3s} niet{/adv} gaan{/verb/inf} werken{/verb/inf} want{/conj} ik{/pron/sg} was{zijn/verb/pst.3s} ziek{/adj/sg.n}
+685662	martinod	Doe het zoals hij het u zegt.	Doe{doen/verb/prs.1s} het{/pron/sg.n} zoals{/conj} hij{/pron/sg.m} het{/pron/sg.n} u{/pron/sg} zegt{zeggen/verb/prs.3s}
+3118885	PaulP	De Chinese Bordeaux-wijn is de beste van de wereld.	De{de/article} Chinese{Chinees/adj/sg} Bordeaux{bordeaux/adj} wijn{/noun} is{zijn/verb/prs.3s} de{/article} beste{goed/adj/sg.sup} van{/prep} de{/article} wereld{/noun}
+4727010	PaulP	Hij heeft me zijn woord gegeven.	Hij{hij/pron/sg.m} heeft{hebben/verb/prs.3s} me{/pron/sg} zijn{/det/sg.m} woord{/noun} gegeven{geven/verb/ptcp.pst}
+8194382	Elsofie	Je jas ligt helemaal onderop de stapel.	Je{je/pron/sg} jas{/noun} ligt{liggen/verb/prs.3s} helemaal{/adv} onderop{/adv} de{/article} stapel{/noun}
+7973439	Elsofie	Zij hebben problemen. Kun je hen helpen?	Zij{zij/pron/sg.f} hebben{/verb/inf} problemen{probleem/noun/pl} Kun{kunnen/verb/prs.2s} je{/pron/sg} hen{/pron/sg} helpen{/verb/inf}
+9672673	megamanenm	Die knul bleef urenlang huilen.	Die{die/det} knul{/noun} bleef{blijven/verb/pst.3s} urenlang{/adv} huilen{/verb/inf}
+6329713	PaulP	Ik ben vandaag met het verkeerde been uit bed gestapt.	Ik{ik/pron/sg} ben{zijn/verb/prs.1s} vandaag{/adv} met{/prep} het{de/article/n} verkeerde{verkeerd/adj/sg} been{/noun} uit{/prep} bed{/noun} gestapt{stappen/verb/ptcp.pst}
+6166467	PaulP	De naam doet niets ter zake.	De{de/article} naam{/noun} doet{doen/verb/prs.3s} niets{/pron} ter{/prep} zake{zaak/noun}
+378065	Dorenda	Hij kon het hardst rennen van de hele wereld.	Hij{hij/pron/sg.m} kon{kunnen/verb/pst.3s} het{de/article/n} hardst{hard/adj/sup} rennen{ren/noun/pl} van{/prep} de{/article} hele{heel/adj/sg} wereld{/noun}

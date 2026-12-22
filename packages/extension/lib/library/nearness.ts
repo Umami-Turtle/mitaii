@@ -8,10 +8,11 @@
  */
 import { EASIER_AT, MIN_WORDS } from './difficulty.ts';
 import type { SourceIndex } from './corpus.ts';
-import { leftOut, stateAt, type RecordOf } from './words.ts';
+import { coverageOf, leftOut, stateAt, type RecordOf } from './words.ts';
 
 /** Words still needed until `target` of the running words are known; undefined when there is too little text. */
-export function wordsToReady(counts: ReadonlyMap<string, number>, auto: ReadonlySet<string>, recordOf: RecordOf, target = EASIER_AT): number | undefined {
+export function wordsToReady(counts: ReadonlyMap<string, number>, auto: ReadonlySet<string>, recordOf: RecordOf, target = EASIER_AT, rest = 0): number | undefined {
+  const all = rest ? coverageOf(counts, auto, recordOf, rest) : undefined;
   let total = 0;
   let known = 0;
   const unknown: number[] = [];
@@ -23,10 +24,12 @@ export function wordsToReady(counts: ReadonlyMap<string, number>, auto: Readonly
     else unknown.push(n);
   }
   if (total < MIN_WORDS) return undefined;
+  if (all) ({ total, known } = all);
   unknown.sort((a, b) => b - a);
   let words = 0;
   while (known < target * total && words < unknown.length) known += unknown[words++]!;
-  return words;
+  // Words a public count leaves out may be needed too: then no number is given.
+  return known < target * total ? undefined : words;
 }
 
 /** A line needs this many different words to count as understood. **Assumed**: "Ja, genau." proves little. */

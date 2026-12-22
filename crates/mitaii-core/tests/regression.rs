@@ -3,8 +3,8 @@
 //! Tatoeba (<https://tatoeba.org>, CC BY 2.0 FR; each line names its author and
 //! sentence number) and were drawn by a hash of their number, not chosen.
 //!
-//! `tests/regression/<lang>.tsv`: 300 sentences for each of the nine
-//! languages, with the analysis recorded when the file was last written:
+//! `tests/regression/<lang>.tsv`: 300 sentences for each of the first nine
+//! languages and up to 100 for each of the others, with the analysis recorded when the file was last written:
 //! `number <tab> author <tab> sentence <tab> analysis`. Nobody checked these
 //! analyses: they show what a change to the engine or a pack changes. The
 //! test prints every line that reads differently and fails when more than
@@ -23,7 +23,7 @@
 //! fall below the one recorded in the file's `# right:` line.
 //!
 //! As in `corpus.rs`, a missing pack skips the language unless
-//! `MITAII_CORPUS_REQUIRE=1`, and `MITAII_PACKS` names another folder of packs.
+//! `MITAII_CORPUS_REQUIRE` names it (`1` for all), and `MITAII_PACKS` names another folder of packs.
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
@@ -33,7 +33,11 @@ use mitaii_core::lang::Token;
 use mitaii_core::pack::DictionaryPack;
 use mitaii_core::tokenizer::{TOKENIZER_FILES, Tokenizer, TokenizerFiles};
 
-const LANGUAGES: [&str; 9] = ["de", "ja", "zh", "es", "fr", "ru", "ko", "ar", "th"];
+const LANGUAGES: [&str; 28] = [
+    "de", "ja", "zh", "es", "fr", "ru", "ko", "ar", "th", // 300 sentences each
+    // W75 (LANG-62, LANG-57): 100 each.
+    "it", "pt", "pl", "uk", "el", "nl", "sv", "tr", "he", "fa", "hi", "ur", "id", "vi", "lo", "km", "my", "bo", "yue",
+];
 const BY_HAND: [&str; 6] = ["es", "fr", "ru", "ko", "ar", "th"];
 /// Share of words that may read differently before the test fails.
 const DRIFT: f64 = 0.02;
@@ -60,10 +64,11 @@ fn open(lang: &str) -> Option<Language> {
 
 /// The languages whose packs are here; panics on a missing one when they are required.
 fn each(langs: &[&'static str], mut check: impl FnMut(&'static str, &Language)) {
+    let required = std::env::var("MITAII_CORPUS_REQUIRE").unwrap_or_default();
     for &lang in langs {
         match open(lang) {
             Some(language) => check(lang, &language),
-            None if std::env::var("MITAII_CORPUS_REQUIRE").is_ok_and(|v| v == "1") => panic!("no {lang} pack"),
+            None if required == "1" || required.split_whitespace().any(|l| l == lang) => panic!("no {lang} pack"),
             None => eprintln!("{lang}: no pack, skipped"),
         }
     }

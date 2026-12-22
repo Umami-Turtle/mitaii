@@ -19,3 +19,6 @@ packages/engine/pkg/
 # Development keys for subtitle sources (see .env.example)
 .env.local
 .env.*.local
+
+# Written by the desktop app's build.
+/packages/desktop/src-tauri/gen/schemas/

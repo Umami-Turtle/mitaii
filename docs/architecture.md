@@ -18,7 +18,7 @@ crates/mitaii-pack   Command-line builder for language packs, from openly licens
 packages/engine      The built WebAssembly module plus a typed TypeScript wrapper.
 packages/extension   Browser extension (Chromium and Firefox): the surface for streaming sites.
 packages/e2e         End-to-end checks in real browsers: real YouTube, and a generated local video site.
-(later) apps/desktop Books, manga, OCR, speech-to-text, sync hub; links the engine natively.
+packages/desktop     The desktop app (Tauri 2): the extension's pages in windows of their own, lookup from other programs.
 ```
 
 The extension must work alone. The desktop app adds surfaces and heavy computation; it is not a prerequisite.
@@ -141,7 +141,9 @@ Chosen so that code from asbplayer and Anki (AGPL-3.0) and Yomitan (GPL-3.0) may
 
 ### 11. Desktop app: Tauri 2
 
-**Assumed.** Nothing about the desktop app has been tested: the choice of Tauri, the bridge to the extension, local speech recognition and OCR packaging. A spike precedes any desktop work. What is settled is that its core is the same Rust engine, linked natively (**tested** only in that the engine's own tests and benchmarks run natively), and that its window uses the same web interface.
+**Tested** on Linux with WebKitGTK 2.54.4 (2026-12-22): the extension's own pages run in the system's web view, with a stand-in for
+what a browser gives an extension. How it is put together is section 81, "The desktop app". **Assumed**: Windows and macOS, which
+have only been written for, not run. Linking the engine natively is not needed yet: the pages use the same WebAssembly engine.
 
 ### 12. Any video site: a generic adapter, enabled per site
 
@@ -1199,7 +1201,7 @@ findings and what was not built: `docs/burned-in-subtitles.md` section 11.
 
 **Settings per language (UX-11).** `lib/per-language.ts`. Three settings can differ per language (`PER_LANGUAGE`: `readings`, `blurTranslation`, `gender`), stored next to the others as `watching.languages[lang]` with only the values that differ; a missing value means the value for all languages, so older installs need no migration (`normalizeWatching` keeps the field). `watchingFor(w, lang)` folds one language's values into the usual `WatchSettings` (readings and the blur into `overrides`, gender into `colours`), and the overlay calls it first thing in `setWatching` with the language being learned, so nothing else in the overlay knows about languages. The page (`sections/PerLanguage.tsx`) shows “Settings for” (all languages or one), says whether that language has its own choices, offers only the settings that apply (`APPLIES_TO`: readings for Japanese and Chinese, gender for German) and resets a language. The Chinese reading and tone colours stay global: only Chinese has them.
 
-**Seeding from a level or a text (ONB-11, ONB-08).** Both reuse the vocabulary check's seeding (section 27, `lib/onboarding/seed.ts`): `seedKeys(lang, pKnown by key, source, at)` writes `assumeKnown` events tagged with a source (`onboarding:vocab-check`, `onboarding:level-preset`, `onboarding:pasted-text`), skips words already known and now also words the learner marked themselves (`change.cause === 'mark'`). `undoSeeding(lang, at)` gives every word still assumed known from the seeding at `at` the same `undo` event as KNOW-14's undo, so the word goes back to what its own history says; words met, looked up or marked since are left alone. The explanation picks its text by the source (`SOURCE_TEXT`), and the word panel translates it through `lib/onboarding/reasons.ts` (one line in `overlay/explain-text.ts`). Levels (`lib/onboarding/levels.ts`) are vocabulary sizes per language, mapped onto the pack's frequency ranks: `levelSeedRank = 80%` of the size (`LEVEL_SHARE`), seeded with a probability of 0.8; choosing a lower level takes back the earlier level seeding above it (`levelTimes` in the onboarding state). No level word lists are used: JLPT has no official list since 2010, and the HSK and Goethe lists are not openly licensed. A pasted text (`onboarding:pastePreview`, at most 20,000 characters) goes through `analyzeLines` and `classifyTokens`; names, numbers and parts of speech that are not vocabulary are left out, and the page shows the count and a sample before `onboarding:seedKeys`. The background messages are in `lib/onboarding/handler.ts`; the shared page parts (`lib/onboarding/KnownWords.tsx`) are on the welcome page's level step and in Settings → What you know (`sections/Level.tsx`).
+**Seeding from a level or a text (ONB-11, ONB-08).** Both reuse the vocabulary check's seeding (section 27, `lib/onboarding/seed.ts`): `seedKeys(lang, pKnown by key, source, at)` writes `assumeKnown` events tagged with a source (`onboarding:vocab-check`, `onboarding:level-preset`, `onboarding:pasted-text`), skips words already known and now also words the learner marked themselves (`change.cause === 'mark'`). `undoSeeding(lang, at)` gives every word still assumed known from the seeding at `at` the same `undo` event as KNOW-14's undo, so the word goes back to what its own history says; words met, looked up or marked since are left alone. The explanation picks its text by the source (`SOURCE_TEXT`), and the word panel translates it through `lib/onboarding/reasons.ts` (one line in `overlay/explain-text.ts`). Levels (`lib/onboarding/levels.ts`) are vocabulary sizes per language, mapped onto the pack's frequency ranks: `levelSeedRank = 80%` of the size (`LEVEL_SHARE`), seeded with a probability of 0.8; choosing a lower level takes back the earlier level seeding above it (`levelTimes` in the onboarding state). No level word lists are used: JLPT has no official list since 2010, and the HSK and Goethe lists are not openly licensed. (Since wave 13 Japanese and Chinese do use lists: section 77.) A pasted text (`onboarding:pastePreview`, at most 20,000 characters) goes through `analyzeLines` and `classifyTokens`; names, numbers and parts of speech that are not vocabulary are left out, and the page shows the count and a sample before `onboarding:seedKeys`. The background messages are in `lib/onboarding/handler.ts`; the shared page parts (`lib/onboarding/KnownWords.tsx`) are on the welcome page's level step and in Settings → What you know (`sections/Level.tsx`).
 
 **First tips (ONB-09).** `lib/coach/`. `state.ts` keeps `{done, shown, off}` in `storage.local` under `coach`. `plan.ts` is pure: it decides from the overlay's events which tip shows (`hover`, `save`, `lines`, `hide`, `keys`), one at a time: the save tip after the first lookup, the others once a line has been up 8 s and nothing was shown for 20 s; a tip is done once its key is used (`COMPLETES`), it was shown twice, or “Got it”. `index.ts` draws it framework-free in the overlay's shadow root, at the top of the video frame (never over the line), as a note with a polite live region, with the learner's own keys. The overlay calls it from one-line hooks: `coach.mount` after the frame is built, `coach.note('line')` when a line with words shows, `coach.note('lookup')` when a word panel opens, `coach.note(action)` for every key action, `coach.unmount` on destroy. “Show tips again” (Settings → Watching) resets the state; the overlay hears the change and starts over.
 
@@ -2296,3 +2298,424 @@ meaning that are nearly alike after the regular sound changes; they count a litt
 they are in `depth.json` beside it, which `german:facts` reads. Older versions neither download nor miss it.
 
 **Measured** on 203 subtitle-style lines read by hand (now in `tests/corpus/de.txt`): 92 % of the words right before, all now, but the rules were made with them; on 80 random sentences not seen before, about 95 % before and 98 % now.
+
+### 75. AI help that writes at the learner's level and corrects their writing, wave 13 (W72)
+
+`lib/ai/writing.ts` holds the messages, prompts and checks of the answers; `writing-service.ts` does the work in the
+background through the same queue, daily limit, monthly limit and spend meter as every other request. All of it uses
+the model chosen for explanations and is asked for by a press; nothing is prepared ahead.
+
+**What is sent.** The recap (AI-13) and the tutor (AI-11) get only lines the learner has watched. A kept episode
+holds every line of its subtitles, so it now also keeps the last line that was on screen (`EpisodeRecord.seenTo`);
+an episode that ended counts as watched whole, and one kept before this counts up to the last word looked up. Long
+episodes are cut to stretches of ten lines taken evenly from the whole (60,000 characters for a recap, 12,000 with
+each message to the tutor). The easier version (AI-12) sends the passage alone, a correction (OUT-02, OUT-03) the
+learner's text and the words offered with it. What goes where and about what it costs stands beside the button
+(`ai:cost`), except for the easier version and corrections: at most 1,500 characters each.
+
+**The learner's level** in a prompt is the number of known words, the level estimated from it (section 70) and, with
+nothing recorded, how explanations are written. Answers are kept per level, so a text is written anew once the
+learner has moved on.
+
+**Stopping.** `ai:stop` aborts the request (`AbortSignal` down to `fetch`). The service has the input by then, so its
+estimated tokens are counted in the spend meter.
+
+**Kept.** Recaps and easier versions lie with the other saved answers (`texts`) and go with "forget saved answers".
+Conversations and the learner's own writing (`writings`) do not, and are part of backups.
+
+**The journal and the retelling** (`WritingBox.tsx`, `write.html`) keep the text as it is typed, with or without AI
+help. The journal offers up to five words in learning (answered at least once, under 21 days between reviews or
+due), drawn once for the day. A word used rightly counts as one more meeting, as OUT-01 does, once per text.
+
+**A page read by AI (AI-16)** is offered only where the reader on this computer found nothing, was unsure (mean
+confidence under 0.5), failed, or has no model for the language. The picture is made the size the model works at
+before it is sent, so the places in the answer are pixels of the picture sent, and are scaled back to the page. The
+text is kept with the page as engine `ai <model>`, labelled, and passed over by "read the missing pages"; Undo
+brings back what was there.
+
+**Not known.** No real model was asked: the prompts, the estimated answer lengths and how well a vision model
+places the text are untested.
+
+### 76. Nineteen more languages, smaller packs, and corrections, wave 13 (W75)
+
+**Packs.** `mitaii-pack` builds any kaikki.org language; W75 gave eighteen of them the full treatment section 73
+describes (`lang/more.rs`, `he.rs`, `tr.rs`; forms and facts in `mitaii-pack/src/{forms,word_facts}.rs`; counts from
+treebanks in `usage.rs`) and wrote one builder for Cantonese (`cantonese.rs`).
+
+Measured with `examples/udscore.rs` on the test part of Universal Dependencies r2.17 treebanks: the share of words
+that are in the dictionary, that get the right dictionary form (a missing word counts when it is its own), and that lead
+to an entry of the right part of speech too. Counts in the packs come
+only from other, freely licensed treebanks or their training part. Not held out: Italian PUD and VALICO, Polish PUD,
+Hindi PUD. *Tested.*
+
+| | found | form | and part of speech | download |
+| --- | --- | --- | --- | --- |
+| Italian (ISDT) | 99.1 | 95.0 | 92.5 | 7.0 MB |
+| Portuguese (Bosque / Porttinari) | 98.8 / 99.4 | 96.5 / 97.0 | 93.9 / 95.0 | 5.0 MB |
+| Polish (PDB) | 97.6 | 94.3 | 93.5 | 6.7 MB |
+| Ukrainian (IU) | 89.2 | 88.2 | 84.4 | 2.9 MB |
+| Greek (GDT / GUD) | 93.8 / 96.0 | 90.2 / 91.1 | 88.2 / 88.5 | 2.6 MB |
+| Dutch (Alpino) | 94.8 | 93.0 | 89.5 | 4.2 MB |
+| Swedish (Talbanken / PUD) | 95.1 / 95.0 | 93.7 / 92.7 | 88.1 / 87.5 | 2.8 MB |
+| Turkish (BOUN / IMST) | 97.2 / 97.8 | 88.5 / 91.7 | 81.6 / 82.1 | 1.6 MB |
+| Hebrew (HTB / IAHLTwiki) | 90.3 / 90.5 | 84.7 / 83.0 | 73.9 / 73.0 | 1.6 MB |
+| Persian (PerDT / Seraji) | 92.6 / 91.5 | 93.9 / 92.4 | 84.1 / 81.6 | 1.0 MB |
+| Hindi (HDTB) | 96.6 | 94.6 | 87.6 | 1.4 MB |
+| Indonesian (GSD) | 94.8 | 80.1 | 71.2 (85.8 with derived words' own entries) | 2.0 MB |
+| Urdu (UDTB) | 83.9 | 86.9 | 67.0 | 0.8 MB |
+| Vietnamese (VTB) | 99.6 | 92.4 | 82.5 | 1.6 MB |
+
+News and encyclopaedia text; films were not measured. Lao, Khmer, Burmese and Tibetan (0.1–0.5 MB) have no labelled
+sentences and no word frequencies: checked by eye on recorded sentences only. They and Urdu are called "Basic"
+(`THIN_PACKS` in `support.rs`) although they have a dictionary. Cantonese (6.1 MB): 87.4 % of the words of
+UD_Cantonese-HK are cut exactly, 98.5 % are in the dictionary (`examples/segscore.rs`).
+
+- **Italian:** participles agree ("sono andate"), and Wiktionary's tables list only the one in -o. Behind essere or
+  avere the participle is taken, whatever else is written alike.
+- **Turkish** (`tr.rs`): endings are undone by rule with vowel harmony and consonant changes, each named in order.
+- **Hebrew** (`he.rs`): ו ה ב כ ל מ ש are cut off when the rest is in the dictionary. The Latin letters are made
+  from the vowel marks (94.7 % equal to Wiktionary's own). A word with ה attached has no marks yet.
+- **Speech of today:** Persian, Hebrew and Tibetan pages of Wiktionary begin with classical, Biblical or reconstructed
+  sounds. The pack takes the ones of today's Iran, Israel and Lhasa (`pronunciation` and `todays_roman` in
+  `wiktionary.rs`), and none where only old ones are given.
+- **Korean look-alikes** (`ko_sense.rs`, LANG-71): cue words chosen by hand from the training part of two treebanks.
+  Hand-checked words right 92.7 → 93.0 %; on the treebanks' development and test parts no
+  gain: 38 such words wrong before and after, some only by the treebank's own labels.
+
+**Regression sentences** now cover 28 languages (`tests/regression/*.tsv`, Tatoeba; Cantonese too). Tibetan
+has ten sentences only: Tatoeba has no more.
+
+**Versions.** A pack's version is a hash of its contents. Until now that left out the tokeniser, the meanings in other
+languages and the strokes, so a smaller tokeniser beside the same entries would have kept the same version and never
+reached an installed copy. `beside()` in `mitaii-pack/src/lib.rs` counts them in.
+
+**Smaller tokenisers (PLAT-22).** Lindera stores text fields per word that mitaii never reads. Leaving them out and
+storing equal records once keeps the file format, so 0.2.1 reads the packs: Chinese 75.9 → 45.8 MB installed and 24.2
+→ 16.3 MB to download, Japanese 114.3 → 106.3 MB with all meaning files, 27.3 → 26.2 MB.
+
+**wasm-opt (PLAT-23)** on the engine of this wave: 3,128,380 bytes (1,137,137 gzipped); `-O3` 2,545,792 (1,088,903);
+only stripping names 2,745,256 (1,093,766). No difference in speed. Not used: a download 4 % smaller does not pay for
+crash reports without function names. `scripts/engine-files.ts` packs a built engine with checksums and a hash of the
+Rust sources, and fetches it for people without Rust.
+
+**Ready after a pause (PLAT-18).** Browsers stop the background about 30 seconds after the last message. The first
+word then waited for the background to start and the pack to load: 65 (de), 142 (ja), 102 (zh) and 69 (it) ms in
+Chromium, 135, 309, 195 and 135 ms in Firefox, medians of 7; with everything loaded 2–5 ms. `lib/packs/warm.ts` sends
+one message when the learner moves the pointer, presses a key or plays, at most every 20 seconds; nothing keeps the
+background alive while nobody is there, so its memory is given back.
+
+**Updates wait (DICT-24).** Open pages hold entry numbers of the pack they were drawn with. A newer pack downloaded in
+the background is therefore held (`held` in `lib/packs/store.ts`) and takes over at the next browser start, seen by an
+empty `storage.session`. Reviews look up a card's word by its headword when its number no longer fits
+(`entryForWord`).
+
+**Corrections (DICT-25).** `lib/dictionaries/report.ts` turns a report into a filled-in GitHub issue (opened, never
+sent) and a line for `crates/mitaii-pack/data/fixes/<lang>.tsv`, which the builder applies before numbering entries
+and which it names once the source has caught up. The report holds the entry and what was typed, not the line watched.
+
+**Learning through another language (LANG-13)** is one more field of the gloss settings, `through: { ja: 'de' }`,
+which meanings and the second subtitle line read.
+
+**Spoken Arabic (LANG-72), looked into only.** Distinct words in the English Wiktionary (kaikki.org, 2026-12): Moroccan
+2,079, Hijazi 1,892, Egyptian 1,287, South Levantine 3,012, North Levantine 773, Gulf 701; a usable pack has tens of
+thousands. wordfreq has no dialect lists; Tatoeba has 1,613 Egyptian and 160 Levantine sentences.
+[Maknuune](https://arxiv.org/abs/2210.12985) (Palestinian, 36,000 entries, 17,000 lemmas) is the only large open list
+found; the name of its licence could not be confirmed. MADAR's lexicon is for research only; no licence was found for
+CALIMA and Curras. Needed: that licence from its authors, a pack of its own, rules for ما…ش, ب‑ and رح, test sentences.
+
+**Not known.** The CI workflow has not run on GitHub. *Assumed:* that treebank counts are facts and no copy of the
+sentences (as in section 73).
+
+### 77. What next, measuring oneself, grammar, and new ways to review, wave 13 (W73)
+
+**The learner's list (DISC-06).** `lib/library/plans.ts` keeps titles to watch or read later (`watchList` in
+`storage.local`, at most 500, in backups). They come from “Watch or read later” in the right-click menu
+(`later-menu.ts`: the link or the page, nothing is loaded) or are typed in on the library page. A plan that matches a library
+entry by its page or its title is shown as that entry, not twice.
+
+**What next (DISC-06).** `lib/library/next.ts` is pure: score = fit × (1 + taste). Fit comes from the share of running
+words known (best at 95–98 %, as in `difficulty.ts`); taste from what is started, a series or author followed, the
+learner's list and the kind of thing they spend time on, fading with a half-life of 30 days. One pick per series, an
+episode never skipped. A title nothing is known about says so and comes last instead of getting a made-up number. The
+page (`library/WhatNext.tsx`) gives the reason for each pick. *Assumed:* the weights.
+
+**Words of a planned title (MINE-27, DISC-07).** Subtitles dropped on a plan, or Jiten's counts, become a source in the
+corpus index marked as planned, never as watched. `planned.ts` counts a word at most ten times per title, so one name-like
+word does not lead, and the value score (`mining/value.ts`) adds it to what the watched episodes give. `jiten.ts` asks
+jiten.moe for one Japanese title after a click and a permission: a search, then up to 10 pages of 200 words. Every row
+that uses it names Jiten and its licence; the endings the counts leave out are counted as not known (`rest`).
+
+**Articles at the right level (DISC-17).** `topics.ts` chooses at most three articles from the feeds the learner already
+follows: nine words in ten of title and first lines known, not older than three weeks, lifted by words typical of the
+texts they chose. There is no feed of our own and nothing is sent anywhere.
+
+**The monthly listening check (DISC-12).** `benchmark.ts` and `benchmark-service.ts`: ten lines the learner has heard,
+played without text; two of four meanings are right, wrong ticks count against right ones, so guessing gives nothing.
+The same lines every four weeks; new ones are offered from 95 % on and start a new curve. Answers never change what is known, and
+single lines are not corrected afterwards, since that would teach the test. *Assumed:* ±15 points per check.
+
+**The grammar lens (KNOW-17).** Off by default. `lib/knowledge/grammar/patterns.ts` holds the patterns (German, Japanese,
+Chinese) as rules over the tokens a line already has; `store.ts` keeps what was met and what the learner calls known
+(`grammarItems`), apart from words: a pattern never counts as a word. `lens.ts` gives the marks and the block in the word
+panel; a view calls `followLens(draw)` once and is asked to redraw when the setting or a pattern changes. Marks also
+show in the reader and manga; only videos count as meeting a pattern.
+
+**Level lists (ONB-12).** `scripts/levels.ts` turns the downloaded lists into `public/levels/{ja,zh}.json`, keys of our
+dictionary by level, read by `lib/onboarding/level-lists.ts` only when a level is chosen. Sources and licences:
+`docs/data-licences.md`. Sizes checked:
+
+| | sizes used | cited |
+| --- | --- | --- |
+| JLPT N5–N1 | 700 / 1,300 / 3,050 / 4,850 / 8,200 | words of the lists in our dictionary; the 2004 Test Content Specification had 728 / 1,409 / 5,035 / 8,009 for the four old levels |
+| HSK 1–6, 7–9 | 500 … 11,092 | GF 0025-2021; 7–9 is one band there, so it is one here |
+| CEFR | unchanged | Goethe-Institut: about 650 (A1) and 1,300 (A2); no openly licensed list, so frequency ranks stay |
+
+**Card layouts (SRS-26).** `lib/review/layouts.ts`: meaning first, picture first, side by side, or short. A layout only
+orders the parts of an answer (`review/CardAnswer.tsx`); the question and the scheduling do not change. The dialog shows
+the real component as a preview. There is no editor on purpose.
+
+**Writing as a card (SRS-34).** Card kind `writing` (id `c:<lang>:<character>`), without an item key, so reviewing it says
+nothing about knowing the word. `review/WritingCard.tsx` uses the practice canvas of the character page without its
+outline; `lib/review/writing.ts` suggests the answer from misses and strokes shown (*Assumed*), the learner decides. Anki
+exports hold it as a plain card.
+
+**Review by ear (SRS-20).** `lib/review/hands-free.ts` is the state machine (listen, think, answer, decide),
+`hands-free-audio.ts` the sound, `media-keys.ts` the headset buttons through Media Session, which browsers give only to a
+page that plays something: a ten-second, nearly silent loop. A card nobody answers stays due. Spoken answers are not
+built: they need speech recognition.
+
+**Tested.** `test/w73-*.test.ts(x)`; `packages/e2e/wave13-next.mjs` in Chromium 159 and Firefox 162. *Assumed:* headset
+buttons with a real headset.
+
+### 78. Sync, profiles, Anki both ways, and problem reports, wave 13 (W74)
+
+**Merging (DATA-11).** `lib/sync/merge.ts` is pure and holds every rule: the later change wins per *part* of an item (a
+card's schedule, meaning, notes, labels and each scene are parts of their own); deletions are tombstones; answers and
+lookups are items of their own and only added; exposures belong to the device that saw them, and only it folds them;
+counts keep a share per device. Merging is commutative, associative and idempotent (property tests), so order,
+repetition and joined files do not matter. Tombstones are never pruned: a device away for a year must not bring back
+what was deleted. A deletion is dated when its device next syncs, and a card always keeps a line: when merging would
+leave none, the device that still has one passes it on (`mergeOne`).
+
+**Places (DATA-04, DATA-03).** `remote.ts`: a folder (File System Access, Chromium only: Firefox has no API that keeps a
+folder), WebDAV, and our own server, all as four calls (list, get, put, remove). A device writes only files with its
+own name and never changes one, so nothing depends on locks or on a server that merges. Format: `docs/sync-format.md`.
+
+**A round.** `engine.ts`: look at what changed here (hashes against the state in the database `mitaii-sync`; the
+knowledge log by its row numbers), read others' files, write one's own, then files. Every step commits its data and
+its progress in an order that a crash leaves repeatable. *What stops it:* a restored backup, or more than half of the
+cards (or of the words) suddenly gone, is never told to other devices before the learner chose (`Hold`). The background
+runs a round every ten minutes and after the browser starts (`handler.ts`); a backup is made before the first.
+
+**Files (DATA-05).** Named by the SHA-256 of their bytes (a keyed hash in an encrypted place), so a picture is sent
+once. A limit (1 GB unless changed) stops sending and never removes; files nothing refers to go after 30 days. A picture given
+up for space here is not a deletion elsewhere.
+
+**Encryption (DATA-08).** WebCrypto only: AES-256-GCM, random keys sealed with a key from the passphrase (PBKDF2-SHA-256,
+600,000 rounds). The browser keeps the keys as `CryptoKey`s it does not give out; the passphrase is kept nowhere.
+
+**The server (DATA-03).** `crates/mitaii-sync`: tiny_http and SQLite, files per user behind a token of which only a hash is
+stored, `127.0.0.1` unless told otherwise, no request log, no CORS. It knows nothing of the merging, so an old server
+serves a new mitaii. See `docs/sync-server.md`.
+
+**Profiles (DATA-12).** A profile has its databases (`<name>@<id>`, `profileDb` in `lib/profiles/names.ts`) and its keys in
+`storage.local` (`p:<id>:`). The build replaces `wxt/browser` with `lib/profiles/browser.ts`, whose `storage.local` and
+`storage.onChanged` show only the active profile's keys, so no feature knows about profiles. The first profile has no
+prefix: nothing moved. Switching restarts the extension, so nothing opened for one person is left when another begins.
+**A new database that holds the learner's data must be opened under `await profileDb(name)`**; a test
+(`test/w74-profiles.test.ts`) fails otherwise. Shared on purpose: dictionaries, voices, reading models, word recordings.
+It separates people, it does not protect them from each other.
+
+**Anki (MINE-29, ONB-13, ONB-10).** `lib/anki-connect/two-way.ts`, off by default, for cards mitaii sent: answers go both ways once
+(Anki's by their review id; ours noted on the card before sending, so a lost reply is recognised), one answer per
+sitting to Anki; fields are compared with how both sides last had them, and nothing is overwritten that changed on both.
+Nothing is deleted in Anki. An alarm looks every half hour whether Anki answers; decks read once are read again every
+six hours, without touching words the learner marked since. Only one of several synced browsers should have it on.
+
+**Problem reports (ENG-09).** `lib/problems/`: off by default. Kept per error: its kind, the page, places in mitaii's own
+files, the day and a count; never its message. The learner reads and copies the report in Settings → About.
+
+*Tested:* `test/sync/*` (several devices, lost connections, crashes, real servers), `test/w74-*`, `cargo test -p mitaii-sync`,
+`packages/e2e/wave13-sync.mjs`; WebDAV also against WsgiDAV 4. *Documented:* AnkiConnect's actions, MKCOL and PUT answers (RFC 4918).
+*Assumed:* Nextcloud and other hosted WebDAV services behave as their listings in the tests do; a real Anki.
+
+### 79. Comfort and reach, wave 13 (W70)
+
+**Fingers (UX-06, SUB-80).** `lib/touch.ts` (`TouchGestures`) turns pointer events of type `touch` into tap, hold, drag and
+lift for the overlay, reader, manga and page look-up; each view decides what a word is. Moves are heard on `window`,
+because the word under the finger may be drawn anew, and on the touched element itself, because an element taken out of
+the page is the only one that still gets its `touchmove`. `byFinger(event)` tells the mouse events a browser makes up after a
+tap from real ones. `lib/touch-actions.ts` gives the buttons shown instead of key names. On ordinary pages the text stays
+selectable (`keepMenu`).
+
+**Where things go.** `lib/overlay/layout.ts` is geometry without a page: `dockAt` (panel beside the picture, in it, or as a
+sheet in the top layer when the picture is small) and `placeNotes` (messages and first tips keep off the panel, the popup and
+the line; in a picture too small for all, the tip waits).
+
+**The word panel** is in the order word, meaning here, the rest; frequency, by-ear figures, links out and the report are in
+`.panel-more`, whose state is `dictionaries.moreOpen`. They are in the page while closed, so their text is still found there.
+
+**Text size and motion (UX-04).** Page styles are written in px; `lib/text-size.ts`, a Vite plugin, turns their font sizes into rem in
+the build (and a page's own width in px, the popup's, so it grows along). Styles for other sites (`?inline`) are left alone, since rem is the site's there: the line and the panel have
+settings instead. Narrow layouts use em media queries, so large text gets them too. `ui/global.css` and `overlay.css` stop
+movement under `prefers-reduced-motion`.
+
+**Per language (UX-13, UX-12).** `lib/per-language.ts` holds the values in `watching.languages`, `lib/line-font.ts` builds the font list. A page may
+not load our font files, so the background sends the bytes and the page makes a `FontFace` (`lib/easy-font.ts`).
+
+**Pace (SUB-19, SUB-09).** `lib/overlay/pace.ts`: letters a second, with a character counted as 2.6 (Han, Hangul) or 1.7
+(kana) letters (*Assumed*, after reading-speed norms). `Pace` lets go as soon as someone else changes the speed.
+
+**The small window (PLAT-14).** `lib/overlay/pip.ts` moves the video element and the overlay's host into a Document
+Picture-in-Picture window and back; a box of the same size holds its place. Keys are sent on to the page. The overlay's clock
+runs on the window it is in (`frameOf`), as the page behind may not be drawn. *Documented* (MDN): needs a key press or a click, one
+per tab, not in frames.
+
+**Access (PLAT-20).** `lib/access.ts` compares what mitaii may do with what it could do once; `action.setPopup` puts
+`access.html` in the popup's place. "Leave it off" lasts until the access is given again.
+
+**Tested.** `test/w70-*.test.ts`, `packages/e2e/wave13-comfort.mjs`, `packages/e2e/a11y.mjs` (`text`). No phone, no screen
+reader and no real streaming site was used.
+
+
+### 80. Sites and players: names as data, media servers, songs, couch mode, wave 13 (W71)
+
+**Site profiles (PLAT-11, SUB-65).** What mitaii knows of a page is data: `lib/adapters/profiles/sites.json` names, per site
+and per player library, the player, the video, the site's own captions, its controls, its bar, adverts, its keys, how its
+address carries a time, and the paths its scripts ask. `types.ts` says what each means, `use.ts` answers questions from
+it (`pageProfile().find('controls')`), `validate.ts` decides whether a file may be used at all. The build holds one;
+`update.ts` looks once a day for a newer one at `https://umami-turtle.github.io/mitaii-packs/sites.json` and keeps it in
+`siteProfiles`. *Only data:* nothing in it can run, open a site to mitaii (that is `lib/sites.ts`, in code), add an address
+outside a site's own hosts, name a whole page, or hold anything that ends a CSS rule. An older version, a broken file or no answer
+leaves everything as it was. The names a learner picks for a site come first, and can be sent as a filled-in GitHub issue.
+
+*Publishing.* 1. Change `sites.json` and raise `version` (the date and a count). 2. `bun run sites:check -- --out` checks it with
+the extension's own code against the published one and writes `dist/sites/sites.json`. 3. Commit that as `sites.json` in the packs
+repository; its Pages workflow puts it beside `packs.json`. The workflow needs this once: `push: { branches: [main], paths: [sites.json] }`
+as a trigger, `if: github.event_name != 'release' || …`, and after the packs a checkout and `cp repository/sites.json site/sites.json`.
+
+**The line and the controls.** `overlay/controls.ts` looks where the controls a profile names begin while they are visible
+(opacity and visibility of the element and all around it) and lifts the line above them; it comes down with them. The names must
+be the visible parts: ArtPlayer's `.art-bottom` covers the picture and Shaka fades parts, not the whole. **The difficulty map** is
+drawn once: on the site's bar where it can be, and then only there; its jump buttons are in the transcript (Shift+T).
+
+**Media servers (SUB-48).** Jellyfin and Emby answer `/Items/<id>/PlaybackInfo` with every subtitle and sound track before the
+video starts. `generic-main.content.ts` reads the answer as it passes (`adapters/media-server.ts`) and gives the text tracks
+their addresses as WebVTT, the playing sound, and the item's name. The video's own text tracks are left alone meanwhile (Jellyfin
+copies the shown one into them), and another item clears everything. Plex needs an account to be looked at: open.
+
+**Songs (SUB-50).** On YouTube Music the adapter is YouTube's. Few songs have captions; without them the song (`navigator.mediaSession`,
+else the player's bar) is looked up at LRCLIB, a source asked for songs and only for songs (`SubtitleQuery.song`). A new song is noticed by
+the address, which YouTube Music changes without its navigation event.
+
+**Titles (ACQ-27).** `guessFromRelease` reads file and release names. guessit-js reads more fields for 300 KB; on the names in the
+test the two agree on title, season, episode and year, bar four where ours keeps more (both names of a Chinese release) or guessit takes
+the release group for the title. `sources/identify.ts` asks Wikidata for the work's ids (`haswbstatement:P4983|P8729`, then the entities)
+and gives them only when one work is left: same name in some language, right kind, year within one. AniList's id is the season's.
+Wikimedia allows only few requests without a name, so `Api-User-Agent` is sent; a 429 is tried once more when it asks for at most 3 s.
+
+**Archives (ACQ-28).** RAR and 7-Zip are unpacked in the background by the decoder of the manga page; a service worker can start neither a worker nor
+a dynamic import, so its glue code is part of the background (about 80 KB) and the 1 MB of WebAssembly is fetched on first use
+from `libarchive.wasm`, which the manga worker now shares.
+
+**Sound in another language (ACQ-31).** Where the playing sound track is known (YouTube, Video.js, HLS, media servers) and is not in the learned
+language, a card is saved without sound and says why. Where it is not known, nothing changes.
+
+**A fix in another file (SUB-81).** `subtitle-memory/fixes.ts` finds a line first by its time, then by its words and the lines around it, and only when one place fits.
+Words change, times stay the other file's.
+
+**Couch mode (SUB-21).** `overlay/couch.ts`: `couchAction` maps four arrows and OK, `PadReader` turns the state of a controller with
+the standard layout into presses. Nothing polls before a controller is there. Its first press turns the mode on; turned off by hand it stays off on that page.
+
+**Looking at the live sites (ENG-03, ENG-14).** `test/` holds answers recorded from YouTube, Bilibili, Jellyfin, ARD, ZDF, WeTV and iQIYI, cut down to
+what is read. Netflix's are made up after its documented shape until someone with an account records them (SUB-83).
+`packages/e2e/live-sites.mjs` opens each site once as a visitor without an account and compares what it gives with what it gave before.
+It is run by hand. *What a scheduled GitHub job would cost:* no money, since standard runners are free for a public repository (GitHub's billing page, 2026-12-22); about
+ten minutes a run. But it would look from a data centre in the United States, where, as far as is known (Assumed, not tried), YouTube often asks for a sign-in and ZDF, ARD and Arte
+show less, so much of what it reported would not be true for learners. A timer on a computer at home is the better place: `packages/e2e/slot.sh live-sites firefox --json <file>`; the exit code is the number of sites that changed.
+
+**Broadcasters and Chinese sites (SUB-45, SUB-77).** `adapters/broadcasters.ts` reads what a site says about the programme on screen; `showProgramme` in
+`generic-main.content.ts` then starts a session with that list, after which files the player loads are not listed again (they are pieces of it).
+ZDF and WeTV: the answer the page itself gets. WeTV's comes through a script tag, so the page's callback is wrapped before the script arrives. ARD has its
+answer in the page already, so it is asked for once more, once per programme, from inside the page. iQIYI's format is turned into WebVTT; only the language chosen in its menu is loaded.
+
+**Adverts.** Arte plays one in the film's own `<video>`: known by its length (at most two minutes, with lines that go on three times as long). iQIYI lays one
+over the film: the profile's `advert` names it. The overlay steps aside for both.
+
+**Leaving a page.** A session ends on `pagehide` and starts again when the browser brings the page back; the background forgets a tab's frames when it goes to
+another address (`session-registry.ts`). Before that the popup could list the last site's subtitles.
+
+**What the live sites gave** (2026-12-22, from Austria, no account, both browsers unless said):
+
+| Site | Result |
+|---|---|
+| YouTube, Bilibili | a line |
+| YouTube Music | a line from the song's captions; without captions one from LRCLIB, after a click; adverts first |
+| ARD, ZDF, Arte | a German line; some films only from 22:00 to 6:00 |
+| WeTV | a line, 14 languages listed |
+| iQIYI | a line in the language of its menu; most episodes need VIP |
+| Wikimedia Commons | a line (Firefox) |
+| Spotify | "Sign in to see lyrics": nothing to read |
+| Youku | the first page only; no episode opened |
+
+*Tested*: all of the above, Jellyfin 12.4, and Video.js, Plyr, ArtPlayer, Shaka and Vidstack themselves on local pages (`packages/e2e/wave13-sites.mjs`). *Documented*: Emby,
+Subsource. *Assumed*: a real controller behaves like the stand-in the test uses; the sites look the same from Germany. *Not looked at, an account is needed*: Netflix, Plex, Spotify.
+
+### 81. The desktop app: the extension's pages, a stand-in for the browser, and what only a program can do (W84)
+
+Checked on Linux only, on a hidden display and with a stand-in for the desktop's portals. Nothing here has run on Windows, macOS or a real
+Wayland desktop yet: what is said of those is **Assumed**.
+
+**One set of pages (PLAT-04).** `scripts/build-web.ts` takes the extension's Firefox build, leaves out what only a browser needs, and adds
+the app's start page, small windows and background page. The Firefox build, because it asks for less that only Chromium has (offscreen
+documents, side panel). Before a page's first script, `web/browser/install.ts` puts a stand-in for `browser.*` there: messages between
+windows with the answers Firefox gives (`messages.ts`), storage in an IndexedDB database of its own, tabs that are windows, alarms, permissions.
+The background script runs in a hidden window, number 0. `lib/desktop.ts` in the extension says where a page is; a text that speaks of the
+browser gets other words by having a `desktop.at.<key>` beside it. Everything else is the same code, so a feature of the extension is there
+without more work. *Tested*: `test/app.mjs`.
+
+**What a page may do.** Scripts only from the app. Requests to other sites do not leave from the page but from the program (`net.rs`), without
+cookies. `guard.rs` lets every public address through and no private one: this computer and the home network open only for a host the learner
+sets up themselves (Anki, a WebDAV drive, a local AI server). It checks the address a name leads to, the one that is then connected to, and
+every redirect.
+
+**Other sites (PLAT-06).** A site's page must never reach the program or the stand-in. Tauri's own windows could not promise that, so a site
+gets a plain WebKitGTK view (`sites.rs`): a web context of its own, no `mitaii://`, no Tauri script, no `ipc`. The extension's site scripts run
+in WebKit's separate script world, and the one message handler exists only there. The background treats what comes through as a browser treats
+a content script's messages. *Tested*: `test/sites.mjs` serves a page that tries every way in and gets nowhere; real YouTube with subtitles,
+lookup and a card. WebView2 has no such worlds, so on Windows links open in the browser; macOS has them (`WKContentWorld`) and is not built.
+Copy-protected sites do not play here: WebKitGTK has no Widevine (Assumed). The well-known ones (`PROTECTED` in `address.rs`) open in the browser, where the extension takes over.
+
+**Media.** WebKitGTK plays through GStreamer. Without its "good" plugins the page's process does not refuse a video but crashes, so `media.rs`
+looks for them first, nothing plays without them, and the start page names the missing package. *Tested* (`test/formats.mjs`).
+
+**Dropped files.** Since [bug 323277](https://bugs.webkit.org/show_bug.cgi?id=323277) WebKitGTK shows a page a dragged file as an address list and gives
+it no files: a page could otherwise write such a list itself and read a local file back. `drops.rs` therefore asks GTK what was dragged, counts only a drag
+that began outside mitaii, and answers a file field with it, so the page gets real files without copies and never names one. `web/browser/drops.ts` turns
+that into the drop every page expects. *Tested* with a drag from another program (`test/drop.py`).
+
+**From other programs (DICT-15, OCR-06, OCR-07).** Two keys, asked for through the desktop's GlobalShortcuts portal, or set by the learner to
+run `mitaii --lookup` and `mitaii --read-screen`, which hand over to the running app. The first shows what the selected text means
+(the primary selection; `wl-paste` on Wayland). The clipboard is followed only while that small window is open and the learner asked for it.
+The second takes one picture through the Screenshot portal, shows it over the whole screen, reads the part under the pointer with the
+manga page's reader (PP-OCRv6), and makes its words hoverable. The portal's file is deleted as soon as it is read, and the picture is kept only
+in memory until its window closes. Reading takes about 1.6 s near the pointer and 3 s for 1280×900 (one thread: WebKitGTK gives a page no shared
+memory, and with it switched on by hand the reader hung). *Tested* with a portal of the tests' own (`test/portal.py`); real portals ask
+the learner first, and how each desktop does that was not tried.
+
+**A region that is watched (OCR-01, OCR-03) is not built.** It needs a ScreenCast stream (PipeWire), and a window that lies over the game: a
+Wayland program cannot place its own window, so that takes the layer-shell protocol, which GNOME (Assumed) does not have. Neither can be judged on a
+hidden display.
+
+**The app and the browser (PLAT-05, PLAT-07).** No second kind of merging: the app keeps a sync place (`docs/sync-format.md`) among its own data,
+and both sides sync through it as any two devices do. The browser reaches it by native messaging: `lib/sync/app.ts` asks, `bridge.rs`
+answers, with five messages (hello, list, get, put, remove) and files in pieces of 512 KB, since a browser takes messages of 1 MB at most.
+The browser starts the program for the talk and it ends with it, so the app need not be running; each side works alone and catches up later.
+A local WebSocket was left out: any page or program on the computer could knock at one, while the browser itself lets only this extension call
+the program. The file that tells a browser about it is written when the learner chooses "mitaii in the browser" in the app and deleted when
+they stop. While both are open, the app looks for new changes every 15 seconds. *Tested* in both directions by
+`packages/e2e/wave14-bridge.mjs`. Not on Windows (registry), and in Chromium browsers only once the extension has its store id.
+
+**Packages (ENG-08).** `scripts/package.ts` makes a `tar.zst` that runs from where it is unpacked, and a PKGBUILD for it. Not an AppImage: that would
+carry WebKitGTK and GStreamer inside and (Assumed) still need the system's graphics drivers to match. Windows (NSIS) and macOS (DMG) are
+built only by the GitHub workflow `desktop.yml`, by hand, unsigned. The tests' way in (`driver.rs`) is a build feature the packing script refuses.

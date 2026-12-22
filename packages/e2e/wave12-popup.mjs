@@ -9,6 +9,8 @@
 // - search    `/` and typing anywhere start it; “Garten” finds the word in the dictionary, Enter opens
 //             it there; “auto pause” opens that setting; “manga” opens the page; Escape clears it;
 // - read      “Read this page” opens the active page in the reader;
+// - yours     what only some learners have (W72, W74): the journal, “Sync now” and a second person in the
+//             search, and a notice when the sync has stopped and waits for the learner;
 // - a11y      axe-core on the popup, closed, with More open, and while searching.
 //
 //   packages/e2e/slot.sh wave12-popup <chromium|firefox> [--shots <dir>] [--only a,b]
@@ -69,7 +71,7 @@ const TYPE = async (text) => {
   return focused;
 };
 const KEY = (key) => { document.querySelector('[data-slot="command-input"]').dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true, cancelable: true })); return 1; };
-const RESULTS = () => [...document.querySelectorAll('[data-slot="command-item"]')].map((x) => ({ text: (x.querySelector('.hit-label > span') ?? x.querySelector('.hit-label'))?.textContent, hint: x.querySelector('.hit-hint')?.textContent ?? '', value: x.dataset.value ?? '', active: x.hasAttribute('data-highlighted') || x.getAttribute('aria-selected') === 'true' }));
+const RESULTS = () => [...document.querySelectorAll('[data-slot="command-item"]')].map((x) => ({ text: (x.querySelector('.hit-label > span') ?? x.querySelector('.hit-label'))?.textContent, hint: x.querySelector('.hit-hint')?.textContent ?? '', active: x.hasAttribute('data-highlighted') || x.getAttribute('aria-selected') === 'true' }));
 
 async function look(page, name) {
   const m = await h.evaluate(page, OVERFLOW);
@@ -218,6 +220,50 @@ try {
     await closeTab('/reader.html');
     await closeTab(page);
     h.say('read', 'the article opened in the reader');
+  }
+
+  if (h.wants('yours')) {
+    h.step = 'yours';
+    await h.open(`${site.origin}/w12-article.html`);
+    let page = await popup();
+    await h.evaluate(page, TYPE, 'diary');
+    await h.until(() => h.evaluate(page, RESULTS).then((r) => (r[0]?.text === 'Write in your journal' ? 1 : { error: JSON.stringify(r) })), 'the journal was not found');
+    await h.evaluate(page, TYPE, 'sync now');
+    await h.until(() => h.evaluate(page, RESULTS).then((r) => (r.length ? 1 : null)), 'no results for “sync now”');
+    assert.ok(!(await h.evaluate(page, RESULTS)).some((x) => x.text === 'Sync now'), '“Sync now” is offered without a place to sync');
+    assert.equal(await h.evaluate(page, () => document.querySelector('[data-kind="sync"]')), null);
+    await closeTab(page);
+    page = await popup();
+    await h.evaluate(page, TYPE, 'for later');
+    await h.until(() => h.evaluate(page, RESULTS).then((r) => (r.some((x) => x.text === 'Save this page for later') ? 1 : { error: JSON.stringify(r) })), '“Save this page for later” was not found');
+    await act(page, () => { [...document.querySelectorAll('[data-slot="command-item"]')].find((x) => x.textContent.includes('Save this page for later')).click(); return 1; });
+    await h.until(async () => ((await read('watchList'))?.some((p) => p.url?.startsWith(site.origin)) ? 1 : null), 'the page was not put on the list');
+    await closeTab(page);
+    // Nothing answers at this port, so the failure put here stays as it is.
+    await store({
+      dataSync: { kind: 'server', url: 'http://127.0.0.1:9', token: 'made-up', mediaLimit: 0 },
+      dataSyncStatus: { error: { kind: 'auth', message: '401' } },
+      profiles: { active: '', list: [{ id: '', name: 'Anna', created: 0 }, { id: 'benn2345', name: 'Ben', created: 1 }] },
+    });
+    page = await popup();
+    await h.until(() => h.evaluate(page, () => (/Syncing with your other devices has stopped/.test(document.querySelector('[data-kind="sync"]')?.textContent ?? '') ? 1 : null)), 'no notice that the sync has stopped');
+    await look(page, 'sync-stopped');
+    await h.evaluate(page, TYPE, 'switch to ben');
+    await h.until(() => h.evaluate(page, RESULTS).then((r) => (r[0]?.text === 'Switch to Ben' ? 1 : { error: JSON.stringify(r) })), 'the other person was not found');
+    await h.evaluate(page, TYPE, 'sync now');
+    await h.until(() => h.evaluate(page, RESULTS).then((r) => (r.some((x) => x.text === 'Sync now') ? 1 : { error: JSON.stringify(r) })), '“Sync now” was not found');
+    await act(page, () => { [...document.querySelectorAll('[data-slot="command-item"]')].find((x) => x.textContent.includes('Sync now')).click(); return 1; });
+    await opened('/options.html#data');
+    await closeTab(page);
+    await h.inExtension(async () => {
+      const api = globalThis.browser ?? chrome;
+      await api.storage.local.remove(['dataSync', 'dataSyncStatus', 'profiles']);
+      // Closing the settings' tab can bring the helper forward; the next page would load over it.
+      const web = (await api.tabs.query({ currentWindow: true })).find((t) => /^http/.test(t.url ?? ''));
+      await api.tabs.update(web.id, { active: true });
+      return 1;
+    });
+    h.say('yours', 'the journal, Sync now and the second person are found; a stopped sync is told');
   }
 
   if (h.wants('a11y')) {

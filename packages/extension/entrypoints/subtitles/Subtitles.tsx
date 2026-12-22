@@ -17,6 +17,7 @@ import { KBD, Rich, useLocale, useT } from '../../lib/i18n/react.tsx';
 import { OnlineSearch } from './OnlineSearch.tsx';
 import { ChoiceNote, Cleanup, Remembered, SiteLookSwitch, trackDetails, useSiteLook } from './Memory.tsx'; // W34
 import { MachineBadge, Toolbox } from './Toolbox.tsx'; // W53
+import { ShareSite } from './ShareSite.tsx'; // W71 (SUB-65)
 
 const tabId = Number(new URLSearchParams(location.search).get('tab'));
 const NONE = 'none';
@@ -276,6 +277,7 @@ export function Subtitles() {
             </Button>
           )}
         </div>
+        {state.hidesSiteCaptions && state.host && <ShareSite host={state.host} />}
       </section>
 
       <section aria-labelledby="look-heading">

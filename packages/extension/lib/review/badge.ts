@@ -7,6 +7,7 @@
  * review day, cards falling due), and when the learner switches language.
  */
 import { browser } from 'wxt/browser';
+import { accessIsMissing } from '../access.ts'; // W70
 import { cardCount } from '../cards-db.ts';
 import { LANGUAGES, loadSettings } from '../protocol.ts';
 import { reviewCounts } from '../reviews.ts';
@@ -56,8 +57,10 @@ export async function refreshDueCounts(now = Date.now()): Promise<DueCounts> {
 async function showBadge(due: LanguageDue | undefined): Promise<void> {
   const action = (browser as { action?: typeof browser.action }).action;
   if (!action) return;
-  await action.setBadgeText({ text: badgeText((due?.due ?? 0) + (due?.fresh ?? 0)) });
-  await action.setBadgeBackgroundColor({ color: '#2f6fd6' });
+  // W70 (PLAT-20): a site's access was switched off: that comes before the number of cards.
+  const locked = await accessIsMissing();
+  await action.setBadgeText({ text: locked ? '!' : badgeText((due?.due ?? 0) + (due?.fresh ?? 0)) });
+  await action.setBadgeBackgroundColor({ color: locked ? '#b3261e' : '#2f6fd6' });
   // Not in every browser version.
   await (action as { setBadgeTextColor?: (d: { color: string }) => Promise<void> }).setBadgeTextColor?.({ color: '#ffffff' })?.catch?.(() => {});
 }

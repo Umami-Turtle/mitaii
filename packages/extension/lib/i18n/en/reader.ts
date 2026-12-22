@@ -9,7 +9,7 @@ export const reader = {
   'reader.paste.hint': 'An article, a story, a page of a book: anything you want to read. Or paste the address of a web page.',
   'reader.paste.read': 'Read this text',
   'reader.file.choose': 'Choose a file',
-  'reader.file.hint': 'Text (.txt), Markdown (.md), web pages (.html), EPUB books and PDFs with text. Everything stays in your browser.',
+  'reader.file.hint': 'Text (.txt), Markdown (.md), web pages (.html), EPUB books and PDFs with text. Everything stays in your browser, and in your sync if you set one up.',
   'reader.file.drop': 'Drop the file here to read it',
   'reader.opening': 'Opening…',
   'reader.loading': 'Loading…',

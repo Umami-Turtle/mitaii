@@ -168,6 +168,41 @@ pub fn cc_cedict(version: Option<String>) -> Source {
     )
 }
 
+const PLECO: &str = "Copyright (c) 2015-17 Pleco Inc., https://cccanto.org/.";
+
+/// W75 (LANG-57). Terms read 2026-12-22 on <https://cantonese.org/download.html> and in the file.
+pub fn cc_canto() -> Source {
+    with(
+        source("CC-Canto, by Pleco", "CC BY-SA 3.0", CC_BY_SA_3, "https://cccanto.org/", "Cantonese words: Jyutping and English meanings"),
+        Some("2017-02-02".into()),
+        PLECO,
+    )
+}
+
+/// W75 (LANG-57). Terms as for [`cc_canto`].
+pub fn cedict_cantonese_readings() -> Source {
+    with(
+        source("Cantonese readings for CC-CEDICT, by Pleco", "CC BY-SA 3.0", CC_BY_SA_3, "https://cccanto.org/", "Jyutping of the words Cantonese shares with Mandarin"),
+        Some("2015-09-23".into()),
+        PLECO,
+    )
+}
+
+/// W75 (LANG-57). Terms read 2026-12-22 in the project's README and LICENSE-CC-BY; its ODbL file (maps) is not used.
+pub fn rime_cantonese(version: &str) -> Source {
+    with(
+        source(
+            "rime-cantonese, by the Cantonese Computational Linguistics Infrastructure Development Workgroup",
+            "CC BY 4.0",
+            "https://creativecommons.org/licenses/by/4.0/",
+            "https://github.com/rime/rime-cantonese",
+            "How common Cantonese words are, and the usual reading of a character",
+        ),
+        Some(version.into()),
+        "CanCLID, https://github.com/CanCLID.",
+    )
+}
+
 pub fn handedict(version: Option<String>) -> Source {
     with(
         source(

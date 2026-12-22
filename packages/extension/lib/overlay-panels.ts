@@ -9,7 +9,7 @@
 import type { Cue } from '@mitaii/engine/view';
 import { h } from './dom.ts';
 import { t } from './i18n/core.ts';
-import { displayKey, groupLabel, SHORTCUTS, type ShortcutAction, type ShortcutGroup } from './shortcuts.ts';
+import { displayKey, groupLabel, sameKey, SHORTCUTS, type ShortcutAction, type ShortcutGroup } from './shortcuts.ts';
 import { soundOnly, speakerLabel } from './overlay/lines.ts'; // W44 (SUB-20)
 import { findCueIndex } from '@mitaii/engine/view'; // W53
 
@@ -290,7 +290,7 @@ export class Transcript {
 /** Every shortcut in effect, grouped; opened with one key. */
 export class CheatSheet {
   readonly el = h('aside', 'panel cheatsheet');
-  private shown: { keys: Map<ShortcutAction, string>; siteOff: ShortcutAction[] } | null = null;
+  private shown: { keys: Map<ShortcutAction, string>; siteOff: ShortcutAction[]; siteKeys: readonly string[] } | null = null;
 
   constructor(private readonly onClose: () => void) {
     this.el.setAttribute('aria-label', t('overlay.cheat.title'));
@@ -300,26 +300,32 @@ export class CheatSheet {
   /** Redraw in the interface language. */
   retranslate(): void {
     this.el.setAttribute('aria-label', t('overlay.cheat.title'));
-    if (this.open && this.shown) this.show(this.shown.keys, this.shown.siteOff);
+    if (this.open && this.shown) this.show(this.shown.keys, this.shown.siteOff, this.shown.siteKeys);
   }
 
   get open(): boolean {
     return !this.el.hidden;
   }
 
-  show(keys: Map<ShortcutAction, string>, siteOff: ShortcutAction[]): void {
-    this.shown = { keys, siteOff };
+  /** `siteKeys`: keys the site uses itself (W71, SUB-65); mitaii's come first, and the learner may want to know. */
+  show(keys: Map<ShortcutAction, string>, siteOff: ShortcutAction[], siteKeys: readonly string[] = []): void {
+    this.shown = { keys, siteOff, siteKeys };
+    let shared = false;
     const groups = new Map<ShortcutGroup, HTMLElement>();
     for (const s of SHORTCUTS) {
       let list = groups.get(s.group);
       if (!list) groups.set(s.group, (list = h('dl', 'shortcut-list')));
       const key = keys.get(s.action);
       const off = siteOff.includes(s.action);
-      list.append(h('dt', undefined, h('kbd', undefined, key ? displayKey(key) : off ? t('overlay.cheat.offHere') : t('overlay.cheat.off'))), h('dd', undefined, s.label));
+      // Space plays and pauses in both: nothing to tell.
+      const both = Boolean(key) && s.action !== 'playPause' && siteKeys.some((k) => sameKey(k, key!));
+      shared ||= both;
+      list.append(h('dt', undefined, h('kbd', undefined, key ? displayKey(key) : off ? t('overlay.cheat.offHere') : t('overlay.cheat.off'))), h('dd', undefined, s.label, ...(both ? [' ', h('span', 'shared-key', '*')] : [])));
     }
     this.el.replaceChildren(
       h('header', 'panel-head', h('b', undefined, t('overlay.cheat.title')), closeButton(t('overlay.cheat.close'), this.onClose)),
       h('div', 'cheat-groups', ...[...groups].map(([group, list]) => h('section', undefined, h('h3', undefined, groupLabel(group)), list))),
+      ...(shared ? [h('p', 'panel-note', t('sites.sharedKeys'))] : []),
       h('p', 'panel-note', t('overlay.cheat.note')),
     );
     this.el.hidden = false;

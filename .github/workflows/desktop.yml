@@ -1,0 +1,141 @@
+# Builds the desktop app (packages/desktop) for Linux, Windows and macOS, by hand only. Nothing is signed and
+# nothing is published: the packages are this run's artifacts, for trying out.
+#
+# Windows and macOS warn about programs nobody signed. The language packs are not inside: the app downloads
+# them on first use, as the extension from the stores does.
+
+name: Desktop app
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # The pages are the same everywhere: built once.
+  pages:
+    name: Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-bindgen (the version in Cargo.lock)
+        run: |
+          version=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/"/, "", $3); print $3; exit }' Cargo.lock)
+          test -n "$version"
+          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen $version" ]; then
+            cargo install --locked --force wasm-bindgen-cli --version "$version"
+          fi
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build the WebAssembly engine
+        run: bun run engine
+
+      - name: Build the pages
+        run: bun run --cwd packages/desktop build:web
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pages
+          path: target/desktop-app
+          retention-days: 3
+
+  app:
+    name: ${{ matrix.name }}
+    needs: pages
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-latest, files: "target/desktop-package/*" }
+          - { name: Linux packages, os: ubuntu-22.04, bundles: "deb,rpm,appimage", files: "target/desktop/release/bundle/*/mitaii*.*" }
+          - { name: Windows, os: windows-latest, bundles: nsis, files: "target/desktop/release/bundle/nsis/*.exe" }
+          - { name: macOS, os: macos-latest, bundles: dmg, files: "target/desktop/release/bundle/dmg/*.dmg" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/desktop
+      # Windows: the TLS library brings its assembler's output instead of asking for NASM.
+      AWS_LC_SYS_PREBUILT_NASM: 1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/desktop/src-tauri -> ../../../target/desktop
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages
+          path: target/desktop-app
+
+      - name: Install the system's libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libwebkit2gtk-4.1-dev librsvg2-dev zstd
+          # What an AppImage takes along to play videos and sound; the deb and the rpm ask for the packages instead.
+          sudo apt-get install --yes rpm gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav file xdg-utils
+
+      - name: Tests
+        working-directory: packages/desktop/src-tauri
+        run: cargo test --locked
+
+      - name: Build and pack
+        if: ${{ !matrix.bundles }}
+        working-directory: packages/desktop
+        run: |
+          (cd src-tauri && cargo build --locked --release --features tauri/custom-protocol)
+          bun scripts/package.ts --skip-build
+
+      - name: Build and pack
+        if: matrix.bundles
+        working-directory: packages/desktop
+        run: bunx @tauri-apps/cli@2.13 build --config src-tauri/tauri.bundle.conf.json --bundles ${{ matrix.bundles }} --no-sign
+
+      # Without these plugins no video or sound plays: every package has to bring them or ask for them.
+      - name: Check that the Linux packages can play videos
+        if: matrix.name == 'Linux packages'
+        working-directory: target/desktop/release/bundle
+        run: |
+          dpkg-deb --field deb/*.deb Depends | tee /dev/stderr | grep -q gstreamer1.0-plugins-good
+          rpm -qp --requires rpm/*.rpm | tee /dev/stderr | grep -q gstreamer1-plugins-good
+          chmod +x appimage/*.AppImage
+          (cd appimage && ./*.AppImage --appimage-extract >/dev/null && find squashfs-root -name 'libgstautodetect.so' | grep . && rm -r squashfs-root)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mitaii-${{ matrix.name }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          retention-days: 14

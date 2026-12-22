@@ -24,15 +24,14 @@ const TIP_KEYS: Record<Tip, ShortcutAction[]> = {
 };
 
 const CSS = `
-.coach{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;box-sizing:border-box;max-width:min(420px,80%);
+/* W70: it stands with the other messages (.notes, overlay.css), which move clear of open panels. */
+.coach{box-sizing:border-box;max-width:min(420px,100%);
   display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-radius:8px;pointer-events:auto;
-  background:rgba(18,20,24,.94);color:#eef1f5;box-shadow:0 6px 24px rgba(0,0,0,.45);
+  background:rgba(18,20,24,.98);color:#eef1f5;box-shadow:0 6px 24px rgba(0,0,0,.45);
   font:14px/1.4 system-ui,-apple-system,'Segoe UI','Noto Sans',sans-serif}
 .coach[hidden]{display:none}
-/* Lead (wave 12): beside the docked word panel, in the middle of the room left, like the line (overlay.css). */
-.drawer-open .coach{left:calc((100% - min(360px,34%)) / 2);max-width:min(420px,58%)}
 /* Lead (wave 10): no tip over the end-of-video panels (the sweep and the end card come before it in the frame). */
-.sweep:not([hidden])~.coach,.endcard:not([hidden])~.coach{display:none}
+.sweep:not([hidden])~.notes .coach,.endcard:not([hidden])~.notes .coach{display:none}
 .coach-text{margin:0;flex:1}
 .coach kbd{padding:0 5px;border:1px solid #5b6470;border-radius:4px;background:#262b33;font:inherit;font-size:13px}
 .coach button{flex:none;padding:3px 8px;border:1px solid #5b6470;border-radius:6px;background:#262b33;color:inherit;font:inherit;font-size:13px;cursor:pointer}
@@ -88,6 +87,7 @@ export class Coach {
   private plan: CoachPlan | undefined;
   private view: View | undefined;
   private keyOf: KeyOf = () => undefined;
+  private moved: () => void = () => {};
   private timer = 0;
   private mounted = false;
   private frame: HTMLElement | undefined;
@@ -110,9 +110,10 @@ export class Coach {
     return (this.view = view);
   }
 
-  /** Put the coach in the overlay's frame; `keyOf` gives the key set for an action (undefined: off). */
-  mount(frame: HTMLElement, keyOf: KeyOf): void {
+  /** Put the coach in the overlay's frame; `keyOf` gives the key set for an action (undefined: off); `moved`: a tip came or went (W70). */
+  mount(frame: HTMLElement, keyOf: KeyOf, moved: () => void = () => {}): void {
     this.unmount();
+    this.moved = moved;
     this.mounted = true;
     this.frame = frame;
     this.keyOf = keyOf;
@@ -175,6 +176,7 @@ export class Coach {
     view.box.dataset.tip = tip;
     view.box.hidden = false;
     view.live.textContent = t('coach.announce', { text });
+    this.moved();
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => {
       this.plan?.closed(performance.now());
@@ -188,6 +190,7 @@ export class Coach {
     this.view.box.hidden = true;
     delete this.view.box.dataset.tip;
     this.view.live.textContent = '';
+    this.moved();
   }
 
   private dismiss(): void {

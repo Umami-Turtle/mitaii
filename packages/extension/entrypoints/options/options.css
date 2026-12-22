@@ -22,6 +22,7 @@
 [data-slot="field"].setting-row { flex-direction: row; }
 [data-slot="field"].setting-row > :first-child { flex: 1; min-width: 0; }
 .setting-row > [data-slot="switch"] { flex: none; }
+.setting-row > .font-name { flex: none; width: 14rem; max-width: 50%; } /* W70 */
 /* ui-sdk stretches a select across its Field; in a row it takes its own width. */
 .setting-row > [data-slot="select-trigger"] { flex: none; width: auto; min-width: 180px; max-width: 50%; }
 .section-note { font-size: 12px; color: var(--ui-muted-foreground); max-width: 560px; }
@@ -49,7 +50,6 @@
 
 .options-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
-/* W24 (MINE-07): the header holds two links; keep them together on the right. */
 .options-head h1 { margin-right: auto; }
 
 /* W47 (UX-10): the settings search. */
@@ -81,3 +81,24 @@
 .knowing-guess-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .knowing-guess-list small { color: var(--ui-muted-foreground); margin-inline-start: 0.5em; white-space: nowrap; }
 .knowing-guess-list li[data-withdrawn] > span { color: var(--ui-muted-foreground); }
+
+/* W70 (MOB-04): on a phone the sections stand above the settings, all in sight, and a wide control goes under its text. */
+@media (max-width: 45em) {
+  .options { padding: 16px 16px 32px; }
+  .options-head { gap: 8px; }
+  .options-head h1 { flex-basis: 100%; }
+  .sections { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .sections > [data-slot="tabs-list"] { position: static; flex-direction: row; flex-wrap: wrap; gap: 0 4px; }
+  .sections > [data-slot="tabs-list"] > [data-slot="tabs-tab"] { padding-inline: 8px; }
+  .setting-row { flex-wrap: wrap; gap: 8px 16px; }
+  [data-slot="field"].setting-row > :first-child { flex: 1 1 11rem; }
+  .setting-row > [data-slot="select-trigger"] { max-width: 100%; }
+  .setting-row > .font-name { width: 100%; max-width: 100%; }
+  .shortcuts td:nth-child(2) { white-space: normal; }
+  .shortcut-actions { white-space: normal; }
+  .shortcuts td { overflow-wrap: anywhere; }
+}
+/* W74 (ENG-09): the problem report, as it is copied. */
+.problem-report { max-height: 260px; overflow: auto; margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: 8px; font-size: 12px; }
+/* W70 (UX-04): the links of the credits are far enough apart to tap. */
+.about li a { display: inline-block; padding-block: 5px; }

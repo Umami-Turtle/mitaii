@@ -1,6 +1,6 @@
 import { Button } from '@ui-sdk/react/button';
 import { useCallback, useEffect, useState } from 'react';
-import { markedRuns, type Card } from '../../lib/cards.ts';
+import { bareScene, markedRuns, type Card } from '../../lib/cards.ts';
 import { callReviews, type CardChanges } from '../../lib/review/messages.ts';
 import { send } from '../../lib/protocol.ts';
 import { EditDialog } from './EditDialog.tsx';
@@ -69,8 +69,8 @@ export function Inbox({ lang, onCount }: { lang: string; onCount: (count: number
       ) : (
         <ul className="inbox-list">
           {cards.map((card) => {
-            const scene = card.scenes[0]!;
-            const name = card.kind === 'word' ? card.headword : scene.sentence;
+            const scene = card.scenes[0] ?? bareScene(card);
+            const name = card.kind === 'word' || card.kind === 'writing' ? card.headword : scene.sentence;
             return (
               <li key={card.id} className="inbox-item">
                 <article aria-label={name}>
@@ -115,7 +115,7 @@ export function Inbox({ lang, onCount }: { lang: string; onCount: (count: number
       {editing && (
         <EditDialog
           card={editing}
-          scene={editing.scenes[0]!}
+          scene={editing.scenes[0] ?? bareScene(editing)}
           open
           onOpenChange={(open) => !open && setEditing(undefined)}
           onSave={async (changes: CardChanges) => replace((await callReviews({ type: 'reviews:edit', id: editing.id, changes })).card)}

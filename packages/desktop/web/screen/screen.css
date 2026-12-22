@@ -1,0 +1,13 @@
+html, body { margin: 0; height: 100%; overflow: hidden; }
+.screen { position: fixed; inset: 0; background: #000; }
+.stage { position: relative; cursor: crosshair; user-select: none; touch-action: none; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+/* What can be pointed at is marked softly; the letters are the picture's. */
+/* (WebKit marks the found word only in text that can be selected.) */
+.block { user-select: text; margin: 0; font-family: system-ui, "Noto Sans CJK JP", sans-serif; }
+.block span { position: absolute; transform-origin: 0 0; white-space: pre; color: transparent; border-radius: 3px; box-shadow: 0 2px 0 rgb(56 139 253 / 0.75); cursor: default; }
+.block[data-vertical] span { writing-mode: vertical-rl; box-shadow: 2px 0 0 rgb(56 139 253 / 0.75); }
+.frame { position: absolute; box-sizing: border-box; border: 2px solid #388bfd; background: rgb(56 139 253 / 0.15); pointer-events: none; }
+/* Above: in games and films the text is below. */
+.bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 8px 10px 8px 16px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-background, Canvas); color: var(--ui-foreground, CanvasText); font-size: 14px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.35); }
+.screen-note { display: grid; place-content: center; justify-items: center; gap: 14px; min-height: 100vh; }

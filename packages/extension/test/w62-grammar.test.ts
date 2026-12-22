@@ -175,7 +175,7 @@ describe('the welcome page', () => {
   });
   it('says what Good support means for each language', () => {
     for (const lang of ['es', 'fr', 'ru', 'ko', 'ar', 'th']) expect(tierHint(lang, 'good')).toBe(`tier.good.${lang}`);
-    expect(tierHint('it', 'good')).toBe('tier.goodHint');
+    expect(tierHint('fi', 'good')).toBe('tier.goodHint');
     expect(tierHint('ko', 'basic')).toBe('tier.basicHint');
   });
 });

@@ -29,6 +29,7 @@ vi.mock('../../lib/languages.ts', () => ({
   analyzeLines: async (_lang: string, lines: string[]) =>
     splitWords(lines).map((tokens) => tokens.map((t) => (t.isWord ? { ...t, itemKey: t.text.toLowerCase(), entryIds: /^[A-Z]/.test(t.text) ? undefined : [1] } : t))),
   entriesById: async (_lang: string, ids: number[]): Promise<Entry[]> => ids.map((id) => ({ id, headword: `w${id}`, pos: ['noun'], senses: [{ glosses: [`meaning ${id}`] }], keys: [] })),
+  entryForWord: async (_lang: string, id: number): Promise<Entry> => ({ id, headword: `w${id}`, pos: ['noun'], senses: [{ glosses: [`meaning ${id}`] }], keys: [] }), // W75
 }));
 
 const { closeMain, done, knowledgeFor, main, recordEvents } = await import('../../lib/db.ts');

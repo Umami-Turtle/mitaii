@@ -26,6 +26,7 @@ globalThis.ResizeObserver ??= class {
 } as unknown as typeof ResizeObserver;
 
 const { bilibili, bilibiliTitle, trackLabel } = await import('../lib/adapters/bilibili.ts');
+const { forgetPageProfile, PageProfile } = await import('../lib/adapters/profiles/use.ts');
 
 // ---------------------------------------------------------------- recorded shapes
 
@@ -331,6 +332,7 @@ describe('Bilibili adapter', () => {
     stand.answers['/x/web-interface/view?aid=117754480827085'] = { code: 0, data: { title: '沈腾·斯内普在霍格沃茨的第一堂课', pages: [{ cid: 44298866008, page: 1, part: 'p1' }] } };
     stand.answers['/x/v2/dm/view'] = DM_VIEW;
     stand.answers['aisubtitle.hdslb.com'] = BCC;
+    forgetPageProfile(new PageProfile(undefined, 'www.bilibili.com')); // W71 (PLAT-11)
     document.body.innerHTML = '<div class="bpx-player-container"><div class="bpx-player-primary-area"><div class="bpx-player-video-area"><div class="bpx-player-video-perch"><div class="bpx-player-video-wrap"><video></video></div></div><div class="bpx-player-render-dm-wrap"></div><div class="bpx-player-control-wrap"></div></div></div></div>';
     remove = installBilibiliPage({ poll: false });
   });

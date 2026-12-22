@@ -26,14 +26,14 @@ interface Go extends WritingResult {
 }
 const FRESH: Go = { strokes: 0, misses: 0, shown: 0, done: 0, here: 0 };
 
-export function WritingPractice({ char, lang, data, onDone }: { char: string; lang: string; data: StrokeData; onDone?: (result: WritingResult) => void }) {
+export function WritingPractice({ char, lang, data, onDone, fromMemory = false }: { char: string; lang: string; data: StrokeData; onDone?: (result: WritingResult) => void; /** W73 (SRS-34): a question: the character is neither drawn nor named until it is written. */ fromMemory?: boolean }) {
   const t = useT();
   const total = data.strokes.length;
   const shapes = useMemo(() => shapeOf(data.strokes, data.viewBox), [data]);
   const [x0 = 0, y0 = 0, width = 109, height = 109] = data.viewBox.split(/\s+/).map(Number);
   const pen = penWidth(data.viewBox);
   const [go, setGo] = useState<Go>(FRESH);
-  const [outline, setOutline] = useState(true);
+  const [outline, setOutline] = useState(!fromMemory);
   const [line, setLine] = useState<Point[]>([]);
   const [wrong, setWrong] = useState<Point[]>([]);
   const drawing = useRef<{ id: number; points: Point[] }>(undefined);
@@ -106,7 +106,7 @@ export function WritingPractice({ char, lang, data, onDone }: { char: string; la
       <svg
         viewBox={data.viewBox}
         role="img"
-        aria-label={t('cjk.write.area', { char })}
+        aria-label={fromMemory ? t('writingCard.area') : t('cjk.write.area', { char })}
         className="stroke-svg writing-area"
         data-strokes={total}
         data-shown={go.done}
@@ -148,20 +148,24 @@ export function WritingPractice({ char, lang, data, onDone }: { char: string; la
             {t('cjk.write.again')}
           </Button>
         </span>
-        <Field className="outline-switch">
-          <Switch checked={outline} onCheckedChange={setOutline}>
-            <SwitchThumb />
-          </Switch>
-          <FieldLabel>{t('cjk.write.outline')}</FieldLabel>
-        </Field>
+        {!fromMemory && (
+          <Field className="outline-switch">
+            <Switch checked={outline} onCheckedChange={setOutline}>
+              <SwitchThumb />
+            </Switch>
+            <FieldLabel>{t('cjk.write.outline')}</FieldLabel>
+          </Field>
+        )}
       </figcaption>
       <p className="write-said" role="status" data-said={finished ? 'done' : (go.said ?? 'start')}>
         {said}
       </p>
       <p className="credit muted">{t('character.source', { source: `${data.source} (${data.license})` })}</p>
-      <span className="visually-hidden" lang={lang}>
-        {char}
-      </span>
+      {!fromMemory && (
+        <span className="visually-hidden" lang={lang}>
+          {char}
+        </span>
+      )}
     </figure>
   );
 }

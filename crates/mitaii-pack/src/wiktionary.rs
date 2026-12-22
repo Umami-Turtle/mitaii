@@ -88,7 +88,24 @@ pub const WIKI_LANGUAGES: &[WikiLanguage] = &[
     WikiLanguage { code: "el", name: "Greek", frequency: Frequency::Small },
     WikiLanguage { code: "tr", name: "Turkish", frequency: Frequency::Small },
     WikiLanguage { code: "vi", name: "Vietnamese", frequency: Frequency::Small },
+    // W75 (LANG-62)
+    WikiLanguage { code: "nl", name: "Dutch", frequency: Frequency::Large },
+    WikiLanguage { code: "sv", name: "Swedish", frequency: Frequency::Large },
+    WikiLanguage { code: "hi", name: "Hindi", frequency: Frequency::Small },
+    WikiLanguage { code: "id", name: "Indonesian", frequency: Frequency::Small },
+    WikiLanguage { code: "ur", name: "Urdu", frequency: Frequency::Small },
+    WikiLanguage { code: "lo", name: "Lao", frequency: Frequency::None },
+    WikiLanguage { code: "km", name: "Khmer", frequency: Frequency::None },
+    WikiLanguage { code: "my", name: "Burmese", frequency: Frequency::None },
+    WikiLanguage { code: "bo", name: "Tibetan", frequency: Frequency::None },
 ];
+
+/// W75 (LANG-62): the languages packs were first built for in wave 13. What
+/// is different in how their pages are read applies to these only, so that the
+/// packs of the six before them stay as they were checked.
+pub fn wave13(code: &str) -> bool {
+    find(code).is_some() && !matches!(code, "es" | "fr" | "ru" | "ko" | "ar" | "th")
+}
 
 pub fn find(code: &str) -> Option<&'static WikiLanguage> {
     WIKI_LANGUAGES.iter().find(|l| l.code == code)
@@ -201,9 +218,39 @@ pub(crate) struct WikiSound {
     roman: Option<String>,
     #[serde(default)]
     tags: Vec<String>,
+    note: Option<String>,
     #[serde(default)]
     pub(crate) raw_tags: Vec<String>,
     pub(crate) other: Option<String>,
+}
+
+/// W75: the transcription a learner needs. Hebrew, Persian and Tibetan pages begin with the speech of centuries
+/// ago; the one of today stands further down. One of old times alone is worse than none.
+fn pronunciation(code: &str, sounds: &[WikiSound]) -> Option<String> {
+    let (today, old): (&[&str], &[&str]) = match code {
+        "he" => (&["Modern"], &["Biblical", "Tiberian", "Yemenite", "Ashkenazi"]),
+        "fa" => (&["Iran", "Tehrani"], &["Classical"]),
+        "bo" => (&["Lhasa"], &[]),
+        _ => (&[], &[]),
+    };
+    let says = |s: &WikiSound, any: &str| s.tags.iter().any(|t| t.starts_with(any)) || s.note.as_deref().is_some_and(|n| n.contains(any));
+    let spoken: Vec<(&WikiSound, &String)> = sounds.iter().filter_map(|s| Some((s, s.ipa.as_ref()?))).filter(|(_, ipa)| !ipa.is_empty()).collect();
+    today
+        .iter()
+        .find_map(|t| spoken.iter().find(|(s, _)| says(s, t)))
+        // A star marks a reconstruction.
+        .or_else(|| spoken.iter().find(|(s, ipa)| !ipa.starts_with("/*") && !old.iter().any(|o| says(s, o))))
+        .map(|(_, ipa)| (*ipa).clone())
+}
+
+/// W75: Persian pages give the classical romanisation, then today's of Iran: "xwāndan / xândan".
+fn todays_roman<'a>(code: &str, forms: &'a [Form]) -> Option<&'a str> {
+    let mut romans = forms.iter().filter(|f| f.tags.iter().any(|t| t == "romanization")).map(|f| f.form.as_str());
+    if code != "fa" {
+        return None;
+    }
+    romans.next()?;
+    romans.find(|r| !r.contains(['ā', 'ē', 'ī', 'ō', 'ū']))
 }
 
 fn pos_name(wiktionary: &str) -> Option<&'static str> {
@@ -303,6 +350,17 @@ fn form_kind(form: &Form) -> FormKind {
     FormKind::Ignore
 }
 
+/// W75: `form_kind`, for tables whose cells wiktextract could not name in full
+/// (all endings of Polish and Swedish adjectives carry "error-unrecognized-form"):
+/// a cell with a case, number or person is a form all the same.
+fn form_kind_in(code: &str, form: &Form) -> FormKind {
+    if wave13(code) && form.tags.iter().any(|t| t == "error-unrecognized-form") && !form.form.contains([' ', '+', ':', '(']) {
+        let tags = form.tags.iter().filter(|t| *t != "error-unrecognized-form").cloned().collect();
+        return form_kind(&Form { form: form.form.clone(), tags, roman: None });
+    }
+    form_kind(form)
+}
+
 // ------------------------------------------------------------------ build
 
 /// Keys that find an entry: each written form's normalised key, which is
@@ -316,6 +374,8 @@ impl Keys<'_> {
         if form.is_empty() || (has_space(form) && !has_space(&entry.headword)) {
             return;
         }
+        // W75: a form that only stands before another word is written with a hyphen: שחקני־.
+        let form = if self.code == "he" { form.trim_end_matches('\u{05BE}') } else { form };
         for key in [normalize::key(self.code, form)] {
             if !key.is_empty() && !entry.keys.iter().any(|k| *k == key) {
                 entry.keys.push(key);
@@ -341,6 +401,34 @@ struct Pointer {
     /// The form with its marks and what it is, when the page says so.
     reading: Option<(String, String)>,
 }
+
+/// W75: forms of very common words that no page or table of the source names.
+const MORE_FORMS: &[(&str, &str, &str, &[&str])] = &[
+    (
+        "fa",
+        "بودن",
+        "verb",
+        &[
+            "هستم", "هستی", "هست", "هستیم", "هستید", "هستند", "نیستم", "نیستی", "نیست", "نیستیم", "نیستید", "نیستند", "باشم", "باشی", "باشد", "باشیم", "باشید", "باشند", "باش", "نباشم", "نباشی", "نباشد",
+            "نباشیم", "نباشید", "نباشند", "نباش", "بودم", "بودی", "بودیم", "بودید", "بودند", "نبودم", "نبودی", "نبود", "نبودیم", "نبودید", "نبودند", "بوده", "نبوده", "می\u{200C}باشد", "می\u{200C}باشند",
+        ],
+    ),
+    ("ur", "وہ", "pron", &["انہوں", "انھوں", "انہیں", "انھیں", "اس", "ان", "اسے"]),
+    ("ur", "یہ", "pron", &["انہوں", "انھوں", "انہیں", "انھیں", "اس", "ان", "اسے"]),
+    ("fa", "مسئله", "noun", &["مسائل", "مسایل"]),
+];
+
+/// W75: common words the source only has as a form of another, or inside a
+/// phrase: language, word, part of speech, meaning, romanisation.
+const MORE_WORDS: &[(&str, &str, &str, &str, &str)] = &[
+    ("hi", "लिए", "prep", "for, in order to (after के: के लिए)", "lie"),
+    ("hi", "बारे", "prep", "about (in के बारे में)", "bāre"),
+    ("hi", "चाहिए", "verb", "is wanted, is needed; should, ought to", "cāhie"),
+    ("ur", "لیے", "prep", "for, in order to (after کے: کے لیے)", "liye"),
+    ("ur", "لئے", "prep", "for, in order to (after کے: کے لئے)", "liye"),
+    ("ur", "بارے", "prep", "about (in کے بارے میں)", "bāre"),
+    ("ur", "چاہیے", "verb", "is wanted, is needed; should, ought to", "cāhiye"),
+];
 
 /// The meaning above a sense in Wiktionary's nested lists: كتب is "to write",
 /// and under that "to draw (figures)". `None` when what stands there is a
@@ -376,6 +464,63 @@ fn derived(gloss: &str) -> Option<&'static str> {
     .map(|(_, put)| put)
 }
 
+/// W75: words Wiktionary only describes by the word they come from, although
+/// they are words of their own to a learner: Polish *dziewczynka* "diminutive of
+/// dziewczyna; little girl", Turkish verbal nouns, short forms of names of two
+/// words. Gives the meaning the page adds after a semicolon, when it does, and
+/// how it is put when the meaning has to come from the other word.
+fn word_of_its_own(gloss: &str) -> Option<(Option<String>, &'static str)> {
+    let lower = gloss.to_lowercase();
+    let put = [
+        ("diminutive of", "little or dear: “{}”"),
+        ("double diminutive of", "little or dear: “{}”"),
+        ("endearing form of", "little or dear: “{}”"),
+        ("endearing diminutive of", "little or dear: “{}”"),
+        ("augmentative of", "big: “{}”"),
+        ("pejorative of", "said with contempt: “{}”"),
+        ("female equivalent of", "female equivalent of “{}”"),
+        ("male equivalent of", "male equivalent of “{}”"),
+        ("verbal noun of", "noun of the verb “{}”"),
+        ("gerund of", "noun of the verb “{}”"),
+        ("nominalization of", "noun made from “{}”"),
+        ("abstract noun of", "noun made from “{}”"),
+        ("agent noun of", "someone or something that does “{}”"),
+        ("relational adjective of", "of or about “{}”"),
+        ("causative of", "make someone do: “{}”"),
+        ("passive of", "passive of “{}”"),
+        ("reflexive of", "do to oneself: “{}”"),
+        ("reciprocal of", "do to each other: “{}”"),
+        ("frequentative of", "again and again: “{}”"),
+        ("ellipsis of", "short for “{}”"),
+        ("clipping of", "short for “{}”"),
+        ("abbreviation of", "short for “{}”"),
+        ("initialism of", "short for “{}”"),
+        ("acronym of", "short for “{}”"),
+    ]
+    .into_iter()
+    .find(|(begins, _)| lower.starts_with(begins))
+    .map(|(_, put)| put)
+    .or_else(|| {
+        // Dutch daarvan: "pronominal adverb form of van + dat".
+        let (_, with) = lower.strip_prefix("pronominal adverb form of ")?.split_once(" + ")?;
+        Some(match with.trim() {
+            "het" => "“{}” + it (er + …)",
+            "dat" => "“{}” + that (daar + …)",
+            "dit" => "“{}” + this (hier + …)",
+            "wat" | "welk" | "welke" => "“{}” + what, which (waar + …)",
+            _ => return None,
+        })
+    })?;
+    let own = gloss.split_once("; ").or_else(|| gloss.split_once(": ")).map(|(_, m)| m.trim()).filter(|m| !m.is_empty() && !m.starts_with("alternative") && !m.contains(" of "));
+    Some((own.map(str::to_owned), put))
+}
+
+/// W75: the word a page points at, when it names more than one or adds a
+/// remark: "avere and (obsolete) havere", "ser (to be)".
+fn first_target(target: &str) -> &str {
+    [" and ", " or ", ", ", " (", ";", "/"].iter().fold(target, |t, at| t.split(at).next().unwrap_or(t)).trim()
+}
+
 /// Reads a kaikki.org JSON-lines file for the language `code` into entries.
 pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
     let keys = Keys { code };
@@ -384,17 +529,23 @@ pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
     let mut by_id: HashMap<(String, &'static str), Vec<(String, usize)>> = HashMap::new();
     let mut pointers: Vec<Pointer> = Vec::new();
     let covered = word_facts::covers(code);
+    let later = wave13(code); // W75
     let mut gathered: Vec<Gathered> = Vec::new();
     // Entries whose meaning is that of another word: entry, how it is put, the other word.
-    let mut borrowed: Vec<(usize, &'static str, String)> = Vec::new();
+    let mut borrowed: Vec<(usize, &'static str, String, Option<String>)> = Vec::new();
     for line in input.lines() {
         let line = line?;
         if line.is_empty() {
             continue;
         }
-        let w: Word = serde_json::from_str(&line)
-            .map_err(|e| format!("kaikki: {e} in {}", &line[..line.len().min(120)]))?;
-        let Some(mut pos) = pos_name(&w.pos) else {
+        let mut w: Word = serde_json::from_str(&line)
+            .map_err(|e| format!("kaikki: {e} in {}", &line[..line.floor_char_boundary(120)]))?;
+        // W75: Wiktionary splits crowded pages ("i/languages M to Z").
+        if let Some((word, _)) = w.word.split_once("/languages ") {
+            w.word = word.to_owned();
+        }
+        // W75: Hindi and Urdu वाला, والا "the one who" is a word of its own in the line.
+        let Some(mut pos) = pos_name(&w.pos).or((matches!(code, "ur" | "hi") && w.pos == "suffix" && !w.word.starts_with('-')).then_some("particle")) else {
             continue;
         };
         // W62: phrases of any kind for the languages with rules of their own ("tener en cuenta", "tout de suite").
@@ -405,7 +556,13 @@ pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
         let mut senses = Vec::new();
         let first_pointer = pointers.len();
         let mut from: Option<(&'static str, String)> = None;
+        // W75: what a word that only names another one says when that one is not in the dictionary.
+        let mut plain_gloss: Option<String> = None;
         for s in &w.senses {
+            // W75: the names of letters ("e: the name of the Latin script letter E") are in the way of the words.
+            if later && s.glosses.as_ref().and_then(|g| g.last()).is_some_and(|g| g.contains("letter") && g.to_lowercase().contains("name of the") && (w.word.chars().count() == 1 || g.contains("script letter"))) {
+                continue;
+            }
             let target = s
                 .form_of
                 .as_ref()
@@ -421,9 +578,33 @@ pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
                 && w.pos != "contraction"
                 && own.is_none()
             {
+                // W75: "ze: unstressed form of zij (“she”) (subject)".
+                if code == "nl"
+                    && let Some(gloss) = s.glosses.as_ref().and_then(|g| g.last())
+                    && let Some((meaning, _)) = gloss.strip_prefix("unstressed form of ").and_then(|g| g.split_once('“')).and_then(|(_, g)| g.split_once('”'))
+                {
+                    senses.push(Sense { glosses: vec![format!("{meaning} ({})", gloss.split(" (").next().unwrap_or(gloss))], tags: None });
+                    continue;
+                }
+                if later
+                    && !matches!(pos, "article" | "det" | "pron" | "prep")
+                    && let Some(gloss) = s.glosses.as_ref().and_then(|g| g.last())
+                    && let Some((meaning, put)) = word_of_its_own(gloss)
+                    && normalize::key(code, target) != normalize::key(code, &w.word)
+                {
+                    match meaning {
+                        Some(m) => senses.push(Sense { glosses: vec![m], tags: None }),
+                        None if from.is_none() => {
+                            from = Some((put, first_target(target).to_owned()));
+                            plain_gloss = Some(gloss.clone());
+                        }
+                        None => {}
+                    }
+                    continue;
+                }
                 let reading = s.tags.as_deref().filter(|_| forms::has_tables(code)).and_then(|t| {
                     let marked = w.forms.iter().find(|f| f.tags.iter().any(|t| t == "canonical")).map_or(&w.word, |f| &f.form);
-                    Some((marked.clone(), forms::code(code, pos, t)?))
+                    Some((marked.clone(), forms::code_in(code, pos, t)?))
                 });
                 if code == "ar"
                     && from.is_none()
@@ -460,7 +641,10 @@ pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
         }
         let borrows = from.filter(|_| senses.is_empty());
         if let Some((put, _)) = &borrows {
-            pointers.truncate(first_pointer);
+            // W75: *dzieci* is "children" and a form of dziecko all the same.
+            if !later {
+                pointers.truncate(first_pointer);
+            }
             if put.contains("participle") {
                 pos = "adj";
             }
@@ -490,18 +674,13 @@ pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
         if let Some((put, target)) = borrows
             && entries[index].senses.is_empty()
         {
-            borrowed.push((index, put, target));
+            borrowed.push((index, put, target, plain_gloss));
         }
         let e = &mut entries[index];
         let room = MAX_SENSES.saturating_sub(e.senses.len());
         e.senses.extend(senses.into_iter().take(room));
         if e.reading.is_none() {
-            e.reading = w
-                .sounds
-                .iter()
-                .filter_map(|s| s.ipa.as_deref())
-                .find(|ipa| !ipa.is_empty())
-                .map(str::to_owned);
+            e.reading = pronunciation(code, &w.sounds);
         }
         let sounds: Vec<Sound> = w
             .sounds
@@ -515,9 +694,13 @@ pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
             .collect();
         audio::add_files(e, &audio::audio_files(&sounds, |_| true, |s| !s.tags.is_empty()));
         let mut info = e.info.take().unwrap_or_default();
-        let closed = CLOSED_CLASS.contains(&pos);
+        // W75: Hindi and Urdu pronouns have few forms, all theirs; Hebrew prepositions take the person (בי, בך).
+        let closed = CLOSED_CLASS.contains(&pos) && !(matches!(code, "hi" | "ur") || (code == "he" && pos == "prep"));
+        if let Some(roman) = todays_roman(code, &w.forms) {
+            info.set_default("roman", roman);
+        }
         for f in &w.forms {
-            match form_kind(f) {
+            match form_kind_in(code, f) {
                 FormKind::Romanization => info.set_default("roman", &f.form),
                 FormKind::Canonical => {
                     if f.form != w.word && !has_space(&f.form) {
@@ -554,6 +737,20 @@ pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
     for e in &mut entries {
         german::everyday_senses_first(&mut e.senses);
     }
+    for (_, word, pos, gloss, roman) in MORE_WORDS.iter().filter(|m| m.0 == code) {
+        let mut e = Entry { headword: (*word).into(), pos: vec![(*pos).into()], senses: vec![Sense { glosses: vec![(*gloss).into()], tags: None }], ..Default::default() };
+        keys.add(&mut e, word);
+        let mut info = e.info.take().unwrap_or_default();
+        info.set_default("roman", roman);
+        e.info = Some(info);
+        entries.push(e);
+        gathered.push(Gathered::default());
+    }
+    for (_, word, pos, forms) in MORE_FORMS.iter().filter(|m| m.0 == code) {
+        if let Some(e) = entries.iter_mut().find(|e| e.headword == *word && e.first_pos() == *pos) {
+            forms.iter().for_each(|f| keys.add(e, f));
+        }
+    }
     // Pages that are an inflection or another spelling of a word point at it;
     // when the part of speech differs (a participle filed as an adjective),
     // any entry of the word will do.
@@ -561,18 +758,24 @@ pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
     for (i, e) in entries.iter().enumerate() {
         by_word.entry(e.headword.clone()).or_default().push(i);
         // W62: Russian and Arabic pages name the word with its marks ("замо́кнуть").
-        for marked in e.forms.iter().flatten().filter(|_| forms::has_tables(code)) {
+        for marked in e.forms.iter().flatten().filter(|_| forms::has_tables(code) || later) {
             by_word.entry(marked.clone()).or_default().push(i);
         }
     }
-    for (index, put, target) in borrowed {
+    for (index, put, target, said) in borrowed {
         if !entries[index].senses.is_empty() {
             continue; // another page of the word says what it means
         }
         let own = |i: &&usize| **i != index && !entries[**i].senses.is_empty();
         let list = by_word.get(&target).or_else(|| by_word.get(&normalize::key(code, &target)));
         let verb = list.into_iter().flatten().filter(own).find(|i| entries[**i].first_pos() == if put.contains("verb") || put.contains("participle") { "verb" } else { "noun" });
-        let Some(&i) = verb.or_else(|| list.into_iter().flatten().find(own)) else { continue };
+        let Some(&i) = verb.or_else(|| list.into_iter().flatten().find(own)) else {
+            // W75: "short for" a name the dictionary does not have.
+            if let Some(gloss) = said {
+                entries[index].senses.push(Sense { glosses: vec![gloss], tags: None });
+            }
+            continue;
+        };
         let meaning = &entries[i].senses[0].glosses[0];
         let meaning = meaning.split(';').next().unwrap_or(meaning).trim();
         let gloss = put.replace("{}", meaning);
@@ -589,7 +792,14 @@ pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
                 targets = list;
             }
         }
-        if targets.is_empty() && forms::has_tables(code) {
+        if targets.is_empty() && later {
+            let first = first_target(&lemma);
+            targets = by_id.get(&(first.to_owned(), pos)).into_iter().flatten().map(|(_, i)| *i).collect();
+            if targets.is_empty() {
+                targets = by_word.get(first).cloned().unwrap_or_default();
+            }
+        }
+        if targets.is_empty() && (forms::has_tables(code) || later) {
             targets = by_word.get(&normalize::key(code, &lemma)).cloned().unwrap_or_default();
         }
         for i in targets.into_iter().filter(|i| !empty[*i]) {
@@ -598,7 +808,11 @@ pub fn read(code: &str, input: impl BufRead) -> Result<Parsed> {
                 && entries[i].first_pos() == pos
                 && !gathered[i].forms.iter().any(|(f, _)| forms::key(code, f) == forms::key(code, marked))
             {
-                let marked = if code == "ru" { forms::tidy_stress(marked) } else { marked.clone() };
+                let marked = match code {
+                    "ru" | "uk" => forms::tidy_stress(marked),
+                    "it" => normalize::key(code, marked), // W75
+                    _ => marked.clone(),
+                };
                 gathered[i].forms.push((marked, c.clone()));
             }
         }
@@ -697,10 +911,63 @@ fn thai_ranks_source() -> Source {
     }
 }
 
+/// W75: words the Hindi pages give an Urdu spelling for, as Urdu pages: the
+/// two are one spoken language, and Wiktionary has described most of its words
+/// only once. `own` are the Urdu pages; what they have stays theirs.
+pub(crate) fn urdu_from_hindi(own: &str, hindi: impl BufRead) -> Result<Vec<String>> {
+    let headword = |line: &str| -> Option<String> { serde_json::from_str::<serde_json::Value>(line).ok()?.get("word")?.as_str().map(|w| normalize::key("ur", w)) };
+    let have: std::collections::HashSet<String> = own.lines().filter_map(headword).collect();
+    let mut pages: Vec<(String, String, serde_json::Value)> = Vec::new();
+    let mut spelled: HashMap<String, String> = HashMap::new();
+    for line in hindi.lines() {
+        let page: serde_json::Value = serde_json::from_str(&line?)?;
+        let Some(urdu) = page["forms"].as_array().into_iter().flatten().find(|f| f["tags"].as_array().is_some_and(|t| t.len() == 1 && t[0] == "Urdu")).and_then(|f| f["form"].as_str()) else { continue };
+        let Some(word) = page["word"].as_str() else { continue };
+        spelled.entry(word.to_owned()).or_insert_with(|| normalize::key("ur", urdu));
+        pages.push((word.to_owned(), urdu.to_owned(), page));
+    }
+    let mut out = Vec::new();
+    for (_, urdu, page) in pages {
+        let key = normalize::key("ur", &urdu);
+        if have.contains(&key) || key.contains('،') {
+            continue;
+        }
+        let mut senses = page["senses"].clone();
+        for s in senses.as_array_mut().into_iter().flatten() {
+            for of in ["form_of", "alt_of"] {
+                let Some(word) = s.get_mut(of).and_then(|o| o.get_mut(0)).and_then(|o| o.get_mut("word")) else { continue };
+                let target = word.as_str().unwrap_or_default().to_owned();
+                *word = spelled.get(&target).cloned().unwrap_or_default().into();
+            }
+        }
+        let roman = page["forms"].as_array().into_iter().flatten().find(|f| f["tags"][0] == "romanization").and_then(|f| f["form"].as_str());
+        let mut forms = vec![serde_json::json!({"form": urdu, "tags": ["canonical"]})];
+        forms.extend(roman.map(|r| serde_json::json!({"form": r, "tags": ["romanization"]})));
+        out.push(serde_json::json!({"word": key, "pos": page["pos"], "senses": senses, "forms": forms, "sounds": page["sounds"].as_array().cloned().unwrap_or_default()}).to_string());
+    }
+    Ok(out)
+}
+
 pub fn build(code: &str, paths: &Paths) -> Result<Built> {
     let language = find(code).ok_or_else(|| format!("no Wiktionary language {code}"))?;
     let (stream, child, version) = open(paths, language)?;
-    let input = BufReader::with_capacity(1 << 20, flate2::read::MultiGzDecoder::new(BufReader::new(stream)));
+    let mut input: Box<dyn BufRead> = Box::new(BufReader::with_capacity(1 << 20, flate2::read::MultiGzDecoder::new(BufReader::new(stream))));
+    if code == "ur" {
+        let mut own = String::new();
+        input.read_to_string(&mut own)?;
+        let hindi = find("hi").ok_or("no Hindi")?;
+        let (stream, child, _) = open(paths, hindi)?;
+        let more = urdu_from_hindi(&own, BufReader::new(flate2::read::MultiGzDecoder::new(BufReader::new(stream))))?;
+        if let Some(mut child) = child
+            && !child.wait()?.success()
+        {
+            return Err("downloading the Hindi pages failed".into());
+        }
+        println!("  {} words from the Urdu spellings on Hindi pages", more.len());
+        own.push('\n');
+        own.push_str(&more.join("\n"));
+        input = Box::new(std::io::Cursor::new(own));
+    }
     let Parsed { mut entries, forms, grammar } = read(code, input)?;
     if let Some(mut child) = child {
         let status = child.wait()?;
@@ -800,6 +1067,26 @@ mod tests {
 {"word": "ภาษา", "pos": "noun", "forms": [{"form": "paa-sǎa", "tags": ["romanization"]}, {"form": "ภาษา", "tags": ["classifier"]}, {"form": "ภาสา", "tags": ["alternative", "obsolete"]}], "sounds": [{"tags": ["romanization"], "raw_tags": ["Paiboon"], "roman": "paa-sǎa"}], "senses": [{"glosses": ["language (form of communication using words: spoken, gestured, or written)"]}, {"glosses": ["a minority that speaks a certain language"], "tags": ["archaic"]}]}
 {"word": "학교", "pos": "noun", "forms": [{"form": "學校", "tags": ["hanja"]}], "senses": [{"glosses": ["school"]}]}
 "#;
+
+    /// W75.
+    #[test]
+    fn the_speech_of_today_comes_before_that_of_old_books() {
+        let of = |code: &str, line: &str| {
+            let w: Word = serde_json::from_str(line).unwrap();
+            (pronunciation(code, &w.sounds), todays_roman(code, &w.forms).map(str::to_owned))
+        };
+        let some = |s: &str| Some(s.to_owned());
+        assert_eq!(of("he", r#"{"word":"ספר","pos":"noun","sounds":[{"ipa":"/ˈsipr/","note":"reconstructed Biblical"},{"ipa":"/ˈse.fer/","note":"Sephardi"},{"ipa":"/ˈse.feʁ/","tags":["Modern-Israeli"]}]}"#).0, some("/ˈse.feʁ/"));
+        assert_eq!(of("he", r#"{"word":"x","pos":"noun","sounds":[{"ipa":"/ˈsipr/","note":"reconstructed Biblical"}]}"#).0, None);
+        assert_eq!(
+            of("fa", r#"{"word":"خواندن","pos":"verb","forms":[{"form":"xwāndan","tags":["romanization"]},{"form":"xândan","tags":["romanization"]}],"sounds":[{"ipa":"/xʷaːn.ˈdan/","tags":["Classical-Persian"]},{"ipa":"[xɑːn̪.d̪än]","tags":["Dari","formal"]},{"ipa":"[xɒːn̪.d̪æn]","tags":["Iran","formal"]}]}"#),
+            (some("[xɒːn̪.d̪æn]"), some("xândan"))
+        );
+        assert_eq!(of("fa", r#"{"word":"مرد","pos":"noun","forms":[{"form":"mard","tags":["romanization"]}]}"#), (None, None));
+        assert_eq!(of("bo", r#"{"word":"བོད་པ","pos":"noun","sounds":[{"ipa":"/*bot.pa/"},{"ipa":"/pʰøː˩˨.pa˥˥/","tags":["Lhasa"]}]}"#).0, some("/pʰøː˩˨.pa˥˥/"));
+        // Other languages keep the first.
+        assert_eq!(of("pt", r#"{"word":"comprar","pos":"verb","sounds":[{"ipa":"/kõˈpɾa(ʁ)/","tags":["Brazil"]},{"ipa":"/kõˈpɾaɾ/","tags":["Portugal"]}]}"#).0, some("/kõˈpɾa(ʁ)/"));
+    }
 
     #[test]
     fn keeps_the_general_meaning_above_a_narrower_one() {

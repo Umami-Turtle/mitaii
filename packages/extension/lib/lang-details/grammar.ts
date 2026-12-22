@@ -1,5 +1,5 @@
 /**
- * W62: Spanish, French, Russian, Korean, Arabic and Thai in the word popup and in the line (LANG-09,
+ * W62: Spanish, French, Russian, Korean, Arabic and Thai, W75: the languages of wave 13 (LANG-62) in the word popup and in the line (LANG-09,
  * LANG-10, LANG-63, LANG-68, LANG-69). The engine gives each word what form it is as codes
  * (`Token.form`, "impf.sbj.1s"), what is attached to it (`Token.parts[].form`, "the", "obj.3sm") and how it is
  * written with its stress or vowel marks (`Token.marked`); the dictionary gives facts (`Entry.info`: gender,
@@ -7,7 +7,7 @@
  * of them, and nothing is shown.
  *
  * The code atoms are listed in `crates/mitaii-pack/src/forms.rs`, those of attached pieces in the language
- * modules `crates/mitaii-core/src/lang/{ar,ko,th,es}.rs`.
+ * modules `crates/mitaii-core/src/lang/{ar,ko,th,es,he,tr,more}.rs`.
  *
  * Framework-free: the popup is drawn inside video pages.
  */
@@ -21,7 +21,10 @@ import { articleFor } from './article.ts';
 type Key = Exclude<keyof typeof STRINGS, 'grammar.irregular'>;
 
 /** Languages whose words this module explains. */
-const COVERED: ReadonlySet<string> = new Set(['es', 'fr', 'ru', 'ko', 'ar', 'th']);
+const COVERED: ReadonlySet<string> = new Set(['es', 'fr', 'ru', 'ko', 'ar', 'th', 'it', 'pt', 'pl', 'uk', 'el', 'nl', 'sv', 'he', 'tr', 'fa', 'ur', 'hi', 'id', 'vi']);
+/** Languages whose nouns stand in cases. */
+const HAS_CASES: ReadonlySet<string> = new Set(['ru', 'uk', 'pl', 'el']);
+const RIGHT_TO_LEFT: ReadonlySet<string> = new Set(['ar', 'he', 'fa', 'ur']);
 export const covers = (lang: string): boolean => COVERED.has(lang);
 
 /** Facts this module shows, so the panel's list of other facts leaves them out. */
@@ -29,6 +32,9 @@ export const GRAMMAR_FACTS = [
   'animacy', 'aspect', 'aux', 'classifier', 'governs', 'hanja', 'haspire', 'irregular', 'masdar', 'motion', 'nonpast', 'partner', 'parts', 'pluralKind', 'pluralRoman',
   'principal', 'root', 'syllables', 'verbform', 'roman',
 ] as const;
+
+/** Languages whose text leaves out marks a learner needs: stress in Russian and Ukrainian, vowels in Arabic and Hebrew. */
+const MARKED: ReadonlySet<string> = new Set(['ru', 'uk', 'ar', 'he']);
 
 const has = (key: string): key is Key => key in STRINGS;
 /** The learner's words for a code, or undefined when there are none. */
@@ -55,6 +61,11 @@ interface Said {
 
 /** One code in words; undefined when it says nothing worth telling ("singular" of a plain noun). */
 function sayCode(lang: string, code: string): Said | undefined {
+  // W75: an ending of its own (Turkish, Persian, Indonesian): "tr.in", "tr.not+tr.now".
+  if (/^(tr|fa|ur|id)\./.test(code)) {
+    const what = code.split('+').map(say).filter(Boolean).join(', ');
+    return what ? { what } : undefined;
+  }
   const atoms = code.split('.');
   const is = (a: string) => atoms.includes(a);
   const words: (string | undefined)[] = [];
@@ -72,15 +83,17 @@ function sayCode(lang: string, code: string): Said | undefined {
     if (is('pass')) words.push(say('pass'));
   }
   const cases = CASES.filter(is);
-  const gender = atoms.find((a) => a === 'm' || a === 'f' || a === 'n' || a === 'mn');
+  const gender = atoms.find((a) => a === 'm' || a === 'f' || a === 'n' || a === 'mn' || a === 'c');
   const number = is('pl') ? 'pl' : is('du') ? 'du' : is('sg') ? 'sg' : undefined;
   for (const c of cases) words.push(say(c));
   // "singular" alone says nothing; with a case or a gender it does.
-  if (number && (number !== 'sg' || (cases.length && lang === 'ru') || (gender && kind !== 'ptcp'))) words.push(say(number));
+  if (number && (number !== 'sg' || (cases.length && HAS_CASES.has(lang)) || (gender && kind !== 'ptcp'))) words.push(say(number));
   if (gender) words.push(say(`gender.${gender}`));
   if (is('con') && !is('pau')) words.push(say('con'));
-  for (const a of ['short', 'cmp', 'sup', 'vos', 'rare']) if (is(a)) words.push(say(a));
+  for (const a of ['def', 'supn', 'dep', 'pfi', 'imps', 'short', 'cmp', 'sup', 'vos', 'rare']) if (is(a)) words.push(say(a));
   const what = words.filter(Boolean).join(' ');
+  const owner = atoms[0] === 'poss' ? say(`my.${atoms[1]}`) ?? say(`my.${atoms[1]?.slice(0, 2)}`) : undefined;
+  if (owner) return { what: owner };
   const who = person && (say(`who.${person}`) ?? say(`who.${person.slice(0, 2)}`));
   return what || who ? { what, who } : undefined;
 }
@@ -95,20 +108,24 @@ const BASE = /^(inf|sg|sg\.m|m\.sg|nom\.sg|nom\.sg\.(m|f|n)|(nom\.)?sg(\.con)?(\
 export function formText(lang: string, token: Token, max = 2): string | undefined {
   if (!covers(lang) || lang === 'ko' || lang === 'th') return undefined;
   const codes = token.form ?? [];
+  // Greek lists verbs under "I do".
+  if (lang === 'el' && codes[0]?.startsWith('prs') && codes[0].includes('1s') && (token.lemma ?? token.text) === token.text.toLowerCase()) return undefined;
   if (!codes.length || (BASE.test(codes[0]!) && (token.lemma ?? token.text).toLowerCase() === token.text.toLowerCase())) return undefined;
   const groups: { what: string; who: string[] }[] = [];
   // Arabic writes no short vowels, so its forms often leave the case open: it is named only when it is certain.
   const open = lang === 'ar' ? [...CASES, 'con'].filter((c) => !codes.every((code) => code.split('.').includes(c))) : [];
   if (token.parts?.some((p) => p.form?.startsWith('poss.'))) open.push('con');
+  // W75: a code whose tense has no name here (the Portuguese pluperfect in -ra) tells only the person: left out beside others.
+  const named = codes.some((code) => sayCode(lang, code)?.what);
   for (const full of codes) {
     const code = open.length ? full.split('.').filter((a) => !open.includes(a)).join('.') : full;
     const said = sayCode(lang, code);
-    if (!said) continue;
+    if (!said || (named && !said.what)) continue;
     const group = groups.find((g) => g.what === said.what);
     if (!group) groups.push({ what: said.what, who: said.who ? [said.who] : [] });
     else if (said.who && !group.who.includes(said.who)) group.who.push(said.who);
   }
-  const texts = groups.slice(0, max).map((g) => (g.who.length ? `${g.what} (${g.who.slice(0, 3).join('; ')})` : g.what));
+  const texts = groups.slice(0, max).map((g) => (!g.who.length ? g.what : g.what ? `${g.what} (${g.who.slice(0, 3).join('; ')})` : g.who.slice(0, 3).join('; ')));
   return texts.length ? texts.join(' · ') : undefined;
 }
 
@@ -142,6 +159,8 @@ export function partLabel(lang: string, token: Token, part: TokenPart): string |
   }
   if (lang === 'ko') return sayKorean(code) || label;
   if (lang === 'ar') return (code.startsWith('poss.') ? say(`my.${code.slice(5)}`) : /^(obj|pron)\./.test(code) ? say(`obj.${code.split('.')[1]}`) : say(`ar.${code}`)) ?? label;
+  // W75: Hebrew "and", "in", "the"; the word's own piece says its form.
+  if (lang === 'he' && part.label === 'attached') return say(`he.${code}`) ?? label;
   if (code.startsWith('pron.')) return say(code) ?? label;
   return formText(lang, { ...token, form: [code], lemma: undefined, text: part.text }, 1) ?? label;
 }
@@ -165,7 +184,7 @@ export function speechLevel(token: Token): string | undefined {
 
 /** The headword with its marks (замо́к, كِتَاب), when the dictionary has them. */
 export function markedHeadword(lang: string, entry: Entry | undefined): string | undefined {
-  return lang === 'ru' || lang === 'ar' ? entry?.forms?.find((f) => f !== entry.headword) : undefined;
+  return MARKED.has(lang) ? entry?.forms?.find((f) => f !== entry.headword) : undefined;
 }
 
 type NounGrammar = NonNullable<ReturnType<typeof nounGrammar>>;
@@ -192,7 +211,7 @@ export function grammarLineIn(lang: string, entry: Entry | undefined): HTMLEleme
 function word(lang: string, text: string, cls?: string): HTMLElement {
   const el = h('span', cls, text);
   el.lang = lang;
-  if (lang === 'ar') el.dir = 'rtl'; // not for the Latin letters of `ar-Latn`
+  if (RIGHT_TO_LEFT.has(lang)) el.dir = 'rtl'; // not for the Latin letters of `ar-Latn`
   return el;
 }
 
@@ -314,11 +333,11 @@ const UNFAMILIAR: ReadonlySet<KnowledgeState> = new Set<KnowledgeState>(['new', 
  * learner wants them, so they fade like furigana (LANG-63, LANG-69).
  */
 export function markedInLine(lang: string, token: Token, state: KnowledgeState, on: boolean): string | undefined {
-  return on && (lang === 'ru' || lang === 'ar') && token.marked && UNFAMILIAR.has(state) ? token.marked : undefined;
+  return on && MARKED.has(lang) && token.marked && UNFAMILIAR.has(state) ? token.marked : undefined;
 }
 
 /** Marks the line does not have, for finding a place in the line's own text under marked words. */
-const ADDED = /[\u0301\u064B-\u0652\u0670]/;
+const ADDED = /[\u0301\u0591-\u05BD\u05BF\u05C1\u05C2\u05C7\u064B-\u0652\u0670]/;
 
 /**
  * How many characters of the line's text stand before `at` in `shown`, the word with marks added. Used to

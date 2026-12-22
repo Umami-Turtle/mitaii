@@ -30,6 +30,8 @@ export interface EpisodeRecord {
   lines: EpisodeLine[];
   /** Words looked up (a glance or the full entry), by line index; each word once per line. */
   lookups: { line: number; key: string }[];
+  /** W72 (AI-11, AI-13): the last line that was on screen; nothing after it is told to anyone who has not watched on. */
+  seenTo?: number;
   /** The video reached its end (or its credits) while watching. */
   ended?: boolean;
   /** Cards made for this episode automatically (MINE-22), so they can be taken back. */

@@ -27,6 +27,8 @@ import { send, type AnalyzeResult, type MineUndo } from '../protocol.ts';
 import type { MineRequest } from '../cards.ts';
 import { actionFor, keyName, type ShortcutAction } from '../shortcuts.ts';
 import { defaultKeyHints, WORD_POPUP_CSS, WordPopup } from '../word-popup.ts';
+import { byFinger, TouchGestures, type TouchAt } from '../touch.ts';
+import { wordActions } from '../touch-actions.ts';
 import type { RubySpan } from '../reader/dom-text.ts';
 import { aiPickOf, type PreparedSenses } from '../ai/text-senses.ts';
 import type { SenseChoice } from '../ai/types.ts';
@@ -35,9 +37,12 @@ import { readingOrder, type Direction } from './order.ts';
 import { bubblePicture } from './picture.ts';
 import { fitFontSize, joinBlock, lineRects, rubySpansOf, type JoinedText } from './text.ts';
 import { blockLines, type MangaPageText } from './types.ts';
+import { followLens } from '../knowledge/grammar/lens.ts'; // W73
 import { wordMarks } from '../knowledge/marks.ts'; // W54
 import { applySpacing, knownShare, spacingGap, type SpacingMode } from '../lang-details/spacing.ts'; // W57 (LANG-54)
 import { followWordSpacing } from '../lang-details/spacing-setting.ts'; // W61 (LANG-54)
+import { callModule } from '../modules/types.ts';
+import { warmOnReturn } from '../packs/warm.ts'; // W75 (PLAT-18)
 
 const LINGER_MS = 300;
 const UNDO_KEY = 'Z';
@@ -133,14 +138,21 @@ export class MangaView {
   /** W57 (LANG-54) */
   private wordSpacing: SpacingMode = 'auto';
   private stopSpacing: () => void;
+  private readonly stopWarming: () => void; // W75 (PLAT-18)
+  private readonly stopLens: () => void; // W73 (KNOW-17)
+  /** W70 (UX-06): fingers, and whether the open word was opened with one. */
+  private readonly fingers: TouchGestures;
+  private byTouch = false;
 
   constructor(options: MangaViewOptions) {
     this.options = options;
     // W57, W61 (LANG-54): bubbles drawn before the setting was read, or before it was changed, are painted again.
+    this.stopWarming = warmOnReturn(options.lang, callModule); // W75 (PLAT-18)
     this.stopSpacing = followWordSpacing((mode) => {
       this.wordSpacing = mode;
       for (const p of this.pages.values()) for (const entry of p.blocks.values()) this.paintBlock(entry);
     });
+    this.stopLens = followLens(() => { for (const p of this.pages.values()) for (const entry of p.blocks.values()) this.paintBlock(entry); }); // W73 (KNOW-17)
     this.analyze = options.analyze ?? ((lang, lines) => send({ type: 'analyze', lang, lines }));
     this.host.dataset.mitaii = 'manga-popup';
     this.host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646;';
@@ -168,10 +180,18 @@ export class MangaView {
     this.host.addEventListener('mouseleave', () => this.linger());
     document.addEventListener('keydown', this.onKey, true);
     document.addEventListener('mousedown', this.onDown, true);
+    this.fingers = new TouchGestures(root, {
+      wants: (at) => Boolean(this.wordAt(at.target)),
+      tap: (at) => this.touchWord(at, false),
+      hold: (at) => this.touchWord(at, true),
+    });
+    document.addEventListener('pointerdown', this.onFingerDown, true);
   }
 
   destroy(): void {
     this.stopSpacing();
+    this.stopWarming();
+    this.stopLens();
     this.close();
     const { root } = this.options;
     root.removeEventListener('mouseover', this.onOver);
@@ -180,6 +200,8 @@ export class MangaView {
     root.removeEventListener('scroll', this.onScroll, { capture: true });
     document.removeEventListener('keydown', this.onKey, true);
     document.removeEventListener('mousedown', this.onDown, true);
+    this.fingers.destroy();
+    document.removeEventListener('pointerdown', this.onFingerDown, true);
     this.popup.destroy();
     this.host.remove();
     this.pages.clear();
@@ -456,6 +478,7 @@ export class MangaView {
   }
 
   private onOver = (event: MouseEvent): void => {
+    if (byFinger(event)) return; // W70
     const word = this.wordAt(event.target);
     const a = this.active;
     if (a?.pinned) return;
@@ -471,7 +494,8 @@ export class MangaView {
     this.hoverTimer = window.setTimeout(() => this.open(word, false), this.options.hoverDelayMs);
   };
 
-  private onLeave = (): void => {
+  private onLeave = (event: MouseEvent): void => {
+    if (byFinger(event)) return; // W70
     clearTimeout(this.hoverTimer);
     if (this.active && !this.active.pinned) this.linger();
   };
@@ -490,6 +514,7 @@ export class MangaView {
       return;
     }
     event.stopPropagation();
+    if (byFinger(event)) return; // W70: a finger's tap came already (`touchWord`)
     clearTimeout(this.hoverTimer);
     const a = this.active;
     if (a && a.page === word.page && a.block === word.block && a.token === word.token) {
@@ -498,9 +523,25 @@ export class MangaView {
   };
 
   private onDown = (event: MouseEvent): void => {
-    if (!this.active?.pinned) return;
+    if (!this.active?.pinned || byFinger(event)) return;
     if (event.composedPath().includes(this.host)) return;
     if (this.wordAt(event.target)) return;
+    this.close();
+  };
+
+  /** W70 (UX-06): a tap is a glance (on the same word again: put away), a long press is depth. */
+  private touchWord(at: TouchAt, hold: boolean): void {
+    const word = this.wordAt(at.target);
+    if (!word) return;
+    const a = this.active;
+    if (!hold && a && a.page === word.page && a.block === word.block && a.token === word.token) return this.close();
+    this.cursor = { page: word.page, block: word.block, word: word.token };
+    this.open(word, hold, true);
+  }
+
+  /** A tap anywhere else puts the word away. */
+  private onFingerDown = (event: PointerEvent): void => {
+    if (event.pointerType !== 'touch' || !this.active || event.composedPath().includes(this.host) || this.wordAt(event.target)) return;
     this.close();
   };
 
@@ -528,10 +569,11 @@ export class MangaView {
     return [...(this.entryOf(a)?.el.querySelectorAll<HTMLElement>(`span.w[data-t="${a.token}"]`) ?? [])];
   }
 
-  private open(word: { el: HTMLElement; page: number; block: number; token: number }, pinned: boolean): void {
+  private open(word: { el: HTMLElement; page: number; block: number; token: number }, pinned: boolean, byTouch = false): void {
     const token = this.tokenOf(word);
     if (!token) return;
     this.close();
+    this.byTouch = byTouch; // W70
     clearTimeout(this.lingerTimer);
     this.active = { ...word, pinned, state: this.stateOf(token), glanced: pinned };
     if (pinned) this.cursor = { page: word.page, block: word.block, word: word.token };
@@ -564,7 +606,7 @@ export class MangaView {
     const a = this.active;
     const token = a && this.tokenOf(a);
     if (!a || !token) return;
-    const show = () => this.popup.show({ token, pinned: a.pinned, state: a.state, keys: () => defaultKeyHints(a.pinned), undoKey: UNDO_KEY, ...(a.ai && { ai: a.ai }) }, a.el.isConnected ? a.el : (this.spansOf(a)[0] ?? a.el));
+    const show = () => this.popup.show({ token, pinned: a.pinned, state: a.state, keys: () => defaultKeyHints(a.pinned), undoKey: UNDO_KEY, ...(a.ai && { ai: a.ai }), ...(this.byTouch && { touch: { actions: () => this.touchActions(a, token) } }) }, a.el.isConnected ? a.el : (this.spansOf(a)[0] ?? a.el));
     show();
     // W65 (AI-17): the meaning AI help chose for this sentence, when the text was prepared
     const entry = this.entryOf(a);
@@ -573,6 +615,17 @@ export class MangaView {
       if (this.active !== a || a.ai) return;
       a.ai = choice ?? null;
       if (choice) show();
+    });
+  }
+
+  private touchActions(a: Active, token: Token) {
+    const entry = this.entryOf(a);
+    const target = entry && mineTarget(entry.tokens, a.token, false);
+    return wordActions({
+      state: a.state,
+      ...(token.itemKey && { mark: (to) => void this.mark(to) }),
+      ...(target && { save: { ...(target.kind === 'expression' && { text: target.headword }), run: () => void this.mine(false) } }),
+      close: () => this.close(),
     });
   }
 

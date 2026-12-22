@@ -46,7 +46,7 @@ export type PageRequest =
   | { cmd: 'active'; active: boolean };
 
 export type PageReply =
-  | { ok: true; tracks: PageTrack[]; player?: string }
+  | { ok: true; tracks: PageTrack[]; player?: string; playing?: import('./adapters/media-server.ts').Playing }
   | { ok: true; audio: import('./watch/dubbed.ts').AudioTrack[] }
   | { ok: true; name: string; text?: string; segments?: TrackSegment[]; cues?: RawCue[] }
   | { ok: true }
@@ -56,6 +56,8 @@ export const TO_PAGE = 'mitaii:page:request';
 export const FROM_PAGE = 'mitaii:page:reply';
 /** Fired by the page-world half whenever it notices a new track. */
 export const TRACK_FOUND = 'mitaii:page:track';
+/** W71 (SUB-48): fired when a page that plays everything at one address starts something else (or learns its name). */
+export const NOW_PLAYING = 'mitaii:page:playing';
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', lrm: '\u200e', rlm: '\u200f' };
 

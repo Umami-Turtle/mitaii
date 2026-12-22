@@ -99,7 +99,7 @@ function HeldCards() {
       {cards && cards.length > 0 && (
         <ul className="held-list">
           {cards.map((card) => {
-            const name = card.kind === 'word' ? card.headword : card.scenes[0]?.sentence ?? card.headword;
+            const name = card.kind === 'word' || card.kind === 'writing' ? card.headword : card.scenes[0]?.sentence ?? card.headword;
             return (
               <li key={card.id} className="setting-row">
                 <span className="held-card">

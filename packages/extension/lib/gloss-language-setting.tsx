@@ -10,19 +10,24 @@ import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { languageName } from './i18n/format.ts';
 import { useT } from './i18n/react.tsx';
+import { callModule } from './modules/types.ts';
+import type { PackInfo } from './packs/types.ts';
 import {
   browserGlossLanguage,
   DEFAULT_GLOSS_SETTINGS,
   GLOSS_LANGUAGES,
   GLOSS_SETTINGS_KEY,
+  learnThrough,
   loadGlossSettings,
   normalizeGlossSettings,
+  ownLanguage,
   updateGlossSettings,
   type GlossSettings,
 } from './gloss-language.ts';
 
 /** The select's value for "same as the browser": Select values cannot be empty. */
 const BROWSER = 'browser';
+const OWN = 'own';
 
 function useGlossSettings(): [GlossSettings | undefined, (change: (s: GlossSettings) => GlossSettings) => void] {
   const [settings, setSettings] = useState<GlossSettings>();
@@ -79,6 +84,50 @@ export function GlossLanguageSetting() {
               </SelectItem>
             );
           })}
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
+/**
+ * W75 (LANG-13): "Learn Japanese through": meanings and the second subtitle line for one language in another one
+ * than the learner's own. Drawn only for a language whose dictionary has meanings in other languages.
+ */
+export function LearnThroughSetting({ lang }: { lang: string }) {
+  const t = useT();
+  const [settings, change] = useGlossSettings();
+  const [offered, setOffered] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    setOffered([]);
+    void callModule<PackInfo>({ type: 'packs:info', lang }).then((info) => live && setOffered(info?.glossesOffered ?? []), () => {});
+    return () => {
+      live = false;
+    };
+  }, [lang]);
+  if (!settings) return null;
+  const own = ownLanguage(settings);
+  const choices = ['en', ...offered].filter((code) => code !== own && code !== lang && GLOSS_LANGUAGES.some((l) => l.code === code));
+  if (!offered.some((code) => code !== lang)) return null;
+  const label = t('gloss.throughLabel', { language: languageName(lang) });
+  return (
+    <Field className="setting-row">
+      <div>
+        <FieldLabel>{label}</FieldLabel>
+        <FieldDescription>{t('gloss.throughDescription')}</FieldDescription>
+      </div>
+      <Select value={settings.through?.[lang] ?? OWN} onValueChange={(v) => v && change((s) => learnThrough(s, lang, v === OWN ? undefined : String(v)))}>
+        <SelectTrigger aria-label={label}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={OWN}>{t('gloss.throughOwn', { language: languageName(own) })}</SelectItem>
+          {choices.map((code) => (
+            <SelectItem key={code} value={code}>
+              {languageName(code)}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
     </Field>

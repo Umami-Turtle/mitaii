@@ -190,4 +190,53 @@ describe('page lookup', () => {
     lookup = undefined;
     expect(document.querySelector('[data-mitaii="lookup"]')).toBeNull();
   });
+
+  // ---- W70 (UX-06)
+
+  it('a tap glances at a word of a page in the learned language, and leaves other pages alone', async () => {
+    const { popup, lookupAt } = setup();
+    const p = document.querySelector('p')!;
+    p.lang = 'en';
+    await finger(p, 20);
+    expect(lookupAt).not.toHaveBeenCalled();
+    p.lang = 'de-AT';
+    await finger(p, 20);
+    await vi.waitFor(() => expect(popup().classList.contains('open')).toBe(true));
+    expect(popup().classList.contains('pinned')).toBe(false);
+    popup().click();
+    expect(popup().classList.contains('pinned')).toBe(true);
+    expect([...popup().querySelectorAll('.panel-action')].map((b) => b.textContent)).toEqual(['Known', 'Ignore', 'Close']);
+    await finger(p, 20);
+    await vi.waitFor(() => expect(popup().classList.contains('open')).toBe(false));
+  });
+
+  it('a long press opens the full panel on any page, but not on a link or a button', async () => {
+    const { popup, lookupAt } = setup();
+    const p = document.querySelector('p')!;
+    p.lang = 'en';
+    await finger(p, 500);
+    await vi.waitFor(() => expect(popup().classList.contains('pinned')).toBe(true));
+    popup().querySelectorAll<HTMLElement>('.panel-action')[2]!.click();
+    expect(lookup!.isOpen).toBe(false);
+    lookupAt.mockClear();
+    const text = p.firstChild!;
+    const a = document.createElement('a');
+    a.href = '#';
+    p.append(a);
+    a.append(text);
+    await finger(a, 500);
+    expect(lookupAt).not.toHaveBeenCalled();
+  });
 });
+
+/** W70 (UX-06): one finger, down (and up again after `ms`). */
+async function finger(target: Element, ms: number, x = 15, y = 10): Promise<void> {
+  for (const type of ['pointerdown', 'pointerup']) {
+    const event = new MouseEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y });
+    for (const [k, v] of Object.entries({ pointerType: 'touch', pointerId: 1, isPrimary: true })) Object.defineProperty(event, k, { value: v });
+    target.dispatchEvent(event);
+    if (type === 'pointerdown') await new Promise((r) => setTimeout(r, ms));
+  }
+  // The mouse events browsers make up after a tap.
+  for (const type of ['mouseover', 'mousemove', 'mousedown', 'mouseup', 'click']) target.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, clientX: x, clientY: y }));
+}

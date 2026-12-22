@@ -83,7 +83,7 @@ const prefetchDeps = {
   async download(result: SubtitleResult, at: { season?: number; episode?: number }) {
     const file = await downloadSubtitle(result);
     await engineReady();
-    const parsed = readFile(file.base64, file.name, { lang: result.lang, ...at });
+    const parsed = await readFile(file.base64, file.name, { lang: result.lang, ...at });
     return { ...parsed, remaining: file.remaining };
   },
 };

@@ -1,6 +1,6 @@
 /** "Your data" in settings (lib/portability/ui): imports, exports, backups and notes. */
 export const data = {
-  'data.intro': 'Everything mitaii knows about your learning stays on this computer. Bring in what you learnt elsewhere, take everything with you, and keep backups.',
+  'data.intro': 'Everything mitaii knows about your learning stays on this computer, unless you set up sync. Bring in what you learnt elsewhere, take everything with you, and keep backups.',
 
   'data.importTitle': 'Bring in what you already know',
   'data.anki.title': 'Anki deck',
@@ -117,7 +117,7 @@ export const data = {
 
   'data.media.title': 'Pictures and sounds',
   'data.media.rule':
-    'Pictures and sounds that mitaii saves from videos are for your own learning. They often come from films and series that belong to someone else, so mitaii never uploads or shares them, and exports include them only for you. Please do not share, publish or upload them.',
+    'Pictures and sounds that mitaii saves from videos are for your own learning. They often come from films and series that belong to someone else, so mitaii never shares them: only sync, if you set it up, copies them to the place you chose, and exports include them only for you. Please do not share, publish or upload them.',
 
   'data.error': 'That did not work: {message}',
 } as const;

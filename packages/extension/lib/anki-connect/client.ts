@@ -10,7 +10,8 @@
  * mitaii asks the browser for access to that one address the first time the learner connects, never at
  * install (Settings → Cards and Anki).
  */
-export const ANKI_URL = 'http://127.0.0.1:8765';
+export const ANKI_PORT = 8765;
+export const ANKI_URL = `http://127.0.0.1:${ANKI_PORT}`;
 /**
  * The host permission asked for at first use: this computer's own address. A pattern without a port
  * (match patterns take none in Firefox) covers AnkiConnect's port 8765, or another one set in its config.

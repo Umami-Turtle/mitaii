@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+2857458	angkorsovannnaga	បឹង​នេះ​មាន​ជំរៅ​ប្រហែល 25 ម៉ែត្រ​។	បឹង{/noun} នេះ{/det} មាន{/verb} ជំរៅ{/noun} ប្រហែល{/adv} ម៉ែត្រ{/noun}
+6986135	angkorsovannnaga	ចង់ទិញនំពុម្ពជាមួយទឹកស៊ីរ៉ូប។	ចង់{/conj} ទិញ{/verb} នំពុម្ព{/noun} ជាមួយ{/prep} ទឹក{/noun} ស៊ីរ៉ូ{/noun} ប{}
+11498921	Vethya	ឡេឡាវៃសាមី។	ឡេឡា{} វៃ{/adj} សាមី{/noun}
+6986736	angkorsovannnaga	ឆ្មាខ្លាចទឹក។	ឆ្មា{/noun} ខ្លាច{/adj} ទឹក{/noun}
+11486586	Vethya	ដើម្បីអ្វី?	ដើម្បី{/conj} អ្វី{/det}
+3160386	angkorsovannnaga	ខ្ញុំ​ជា​ប្អូនប្រុស​របស់ ថម​។	ខ្ញុំ{/pron} ជា{/prep} ប្អូនប្រុស{/noun} របស់{/noun} ថ{} ម{}
+4566517	angkorsovannnaga	ខ្ញុំឈឺឡាតែត ។	ខ្ញុំ{/pron} ឈឺ{/verb} ឡា{} តែ{/conj} ត{/verb}
+11468064	Vethya	ខ្ញុំបានលេងជាមួយថម។	ខ្ញុំ{/pron} បាន{/verb} លេង{/verb} ជាមួយ{/prep} ថម{}
+4524854	angkorsovannnaga	នេះគឺជា អាហារ ។	នេះ{/det} គឺជា{/verb} អាហារ{/noun}
+6986638	angkorsovannnaga	សក់គាត់ខ្លី។	សក់{/noun} គាត់{/pron} ខ្លី{/adj}
+3742316	angkorsovannnaga	តើគាត់ឈ្មោះអី?	តើ{/conj} គាត់{/pron} ឈ្មោះ{/noun} អី{/pron}
+5673608	angkorsovannnaga	បិទចំពុះ!	បិទ{/verb} ចំពុះ{/noun}
+4568020	angkorsovannnaga	ហេតុអីបានយំ ?	ហេតុអី{ហេតុអ្វី/adv} បាន{/verb} យំ{/verb}
+5650719	angkorsovannnaga	ខ្ញុំបានស្រែកហៅរកហាឈីហើយ ហើយ។	ខ្ញុំ{/pron} បាន{/verb} ស្រែក{/verb} ហៅ{/verb} រក{/prep} ហា{/num} ឈី{} ហើយ{/adv} ហើយ{/adv}
+11486701	Vethya	ថម​ មិនអីទេ?	ថ{} ម{} មិនអីទេ{/phrase}
+6986738	angkorsovannnaga	«ឮអត់?» «ខ្ញុំស្ដាប់ឮហើយ។»	ឮ{/verb} អត់{/particle} ខ្ញុំ{/pron} ស្ដាប់ឮ{/verb} ហើយ{/adv}
+4526891	angkorsovannnaga	បុរសនោះ ញ៉ាំការ៉េមរបស់ឯងហើយ ។	បុរស{/noun} នោះ{/det} ញ៉ាំ{/verb} ការ៉េម{/noun} របស់{/prep} ឯង{/pron} ហើយ{/adv}
+11486635	Vethya	មិនល្អទេ។	មិន{/particle} ល្អ{/adj} ទេ{/particle}
+11475144	Vethya	កុំឲ្យសៀវភៅកូដធ្លាក់ក្នុងដៃសត្រូវ។	កុំ{/particle} ឲ្យ{/prep} សៀវភៅ{/noun} កូដ{/noun} ធ្លាក់{/verb} ក្នុង{/prep} ដៃ{/noun} សត្រូវ{/noun}
+4505994	angkorsovannnaga	ស្អំទឹកកកនៅលើជើងឆ្វេង ។	ស្អំ{/verb} ទឹកកក{/noun} នៅ{/prep} លើ{/adv} ជើង{/noun} ឆ្វេង{/adj}
+2844433	angkorsovannnaga	អក្សរ​សរសេរ​ដៃ​របស់​គាត់​អាក្រក់​។	អក្សរ{/noun} សរសេរ{/verb} ដៃ{/noun} របស់{/prep} គាត់{/pron} អាក្រក់{/adj}
+11472298	Vethya	ពាក្យដ៏ឈ្លាសវៃ។	ពាក្យ{/noun} ដ៏{/particle} ឈ្លា{} ស{/adj} វៃ{/adj}
+11467365	Vethya	តើខ្ញុំកាន់ជក់ត្រឹមត្រូវទេ?	តើ{/conj} ខ្ញុំ{/pron} កាន់{/prep} ជក់{/verb} ត្រឹមត្រូវ{/adj} ទេ{/particle}
+2852187	angkorsovannnaga	Muiriel ឥឡូវ​អាយុ ២០​ឆ្នាំ​ហើយ​។	Muiriel{} ឥឡូវ{/adv} អាយុ{/noun} ឆ្នាំ{/noun} ហើយ{/adv}
+11517126	Vethya	បិទភ្នែកអ្នក។	បិទ{/verb} ភ្នែក{/noun} អ្នក{/pron}
+3192844	angkorsovannnaga	អត់​ឈឺ​។	អត់{/particle} ឈឺ{/verb}
+2831887	angkorsovannnaga	ខ្ញុំ​ធ្វើការ​ក្នុង​ឱសថស្ថាន​។	ខ្ញុំ{/pron} ធ្វើការ{/verb} ក្នុង{/prep} ឱសថស្ថាន{/noun}
+11468160	Vethya	គ្មានសល់ទឹកសូម្បីតែមួយដំណក់។	គ្មាន{/prep} សល់{/verb} ទឹក{/noun} សូម្បីតែ{/adv} មួយ{/pron} ដំណក់{/noun}
+11467403	Vethya	គាត់បានធ្វើការសម្រេចចិត្តដ៏ឈ្លាសវៃ។	គាត់{/pron} បាន{/verb} ធ្វើ{/verb} ការសម្រេចចិត្ត{/noun} ដ៏{/particle} ឈ្លា{} ស{/adj} វៃ{/adj}
+4484369	angkorsovannnaga	អ្នកចូលចិត្ត ក្រុងកាវ៉ាហ្គឺឈី។	អ្នកចូលចិត្ត{/noun} ក្រុង{/noun} កា{/verb} វ៉ាហ្គឺឈី{}
+4506012	angkorsovannnaga	នៅនេះវិញ ខ្យល់ត្រជាក់ស្រួលមែន ។	នៅ{/prep} នេះ{/det} វិញ{/adv} ខ្យល់{/noun} ត្រជាក់{/adj} ស្រួល{/adj} មែន{/adj}
+3170451	angkorsovannnaga	អង្គុយ​លើ​ថ្ម​ធំ​ចុះ​។	អង្គុយ{/verb} លើ{/adv} ថ្ម{/noun} ធំ{/adj} ចុះ{/verb}
+11486114	Vethya	ឈប់លេងច្រើន!	ឈប់{/verb} លេង{/verb} ច្រើន{/verb}
+3165838	angkorsovannnaga	នាង​ស្វែងរក​សណ្ឋាគារ​។	នាង{/pron} ស្វែងរក{/verb} សណ្ឋាគារ{/noun}
+11466566	Vethya	ខ្ញុំ​មិន​រំភើប​នឹង​គំនិត​នេះ​ទេ។	ខ្ញុំ{/pron} មិន{/particle} រំ{} ភើ{/verb} ប{} នឹង{/particle} គំនិត{/noun} នេះ{/det} ទេ{/particle}
+11498839	Vethya	វៃថម។	វៃ{/adj} ថម{}
+11474976	Vethya	ថែរក្សាសុខភាព។	ថែរក្សា{/verb} សុខភាព{/noun}
+11454354	Vethya	បន្ទប់របស់អ្នកគ្មានសណ្តាប់ធ្នាប់។	បន្ទប់{/noun} របស់{/prep} អ្នក{/pron} គ្មាន{/prep} ស{/adj} ណ្តាប់{} ធ្នាប់{/noun}
+11473579	Vethya	អែងកំពុងធ្វើអ្វីនឹង?	អែ{} ង{/adj} កំពុង{/particle} ធ្វើ{/verb} អ្វី{/det} នឹង{/particle}
+4544755	angkorsovannnaga	យើងឥតខ្វះអីសោះ ។	យើង{/pron} ឥត{/particle} ខ្វះ{/verb} អី{/pron} សោះ{/adv}
+12478091	angkorsovannnaga	ខ្ញុំ កំពុងពិបាកចិត្ត។	ខ្ញុំ{/pron} កំពុង{/particle} ពិបាក{/adj} ចិត្ត{/noun}
+4505986	angkorsovannnaga	ដាក់នៅលើនេះក៏បាន ។	ដាក់{/prep} នៅ{/prep} លើ{/adv} នេះ{/det} ក៏{/conj} បាន{/verb}
+11480987	Vethya	ឈ្នះហើយ?	ឈ្នះ{/verb} ហើយ{/adv}
+4567947	angkorsovannnaga	នាង កំពុងគេងហើយ ។	នាង{/pron} កំពុង{/particle} គេង{/verb} ហើយ{/adv}
+2831769	angkorsovannnaga	ខ្ញុំ​គឺ​និស្សិត​។	ខ្ញុំ{/pron} គឺ{/verb} និស្សិត{/noun}
+11498899	Vethya	អ្នកណាវៃគាត់?	អ្នកណា{/adv} វៃ{/adj} គាត់{/pron}
+5669413	angkorsovannnaga	នៅស្ងៀម!	នៅ{/prep} ស្ងៀម{/adj}
+3773496	angkorsovannnaga	ɑɑ nah!	ɑɑ{} nah{}
+4486590	angkorsovannnaga	អ្នកមិនមែនជាម្ដាយខ្ញុំទេ ។	អ្នក{/pron} មិន{/particle} មែន{/adj} ជា{/prep} ម្ដាយ{/noun} ខ្ញុំ{/pron} ទេ{/particle}
+2831873	angkorsovannnaga	ប្រកប "pretty" យ៉ាង​ម៉េច​?	ប្រកប{/adj} pretty{} យ៉ាង{/prep} ម៉េច{ម្ដេច/adv}
+11486131	Vethya	សត្វស្វាចូលចិត្តផ្លែចេក។	សត្វ{/noun} ស្វា{/noun} ចូលចិត្ត{/verb} ផ្លែ{/noun} ចេក{/noun}
+11472409	Vethya	ចុះហត្ថលេខានៅខាងលើបន្ទាត់នេះ។	ចុះហត្ថលេខា{/verb} នៅ{/prep} ខាងលើ{/noun} បន្ទាត់{/noun} នេះ{/det}
+11491056	Vethya	លាសិនហើយណា។	លាសិនហើយ{/phrase} ណា{/pron}
+11475178	Vethya	ខ្ញុំយល់ស្របដែរ។	ខ្ញុំ{/pron} យល់{/verb} ស្រប{/verb} ដែរ{/adv}
+4505999	angkorsovannnaga	ក្រដាសនៅក្រោមតុ ។	ក្រដាស{/noun} នៅ{/prep} ក្រោម{/prep} តុ{/noun}
+3941412	angkorsovannnaga	តើ​លោក​ឈ្មោះ​អី ?	តើ{/conj} លោក{/pron} ឈ្មោះ{/noun} អី{/pron}
+11491060	Vethya	ឥឡូវកំពុងធ្វីអីនឹង?	ឥឡូវ{/adv} កំពុង{/verb} ធ្វី{} អី{/pron} នឹង{/particle}
+11498880	Vethya	តើនរណាវាយថម?	តើ{/conj} នរណា{/adv} វាយ{/verb} ថម{}
+3781098	angkorsovannnaga	មិនមានទេ ។	មិន{/particle} មាន{/verb} ទេ{/particle}
+2831875	angkorsovannnaga	ប៉ា​យើង​មាន​សៀវភៅ​ច្រើន​។	ប៉ា{/noun} យើង{/pron} មាន{/verb} សៀវភៅ{/noun} ច្រើន{/verb}
+11467475	Vethya	សាមីបានឃើញមុខរបស់ខ្ញុំ។	សាមី{/noun} បាន{/verb} ឃើញ{/verb} មុខ{/prep} របស់{/prep} ខ្ញុំ{/pron}
+5669494	angkorsovannnaga	ខ្ញុំមានសំណួរ។	ខ្ញុំ{/pron} មាន{/verb} សំណួរ{សំនួរ/noun}
+6986239	angkorsovannnaga	ឆ្កែរបស់ខ្ញុំគួរឱ្យស្រលាញ់ណាស់!	ឆ្កែ{/noun} របស់{/prep} ខ្ញុំ{/pron} គួរ{/adj} ឱ្យ{ឲ្យ/prep} ស្រលាញ់{ស្រឡាញ់/verb} ណាស់{/adv}
+11475226	Vethya	ពិភពលោកតូច។	ពិភពលោក{/noun} តូច{/adj}
+11517110	Vethya	បិទវា។	បិទ{/verb} វា{/pron}
+3695367	angkorsovannnaga	ហេតុ​អ្វី​បង​មិន​មក ?	ហេតុ{/noun} អ្វី{/det} បង{/pron} មិន{/particle} មក{/verb}
+2846272	angkorsovannnaga	មិន​សំខាន់​ទេ​។	មិន{/particle} សំខាន់{/adj} ទេ{/particle}
+11481033	Vethya	សូមអរគុណ។	សូម{/particle} អរគុណ{/verb}
+3742090	angkorsovannnaga	កុំខ្មាសអៀនខ្ញុំអី ។	កុំ{/particle} ខ្មាស{/verb} អៀន{/adj} ខ្ញុំ{/pron} អី{/pron}
+11517250	Vethya	គ្រែរបស់អ្នកញ័រ។	គ្រែ{/noun} របស់{/prep} អ្នក{/pron} ញ័រ{/verb}
+4506351	angkorsovannnaga	ថម ចាប់ ម្ហូប ។	ថ{} ម{} ចាប់{/verb} ម្ហូប{/noun}
+11486670	Vethya	មើលក្រោយ។	មើល{/verb} ក្រោយ{/adv}
+2870195	angkorsovannnaga	ថម គិតថា នោះគឺជាគំនិតដ៏អាក្រក់ ។	ថ{} ម{} គិត{/verb} ថា{/conj} នោះ{/det} គឺជា{/verb} គំនិត{/noun} ដ៏{/particle} អាក្រក់{/adj}
+5719948	angkorsovannnaga	ថម គាត់តែងតែភ្លេចភ្លើងសីញ៉ូ។	ថ{} ម{} គាត់{/pron} តែងតែ{/adv} ភ្លេច{/verb} ភ្លើង{/noun} សី{/noun} ញ៉ូ{}
+11467482	Vethya	ហេតុអ្វីបានជាថមធ្វើការងារ?	ហេតុអ្វី{/adv} បានជា{/adv} ថម{} ធ្វើ{/verb} ការងារ{/noun}
+2871730	angkorsovannnaga	គាត់​ហាក់​ដូច​ជា​ខឹង​។	គាត់{/pron} ហាក់{/conj} ដូច{/prep} ជា{/prep} ខឹង{/adj}
+6986728	angkorsovannnaga	ឆ្កែនោះព្រុសខ្លាំងណាស់!	ឆ្កែ{/noun} នោះ{/det} ព្រុស{/noun} ខ្លាំង{/adj} ណាស់{/adv}
+4568031	angkorsovannnaga	ឃ្លានអត់ ?	ឃ្លាន{/adj} អត់{/particle}
+11517121	Vethya	គេបានបិទ។	គេ{/pron} បាន{/verb} បិទ{/verb}
+4568011	angkorsovannnaga	ខ្ញុំសុំទោស ។	ខ្ញុំ{/pron} សុំទោស{/intj}
+12478026	angkorsovannnaga	តើថ្ងៃនេះ ជាថ្ងៃអី?	តើ{/conj} ថ្ងៃនេះ{/adv} ជា{/prep} ថ្ងៃ{/noun} អី{/pron}
+6987350	angkorsovannnaga	ប្ដីខ្ញុំ ជួបជាចៃដន្យ។	ប្ដី{/noun} ខ្ញុំ{/pron} ជួប{/verb} ជា{/prep} ចៃដន្យ{/noun}
+11517142	Vethya	សាលាត្រូវបានបិទ។	សាលា{/noun} ត្រូវ{/verb} បាន{/verb} បិទ{/verb}
+4418311	angkorsovannnaga	ព្រះចន្ទ័រះពេញវង់។	ព្រះ{/noun} ច{/noun} ន្ទ័{} រះ{/verb} ពេញ{/adj} វង់{/verb}
+3742111	angkorsovannnaga	អរគុណច្រើនសំរាប់អាហារពេលល្ងាចនេះ ។	អរគុណ{/verb} ច្រើន{/verb} សំរាប់{សម្រាប់/prep} អាហារពេលល្ងាច{/noun} នេះ{/det}
+3776650	angkorsovannnaga	បាទ ។	បាទ{/noun}
+4423200	angkorsovannnaga	ថ្ងៃនេះអាកាសធាតុក្តៅ។	ថ្ងៃនេះ{/adv} អាកាសធាតុ{/noun} ក្តៅ{}
+11498886	Vethya	ថមវាយខ្ញុំ។	ថម{} វាយ{/verb} ខ្ញុំ{/pron}
+5021524	angkorsovannnaga	តាតូអេបា សូមស្វាគមន៍ !	តា{/noun} តូអេបា{} សូម{/particle} ស្វាគមន៍{/noun}
+4430092	angkorsovannnaga	ថម ទៅផ្ទះ ។	ថ{} ម{} ទៅ{/adv} ផ្ទះ{/noun}
+11517231	Vethya	ដល់ម៉ោងគេង។	ដល់{/prep} ម៉ោង{/noun} គេង{/verb}
+11473609	Vethya	សម្រេចចិត្ត។	សម្រេចចិត្ត{/verb}
+4552890	angkorsovannnaga	ជួបគាត់ពេលណា ទំពាស្ករកៅស៊ូរហូត ។	ជួប{/verb} គាត់{/pron} ពេលណា{/conj} ទំពា{/verb} ស្ករកៅស៊ូ{/noun} រហូត{/prep}
+11486030	Vethya	យកកាទឹកមួយទៀត។	យក{/verb} កា{/verb} ទឹក{/noun} មួយទៀត{/adv}
+11493695	Vethya	គប់វា។	គប់{/verb} វា{/pron}
+4544787	angkorsovannnaga	ឱម្ចាស់ថ្លៃអើយ ហ៊ូមូសនោះឆ្ងាញ់ណាស់ !	ឱ{/name} ម្ចាស់{/noun} ថ្លៃ{/noun} អើយ{/intj} ហ៊ូ{} មូស{/noun} នោះ{/det} ឆ្ងាញ់{/verb} ណាស់{/adv}
+13117242	atitarev	តើអ្នកមានអាយុប៉ុន្មានហើយ?	តើអ្នកមានអាយុប៉ុន្មានហើយ{/phrase}
+11475025	Vethya	ស្វែងរកថម។	ស្វែងរក{/verb} ថម{}
+11517309	Vethya	ខ្ញុំឮសម្រិបជើងនៅខាងក្រៅ។	ខ្ញុំ{/pron} ឮ{/verb} ស{/adj} ម្រិប{} ជើង{/noun} នៅ{/prep} ខាងក្រៅ{/noun}
+4568073	angkorsovannnaga	ខ្ញុំអត់លុយទេ ។	ខ្ញុំ{/pron} អត់{/particle} លុយ{/verb} ទេ{/particle}

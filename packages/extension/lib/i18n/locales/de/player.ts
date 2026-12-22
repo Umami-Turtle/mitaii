@@ -35,5 +35,4 @@ export const player: Translation<typeof en> = {
   'player.keys': 'Zeig auf ein Wort, um es nachzuschlagen. <kbd>E</kbd> speichert die Zeile als Karte, mit Bild und Ton; <kbd>Umschalt</kbd>+<kbd>?</kbd> zeigt alle Tasten.',
   'player.timing': 'Untertitel zu früh oder zu spät? <kbd>Umschalt</kbd>+<kbd>←</kbd> und <kbd>Umschalt</kbd>+<kbd>→</kbd> verschieben sie.',
   'player.searchHeading': 'Untertitel online finden',
-  'player.settingsLink': 'Eine Videodatei von deinem Computer ansehen',
 };

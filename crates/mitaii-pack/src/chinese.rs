@@ -441,7 +441,7 @@ fn header_date(text: &str, marker: &str) -> Option<String> {
 }
 
 /// CC-CEDICT's text, downloaded if needed.
-fn cedict(paths: &Paths) -> Result<String> {
+pub(crate) fn cedict(paths: &Paths) -> Result<String> {
     let path = paths.raw.join("cedict.txt");
     if path.exists() {
         Ok(std::fs::read_to_string(&path)?)

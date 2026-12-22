@@ -23,7 +23,7 @@ export interface SceneSource {
  * Why a scene has no sound (see `Scene.audioMissing`). W51: `textOnly`, a card made after watching
  * from the transcript (MINE-18) with no stored moment, so it has neither picture nor sound.
  */
-export type AudioMissing = 'protectedNeedsTab' | 'protectedFirefox' | 'textOnly';
+export type AudioMissing = 'protectedNeedsTab' | 'protectedFirefox' | 'textOnly' | 'otherLanguage'; // otherLanguage: W71 (ACQ-31)
 
 /** W51 (MINE-09): why a scene has a still instead of the short clip the learner asked for. */
 export type ClipMissing = 'protected' | 'crossOrigin' | 'unsupported' | 'tooLarge' | 'notHeard' | 'storageFull';
@@ -92,6 +92,14 @@ export interface Scene {
   at: number;
 }
 
+/**
+ * W74: what stands for the line of a card that has none (a word and its meaning imported from Anki, or one whose
+ * lines were removed on several devices): the word itself. Only shown, never stored.
+ */
+export function bareScene(card: Pick<Card, 'headword'>): Scene {
+  return { id: '', sentence: card.headword, marks: [[0, card.headword.length]], source: { site: 'web', id: '', title: '', url: '', startMs: 0, endMs: 0 }, hasFrame: false, at: 0 };
+}
+
 /** What the dictionary said when the card was made; kept so the card survives dictionary updates. */
 export interface CardEntry {
   senses: string[];
@@ -125,8 +133,8 @@ export type CardFlag = 'sense' | 'duplicate' | 'speakers' | 'timing' | 'audio' |
 export interface Card {
   id: string;
   lang: string;
-  /** W50 (SRS-27): `pattern`, a grammar pattern marked in a line; its scenes are lines with the pattern. */
-  kind: 'word' | 'sentence' | 'pattern';
+  /** W50 (SRS-27): `pattern`, a grammar pattern marked in a line; its scenes are lines with the pattern. W73 (SRS-34): `writing`, one character to write from memory; no `itemKey`, so it never says anything about knowing a word. */
+  kind: 'word' | 'sentence' | 'pattern' | 'writing';
   /** Knowledge-model key of the word; absent on sentence cards. */
   itemKey?: string;
   headword: string;
@@ -176,7 +184,19 @@ export interface Card {
   /** The learner's memory aid (SRS-13), shown with the answer. */
   mnemonic?: string;
   /** W51 (MINE-21): the note this card became in Anki through AnkiConnect, once sent. */
-  anki?: { noteId: number; sentAt: number };
+  anki?: {
+    noteId: number;
+    sentAt: number;
+    /** W74 (ONB-10, lib/anki-connect/two-way.ts): the scene the note was made from. */
+    scene?: string;
+    /** The newest answer of Anki's that is known here, and the newest given here that Anki knows. */
+    seen?: number;
+    told?: number;
+    /** An answer on its way to Anki. */
+    sending?: { at: number; upTo: number; ease: number };
+    /** Each field as both sides last had it. */
+    base?: Record<string, string>;
+  };
   /** W50 (SRS-22): when the learner retired the card (it is then suspended, with its history kept). */
   retired?: number;
   /** W50 (SRS-22): when the learner last passed over the suggestion to retire it. */
@@ -204,6 +224,8 @@ export interface ReviewLogEntry {
   rating: Rating;
   /** How long the learner took to answer, when the review page measured it. */
   ms?: number;
+  /** W74 (ONB-10): the answer was given in Anki. */
+  from?: 'anki';
   /** The card as it was, so the answer can be undone. */
   before: Pick<Card, 'status' | 'due' | 'memory' | 'introduced'>;
   after: CardMemory;
@@ -257,7 +279,7 @@ export const DAY_MS = 86_400_000;
  */
 export type CardStage = 'recognize' | 'recall' | 'produce' | 'reading' | 'sentence';
 
-const READING_LANGS = new Set(['ja', 'zh']);
+const READING_LANGS = new Set(['ja', 'zh', 'yue']);
 
 export function cardStage(card: Pick<Card, 'kind' | 'memory' | 'lang' | 'reading' | 'headword' | 'scenes'>): CardStage {
   if (card.kind === 'sentence') return 'sentence';

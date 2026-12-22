@@ -26,6 +26,9 @@ import { readyHandler } from '../watch/ready.ts'; // W63 (DISC-03)
 import { syncHandler } from '../watch/sync-handler.ts'; // W63 (ACQ-23)
 import { accountHandler } from '../sources/account.ts'; // W63 (ACQ-25)
 import { germanHandler } from '../lang-details/german-handler.ts'; // W60
+import { comfortHandler } from '../overlay/comfort-handler.ts'; // W70
+import { dataSyncHandler } from '../sync/handler.ts'; // W74 (DATA-04)
+import { profilesHandler } from '../profiles/profiles.ts'; // W74 (DATA-12)
 import type { ModuleHandler } from './types.ts';
 
-export const MODULE_HANDLERS: ModuleHandler[] = [reviewsHandler, aiHandler, portabilityHandler, dictionariesHandler, audioHandler, knowledgeHandler, packsHandler, captureHandler, overlayHandler, onboardingHandler, ttsHandler, ocrHandler, subtitleMemoryHandler, miningHandler, ankiHandler, mangaHandler, readerMenuHandler, libraryHandler, depthHandler, readyHandler, syncHandler, accountHandler, germanHandler, e2eHandler];
+export const MODULE_HANDLERS: ModuleHandler[] = [reviewsHandler, aiHandler, portabilityHandler, dictionariesHandler, audioHandler, knowledgeHandler, packsHandler, captureHandler, overlayHandler, onboardingHandler, ttsHandler, ocrHandler, subtitleMemoryHandler, miningHandler, ankiHandler, mangaHandler, readerMenuHandler, libraryHandler, depthHandler, readyHandler, syncHandler, accountHandler, germanHandler, comfortHandler, dataSyncHandler, profilesHandler, e2eHandler];

@@ -1,0 +1,5 @@
+/* W70 (PLAT-20): shown in the toolbar popup's place, so as wide as the popup. */
+.access { box-sizing: border-box; width: 340px; max-width: 100%; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.access h1 { font-size: 15px; }
+.access ul { margin: 0; padding-inline-start: 18px; overflow-wrap: anywhere; }
+.access .actions { display: flex; flex-wrap: wrap; gap: 8px; }

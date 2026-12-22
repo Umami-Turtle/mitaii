@@ -12,8 +12,9 @@
 import { done, main, result } from '../db.ts';
 import { dumpMain, fingerprint, MEDIA_STORE, portableRows, restoreMain, snapshotCounts, SnapshotError, type Snapshot } from './snapshot.ts';
 import { copyReaderBooks, takeReaderBooks, withReaderBooks } from '../reader/backup.ts'; // W52 (READ-21)
+import { profileDb } from '../profiles/names.ts'; // W74 (DATA-12)
 
-export type BackupReason = 'auto' | 'manual' | 'before-restore' | 'before-import';
+export type BackupReason = 'auto' | 'manual' | 'before-restore' | 'before-import' | 'before-sync';
 
 export interface BackupInfo {
   id: number;
@@ -51,8 +52,8 @@ export const BACKUP_DB = 'mitaii-backups';
 let backupDb: Promise<IDBDatabase> | undefined;
 
 function openBackups(): Promise<IDBDatabase> {
-  backupDb ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(BACKUP_DB, 1);
+  backupDb ??= profileDb(BACKUP_DB).then((name) => new Promise<IDBDatabase>((resolve, reject) => {
+    const req = indexedDB.open(name, 1);
     req.onupgradeneeded = () => {
       const d = req.result;
       d.createObjectStore('backups', { keyPath: 'id', autoIncrement: true });
@@ -67,7 +68,7 @@ function openBackups(): Promise<IDBDatabase> {
       resolve(req.result);
     };
     req.onerror = () => reject(req.error);
-  });
+  }));
   backupDb.catch(() => (backupDb = undefined));
   return backupDb;
 }
@@ -189,7 +190,9 @@ export async function prune(settings?: Pick<BackupSettings, 'keep'>): Promise<nu
   const all = await listBackups();
   const auto = settings ? all.filter((b) => b.reason === 'auto').slice(Math.max(1, settings.keep)) : [];
   const safety = all.filter((b) => b.reason === 'before-restore' || b.reason === 'before-import').slice(SAFETY_KEEP);
-  const drop = [...auto, ...safety].map((b) => b.id);
+  // W74 (DATA-04): the copies from before this browser joined a sync, apart from the others.
+  const sync = all.filter((b) => b.reason === 'before-sync').slice(SAFETY_KEEP);
+  const drop = [...auto, ...safety, ...sync].map((b) => b.id);
   if (drop.length) {
     const db = await openBackups();
     const tx = db.transaction(['backups', 'contents'], 'readwrite');

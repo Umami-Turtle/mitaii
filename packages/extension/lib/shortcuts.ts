@@ -49,7 +49,10 @@ export type ShortcutAction =
   | 'skipSilences'
   | 'coverBar'
   | 'verticalLine'
-  | 'ownFullscreen';
+  | 'ownFullscreen'
+  | 'smallWindow'
+  // W71 (SUB-21)
+  | 'couchMode';
 
 /** When an action may take its key: never steal a site's key for nothing. */
 export type ShortcutScope =
@@ -140,6 +143,10 @@ export const SHORTCUTS: readonly ShortcutInfo[] = [
   shortcut('coverBar', 'Shift+C', 'Panels', 'always'),
   shortcut('verticalLine', 'Shift+V', 'Panels', 'line'),
   shortcut('ownFullscreen', 'Shift+Enter', 'Panels', 'always'),
+  // W70 (PLAT-14): O as in "on top" (YouTube has Shift+P for the video before).
+  shortcut('smallWindow', 'Shift+O', 'Panels', 'always'),
+  // W71 (SUB-21): larger text, and arrows and OK are enough. G as on a game controller.
+  shortcut('couchMode', 'Shift+G', 'Panels', 'always'),
 ];
 
 export const SHORTCUT_INFO = Object.fromEntries(SHORTCUTS.map((s) => [s.action, s])) as Record<ShortcutAction, ShortcutInfo>;

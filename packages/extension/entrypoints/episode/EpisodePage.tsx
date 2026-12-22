@@ -13,6 +13,7 @@ import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { useEffect, useMemo, useState } from 'react';
 import type { Token } from '@mitaii/engine/view';
+import { AfterWatching } from '../../lib/ai/AfterWatching.tsx'; // W72 (AI-11, AI-13, OUT-03)
 import { formatNumber } from '../../lib/i18n/format.ts';
 import { useT } from '../../lib/i18n/react.tsx';
 import type { BulkResult } from '../../lib/mining/bulk.ts';
@@ -56,6 +57,7 @@ function WordRow({ s, view, checked, made, onChange }: { s: Suggestion; view: Ep
   const why = [
     t('mining.episode.times', { count: s.count }),
     s.seriesCount > 0 && t('mining.episode.series', { count: s.seriesCount }),
+    s.plannedCount ? t('next.planned.times', { count: s.plannedCount }) : false, // W73 (MINE-27)
     s.rank != null ? (s.rank <= 2000 ? t('mining.episode.veryCommon') : s.rank <= 10_000 ? t('mining.episode.common') : t('mining.episode.rare')) : t('mining.episode.noRank'),
     s.lookedUp && t('mining.episode.lookedUp'),
   ].filter(Boolean);
@@ -63,7 +65,7 @@ function WordRow({ s, view, checked, made, onChange }: { s: Suggestion; view: Ep
     <li className="episode-word" data-made={made || undefined}>
       <label data-slot="label" className="episode-pick">
         <Checkbox checked={checked} disabled={made} onCheckedChange={(on) => onChange(on === true)} aria-label={t('mining.episode.pickWord', { word: s.headword })}>
-          <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+          <CheckboxIndicator />
         </Checkbox>
         <span className="episode-headword" lang={lang}>
           {s.headword}
@@ -268,7 +270,7 @@ export function EpisodePage() {
                   <li key={i} data-made={madeLines.has(i) || undefined}>
                     <label data-slot="label">
                       <Checkbox checked={lines.has(i)} disabled={madeLines.has(i)} onCheckedChange={(on) => setLines(toggle(lines, i, on === true))} aria-label={t('mining.episode.pickLine', { line: line.text })}>
-                        <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+                        <CheckboxIndicator />
                       </Checkbox>
                       <span lang={lang}>{line.text}</span>
                       {view.moments.includes(i) && <span className="episode-moment"> · {t('mining.episode.withMoment')}</span>}
@@ -280,6 +282,8 @@ export function EpisodePage() {
           </CollapsiblePanel>
         </Collapsible>
       </section>
+
+      <AfterWatching episode={id} lang={lang} />
 
       <footer className="episode-bar">
         <Button disabled={busy || !count} onClick={() => void make()}>

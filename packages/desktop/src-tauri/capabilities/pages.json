@@ -1,0 +1,33 @@
+{
+  "identifier": "pages",
+  "description": "mitaii's own pages. Windows showing other sites are not Tauri's (src/sites.rs) and can call nothing.",
+  "local": true,
+  "windows": ["background", "page-*"],
+  "permissions": [
+    "allow-windows",
+    "allow-open-window",
+    "allow-open-external",
+    "allow-navigate",
+    "allow-focus-window",
+    "allow-close-window",
+    "allow-grants",
+    "allow-grant",
+    "allow-revoke",
+    "allow-net-fetch",
+    "allow-net-stop",
+    "allow-menu-texts",
+    "allow-open-site",
+    "allow-site-answer",
+    "allow-site-tell",
+    "allow-anywhere-start",
+    "allow-anywhere-state",
+    "allow-anywhere-set",
+    "allow-lookup-text",
+    "allow-follow-clipboard",
+    "allow-screen-picture",
+    "allow-pointer",
+    "allow-take-drop",
+    "allow-bridge",
+    "allow-bridge-set"
+  ]
+}

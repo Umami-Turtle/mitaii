@@ -1,0 +1,25 @@
+# mitaii as a package for Arch Linux and its relatives, from the archive scripts/package.ts makes:
+#
+#   bun scripts/package.ts          # target/desktop-package/mitaii-<version>-linux-x86_64.tar.zst, and this file beside it
+#   cd target/desktop-package && makepkg -si
+pkgname=mitaii-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Learn languages from what you read and watch'
+arch=('x86_64')
+url='https://github.com/Umami-Turtle/mitaii'
+license=('AGPL-3.0-or-later')
+# gst-plugins-good has the sound output and MP4: without it no video or sound can play.
+depends=('webkit2gtk-4.1' 'gtk3' 'gst-plugins-good' 'hicolor-icon-theme')
+optdepends=('gst-libav: more kinds of video (H.264, HEVC, AAC)'
+            'wl-clipboard: looking up selected text on Wayland'
+            'xdg-desktop-portal: keys that work everywhere, and reading the screen')
+provides=('mitaii')
+conflicts=('mitaii')
+options=('!strip')
+source=("mitaii-$pkgver-linux-x86_64.tar.zst")
+sha256sums=('@SHA256@')
+
+package() {
+  cp -r "mitaii-$pkgver-linux-x86_64/usr" "$pkgdir/usr"
+}

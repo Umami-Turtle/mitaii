@@ -61,6 +61,8 @@ export const CAPTURE_TEXT = {
   get noTab() {
     return t('capture.noTab');
   },
+  /** W71 (ACQ-31): the video's sound is in another language than its line. */
+  otherLanguage: (language: string) => t('sites.sound.left', { language }),
   fastPlayback: (rate: number) => t('capture.fastPlayback', { rate }),
   /** W51 (MINE-09): why the card keeps a still instead of a clip. */
   clipMissing: (reason: ClipMissing) => t(`miningContent.clip.${reason}`),

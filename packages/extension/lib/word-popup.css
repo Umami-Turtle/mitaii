@@ -22,7 +22,7 @@
   /* Sharp over a busy picture: blur what shows through the translucent backdrop. */
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
-  font-size: 15px;
+  font-size: calc(15px * var(--mitaii-panel-text, 1));
   line-height: 1.4;
   text-align: left;
   pointer-events: none;
@@ -33,31 +33,34 @@
 .popup.pinned { width: min(440px, 80%); }
 
 .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.headword { font-size: 20px; font-weight: 600; }
+.headword { font-size: calc(20px * var(--mitaii-panel-text, 1)); font-weight: 600; }
 .reading { color: var(--wp-soft); }
-.pos, .forms { color: var(--wp-muted); font-size: 12px; }
-.article { font-size: 13px; font-weight: 600; padding: 0 5px; border-radius: 4px; background: var(--wp-raised); }
+.pos, .forms { color: var(--wp-muted); font-size: calc(12px * var(--mitaii-panel-text, 1)); }
+.article { font-size: calc(13px * var(--mitaii-panel-text, 1)); font-weight: 600; padding: 0 5px; border-radius: 4px; background: var(--wp-raised); }
 .article.m { color: var(--wp-masculine); }
 .article.f { color: var(--wp-feminine); }
 .article.n { color: var(--wp-neuter); }
 .gloss { margin-top: 3px; }
+/* W70: what the word means in this line, first in the full panel, larger than anything but the word. */
+.gloss.here { margin: 4px 0 6px; font-size: calc(17px * var(--mitaii-panel-text, 1)); line-height: 1.35; color: var(--wp-strong); }
+.gloss.here .usage-tags { margin-left: 6px; }
 /* W62: what form of its word the word is; the gender in words where the language has no article. */
-.word-form { margin-top: 2px; font-size: 13px; color: var(--wp-soft); }
+.word-form { margin-top: 2px; font-size: calc(13px * var(--mitaii-panel-text, 1)); color: var(--wp-soft); }
 .forms.gender.m { color: var(--wp-masculine); }
 .forms.gender.f { color: var(--wp-feminine); }
 .forms.gender.n { color: var(--wp-neuter); }
-.reading.roman { font-size: 13px; }
+.reading.roman { font-size: calc(13px * var(--mitaii-panel-text, 1)); }
 
 /* Frequency band (DICT-07) and exact rank. */
-.band { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--wp-raised); color: var(--wp-soft); white-space: nowrap; }
+.band { font-size: calc(12px * var(--mitaii-panel-text, 1)); padding: 0 6px; border-radius: 999px; background: var(--wp-raised); color: var(--wp-soft); white-space: nowrap; }
 .band.very-common { color: var(--wp-known); }
 .band.common { color: var(--wp-band-common); }
 .band.rare { color: var(--wp-band-rare); }
-.rank { font-size: 11px; color: var(--wp-muted); }
+.rank { font-size: calc(12px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); }
 
-.parts { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; align-items: stretch; font-size: 13px; }
+.parts { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; align-items: stretch; font-size: calc(13px * var(--mitaii-panel-text, 1)); }
 .part { display: flex; flex-direction: column; padding: 2px 6px; border-radius: 5px; background: var(--wp-raised); }
-.part small { color: var(--wp-muted); font-size: 11px; }
+.part small { color: var(--wp-muted); font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 .plus { align-self: center; color: var(--wp-muted); }
 
 /* Full panel. */
@@ -71,7 +74,7 @@
   display: inline-grid;
   place-items: center;
   align-self: center;
-  font-size: 11px;
+  font-size: calc(12px * var(--mitaii-panel-text, 1));
   background: var(--wp-raised);
   color: var(--wp-ink);
   cursor: pointer;
@@ -79,10 +82,10 @@
 .play:hover { background: var(--wp-raised-hover); }
 .play:focus-visible, .section-head:focus-visible { outline: 2px solid var(--wp-accent); outline-offset: 2px; }
 .play[aria-busy='true'] { opacity: 0.6; }
-.audio-label { font-size: 11px; color: var(--wp-muted); margin-top: 2px; }
+.audio-label { font-size: calc(12px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); margin-top: 2px; }
 .audio-label.voice { color: var(--wp-voice); }
 .audio-label a { color: inherit; }
-.play.small { width: 18px; height: 18px; font-size: 8px; pointer-events: auto; }
+.play.small { width: 18px; height: 18px; font-size: calc(9px * var(--mitaii-panel-text, 1)); pointer-events: auto; }
 .play-group { display: inline-flex; align-items: center; gap: 2px; align-self: center; }
 .play-more {
   all: unset;
@@ -91,7 +94,7 @@
   height: 24px;
   display: inline-grid;
   place-items: center;
-  font-size: 10px;
+  font-size: calc(12px * var(--mitaii-panel-text, 1));
   border-radius: 4px;
   color: var(--wp-muted);
   cursor: pointer;
@@ -100,8 +103,8 @@
 .play-more:focus-visible, .audio-choice:focus-visible { outline: 2px solid var(--wp-accent); outline-offset: 1px; }
 .play-more[aria-expanded='true'] { color: var(--wp-ink); }
 .audio-label.none { color: var(--wp-muted); font-style: italic; }
-.audio-offer { font-size: 12px; margin-top: 4px; color: var(--wp-soft); }
-.audio-offer small { display: block; color: var(--wp-muted); font-size: 11px; }
+.audio-offer { font-size: calc(12px * var(--mitaii-panel-text, 1)); margin-top: 4px; color: var(--wp-soft); }
+.audio-offer small { display: block; color: var(--wp-muted); font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 .audio-menu { list-style: none; margin: 4px 0 0; padding: 4px; border-radius: 6px; background: var(--wp-raised); display: grid; gap: 1px; max-height: 160px; overflow: auto; }
 .audio-choice {
   all: unset;
@@ -110,7 +113,7 @@
   width: 100%;
   padding: 3px 6px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: calc(12px * var(--mitaii-panel-text, 1));
   line-height: 1.3;
   color: var(--wp-ink);
   cursor: pointer;
@@ -118,8 +121,8 @@
 .audio-choice:hover { background: var(--wp-raised-hover); }
 .audio-choice.current { font-weight: 600; }
 .audio-choice.voice { color: var(--wp-voice); }
-.audio-empty { font-size: 12px; color: var(--wp-muted); padding: 3px 6px; }
-.grammar { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--wp-soft); }
+.audio-empty { font-size: calc(12px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); padding: 3px 6px; }
+.grammar { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: calc(13px * var(--mitaii-panel-text, 1)); color: var(--wp-soft); }
 .grammar small { color: var(--wp-muted); }
 
 .dict { margin-top: 8px; border-top: 1px solid var(--wp-border); padding-top: 4px; }
@@ -131,7 +134,7 @@
   gap: 6px;
   width: 100%;
   padding: 2px 0;
-  font-size: 11px;
+  font-size: calc(12px * var(--mitaii-panel-text, 1));
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -143,9 +146,9 @@
 .section-body { margin-top: 2px; }
 
 .entry + .entry, .hit + .hit { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--wp-border); }
-.entry-head b { font-size: 18px; }
+.entry-head b { font-size: calc(18px * var(--mitaii-panel-text, 1)); }
 .entry-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-.facts { color: var(--wp-muted); font-size: 12px; }
+.facts { color: var(--wp-muted); font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 .facts.mono { font-style: italic; }
 ol { margin: 4px 0 0; padding-left: 1.4em; }
 li small { color: var(--wp-muted); }
@@ -153,9 +156,9 @@ li.active { color: var(--wp-strong); background: var(--wp-active-bg); border-rad
 li.active::marker { color: var(--wp-accent); font-weight: 700; }
 li:not(.active) { color: var(--wp-soft); }
 .lines > div + div { margin-top: 2px; }
-.examples { margin: 2px 0 4px; font-size: 13px; color: var(--wp-soft); }
+.examples { margin: 2px 0 4px; font-size: calc(13px * var(--mitaii-panel-text, 1)); color: var(--wp-soft); }
 .example small { display: block; color: var(--wp-muted); }
-.meta-line { margin-top: 4px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.meta-line { margin-top: 4px; font-size: calc(13px * var(--mitaii-panel-text, 1)); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .meta-line small { color: var(--wp-muted); }
 .ipa { color: var(--wp-soft); }
 
@@ -166,24 +169,57 @@ li:not(.active) { color: var(--wp-soft); }
 .mora.drop { border-right: 2px solid var(--wp-pitch); }
 .mora.devoice { opacity: 0.6; }
 .mora.nasal { text-decoration: underline dotted; }
-.pitch-num { margin-left: 4px; font-size: 11px; color: var(--wp-muted); }
+.pitch-num { margin-left: 4px; font-size: calc(12px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); }
 
 /* Character breakdown. */
 .char { display: flex; gap: 10px; align-items: center; }
 .char + .char { margin-top: 4px; }
-.char-glyph { font-size: 26px; line-height: 1.1; min-width: 1.2em; text-align: center; }
-.char-info { font-size: 13px; }
+.char-glyph { font-size: calc(26px * var(--mitaii-panel-text, 1)); line-height: 1.1; min-width: 1.2em; text-align: center; }
+.char-info { font-size: calc(13px * var(--mitaii-panel-text, 1)); }
 .char-readings { display: flex; gap: 10px; color: var(--wp-soft); }
 .char-readings .kun { color: var(--wp-muted); }
 .char-meaning { color: var(--wp-soft); }
-.char-facts { color: var(--wp-muted); font-size: 12px; }
+.char-facts { color: var(--wp-muted); font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 
 .note:empty { display: none; }
-.note { margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: var(--wp-raised); font-size: 13px; }
+.note { margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: var(--wp-raised); font-size: calc(13px * var(--mitaii-panel-text, 1)); }
 .note small { color: var(--wp-muted); }
 
-.foot { margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; font-size: 11px; color: var(--wp-muted); }
+.foot { margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; font-size: calc(12px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); }
 .foot .keys { min-width: 0; }
+/* W70: in the full panel the state and the keys stay in sight while the meanings scroll, on the panel's own colour. */
+.popup.pinned .foot {
+  position: sticky;
+  bottom: -10px;
+  margin: 8px -12px -10px;
+  padding: 7px 12px 9px;
+  border-top: 1px solid var(--wp-border);
+  background: linear-gradient(var(--wp-bg), var(--wp-bg)), var(--wp-bg);
+}
+/* A very low picture has no room to spare for them. */
+@container (max-height: 300px) { .popup.pinned .foot:not(.actions) { position: static; } }
+/* W70 (UX-06): with a finger, buttons for what the keys do, large enough to hit (44 px, WCAG 2.5.5). */
+.popup.touch { pointer-events: auto; }
+.foot.actions { justify-content: flex-start; gap: 8px; }
+.panel-action {
+  all: unset;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--wp-border);
+  border-radius: 8px;
+  background: var(--wp-raised);
+  color: var(--wp-ink);
+  font-size: calc(15px * var(--mitaii-panel-text, 1));
+  cursor: pointer;
+}
+.panel-action.primary { border-color: var(--wp-accent); color: var(--wp-accent); font-weight: 600; }
+.panel-action:focus-visible { outline: 2px solid var(--wp-accent); outline-offset: 2px; }
+.popup.touch :is(.play, .play-more) { width: 36px; height: 36px; }
+.popup.touch :is(.text-button, .link-out, .section-head) { min-height: 32px; display: inline-flex; align-items: center; }
+.popup.touch .section-head { display: flex; }
 .chip { padding: 1px 7px; border-radius: 999px; background: var(--wp-raised); color: var(--wp-soft); white-space: nowrap; }
 .chip.known { color: var(--wp-known); }
 .chip.learning { color: var(--wp-learning); }
@@ -192,13 +228,13 @@ li:not(.active) { color: var(--wp-soft); }
 /* The learner's note (KNOW-23). */
 .note.empty { background: none; padding: 0; }
 .note-text { white-space: pre-wrap; }
-.note-tags { color: var(--wp-muted); font-size: 12px; }
+.note-tags { color: var(--wp-muted); font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 .note-input {
   box-sizing: border-box;
   width: 100%;
   resize: vertical;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--mitaii-panel-text, 1));
   color: var(--wp-ink);
   background: var(--wp-bg);
   border: 1px solid var(--wp-border);
@@ -209,7 +245,7 @@ li:not(.active) { color: var(--wp-soft); }
 .note-actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .text-button {
   all: unset;
-  font-size: 12px;
+  font-size: calc(12px * var(--mitaii-panel-text, 1));
   color: var(--wp-accent);
   cursor: pointer;
 }
@@ -217,37 +253,47 @@ li:not(.active) { color: var(--wp-soft); }
 .text-button:focus-visible { outline: 2px solid var(--wp-accent); outline-offset: 2px; border-radius: 2px; }
 
 /* Why the word is in its state, and Undo for an automatic change (KNOW-14). */
-.wp-reason { margin: 2px 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 12px; color: var(--wp-muted); }
+.wp-reason { margin: 2px 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: calc(12px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); }
 .wp-undo { display: inline-flex; align-items: baseline; gap: 4px; }
 .wp-undo:disabled { opacity: 0.6; cursor: default; text-decoration: none; }
-.wp-kbd { padding: 0 4px; border-radius: 3px; background: var(--wp-raised); color: var(--wp-soft); font: inherit; font-size: 10px; }
+.wp-kbd { padding: 0 4px; border-radius: 3px; background: var(--wp-raised); color: var(--wp-soft); font: inherit; font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 .wp-error { color: var(--wp-feminine); }
 .wp-muted { color: var(--wp-muted); }
 
 /* What AI help produced (AI-01, LANG-04): always labelled, never mistaken for the dictionary. */
-.wp-ai-badge { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; background: var(--wp-ai-bg); color: var(--wp-ai); font-size: 10px; font-weight: 700; letter-spacing: 0.03em; vertical-align: 1px; white-space: nowrap; }
+.wp-ai-badge { display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; background: var(--wp-ai-bg); color: var(--wp-ai); font-size: calc(12px * var(--mitaii-panel-text, 1)); font-weight: 700; letter-spacing: 0.03em; vertical-align: 1px; white-space: nowrap; }
 .wp-ai-badge.wp-inline { margin: 0 0 0 6px; }
-.wp-ai-pick { margin-top: 3px; font-size: 13px; }
+.wp-ai-pick { margin-top: 3px; font-size: calc(13px * var(--mitaii-panel-text, 1)); }
 .wp-ai-block { margin-top: 8px; padding: 6px 8px; border-radius: 6px; border-left: 3px solid var(--wp-ai); background: var(--wp-ai-bg); }
-.wp-ai-head { font-size: 11px; font-weight: 600; color: var(--wp-ai); }
+.wp-ai-head { font-size: calc(12px * var(--mitaii-panel-text, 1)); font-weight: 600; color: var(--wp-ai); }
 .wp-ai-head .wp-ai-badge { background: none; padding: 0; margin-right: 4px; }
 .wp-ai-gloss { color: var(--wp-strong); }
-.wp-ai-where { display: block; color: var(--wp-muted); font-size: 11px; }
+.wp-ai-where { display: block; color: var(--wp-muted); font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 li.wp-ai-sense { box-shadow: inset 3px 0 0 var(--wp-ai); padding-left: 4px; }
 .wp-translate { margin: 2px 0; }
 .wp-translate-button { display: inline-flex; align-items: baseline; }
-.wp-ai-translation { margin: 1px 0 3px; font-size: 13px; color: var(--wp-ink); }
-.wp-ai-translation small { display: block; font-size: 11px; }
+.wp-ai-translation { margin: 1px 0 3px; font-size: calc(13px * var(--mitaii-panel-text, 1)); color: var(--wp-ink); }
+.wp-ai-translation small { display: block; font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 
 /* W45 (DICT-21): usage tags as small chips; the ones a learner must not miss stand out. */
 .usage-tags { display: inline-flex; flex-wrap: wrap; gap: 3px; vertical-align: baseline; }
-.usage-tag { font-size: 11px; line-height: 1.5; padding: 0 6px; border-radius: 999px; background: var(--wp-raised); color: var(--wp-soft); white-space: nowrap; }
+.usage-tag { font-size: calc(12px * var(--mitaii-panel-text, 1)); line-height: 1.5; padding: 0 6px; border-radius: 999px; background: var(--wp-raised); color: var(--wp-soft); white-space: nowrap; }
 .usage-tag.important { color: var(--wp-learning); box-shadow: inset 0 0 0 1px currentColor; }
 
-/* W45: "Open in dictionary" (DICT-18) and the links out (DICT-20). */
-.panel-tools { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 2px 0 4px; font-size: 12px; }
+/* W70: the panel's last line (a note, "Open in dictionary" (DICT-18), "More") and what More holds: how common
+   the word is, how often it was met, and the links out (DICT-20). */
+.popup [hidden] { display: none; }
+.panel-tools { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 10px 0 0; font-size: calc(13px * var(--mitaii-panel-text, 1)); }
+.panel-tools .note.empty { margin: 0; }
+.panel-tools .text-button { padding: 3px 0; font-size: inherit; }
+.panel-more-toggle { margin-left: auto; }
+.panel-more-toggle::after { content: ' ▾'; }
+.panel-more-toggle[aria-expanded='true']::after { content: ' ▴'; }
+.panel-more { display: grid; gap: 4px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--wp-border); font-size: calc(13px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); }
+.panel-more > * { margin: 0; font-size: inherit; }
+.panel-more .text-button { justify-self: start; }
 .links-out { color: var(--wp-muted); }
-.links-out small { font-size: 12px; }
+.links-out small { font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 .link-out { color: var(--wp-accent); text-decoration: none; }
 .link-out:hover { text-decoration: underline; }
 .link-out:focus-visible { outline: 2px solid var(--wp-accent); outline-offset: 2px; border-radius: 2px; }
@@ -274,55 +320,66 @@ li.wp-ai-sense { box-shadow: inset 3px 0 0 var(--wp-ai); padding-left: 4px; }
   background: linear-gradient(var(--wp-bg), var(--wp-bg)), linear-gradient(var(--wp-bg), var(--wp-bg)), var(--wp-bg);
   color: var(--wp-ink);
   box-shadow: var(--wp-shadow);
-  font-size: 14px;
+  font-size: calc(14px * var(--mitaii-panel-text, 1));
   line-height: 1.35;
   text-align: left;
   pointer-events: auto;
 }
 .nested-popup:focus-visible { outline: 2px solid var(--wp-accent); }
 .nested-head { display: flex; align-items: baseline; gap: 6px; }
-.nested-head b { font-size: 16px; }
-.nested-close { all: unset; margin-left: auto; padding: 0 4px; cursor: pointer; color: var(--wp-muted); font-size: 15px; line-height: 1; }
+.nested-head b { font-size: calc(16px * var(--mitaii-panel-text, 1)); }
+.nested-close { all: unset; margin-left: auto; padding: 0 4px; cursor: pointer; color: var(--wp-muted); font-size: calc(15px * var(--mitaii-panel-text, 1)); line-height: 1; }
 .nested-close:hover { color: var(--wp-ink); }
 .nested-close:focus-visible { outline: 2px solid var(--wp-accent); border-radius: 2px; }
 .nested-gloss { margin-top: 2px; }
-.nested-hint { display: block; margin-top: 3px; font-size: 11px; color: var(--wp-muted); }
+.nested-hint { display: block; margin-top: 3px; font-size: calc(12px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); }
 /* W54: read and by ear (KNOW-19), and known relatives (KNOW-20), under the reason. */
-.wp-knowing { margin: 0 0 4px; font-size: 12px; color: var(--wp-muted); }
+.wp-knowing { margin: 0 0 4px; font-size: calc(12px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); }
 .wp-knowing-family span[lang] { color: var(--wp-text, inherit); font-weight: 600; }
 
 /* W57: the case or preposition a German meaning takes (LANG-24), the pack's pitch accent (LANG-34),
    and each character's way to its page and whether it is known (LANG-35, LANG-36). */
-.governs { padding: 0 6px; border: 1px solid var(--wp-border); border-radius: 999px; font-size: 12px; color: var(--wp-soft); white-space: nowrap; }
-.grammar.governs-line .governs { font-size: 13px; }
+.governs { padding: 0 6px; border: 1px solid var(--wp-border); border-radius: 999px; font-size: calc(12px * var(--mitaii-panel-text, 1)); color: var(--wp-soft); white-space: nowrap; }
+.grammar.governs-line .governs { font-size: calc(13px * var(--mitaii-panel-text, 1)); }
 .pitch-other { margin-left: 2px; }
 .char { position: relative; }
-.char-open { margin-left: auto; align-self: flex-start; font-size: 15px; padding: 0 4px; }
-.char-known { font-size: 12px; color: var(--wp-muted); }
+.char-open { margin-left: auto; align-self: flex-start; font-size: calc(15px * var(--mitaii-panel-text, 1)); padding: 0 4px; }
+.char-known { font-size: calc(12px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); }
 .char-known.known { color: var(--wp-known); }
 .reading-choice { font-size: 0.85em; opacity: 0.8; margin-top: 2px; }
 .reading-choice .rc-reading { font-weight: 600; }
 
 /* W64 (DICT-13): the meanings to choose from before the word's own shows. */
-.guess-ask { margin-top: 3px; color: var(--wp-muted); font-size: 13px; }
+.guess-ask { margin-top: 3px; color: var(--wp-muted); font-size: calc(13px * var(--mitaii-panel-text, 1)); }
 .guess-list { display: grid; gap: 3px; margin: 4px 0 0; padding: 0; list-style: none; }
 .guess-list li { display: flex; align-items: baseline; gap: 8px; }
-.guess-list kbd { flex: none; min-width: 1.3em; padding: 0 3px; border-radius: 4px; background: var(--wp-raised); color: var(--wp-soft); font: inherit; font-size: 12px; text-align: center; }
+.guess-list kbd { flex: none; min-width: 1.3em; padding: 0 3px; border-radius: 4px; background: var(--wp-raised); color: var(--wp-soft); font: inherit; font-size: calc(12px * var(--mitaii-panel-text, 1)); text-align: center; }
 .guess-wait { color: var(--wp-muted); }
-.guess-verdict { font-size: 13px; color: var(--wp-muted); }
+.guess-verdict { font-size: calc(13px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); }
 .guess-verdict.right { color: var(--wp-known); }
 
 /* W60: German words: twins, old and short spellings, phrases, English relatives, confusable words. */
-.de-note { margin-top: 3px; font-size: 13px; color: var(--wp-soft); }
-.de-note small { color: var(--wp-muted); font-size: 12px; }
+.de-note { margin-top: 3px; font-size: calc(13px * var(--mitaii-panel-text, 1)); color: var(--wp-soft); }
+.de-note small { color: var(--wp-muted); font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 /* W61: notes on Japanese and Chinese words (lib/lang-details/cjk.ts). */
-.cjk-note { margin-top: 3px; font-size: 13px; color: var(--wp-soft); }
-.cjk-note small { color: var(--wp-muted); font-size: 12px; }
+.cjk-note { margin-top: 3px; font-size: calc(13px * var(--mitaii-panel-text, 1)); color: var(--wp-soft); }
+.cjk-note small { color: var(--wp-muted); font-size: calc(12px * var(--mitaii-panel-text, 1)); }
 .de-word { font-weight: 600; }
 .de-twins.unsure, .de-false { color: var(--wp-learning); }
 .de-twins.unsure .de-word, .de-false .de-word { color: var(--wp-ink); }
 .de-together .de-word { font-weight: 400; color: var(--wp-ink); }
-.de-confused-open { font-size: 13px; }
+.de-confused-open { font-size: calc(13px * var(--mitaii-panel-text, 1)); }
 .de-sides { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin-top: 4px; padding: 4px 8px; border-radius: 6px; background: var(--wp-raised); color: var(--wp-ink); }
 .de-side { display: contents; }
 .de-difference { grid-column: 1 / -1; margin-top: 2px; color: var(--wp-soft); }
+/* W73 (KNOW-17): the grammar patterns a word is part of, with the grammar lens on. */
+.wp-lens { margin: 4px 0; padding: 4px 0 4px 8px; border-inline-start: 2px dotted var(--wp-known); font-size: calc(12.5px * var(--mitaii-panel-text, 1)); }
+.wp-lens-item + .wp-lens-item { margin-top: 6px; }
+.wp-lens-item + .wp-lens-item > .wp-lens-label { display: none; }
+.wp-lens-label { font-size: calc(11px * var(--mitaii-panel-text, 1)); color: var(--wp-muted); }
+.wp-lens-name { font-weight: 600; }
+.wp-lens-mark { all: unset; cursor: pointer; color: var(--wp-muted); text-decoration: underline; text-underline-offset: 2px; font-size: calc(12px * var(--mitaii-panel-text, 1)); }
+.wp-lens-mark:hover { color: inherit; }
+.wp-lens-mark:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+/* W70: the word marked in a sentence, in place of the browser's bright yellow. */
+.popup mark { background: var(--wp-active-bg); color: inherit; font-weight: 600; border-radius: 2px; }

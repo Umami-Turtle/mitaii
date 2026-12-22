@@ -4,8 +4,8 @@
  * A fix is kept as an operation on the line it was made on (its start and its text as shown then),
  * never as a copy of the track: the track's own lines stay as they came, and the fixes are laid over
  * them wherever the title is played again, whichever copy of the track it is. An operation whose line
- * is not in the track (another file, other cleanup options) is left out rather than applied to the
- * wrong line.
+ * is not in the track (other cleanup options) is left out rather than applied to the wrong line. In another
+ * file of the episode, with other times, a line is found by its words (W71, SUB-81).
  *
  * Fixes are kept per title in `storage.local` under `subtitleFixes`, next to the timing kept for the
  * same title (`timing`, lib/session.ts), and undone one at a time, last first.
@@ -19,6 +19,9 @@ import { browser } from 'wxt/browser';
 export interface LineRef {
   startMs: number;
   text: string;
+  /** W71 (SUB-81): the lines around it, which tell two lines with the same words apart in another file. */
+  before?: string;
+  after?: string;
 }
 
 export type FixOp =
@@ -56,6 +59,34 @@ export function findLine(cues: readonly Cue[], ref: LineRef): number {
   return best;
 }
 
+/** W71 (SUB-81): what another release's copy of a line shares with it: the words, not the dots, dashes or line breaks. */
+const wordsOf = (s: string) => s.normalize('NFKC').toLowerCase().replace(/<[^>]*>|\{\\[^}]*\}/g, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+/** A shorter line found once still has to be near its old time: “Ja.” is said often. */
+const TELLING = 8;
+const NEAR_MS = 60_000;
+
+/**
+ * W71 (SUB-81): the same line in another file of the episode, whatever its time there: the only one with these
+ * words, or the only one with the same line before or after it. Undefined when that is not clear: no fix is better
+ * than one on the wrong line.
+ */
+export function findElsewhere(cues: readonly Cue[], ref: LineRef): number {
+  const words = wordsOf(ref.text);
+  if (!words) return -1;
+  const same = cues.flatMap((c, i) => (wordsOf(c.text) === words ? [i] : []));
+  const beside = (i: number, by: -1 | 1, text: string | undefined) => Boolean(text && wordsOf(text)) && wordsOf(cues[i + by]?.text ?? '') === wordsOf(text!);
+  if (same.length === 1) {
+    const [i] = same as [number];
+    return words.length >= TELLING || Math.abs(cues[i]!.startMs - ref.startMs) <= NEAR_MS || beside(i, -1, ref.before) || beside(i, 1, ref.after) ? i : -1;
+  }
+  for (const agree of [(i: number) => beside(i, -1, ref.before) && beside(i, 1, ref.after), (i: number) => beside(i, -1, ref.before) || beside(i, 1, ref.after)]) {
+    const left = same.filter(agree);
+    if (left.length === 1) return left[0]!;
+    if (left.length) return -1;
+  }
+  return -1;
+}
+
 /** The fixed text, joined as the line's own language joins words: Japanese and Chinese without a space. */
 export function joinTexts(a: string, b: string): string {
   const tight = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}、。，！？]$/u.test(a.trimEnd()) && /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(b.trimStart());
@@ -72,13 +103,17 @@ export function splitTime(cue: Pick<Cue, 'startMs' | 'endMs' | 'text'>, offset: 
 
 /** Applies one operation; false when its line is not there (nothing changes then). */
 function applyOne(cues: FixedCue[], op: FixOp): boolean {
-  const i = findLine(cues, op.at);
+  let i = findLine(cues, op.at);
+  // W71 (SUB-81): another file of the episode has its own times: the words go over, the times stay the file's.
+  const elsewhere = i < 0;
+  if (elsewhere) i = findElsewhere(cues, op.at);
   if (i < 0) return false;
   const cue = cues[i]!;
   switch (op.kind) {
     case 'edit': {
-      const startMs = op.startMs ?? cue.startMs;
-      const endMs = op.endMs ?? cue.endMs;
+      if (elsewhere && op.text === undefined) return false;
+      const startMs = elsewhere ? cue.startMs : (op.startMs ?? cue.startMs);
+      const endMs = elsewhere ? cue.endMs : (op.endMs ?? cue.endMs);
       if (!(endMs > startMs)) return false;
       const text = op.text ?? cue.text;
       if (!text.trim()) return false;
@@ -90,22 +125,25 @@ function applyOne(cues: FixedCue[], op: FixOp): boolean {
     }
     case 'merge': {
       const next = cues[i + 1];
-      if (!next || next.startMs !== op.next.startMs || squash(next.text) !== squash(op.next.text)) return false;
+      if (!next || (elsewhere ? wordsOf(next.text) !== wordsOf(op.next.text) : next.startMs !== op.next.startMs || squash(next.text) !== squash(op.next.text))) return false;
       const words = cue.words && next.words ? [...cue.words, ...next.words] : undefined;
       cues.splice(i, 2, { ...cue, text: joinTexts(cue.text, next.text), endMs: Math.max(cue.endMs, next.endMs), ...(words ? { words } : { words: undefined }), fixed: true });
       if (!words) delete cues[i]!.words;
       return true;
     }
     case 'split': {
+      // Only a line written the same has the same place to cut.
+      if (elsewhere && cue.text !== op.at.text) return false;
+      const splitMs = elsewhere ? splitTime(cue, op.offset) : op.splitMs;
       const first = cue.text.slice(0, op.offset).trim();
       const second = cue.text.slice(op.offset).trim();
-      if (!first || !second || !(op.splitMs > cue.startMs && op.splitMs < cue.endMs)) return false;
+      if (!first || !second || !(splitMs > cue.startMs && splitMs < cue.endMs)) return false;
       const { words, ...rest } = cue;
-      const a: FixedCue = { ...rest, text: first, endMs: op.splitMs, fixed: true };
-      const b: FixedCue = { ...rest, text: second, startMs: op.splitMs, fixed: true };
+      const a: FixedCue = { ...rest, text: first, endMs: splitMs, fixed: true };
+      const b: FixedCue = { ...rest, text: second, startMs: splitMs, fixed: true };
       if (words) {
-        a.words = words.filter((w) => w.startMs < op.splitMs);
-        b.words = words.filter((w) => w.startMs >= op.splitMs);
+        a.words = words.filter((w) => w.startMs < splitMs);
+        b.words = words.filter((w) => w.startMs >= splitMs);
       }
       cues.splice(i, 1, a, b);
       return true;
@@ -131,8 +169,11 @@ export function applyFixes(cues: readonly Cue[], ops: readonly FixOp[]): Applied
   return { cues: out, applied, missing: ops.length - applied };
 }
 
-/** What a line is, as an operation remembers it. */
-export const refOf = (cue: Cue): LineRef => ({ startMs: cue.startMs, text: cue.text });
+/** What a line is, as an operation remembers it; `cues` and its place in them add the lines around it. */
+export function refOf(cue: Cue, cues: readonly Cue[] = [], index = -1): LineRef {
+  const [before, after] = index < 0 ? [] : [cues[index - 1]?.text, cues[index + 1]?.text];
+  return { startMs: cue.startMs, text: cue.text, ...(before && { before }), ...(after && { after }) };
+}
 
 // ------------------------------------------------------------------------------- SUB-71: export
 

@@ -1,0 +1,23 @@
+/** W75 (DICT-25): the page that reports a mistake in a dictionary entry (the panel's link is in dictPanel.ts). */
+export const report = {
+  'report.title': 'Report a mistake',
+  'report.noEntry': 'There is no dictionary entry here. Open the word’s panel and choose “Report a mistake” there.',
+  'report.what': 'What is wrong?',
+  'report.kind.meaning': 'A meaning is wrong',
+  'report.kind.missing': 'A meaning is missing',
+  'report.kind.reading': 'The reading is wrong',
+  'report.kind.remove': 'This word does not exist',
+  'report.kind.other': 'Something else',
+  'report.which': 'Which meaning?',
+  'report.should': 'What should it say?',
+  'report.why': 'How do you know? (optional)',
+  'report.whyHint': 'A dictionary, a grammar, or “native speaker” is enough.',
+  'report.send': 'Send to mitaii',
+  'report.sendHint': 'Opens GitHub in a new tab with the text above filled in. Nothing is sent before you press the button there, and it needs a GitHub account. Reports there are public.',
+  'report.preview': 'What the report says',
+  'report.copy': 'Copy the report',
+  'report.copied': 'Copied',
+  'report.source': 'Correct it at the source',
+  'report.sourceHint': 'This entry comes from these open dictionaries. A correction there helps everyone, and reaches mitaii with a later dictionary update.',
+  'report.incomplete': 'Write what it should say first.',
+} as const;

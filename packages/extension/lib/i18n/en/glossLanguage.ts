@@ -5,4 +5,8 @@ export const glossLanguage = {
   'gloss.browserDefault': 'Same as the browser ({language})',
   'gloss.monolingualLabel': 'Definitions in the language you are learning',
   'gloss.monolingualDescription': 'Where the dictionary has them (German today), show definitions written in the language itself instead of translations.',
+  // W75 (LANG-13)
+  'gloss.throughLabel': 'Learn {language} through',
+  'gloss.throughDescription': 'Practise two languages at once: meanings and the second subtitle line come in this language.',
+  'gloss.throughOwn': 'Your language ({language})',
 } as const;

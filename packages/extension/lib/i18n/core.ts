@@ -10,6 +10,7 @@
  * the background. In a page or the background `index.ts` has added everything, so `t` from either
  * module is the same function with the same state.
  */
+import { onDesktop } from '../desktop.ts'; // W84
 import { content } from './en/content.ts';
 import type { en } from './en/index.ts';
 import { browserUiLanguage, readInterfaceLanguage, watchInterfaceLanguage } from './setting.ts';
@@ -149,6 +150,7 @@ export function formatMessage(message: Message, params: Record<string, ParamValu
 
 /** The text for `key` in the interface language, with `params` filled in. */
 export function t<K extends Key>(key: K, ...[params]: Args<K>): string {
+  if (onDesktop && `desktop.at.${key}` in source) key = `desktop.at.${key}` as K; // W84: the desktop app's wording
   let locale = current;
   let message: Message | undefined = locale === SOURCE_LOCALE ? undefined : texts[key];
   if (message === undefined) {

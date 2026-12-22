@@ -14,7 +14,7 @@
 .library-page section { display: flex; flex-direction: column; gap: 10px; }
 .library-page [data-slot="tabs-panel"] { padding-top: 14px; }
 .lib-indexing:empty { display: none; }
-.lib-status:empty { display: none; }
+.lib-status:empty, .next-status:empty { display: none; }
 
 /* The list */
 .lib-filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 20px; }
@@ -106,3 +106,17 @@ mark { background: color-mix(in srgb, var(--accent-new, #f5c542) 35%, transparen
 /* W64 (DISC-11): the lines understood now, readable, with room under the explanation. */
 .lib-again [data-slot="collapsible-panel"]:not([hidden]) { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
 .lib-again .lib-scene-text { color: var(--ui-foreground); }
+
+/* W73: what next, the learner's list, articles from the feeds. */
+.next-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+.next-pick { display: flex; align-items: center; gap: 8px 16px; padding: 10px 16px; }
+.next-pick + .next-pick { border-top: 1px solid var(--ui-border); }
+.next-pick-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.next-pick > [data-slot="button"] { flex: none; }
+.lib-next, .lib-feeds { margin-bottom: 8px; }
+.next-form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 8px 0 4px; }
+.next-form [data-slot="field"] { align-self: stretch; max-width: 480px; }
+.next-jiten { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.next-jiten-which { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.next-jiten-which p { flex-basis: 100%; margin: 0; }
+@media (max-width: 520px) { .next-pick { flex-wrap: wrap; } }

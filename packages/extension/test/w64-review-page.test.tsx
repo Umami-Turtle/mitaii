@@ -211,6 +211,7 @@ describe('after the session, and credits', () => {
     await user.keyboard(' ');
     await user.keyboard(' ');
     expect(await screen.findByText(/^2 cards look known for good/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Write in your journal' }).getAttribute('href')).toBe('/write.html'); // W72 (OUT-02)
   });
   it('names the authors of an example sentence, with their pages and licences (SRS-32)', async () => {
     backend.cards = [milk({ scenes: [scene({ source: { site: 'web', id: 'starter:de', title: 'Starter deck', url: '', startMs: 0, endMs: 0 }, credit: { source: 'Tatoeba', author: 'anna', url: 'https://tatoeba.org/sentences/show/11', license: 'CC BY 2.0 FR', translator: 'carl', speaker: 'dora', speakerLicense: 'CC BY 4.0' } })] })];

@@ -11,7 +11,6 @@ export const settings = {
   'settings.section.data': 'Your data',
   'settings.section.about': 'About and licences',
   'settings.section.picture': 'Reading from the picture', // W31
-  'settings.vocabCheck': 'Vocabulary check',
 
   // Reviews (entrypoints/options/sections/Review.tsx).
   'settings.review.intro': 'How many reviews you get, and how they are asked.',

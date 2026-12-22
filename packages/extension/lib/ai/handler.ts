@@ -5,11 +5,16 @@ import type { ModuleHandler } from '../modules/types.ts';
 import { cachedGlossTranslator } from './gloss-translator.ts';
 import { accuracy, checkSentence, clearCache, estimate, explain, followUp, literal, senses, setKnownWordCounter, spend, status, test, thread, translateGloss, translateLines } from './service.ts';
 import type { AiRequest } from './types.ts';
+import { handleWriting, setLearningWords } from './writing-service.ts'; // W72
+import { learningWords } from './learning-words.ts'; // W72
 
 // Meanings the learner had AI translate (LANG-04) are shown translated wherever entries are read.
 setGlossTranslator(cachedGlossTranslator);
 // W58 (AI-09): "match my level" counts the words of the language the learner knows.
 setKnownWordCounter(async (lang) => (await recordsOf(lang, (r) => r.state === 'known')).length);
+
+// W72: the words the tutor slips in and the journal offers.
+setLearningWords(learningWords);
 
 export const aiHandler: ModuleHandler = (message) => {
   const request = message as unknown as AiRequest;
@@ -45,6 +50,6 @@ export const aiHandler: ModuleHandler = (message) => {
     case 'ai:checkSentence':
       return checkSentence(request);
     default:
-      return undefined;
+      return handleWriting(request); // W72
   }
 };

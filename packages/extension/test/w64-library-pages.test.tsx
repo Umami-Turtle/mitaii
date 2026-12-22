@@ -34,7 +34,8 @@ vi.mock('../lib/modules/types.ts', () => ({
 const { ensureI18n } = await import('../lib/i18n/index.ts');
 await ensureI18n();
 const { buildCatalog, recordLookup } = await import('../lib/library/catalog.ts');
-const { Entries, notStarted } = await import('../entrypoints/library/Entries.tsx');
+const { Entries } = await import('../entrypoints/library/Entries.tsx');
+const { notStarted } = await import('../entrypoints/library/WhatNext.tsx'); // W73
 const { LevelLine } = await import('../entrypoints/progress/ProgressPage.tsx');
 
 const DAY = 86_400_000;
@@ -94,11 +95,11 @@ describe('titles not started yet', () => {
     render(<Entries lang="de" refresh={0} onWords={onWords} onPrime={() => {}} />);
     const user = userEvent.setup();
     const open = await screen.findByRole('button', { name: /3 titles not started yet · nearest: Bereit, ready now/ });
-    expect(screen.queryByRole('button', { name: 'The words of “Nah”' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Its words: “Nah”' })).toBeNull();
     await user.click(open);
-    await user.click(screen.getByRole('button', { name: 'The words of “Nah”' }));
+    await user.click(screen.getByRole('button', { name: 'Its words: “Nah”' }));
     expect(onWords).toHaveBeenCalledWith('nah');
-    expect(screen.queryByRole('button', { name: 'The words of “Bereit”' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Its words: “Bereit”' })).toBeNull();
     expect(screen.getByText('Ready when you know 12 more words')).toBeTruthy();
   });
   it('is not there when everything is started', async () => {

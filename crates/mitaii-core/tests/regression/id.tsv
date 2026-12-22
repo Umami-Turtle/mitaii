@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+12815942	HAGNi	Mungkin kalian ingin tidur?	Mungkin{mungkin/adj} kalian{/pron} ingin{/verb} tidur{/verb}
+12396780	HAGNi	Dia tidak akan berenang malam ini.	Dia{dia/pron} tidak{/particle} akan{/verb} berenang{/verb} malam{/noun} ini{/det}
+4306317	Bilmanda	Aku pikir ini tidak ada hubungannya, untuk saat ini.	Aku{aku/pron} pikir{/verb} ini{/det} tidak{/particle} ada{/verb} hubungannya{hubungan/noun} untuk{/prep} saat{/noun} ini{/det}
+2767389	deel	Dengan kata lain, anda membenci saya kan?	Dengan{dengan/prep} kata{/noun} lain{/adj} anda{Anda/pron} membenci{/verb} saya{/pron} kan{bukan/adv}
+12408184	HAGNi	Kuenya jangan dimakan banyak-banyak, ya.	Kuenya{kue/noun} jangan{/adv} dimakan{/verb} banyak{/adv} banyak{/adv} ya{/particle}
+13198644	HAGNi	Dia berbicara dalam suatu dialek dan aku kesulitan memahaminya.	Dia{dia/pron} berbicara{/verb} dalam{/prep} suatu{/article} dialek{/noun} dan{/conj} aku{/pron} kesulitan{/verb} memahaminya{memahami/verb}
+11860300	Pacific	Aku tidak bisa membeli apa-apa karena aku tidak punya uang.	Aku{aku/pron} tidak{/particle} bisa{/verb} membeli{beli/verb} apa{/pron} apa{/pron} karena{/conj} aku{/pron} tidak{/particle} punya{/verb} uang{/noun}
+13659681	HAGNi	Aku punya mobil baru.	Aku{aku/pron} punya{/verb} mobil{/noun} baru{/adj}
+10653917	HAGNi	Tiga pangkat dua sama dengan sembilan.	Tiga{tiga/num} pangkat{/noun} dua{/num} sama{/adj} dengan{/prep} sembilan{/num}
+13801349	HAGNi	Aku belum pernah melihat ini terjadi sebelumnya.	Aku{aku/pron} belum{/adv} pernah{/adv} melihat{/verb} ini{/det} terjadi{/verb} sebelumnya{/adv}
+3290547	menyo	Dia penuh dengan kualitas.	Dia{dia/pron} penuh{/adj} dengan{/prep} kualitas{/noun}
+12094996	HAGNi	Aku lahir di bulan Oktober.	Aku{aku/pron} lahir{/verb} di{/prep} bulan{/noun} Oktober{/name}
+1584474	menyo	Mereka tidak seharusnya mencampuri urusan dalam negeri masing-masing negara.	Mereka{mereka/pron} tidak{/particle} seharusnya{/verb} mencampuri{mencampur/verb} urusan{/noun} dalam{/prep} negeri{/noun} masing{} masing{} negara{/noun}
+5861235	Bilmanda	Bisa tolong tunggu sebentar?	Bisa{bisa/verb} tolong{/adv} tunggu{/verb} sebentar{/adv}
+11160121	Tanama	Telah dijual, maka dibeli.	Telah{telah/verb} dijual{/verb} maka{/adv} dibeli{beli/verb}
+14148293	HAGNi	Anak-anak suka bermain sepak bola.	Anak{anak/noun} anak{/noun} suka{/verb} bermain{/verb} sepak{/noun} bola{/noun}
+331471	umarsaid	Wanita yang ingin bertemu denganmu sudah datang.	Wanita{wanita/noun} yang{/pron} ingin{/verb} bertemu{/verb} denganmu{dengan/prep} sudah{/verb} datang{/verb}
+4242202	Bilmanda	Dia mempelajari bahasa Latin di sekolah.	Dia{dia/pron} mempelajari{/verb} bahasa{/noun} Latin{} di{/prep} sekolah{/noun}
+12466863	HAGNi	Pulpen ini enggak bisa.	Pulpen{pulpen/noun} ini{/det} enggak{/adv} bisa{/verb}
+5141729	Bilmanda	Tunjukkan padanya apa yang kamu bisa.	Tunjukkan{menunjukkan/verb} padanya{pada/prep} apa{/pron} yang{/pron} kamu{/pron} bisa{/verb}
+4607165	Bilmanda	Kalian mau menuju ke mana?	Kalian{kalian/pron} mau{/verb} menuju{/verb} ke{/prep} mana{/pron}
+10002240	HAGNi	Dia berjualan mobil di Prancis.	Dia{dia/pron} berjualan{} mobil{/noun} di{/prep} Prancis{/name}
+7846449	Bilmanda	Dia seorang yang cantik.	Dia{dia/pron} seorang{orang/noun} yang{/pron} cantik{/adj}
+778127	marloncori	Minuman ini sangat enak.	Minuman{minuman/noun} ini{/det} sangat{/adv} enak{/adj}
+7546014	HAGNi	Saya tidak mau memakan itu.	Saya{saya/pron} tidak{/particle} mau{/verb} memakan{/verb} itu{/det}
+10670622	HAGNi	Aku tidak akan pernah lagi berbicara dengannya.	Aku{aku/pron} tidak{/particle} akan{/verb} pernah{/adv} lagi{/adv} berbicara{/verb} dengannya{dengan/prep}
+4453087	Bilmanda	Seberapa sering busnya datang?	Seberapa{seberapa/adv} sering{/adv} busnya{bus/noun} datang{/verb}
+4235590	Bilmanda	Tolong tunjukkan SIM Anda.	Tolong{tolong/adv} tunjukkan{menunjukkan/verb} SIM{/noun} Anda{/pron}
+3880664	Bilmanda	Kesimpulan ini sulit untuk dipungkiri.	Kesimpulan{kesimpulan/noun} ini{/det} sulit{/adj} untuk{/particle} dipungkiri{mungkir/verb}
+1104730	Archangelix	Bulan depan umur saya enam belas tahun.	Bulan{bulan/noun} depan{/det} umur{/noun} saya{/pron} enam{/num} belas{/num} tahun{/noun}
+13683508	dbahasa	Anda akan membeli mobil itu?	Anda{/pron} akan{/verb} membeli{beli/verb} mobil{/noun} itu{/det}
+336226	qsanta	Tak ada hubungan antara mereka	Tak{tak/adv} ada{/verb} hubungan{/noun} antara{/prep} mereka{/pron}
+12662786	HAGNi	Bagaimana perasaanmu ketika bertemu dengannya?	Bagaimana{bagaimana/adv} perasaanmu{perasaan/noun} ketika{/conj} bertemu{/verb} dengannya{dengan/prep}
+1034162	pryo	Anda harus mematuhi aturan lalu lintas saat berkendara.	Anda{/pron} harus{/adj} mematuhi{/verb} aturan{/noun} lalu{/verb} lintas{/noun} saat{/noun} berkendara{kendara/noun}
+5891471	Bilmanda	Apa sekarang pun Anda mencintai istri Anda?	Apa{apa/pron} sekarang{/adv} pun{/adv} Anda{/pron} mencintai{/verb} istri{/noun} Anda{/pron}
+5146923	Bilmanda	Kuharap aku tidak mengganggumu.	Kuharap{harap/verb} aku{/pron} tidak{/particle} mengganggumu{mengganggu/verb}
+10063945	HAGNi	Aku tidak memesan nasi.	Aku{aku/pron} tidak{/particle} memesan{/verb} nasi{/noun}
+4413173	Bilmanda	Boleh aku mencoba satu gigitan?	Boleh{boleh/verb} aku{/pron} mencoba{/verb} satu{/num} gigitan{/noun}
+3864868	orion17	Kalau aku jadi kamu, aku tidak akan melakukan itu.	Kalau{kalau/conj} aku{/pron} jadi{/verb} kamu{/pron} aku{/pron} tidak{/particle} akan{/verb} melakukan{/verb} itu{/det}
+5879085	Bilmanda	Mayolica adalah tembikar dari Spanyol dan Italia.	Mayolica{} adalah{/verb} tembikar{/noun} dari{/prep} Spanyol{/name} dan{/conj} Italia{/name}
+1062417	pryo	Nah, mari kita mulai!	Nah{nah/intj} mari{/intj} kita{/pron} mulai{/verb}
+13085404	Bilmanda	Aku sengaja gak ngomong apa-apa.	Aku{aku/pron} sengaja{/verb} gak{enggak/adv} ngomong{/verb} apa{/pron} apa{/pron}
+13764009	HAGNi	Aku tidak melihatnya. Gelap.	Aku{aku/pron} tidak{/particle} melihatnya{melihat/verb} Gelap{gelap/adj}
+10332184	HAGNi	Sepanjang minggu, delapan penerbangan telah dibatalkan karena salju lebat.	Sepanjang{sepanjang/adv} minggu{/noun} delapan{/num} penerbangan{/noun} telah{/verb} dibatalkan{batal/adj} karena{/conj} salju{/noun} lebat{/adj}
+13987438	Freddy_hutauruk	Apakah kamu ingin saya melakukan sesuatu?	Apakah{apakah/pron} kamu{/pron} ingin{/verb} saya{/pron} melakukan{/verb} sesuatu{/pron}
+11479339	Pacific	Bergen adalah kota terbesar kedua di Norwegia.	Bergen{gen/noun} adalah{/verb} kota{/noun} terbesar{besar/adj} kedua{/adj} di{/prep} Norwegia{/name}
+7849630	dbahasa	Kamu membuatkan saya es campur.	Kamu{kamu/pron} membuatkan{/verb} saya{/pron} es{/noun} campur{/verb}
+12081634	HAGNi	Air masuk ke dalam rumah.	Air{air/noun} masuk{/verb} ke{/prep} dalam{/prep} rumah{/noun}
+13304130	HAGNi	Kecerdasan buatan itu tidak ada.	Kecerdasan{kecerdasan/noun} buatan{/adj} itu{/det} tidak{/particle} ada{/verb}
+4100954	Bilmanda	Saljunya terus turun hingga satu hari penuh.	Saljunya{salju/noun} terus{/adv} turun{/verb} hingga{/conj} satu{/num} hari{/noun} penuh{/adj}
+11927001	Pacific	Tolong jangan sentuh apa pun.	Tolong{tolong/adv} jangan{/adv} sentuh{/verb} apa{/pron} pun{/adv}
+3897684	Bilmanda	Berapa banyak yang mereka butuhkan?	Berapa{berapa/det} banyak{/adv} yang{/pron} mereka{/pron} butuhkan{butuh/verb}
+11160367	Tanama	Hujan panas permainan hari, senang susah permainan hidup.	Hujan{hujan/noun} panas{/adj} permainan{/noun} hari{/noun} senang{/adj} susah{/adj} permainan{/noun} hidup{/adj}
+10930675	joses	Apakah kamu pergi ke Boston atau Chicago?	Apakah{apakah/pron} kamu{/pron} pergi{/verb} ke{/prep} Boston{} atau{/conj} Chicago{}
+5239371	Bilmanda	Apa kamu sudah mulai belajar bahasa Prancis?	Apa{apa/pron} kamu{/pron} sudah{/verb} mulai{/prep} belajar{/verb} bahasa{/noun} Prancis{/name}
+11469808	dbahasa	Mohon maaf, saya belum mampu membayar hutangnya.	Mohon{mohon/intj} maaf{/noun} saya{/pron} belum{/adv} mampu{/adj} membayar{/verb} hutangnya{utang/noun}
+751627	frogprincess	Dia menulis surat untuk ibunya.	Dia{dia/pron} menulis{/verb} surat{/noun} untuk{/prep} ibunya{ibu/noun}
+394604	asambul	Mereka memutuskan untuk bermukim di Virginia tahun itu	Mereka{mereka/pron} memutuskan{/verb} untuk{/prep} bermukim{mukim/noun} di{/prep} Virginia{} tahun{/noun} itu{/det}
+13089289	Bilmanda	Vas bunganya diletakkan di pintu masuk.	Vas{vas/noun} bunganya{bunga/noun} diletakkan{letakkan/verb} di{/prep} pintu{/noun} masuk{/verb}
+4144780	Bilmanda	Maaf kalau penjelasannya kurang baik.	Maaf{maaf/intj} kalau{/conj} penjelasannya{penjelasan/noun} kurang{/adj} baik{/adj}
+11756297	Pacific	Saya tidak begitu tertarik dengan bahasa buatan.	Saya{saya/pron} tidak{/particle} begitu{/adv} tertarik{/adj} dengan{/prep} bahasa{/noun} buatan{/adj}
+5017893	Bilmanda	Aku punya dua saudara laki-laki dan satu saudara perempuan.	Aku{aku/pron} punya{/verb} dua{/num} saudara{/noun} laki{/noun} laki{/noun} dan{/conj} satu{/num} saudara{/noun} perempuan{/adj}
+4609943	Bilmanda	Tracy belum pernah menggunakan sumpit sebelumnya.	Tracy{} belum{/adv} pernah{/adv} menggunakan{/verb} sumpit{/noun} sebelumnya{/adv}
+12844153	HAGNi	Dapurnya kecil dan gelap.	Dapurnya{dapur/noun} kecil{/adj} dan{/conj} gelap{/adj}
+2181049	pryo	Besok aku berencana untuk bepergian ke Hokkaido.	Besok{besok/noun} aku{/pron} berencana{} untuk{/particle} bepergian{/verb} ke{/prep} Hokkaido{}
+2696561	orion17	Apakah kamu punya mobil?	Apakah{apakah/pron} kamu{/pron} punya{/verb} mobil{/noun}
+12897776	HAGNi	Punya uang pun tidak cukup.	Punya{punya/verb} uang{/noun} pun{/adv} tidak{/particle} cukup{/adv}
+10646208	HAGNi	Aku ingin menonton film itu lagi.	Aku{aku/pron} ingin{/verb} menonton{/verb} film{/noun} itu{/det} lagi{/adv}
+11453815	Pacific	Tidak ada yang tahu apa yang akan terjadi selanjutnya.	Tidak{tidak/particle} ada{/verb} yang{/pron} tahu{/verb} apa{/pron} yang{/pron} akan{/verb} terjadi{/verb} selanjutnya{lanjut/adj}
+12093502	fira242	Dia tidak pernah pergi ke sekolah.	Dia{dia/pron} tidak{/particle} pernah{/adv} pergi{/verb} ke{/prep} sekolah{/noun}
+11228484	Pi31415i	Saya sedang menunggu bis.	Saya{saya/pron} sedang{/adj} menunggu{/verb} bis{/noun}
+13669192	HAGNi	Ayahku punya tujuh belas orang cucu.	Ayahku{ayah/noun} punya{/verb} tujuh{/num} belas{/num} orang{/noun} cucu{/noun}
+5230958	Bilmanda	Hanya ini kamera yang aku dapatkan.	Hanya{hanya/adv} ini{/det} kamera{/noun} yang{/pron} aku{/pron} dapatkan{/verb}
+10670350	HAGNi	Matiin tivinya. Aku nggak bisa konsentrasi.	Matiin{} tivinya{} Aku{aku/pron} nggak{enggak/adv} bisa{/verb} konsentrasi{/noun}
+10072463	HAGNi	Aku berutang tiga puluh dolar padamu.	Aku{aku/pron} berutang{/verb} tiga{/num} puluh{/num} dolar{/noun} padamu{pada/adj}
+4136595	Bilmanda	Para lansia mengalami kesulitan untuk memahami teknologi modern.	Para{para/noun} lansia{/noun} mengalami{/verb} kesulitan{/noun} untuk{/particle} memahami{/verb} teknologi{/noun} modern{/adj}
+4453161	Bilmanda	Nancy tidak bermain tenis.	Nancy{} tidak{/particle} bermain{/verb} tenis{/noun}
+11469818	dbahasa	Nanti, hubungi saya kapan pun.	Nanti{nanti/adj} hubungi{hubung/verb} saya{/pron} kapan{/pron} pun{/adv}
+8945840	ngimoel	Anak saya berbohong kepada saya.	Anak{anak/noun} saya{/pron} berbohong{bohong/adj} kepada{/prep} saya{/pron}
+4169012	Bilmanda	Kami sangat mengharapkan bantuan Anda dalam mendukung upaya mereka.	Kami{kami/pron} sangat{/adv} mengharapkan{} bantuan{/noun} Anda{/pron} dalam{/prep} mendukung{/verb} upaya{/noun} mereka{/pron}
+2482128	menyo	Saya paham perasaanmu, namun ini sudah berakhir.	Saya{saya/pron} paham{/verb} perasaanmu{perasaan/noun} namun{/conj} ini{/det} sudah{/verb} berakhir{/verb}
+13973151	HAGNi	Teman pacarku tidur di sofa.	Teman{teman/noun} pacarku{pacar/noun} tidur{/verb} di{/prep} sofa{/noun}
+13776228	HAGNi	Pernahkah Anda mengalami serangan epilepsi sebelumnya?	Pernahkah{pernah/adv} Anda{/pron} mengalami{/verb} serangan{/noun} epilepsi{/noun} sebelumnya{/adv}
+10200365	HAGNi	Aku lebih tua dari murid-murid lain di kelasku.	Aku{aku/pron} lebih{/adv} tua{/adj} dari{/prep} murid{/noun} murid{/noun} lain{/adj} di{/prep} kelasku{kelas/noun}
+4381877	Bilmanda	Apakah Anda tahu jalan pulang?	Apakah{apakah/pron} Anda{/pron} tahu{/verb} jalan{/noun} pulang{/verb}
+9649272	HAGNi	Betapa senangnya aku saat punya uang.	Betapa{betapa/adv} senangnya{senang/adj} aku{/pron} saat{/conj} punya{/verb} uang{/noun}
+3478383	lewis	Saya ingin mengunjungi Estonia.	Saya{saya/pron} ingin{/verb} mengunjungi{/verb} Estonia{/adj}
+11944397	Pacific	Dia harus belajar bahasa Esperanto.	Dia{dia/pron} harus{/adj} belajar{/verb} bahasa{/noun} Esperanto{}
+10069231	hasnadinar	Kami harap kamu bisa menolong kami.	Kami{kami/pron} harap{/verb} kamu{/pron} bisa{/verb} menolong{/verb} kami{/pron}
+10719261	HAGNi	Boleh aku menginap di tempatmu malam ini?	Boleh{boleh/verb} aku{/pron} menginap{/verb} di{/prep} tempatmu{tempat/noun} malam{/noun} ini{/det}
+2475499	menyo	Saya bekerja di sini. Saya bukanlah seorang tamu.	Saya{saya/pron} bekerja{/verb} di{/prep} sini{/pron} Saya{saya/pron} bukanlah{bukan/adv} seorang{orang/noun} tamu{/noun}
+10004977	HAGNi	Dia membawakanku secangkir teh tawar.	Dia{dia/pron} membawakanku{} secangkir{cangkir/noun} teh{/noun} tawar{/noun}
+13987444	Freddy_hutauruk	Ratu positif corona virus, menurut hasil pengujian.	Ratu{ratu/noun} positif{/adj} corona{} virus{/noun} menurut{/prep} hasil{/noun} pengujian{/noun}
+1053167	ajid	Apa yang dokter katakan?	Apa{apa/pron} yang{/pron} dokter{/noun} katakan{/verb}
+792579	windra	Orang Amerika adalah orang yang ramah.	Orang{orang/noun} Amerika{/name} adalah{/verb} orang{/noun} yang{/pron} ramah{/adj}
+2789243	deel	Dia meninggal sebagai seorang wanita yang bahagia.	Dia{dia/pron} meninggal{/verb} sebagai{/conj} seorang{orang/noun} wanita{/noun} yang{/pron} bahagia{/adj}
+4739287	Bilmanda	Aku akan membawanya kembali.	Aku{aku/pron} akan{/verb} membawanya{membawa/verb} kembali{/verb}
+8945894	ngimoel	Toko ini buka jam berapa?	Toko{toko/noun} ini{/det} buka{/verb} jam{/noun} berapa{/det}
+331386	umarsaid	Rumahku agak jauh dari stasiun.	Rumahku{rumah/noun} agak{/adv} jauh{/adj} dari{/prep} stasiun{/noun}
+3891388	Bilmanda	Saya ingin mendengar nasihat Anda.	Saya{saya/pron} ingin{/verb} mendengar{/verb} nasihat{/noun} Anda{/pron}

@@ -231,17 +231,17 @@ export async function buildApkg(input: ApkgInput): Promise<ApkgResult> {
         Source: source,
       };
       const values: Record<string, string> =
-        card.kind === 'word'
+        card.kind === 'word' || card.kind === 'writing' // W73: in Anki a word card
           ? { Word: escapeHtml(card.headword), Reading: escapeHtml(card.reading ?? ''), Meaning: escapeHtml((card.entry?.senses.length ? card.entry.senses : card.gloss ? [card.gloss] : []).join('; ')), ...common }
           : common;
-      const fields = card.kind === 'word' ? WORD_FIELDS : SENTENCE_FIELDS;
+      const fields = card.kind === 'word' || card.kind === 'writing' ? WORD_FIELDS : SENTENCE_FIELDS;
       const flds = fields.map((f) => values[f] ?? '').join(SEP);
       const sortField = plainText(fields.map((f) => values[f] ?? '')[0]!);
       const noteTags = ['mitaii', card.lang, ...(note?.tags ?? [])].map((t) => t.replace(/\s+/g, '_'));
       for (const t of noteTags) tags.add(t);
       const noteId = uniqueId(card.created);
       const mod = Math.floor((card.memory?.lastReview ?? card.created) / 1000);
-      insertNote.run([noteId, stableGuid(card.id), card.kind === 'word' ? WORD_NOTETYPE_ID : SENTENCE_NOTETYPE_ID, mod, ` ${noteTags.join(' ')} `, flds, sortField, await checksum(sortField)]);
+      insertNote.run([noteId, stableGuid(card.id), card.kind === 'word' || card.kind === 'writing' ? WORD_NOTETYPE_ID : SENTENCE_NOTETYPE_ID, mod, ` ${noteTags.join(' ')} `, flds, sortField, await checksum(sortField)]);
 
       const memory = card.memory;
       const ankiCardId = uniqueId(card.created + 1);

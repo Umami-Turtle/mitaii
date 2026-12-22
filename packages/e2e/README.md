@@ -16,7 +16,7 @@ Run from the repository root. It needs no build lock around it: its builds have 
   kept as a hard-linked copy in `target/e2e-builds/`, so checks running side by side share it, and
   a later build cannot change files a running browser has loaded.
 - **Lanes.** Each lane has its own ports: browser debugging 9400+n (Chromium) and 6100+n (Firefox),
-  local site 8771+n. A check that starts a server of its own puts it next to its site's port.
+  local site 21000 + 1000 × n. A check that starts servers of its own puts them 100 to 999 above its site's port.
 - **Order.** The longest checks start first (durations kept in `target/e2e-regress/durations.json`).
   The picture-reading checks never run two at a time. `wave10-mining`, which needs port 8765 for
   its fake AnkiConnect, runs alone at the end.
@@ -1297,7 +1297,7 @@ Screenshots with `--shots`: `editor`, `manager-toolbox`, `cover`, `map`, `silenc
 ## `wave11-ai.mjs`: follow-up questions, line translations, preparing a whole video, the spending limit (W58)
 
 ```sh
-cd /home/hopeful/.t3/projects/mitaii
+cd mitaii   # the repository's root
 TMPDIR=$PWD/target/tmp flock target/.build.lock node packages/e2e/wave11-ai.mjs <chromium|firefox> [--shots target/wave11/w58] [--only chat,machine,literal,depth,batch,accuracy,cap,a11y] [--no-build]
 ```
 
@@ -1331,7 +1331,7 @@ client code, queue, cache and spend meter run.
 ## `wave11-library.mjs`: the library, word lists, search, priming, time, goals and drills (W55)
 
 ```sh
-cd /home/hopeful/.t3/projects/mitaii
+cd mitaii   # the repository's root
 TMPDIR=$PWD/target/tmp flock target/.build.lock timeout 1500 node packages/e2e/wave11-library.mjs <chromium|firefox> --shots target/wave11/w55
 ```
 
@@ -1363,7 +1363,7 @@ page 3.
 ## `wave11-know.mjs`: knowing words: due dots, got it, inference, heard, expressions, compaction (W54)
 
 ```sh
-cd /home/hopeful/.t3/projects/mitaii
+cd mitaii   # the repository's root
 TMPDIR=$PWD/target/tmp flock target/.build.lock timeout 1500 node packages/e2e/wave11-know.mjs <chromium|firefox> --shots target/wave11/w54
 ```
 
@@ -1388,7 +1388,7 @@ in IndexedDB; words taken as known through the test-only `knowledge:testEvents`.
 ## `wave11-depth.mjs`: German, Japanese and Chinese in depth (W57)
 
 ```sh
-cd /home/hopeful/.t3/projects/mitaii
+cd mitaii   # the repository's root
 TMPDIR=$PWD/target/tmp flock target/.build.lock timeout 1500 node packages/e2e/wave11-depth.mjs <chromium|firefox> --shots target/wave11/w57 [--only case,pitch,kanji,spacing,reading,known,hanzi]
 ```
 
@@ -1584,3 +1584,140 @@ language with two or three lines:
 - **german**: German interface, light theme. **load**: time and memory of each dictionary in a fresh engine.
 
 `wave11-langs.mjs` compares words without the stress and vowel marks these packs add.
+
+## `wave13-ai.mjs`: AI help that writes and corrects (W72)
+
+```sh
+packages/e2e/slot.sh wave13-ai <chromium|firefox> [--only recap,tutor,retell,journal,easier,page,german] [--shots <dir>]
+```
+
+A stand-in for an OpenAI-compatible service answers on the site port + 100; it needs no key and says nothing about
+how good a real model's texts are. axe-core runs on every page.
+
+- **recap** (AI-13): a video left at its fourth line; only those four lines are sent; Stop cuts the request off; kept.
+- **tutor** (AI-11): the words in learning, the lines watched and the conversation are sent; Start over, Undo.
+- **retell** (OUT-03): corrected with notes, no subtitle sent.
+- **journal** (OUT-02): `write.html`: kept over a reload, a word counted once, an entry removed and brought back, AI
+  help off. **easier** (AI-12): a passage chosen in the reader, its easier version, Esc; not offered with AI help off.
+- **page** (AI-16): a page read badly; nothing is sent before "Send the picture"; the size sent is the size told; the
+  bubbles are in their places; Undo.
+- **german**: the after-watching page and the journal in German, light theme.
+
+Every step passed in Chromium 159 and Firefox 162 on 22 December 2026.
+
+## `wave13-langs.mjs`: nineteen more languages, corrections and updates (W75)
+
+```sh
+E2E_PACKS=<folder with the packs> packages/e2e/slot.sh wave13-langs <chromium|firefox> [--only languages,turkish,hebrew,cantonese,reader,through,report,update,restart] [--shots <dir>]
+```
+
+Needs the packs of all nineteen languages and of German, Japanese and Chinese: in `packages/extension/public/packs`, or
+the new ones in the folder `E2E_PACKS` names (looked in first). They are published on the check's own site as a release
+would be (`lib/packs.mjs`), and the extension downloads them from there.
+
+- **languages** (LANG-62): a line in each of 18 languages and Cantonese: words found, one form named, no raw text keys.
+- **turkish** (LANG-10): Evlerimizden taken apart; one item for all forms. **hebrew** (LANG-09, LANG-63): vowel marks and
+  Latin letters, gone once known. **cantonese** (LANG-57): Jyutping. **reader** (LANG-70): marks in a book.
+- **through** (LANG-13): Japanese learned through German. **report** (DICT-25): the page, the issue's address, the text.
+- **update** (DICT-24): a newer pack waits for the next browser start. **restart** (PLAT-18): the first word after the
+  background was stopped.
+
+Every step passed in Chromium 159 and Firefox 162 on 22 December 2026.
+
+## `wave13-next.mjs`: what next, the listening check, grammar, and new ways to review (W73)
+
+```sh
+packages/e2e/slot.sh wave13-next <chromium|firefox> [--only next,feeds,jiten,bench,lens,levels,layout,writing,byear] [--shots <dir>]
+```
+
+Prepared data on a fresh profile; feeds and a stand-in for Jiten answer on the site port + 170. Nothing reaches jiten.moe.
+axe-core runs on every view shown.
+
+- **next** (DISC-06, MINE-27): the order and its reasons, a title with nothing known about it, the right-click entry, Undo.
+- **feeds** (DISC-17): articles at the level, none too hard. **jiten** (DISC-07): two requests for one title, credited.
+- **bench** (DISC-12): ten lines without text, a result, the same lines four weeks later. **lens** (KNOW-17): “Es gibt”
+  marked, explained, counted, called known; nothing with the lens off.
+- **levels** (ONB-12): N5 takes the words of its list. **layout** (SRS-26): four layouts with their preview.
+- **writing** (SRS-34): 大 as a card, drawn with a pointer. **byear** (SRS-20): a card left alone stays due; Undo. The
+  media keys are called through their handler, not pressed on a headset.
+
+Every step passed in Chromium 159 and Firefox 162 on 22 December 2026.
+
+## `wave13-sync.mjs`: sync, profiles, Anki both ways, problem reports (W74)
+
+```sh
+cargo build -p mitaii-sync     # for the step "server"; without it that step says it was not checked
+packages/e2e/slot.sh wave13-sync <chromium|firefox> [--only webdav,profiles,hold,server,folder,anki,problems] [--shots <dir>]
+```
+
+Everything runs on this computer: a strict WebDAV server (`lib/webdav.mjs`, site port + 100), mitaii's own server (+ 101) and
+a stand-in for AnkiConnect (+ 102). The second device is a second profile of the same browser.
+
+- **webdav** (DATA-04, -05, -08): set up in the settings page, encrypted; no word, title or password in any file there;
+  a backup first; rounds cut short after 0 to 3 requests, then finished.
+- **profiles** (DATA-12, DATA-11): a new person starts empty, joins the same place (wrong passphrase refused), both
+  change things, nothing is lost; deleting the person leaves no database and no key of theirs.
+- **hold**: a restored backup stops the sync and asks. **server** (DATA-03). **folder**: Chromium, with the
+  extension's private folder in place of the picker; Firefox says why it has none.
+- **anki** (MINE-29, ONB-10): another port; an answer and a note taken from Anki, a meaning sent, nothing twice.
+- **problems** (ENG-09): the report has the kind and place of errors and none of their text.
+
+Chromium restarts an extension loaded for a test only in developer mode, so the script turns it on in the throwaway
+profile. Passed 2026-12-22 in Chromium 159 and Firefox 162, every step in both.
+
+## `wave13-comfort.mjs`: touch, layout, text, windows and access (W70)
+
+```sh
+packages/e2e/slot.sh wave13-comfort <chromium|firefox> [--only panel,touch,manga,language,pace,screens,pages,access] [--shots <dir>]
+```
+
+- **panel**: the word panel's order, "More" remembered, and messages that cover neither it nor each other, in four layouts.
+- **touch**, **manga** (UX-06, SUB-80): real touches through the browser (`lib/phone.mjs`) on a video, a page, the reader and
+  manga. Firefox sends none on a computer unless told to (`dom.w3c_touch_events.enabled`).
+- **language** (UX-13, UX-12): a font, a size and a wait for German only; the bundled font drawn on a page that is not ours.
+- **pace** (SUB-19, SUB-09): one fast line slower than its neighbours; a line known by ear hidden, Q shows it.
+- **screens** (PLAT-14): a theatre mode; the small window on top with the line in it, keys and words working there, and the way back.
+- **pages**: every page at 360 and 1280 px, English and German, light and dark (Chromium): nothing cut off (`lib/cramped.mjs`).
+- **access** (PLAT-20): YouTube's access switched off and given back, and left off.
+
+`a11y.mjs --only text` opens every page with the browser's text size at 32 px and "less motion" (UX-04).
+
+## `wave13-sites.mjs`: sites and players (W71)
+
+```sh
+packages/e2e/slot.sh wave13-sites <chromium|firefox> [--only profiles,players,couch,fixes,archive,jellyfin] [--shots <dir>]
+W13_PLAYERS=shaka,plyr packages/e2e/slot.sh wave13-sites firefox --only players     # some of the players
+```
+
+A part that fails does not stop the ones after it; the exit code and the last line say which failed.
+
+- **profiles** (PLAT-11, SUB-65): a newer file of site profiles is used by the next page; older, broken, missing: no change.
+- **players** (SUB-75): Video.js, Plyr, ArtPlayer, Shaka and Vidstack themselves, fetched from npm once into
+  `target/e2e-players/` and checked by their published hashes.
+- **couch** (SUB-21): real keys, and a stand-in for a controller: the browser's answer is replaced in mitaii's own world.
+- **fixes** (SUB-81), **archive** (ACQ-28).
+- **jellyfin** (SUB-48, ACQ-31): only when named. The real server (113 MB the first time, kept in `target/`), on the site port
+  + 150, with a made-up account and episodes made by ffmpeg.
+
+## `live-sites.mjs`: what the live sites give, and what broke (W71)
+
+```sh
+packages/e2e/slot.sh live-sites <chromium|firefox> [--only youtube,arte] [--json <file>] [--shots <dir>]
+packages/e2e/slot.sh live-sites firefox --look <address> [--lang de]     # one page, without an expectation
+```
+
+Opens each site once, without an account, and compares with `SITES` in the script: a video or not, copy protection, the
+names of the site profile that still find something, tracks, the line. Says "as before" or "changed: …"; the exit code
+is the number of sites that changed. Run it by hand, now and then: it asks real sites. When a site moved, correct its names in
+`sites.json` and publish that (docs/architecture.md, section 80).
+
+## `wave14-bridge.mjs`: the desktop app and the browser together (W84)
+
+```sh
+packages/desktop/cargo.sh build --features driver && (cd packages/desktop && bun scripts/build-web.ts --packs)
+packages/e2e/slot.sh wave14-bridge <chromium|firefox> [--shots <dir>]
+```
+
+The app on a hidden display and the extension in a real browser, both in a home folder of the test's own, talking through the
+browser's native messaging (PLAT-05, PLAT-07): off, together, news both ways, the browser alone, a file larger than one message,
+stopped. This build has the permission from the start: the browser's own prompt cannot be clicked by a script.

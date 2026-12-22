@@ -42,6 +42,7 @@ const ENTRY: Entry = { id: 7, headword: 'Bank', pos: ['noun'], senses: [{ glosse
 vi.mock('../lib/languages.ts', () => ({
   engineReady: async () => undefined,
   entriesById: async (_lang: string, ids: number[]) => (ids.includes(7) ? [ENTRY] : []),
+  entryForWord: async (_lang: string, id: number) => (id === 7 ? ENTRY : undefined), // W75
 }));
 
 const reviews = await import('../lib/reviews.ts');

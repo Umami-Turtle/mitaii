@@ -164,7 +164,7 @@ export interface AiStatus {
   usage: AiUsage;
   /** Requests still waiting their turn. */
   queued: number;
-  cache: { choices: number; explanations: number; glosses: number; translations?: number; literals?: number; threads?: number };
+  cache: { choices: number; explanations: number; glosses: number; translations?: number; literals?: number; threads?: number; texts?: number };
 }
 
 /** Try the saved provider settings: key, address and model names. */
@@ -195,6 +195,8 @@ export interface ChatTurn {
   q: string;
   a: string;
   at: number;
+  /** W72 (AI-11): the learner's message put right, when it had a mistake. */
+  fix?: string;
 }
 
 /**
@@ -376,7 +378,9 @@ export interface AiPick {
   changed?: 'key' | 'picker' | 'edit';
 }
 
+import type { ReadPageRequest, ReadPageResponse } from './read-page.ts'; // W72 (AI-16)
 import type { CheckSentenceRequest, CheckSentenceResponse } from './sentence.ts'; // W64 (OUT-01)
+import type { WritingAiRequest, WritingAiResponses } from './writing.ts'; // W72 (AI-11, 12, 13, OUT-02, 03)
 
 export type AiRequest =
   | SensesRequest
@@ -392,9 +396,11 @@ export type AiRequest =
   | EstimateRequest
   | AiSpendRequest
   | AiAccuracyRequest
-  | CheckSentenceRequest; // W64 (OUT-01)
+  | CheckSentenceRequest // W64 (OUT-01)
+  | WritingAiRequest
+  | ReadPageRequest; // W72
 
-export interface AiResponses {
+export interface AiResponses extends WritingAiResponses {
   'ai:senses': SensesResponse;
   'ai:explain': ExplainResponse;
   'ai:translateGloss': TranslateGlossResponse;
@@ -409,6 +415,7 @@ export interface AiResponses {
   'ai:spend': SpendSummary;
   'ai:accuracy': AiAccuracy;
   'ai:checkSentence': CheckSentenceResponse;
+  'ai:readPage': ReadPageResponse; // W72 (AI-16)
 }
 
 // ----- settings -----

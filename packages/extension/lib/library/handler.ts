@@ -18,8 +18,17 @@
  * - `library:missedLines` `{lang}` → `DrillLine[]` with the words most often missed by ear (KNOW-27, W64).
  * - `library:drillLines` `{lang}` → `DrillLine[]`; `library:drillResult` `{lang, caught, missed}` → null (LISTEN-03):
  *   words caught by ear get W54's `heard` event, words missed its `listenMiss` (as "Didn't catch that").
+ * W73:
+ * - `library:laterTab` `{tabId}` → `Plan`: the page in that tab, as the right-click menu saves it (`later-menu.ts`);
+ * - `library:savePlan` `{plan, lines?, words?, rest?}` → `Plan`: a title on the learner's list, with its words when known;
+ *   `library:dropPlan` `{id}` → what was removed, to put it back (DISC-06, DISC-07).
+ * - `library:planned` `{lang, keys, except?}` → times each word comes up in what is still ahead (MINE-27).
+ * - `library:bench` `{lang, voice}` → `BenchView`; `library:benchStart` `{lang, voice, fresh?}` → the questions;
+ *   `library:benchDone` `{lang, set, ticks}` → `BenchResult` (DISC-12).
+ * - `library:topics` `{lang}` → words typical of what the learner reads and watches (DISC-17).
  */
 import type { KnowledgeEvent } from '@mitaii/engine/view';
+import { browser } from 'wxt/browser';
 import { recordEvents } from '../db.ts';
 import type { BulkMade } from '../mining/episode.ts';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
@@ -47,8 +56,15 @@ import {
   timeView,
   undoLibraryMine,
   wordUses,
+  dropPlan, // W73
+  plannedWords,
+  savePlan,
+  topicWords,
   type MineItem,
+  type PlanWords,
 } from './service.ts';
+import { benchView, finishBench, startBench } from './benchmark-service.ts'; // W73 (DISC-12)
+import { saveForLater } from './later-menu.ts';
 import { TIME_KINDS, type TimeKind } from './timelog.ts';
 
 const str = (v: unknown, name: string, max = 2000): string => {
@@ -106,6 +122,23 @@ function handle(m: ModuleMessage): Promise<unknown> | undefined {
       return searchLibrary(str(m.lang, 'lang', 16), typeof m.query === 'string' ? m.query : '');
     case 'library:wordUses':
       return wordUses(str(m.lang, 'lang', 16), str(m.key, 'key', 400), { url: opt(m.url), text: opt(m.text) });
+    case 'library:laterTab':
+      // The popup's page: opening the popup lets us read its address and lines once.
+      return browser.tabs.get(Number(m.tabId)).then((tab) => saveForLater({}, tab));
+    case 'library:savePlan':
+      return savePlan(m.plan, { lines: Array.isArray(m.lines) ? (m.lines as PlanWords['lines']) : undefined, words: Array.isArray(m.words) ? (m.words as PlanWords['words']) : undefined, rest: num(m.rest) });
+    case 'library:dropPlan':
+      return dropPlan(str(m.id, 'id', 40));
+    case 'library:planned':
+      return plannedWords(str(m.lang, 'lang', 16), Array.isArray(m.keys) ? m.keys.filter((k): k is string => typeof k === 'string').slice(0, 10_000) : [], opt(m.except));
+    case 'library:topics':
+      return topicWords(str(m.lang, 'lang', 16));
+    case 'library:bench':
+      return benchView(str(m.lang, 'lang', 16), m.voice === true);
+    case 'library:benchStart':
+      return startBench(str(m.lang, 'lang', 16), m.voice === true, m.fresh === true);
+    case 'library:benchDone':
+      return finishBench(str(m.lang, 'lang', 16), num(m.set) ?? 0, Array.isArray(m.ticks) ? m.ticks.map((line) => (Array.isArray(line) ? line.filter((x): x is number => Number.isInteger(x)) : [])) : []);
     case 'library:prime':
       return primeFor(str(m.lang, 'lang', 16), { source: opt(m.source), lines: Array.isArray(m.lines) ? m.lines.filter((l): l is string => typeof l === 'string') : undefined, title: opt(m.title, 300) });
     case 'library:time':

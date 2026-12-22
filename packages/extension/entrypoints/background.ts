@@ -1,3 +1,5 @@
+import '../lib/problems/watch.ts'; // W74 (ENG-09)
+import { noteProblem } from '../lib/problems/log.ts';
 import { alignToReference, applyAlignment, classifyTokens, parseYouTubeJson3, type KnowledgeState, type ReadingHint } from '@mitaii/engine';
 import { switchToNext } from '../lib/language-switch.ts'; // W56 (LANG-12)
 import { loadDueCounts } from '../lib/review/badge.ts'; // W56
@@ -6,10 +8,13 @@ import { dropLegacyDictionaries, knowledgeFor, recordEvents } from '../lib/db.ts
 import { analyzeLines, engineReady, entriesById, packStatus } from '../lib/languages.ts';
 import { LANGUAGES, type AnalyzeResult, type Request, type Responses } from '../lib/protocol.ts';
 import { answer, cardView, mine, openReviews, reviewCounts, reviewQueue, suspendCard, undoAnswer, unmine } from '../lib/reviews.ts';
-import { forgetTab, openManager, updateSession, watchManagerWindows } from '../lib/session-registry.ts';
+import { forgetTab, openManager, updateSession, watchLeavingTabs, watchManagerWindows } from '../lib/session-registry.ts';
 import { ALL_HOSTS, migrateSites, originPattern, siteActive, startInGrantedTabs, syncSites, updateSites } from '../lib/sites.ts';
 import { downloadSubtitle, identifyToSources, searchSubtitles } from '../lib/sources/search.ts';
 import { parseSegments, parseText, readFile } from '../lib/subtitle-files.ts';
+import { startDataSync } from '../lib/sync/handler.ts'; // W74 (DATA-04)
+import { startAnkiUpkeep } from '../lib/anki-connect/handler.ts'; // W74 (ONB-10, ONB-13)
+import { startProfiles } from '../lib/profiles/profiles.ts'; // W74 (DATA-12)
 import { MODULE_HANDLERS } from '../lib/modules/index.ts';
 import { startTabAudio, stopTabAudio, tabAudioStatus } from '../lib/capture/tab-audio.ts';
 import type { ModuleMessage } from '../lib/modules/types.ts';
@@ -18,6 +23,9 @@ import { startCardUpkeep } from '../lib/review/upkeep.ts';
 import { afterMined } from '../lib/mining/after-mine.ts'; // W51 (MINE-16, MINE-21)
 import { startReaderMenu } from '../lib/reader/context-menu.ts'; // W52 (READ-20)
 import { afterLookup, startKnowledgeUpkeep } from '../lib/knowledge/upkeep.ts'; // W54
+import { watchAccess } from '../lib/access.ts'; // W70 (PLAT-20)
+import { refreshSoon } from '../lib/review/badge.ts'; // W70
+import { refreshProfilesIfDue } from '../lib/adapters/profiles/update.ts'; // W71 (PLAT-11)
 import { dueKeysIn, nudgeForExposure } from '../lib/knowledge/due.ts'; // W54 (SRS-15, SRS-17)
 
 async function analyze(lang: string, lines: string[], readings?: ReadingHint[][]): Promise<AnalyzeResult> {
@@ -110,6 +118,7 @@ async function handle(request: Request, sender: Browser.runtime.MessageSender): 
     case 'syncSites':
       return syncSites(request.tabId);
     case 'siteActive':
+      void refreshProfilesIfDue(); // W71 (PLAT-11): a page with a video; asked at most once a day
       return siteActive(sender.tab?.url);
     case 'setSite': {
       const { host, on, everywhere } = request;
@@ -141,12 +150,19 @@ async function handle(request: Request, sender: Browser.runtime.MessageSender): 
 export default defineBackground(() => {
   // Daily backups of the learner's data (DATA-06), checked hourly with `browser.alarms`.
   startBackupSchedule();
+  // W74 (DATA-04): the learner's data synced with their other browsers, when they set it up.
+  startDataSync();
+  startAnkiUpkeep();
+  // W74 (DATA-12): after a switch to another profile: the sites that one turned on, then its page.
+  void startProfiles(() => migrateSites().then(() => syncSites())).catch((error) => console.warn('[mitaii] could not finish the switch', error));
   // Due counts on the toolbar icon (SRS-31), and moving old card pictures into files once (MINE-25).
   startCardUpkeep();
   // W52 (READ-20): "Read selection in mitaii" and "Open this page in mitaii's reader" in the right-click menu.
   startReaderMenu();
   // W54 (KNOW-26): old exposures in the knowledge log folded into summaries, about once a week.
   startKnowledgeUpkeep();
+  // W71 (PLAT-11): what mitaii knows about sites and players, kept up to date as data.
+  void refreshProfilesIfDue();
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     // Feature modules first (`<module>:<action>` messages), then the core messages.
     let work: Promise<unknown> | undefined;
@@ -158,6 +174,7 @@ export default defineBackground(() => {
       (value) => sendResponse({ ok: true, value }),
       (error) => {
         console.error('[mitaii]', error);
+        void noteProblem(error, 'background'); // W74 (ENG-09)
         sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) });
       },
     );
@@ -173,9 +190,12 @@ export default defineBackground(() => {
     if (reason === 'install') void browser.tabs.create({ url: (browser.runtime.getURL as (path: string) => string)('/onboarding.html') }).catch(() => {});
   });
   browser.runtime.onStartup.addListener(() => void migrateSites().then(() => syncSites()));
+  // W70 (PLAT-20): a site's access switched off in the browser: say so, and ask for it with one click.
+  watchAccess(() => refreshSoon(0));
   browser.permissions.onAdded.addListener((added) => void startInGrantedTabs(added.origins ?? []));
   browser.permissions.onRemoved.addListener(() => void syncSites());
   browser.tabs.onRemoved.addListener((tabId) => void forgetTab(tabId));
+  watchLeavingTabs(); // W71
   watchManagerWindows();
   void identifyToSources().catch((error) => console.warn('[mitaii] could not set the User-Agent rule', error));
   browser.commands?.onCommand.addListener((command, tab) => {

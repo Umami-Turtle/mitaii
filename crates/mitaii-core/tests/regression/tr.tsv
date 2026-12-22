@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+3602457	deyta	Odadan öfkeyle dışarı çıktı.	Odadan{oda/noun} öfkeyle{öfke/noun} dışarı{/noun} çıktı{çıkmak/verb}
+2058542	duran	Bir zamanlar senin yaşındaydım.	Bir{bir/det} zamanlar{zaman/noun} senin{sen/pron} yaşındaydım{yaş/adj}
+3790727	maydoo	Benim sormak istediğim bir soru var.	Benim{ben/pron} sormak{/verb} istediğim{istemek/verb} bir{/det} soru{/noun} var{/noun}
+5568219	duran	Bu bilginin, düşman ellerine düşmemesi gerekir.	Bu{bu/det} bilginin{bilgi/noun} düşman{/adj} ellerine{el/noun} düşmemesi{düşmek/verb} gerekir{gerekmek/verb}
+1461285	duran	Sen zamanını iyi kullanmalısın.	Sen{sen/pron} zamanını{zaman/noun} iyi{/adj} kullanmalısın{kullanmak/verb}
+492751	deyta	Bu işi yarından sonraki güne kadar bitirmeliyim.	Bu{bu/det} işi{iş/noun} yarından{yarın/noun} sonraki{} güne{gün/noun} kadar{/prep} bitirmeliyim{bitirmek/verb}
+4269985	duran	Ken kağıdı ikiye katladı.	Ken{} kağıdı{} ikiye{iki/num} katladı{katlamak/verb}
+4556428	deyta	O iki gömlek aynı malzemeden yapılmış.	O{o/pron} iki{/num} gömlek{/noun} aynı{/adj} malzemeden{malzeme/noun} yapılmış{yapılmak/verb}
+3966410	duran	Bize başka bir şey söyleyemez misin?	Bize{biz/pron} başka{/adj} bir{/det} şey{/noun} söyleyemez{söylemek/verb} misin{/particle}
+3112594	duran	Açıkça görülüyor ki anlamıyorsun.	Açıkça{açıkça/adv} görülüyor{görülmek/verb} ki{/conj} anlamıyorsun{anlamak/verb}
+5123036	duran	Ve kızılca kıyametin koptuğu an!	Ve{ve/conj} kızılca{kızıl/adj} kıyametin{kıyamet/noun} koptuğu{kopmak/verb} an{/noun}
+5003046	duran	Ben aslında şok oldum.	Ben{ben/pron} aslında{/adv} şok{/noun} oldum{olmak/verb}
+5880745	deyta	Fadıl iyi bir insan olduğunu hissetti.	Fadıl{} iyi{/adj} bir{/det} insan{/noun} olduğunu{olmak/verb} hissetti{hissetmek/verb}
+1442911	duran	Onun nasihatı hiç yardımcı olmadı.	Onun{o/pron} nasihatı{nasihat/noun} hiç{/adv} yardımcı{/noun} olmadı{olmak/verb}
+5337690	deyta	O firma iyi bir üne sahiptir.	O{o/pron} firma{/noun} iyi{/adj} bir{/det} üne{ün/noun} sahiptir{sahip/noun}
+1010653	duran	Bir sayfanın alt kısmını okuyun.	Bir{bir/det} sayfanın{sayfa/noun} alt{/noun} kısmını{kısım/noun} okuyun{okumak/verb}
+5409767	deyta	O bir taşın üzerinde tökezledi.	O{o/pron} bir{/det} taşın{taş/noun} üzerinde{üzeri/noun} tökezledi{tökezlemek/verb}
+1693557	freefighter	"Sence gelecek mi?" "Umarım gelmez."	Sence{sence/adv} gelecek{/adj} mi{/particle} Umarım{ummak/verb} gelmez{gelmek/verb}
+4856165	deyta	Çalar saat satıyor musunuz?	Çalar{çalar/adj} saat{/noun} satıyor{satmak/verb} musunuz{mu/particle}
+6009360	duran	Bu yetmezmiş gibi, trafik kötüydü.	Bu{bu/pron} yetmezmiş{yetmek/verb} gibi{/prep} trafik{/noun} kötüydü{kötü/adj}
+5702256	duran	Yardım etmek istedim, ama bir şey yapamadım.	Yardım{yardım/noun} etmek{/verb} istedim{istemek/verb} ama{/conj} bir{/det} şey{/noun} yapamadım{yapmak/verb}
+14037728	carlosalberto	Mağdur saldırganlar hakkında şikâyette bulunmak istemedi.	Mağdur{mağdur/adj} saldırganlar{saldırgan/adj} hakkında{hak/noun} şikâyette{şikâyet/noun} bulunmak{/verb} istemedi{istemek/verb}
+4030550	duran	Neden sadece onlara söylemiyorsun?	Neden{neden/adv} sadece{/adv} onlara{o/pron} söylemiyorsun{söylemek/verb}
+587467	duran	Justin Bieber, Katie Holmes'tan daha ünlüdür.	Justin{} Bieber{} Katie{} Holmes'tan{} daha{/adv} ünlüdür{ünlü/adj}
+4565161	maydoo	Bütün sözlükler hata içerir.	Bütün{bütün/det} sözlükler{sözlük/noun} hata{/noun} içerir{içermek/verb}
+10482357	soliloquist	Bu saatten sonra fark etmez.	Bu{bu/det} saatten{saat/noun} sonra{/prep} fark{/noun} etmez{etmek/verb}
+13027968	haciahmet	İzin olmadan video çekilmez.	İzin{izin/noun} olmadan{olma/noun} video{/noun} çekilmez{çekilmek/verb}
+3464491	deyta	Yapacak daha iyi şeylerim var.	Yapacak{yapmak/verb} daha{/adv} iyi{/adj} şeylerim{şey/noun} var{/noun}
+1105980	duran	İnsanlar kendilerini düşünemedikleri için onu sürekli başkalarını kopyalayan insanlar yaparlar.	İnsanlar{insan/noun} kendilerini{kendi/pron} düşünemedikleri{düşünmek/verb} için{/prep} onu{o/pron} sürekli{/adj} başkalarını{başka/adj} kopyalayan{kopyalamak/verb} insanlar{insan/noun} yaparlar{yapmak/verb}
+5323585	deyta	Ben son derece yetkinim.	Ben{ben/pron} son{/adj} derece{/noun} yetkinim{yetkin/adj}
+4346990	duran	Sana biraz para vereyim.	Sana{sana/pron} biraz{/adv} para{/noun} vereyim{vermek/verb}
+1066110	duran	Eşimin elleri tezgahtarınkinden biraz daha küçük.	Eşimin{eş/noun} elleri{el/noun} tezgahtarınkinden{} biraz{/adv} daha{/adv} küçük{/adj}
+1296433	AKINCI81	O, insanları aşağılamayı sever.	O{o/pron} insanları{insan/noun} aşağılamayı{aşağılamak/verb} sever{sevmek/verb}
+1204822	duran	Hâlâ yapılacak çok iş var.	Hâlâ{hâlâ/adv} yapılacak{yapılmak/verb} çok{/det} iş{/noun} var{/noun}
+4743533	duran	O, zengin olduğu için onunla evlenmedim.	O{o/pron} zengin{/adj} olduğu{olmak/verb} için{/prep} onunla{on/num} evlenmedim{evlenmek/verb}
+4834752	deyta	O yeni bir renkli dünya keşfetti.	O{o/pron} yeni{/adj} bir{/det} renkli{/adj} dünya{/noun} keşfetti{keşfetmek/verb}
+1326550	duran	Lütfen bana bir bardak çay ver.	Lütfen{lütfen/adv} bana{/pron} bir{/det} bardak{/noun} çay{/noun} ver{vermek/verb/tr.command}
+8579552	Cumle_Kurucu	Yeni bir gözlüğe ihtiyacı var.	Yeni{yeni/adj} bir{/det} gözlüğe{gözlük/noun} ihtiyacı{ihtiyaç/noun} var{/noun}
+5304176	deyta	Onun cesaretini takdir ettim ve ona güveniyorum.	Onun{o/pron} cesaretini{cesaret/noun} takdir{/noun} ettim{etmek/verb} ve{/conj} ona{o/pron} güveniyorum{güvenmek/verb}
+7042247	evka	Her şey kontrolüm altındaydı.	Her{her/det} şey{/noun} kontrolüm{kontrol/noun} altındaydı{alt/noun}
+5942478	duran	Onu yapacak kadar yaşlı değilim.	Onu{o/pron} yapacak{yapmak/verb} kadar{/prep} yaşlı{/adj} değilim{/verb}
+5220485	deyta	Ben onu uzun zaman önce söyledim.	Ben{ben/pron} onu{o/pron} uzun{/adj} zaman{/noun} önce{/adv} söyledim{söylemek/verb}
+4999624	duran	O kulübe kertenkeleler ve böceklerle kaynıyor.	O{o/pron} kulübe{kulüp/noun} kertenkeleler{kertenkele/noun} ve{/conj} böceklerle{böcek/noun} kaynıyor{kaynamak/verb}
+3935438	duran	Ben de ondan nefret ediyorum.	Ben{ben/pron} de{/conj} ondan{o/pron} nefret{/noun} ediyorum{etmek/verb}
+5515412	duran	Onun doğru olduğunu kanıtladım.	Onun{o/pron} doğru{/prep} olduğunu{olmak/verb} kanıtladım{kanıtlamak/verb}
+5942502	duran	O harika bir başkandı.	O{o/pron} harika{/adj} bir{/det} başkandı{başkan/noun}
+8230645	soliloquist	Kitaplarınızın 86. sayfasını açın.	Kitaplarınızın{kitap/noun} sayfasını{sayfa/noun} açın{açmak/verb}
+3899014	duran	Ne kadar süredir uyuyorsun?	Ne{ne/pron} kadar{/prep} süredir{süre/noun} uyuyorsun{uyumak/verb}
+4033752	vvv123	Bir çeşit kriz geçiriyordu.	Bir{bir/det} çeşit{/noun} kriz{/noun} geçiriyordu{geçirmek/verb}
+1846984	duran	Lütfen bana biniş kartınızı gösterir misiniz?	Lütfen{lütfen/adv} bana{/pron} biniş{/noun} kartınızı{kart/noun} gösterir{göstermek/verb} misiniz{mis/noun}
+4866552	duran	Görünüşe göre ateşim var.	Görünüşe{görünüş/noun} göre{/prep} ateşim{ateş/noun} var{/noun}
+6458398	duran	Ben her zaman sözlerimi tutmaya çalışıyorum.	Ben{ben/pron} her{/det} zaman{/noun} sözlerimi{söz/noun} tutmaya{tutmak/verb} çalışıyorum{çalışmak/verb}
+4108799	duran	Daha fazla bilgiye sahip oluncaya kadar beklemek zorundayız.	Daha{daha/adv} fazla{/adv} bilgiye{bilgi/noun} sahip{/noun} oluncaya{} kadar{/prep} beklemek{/verb} zorundayız{zorunda/adj}
+2962059	duran	Kyoto Tokyo'nun bir anagramıdır.	Kyoto{/name} Tokyo'nun{} bir{/num} anagramıdır{}
+1488779	duran	Onun çok saçı var.	Onun{o/pron} çok{/adv} saçı{saç/noun} var{/noun}
+9430857	CVTR	Ancak gerçek oran kuskusuz daha yüksek.	Ancak{ancak/conj} gerçek{/adj} oran{/noun} kuskusuz{kuskus/noun} daha{/adv} yüksek{/adj}
+4764249	deyta	Ölü adamın akciğerlerinde su bulundu.	Ölü{ölü/noun} adamın{adam/noun} akciğerlerinde{akciğer/noun} su{/noun} bulundu{bulunmak/verb}
+4175548	duran	Senin nerede yaşadığını bana bu haritada gösterebilir misin?	Senin{sen/pron} nerede{/adv} yaşadığını{yaşamak/verb} bana{/pron} bu{/det} haritada{harita/noun} gösterebilir{göstermek/verb} misin{/particle}
+10480119	soliloquist	Aç bir oyun havası da neşemiz yerine gelsin.	Aç{aç/adj} bir{/det} oyun{/noun} havası{hava/noun} da{/conj} neşemiz{neşe/noun} yerine{yer/noun} gelsin{gelmek/verb}
+1059074	duran	O, bulaşık masasını temizleyecek.	O{o/pron} bulaşık{/noun} masasını{masa/noun} temizleyecek{temizlemek/verb}
+3867055	duran	"Otobüsler bir saat içinde ne sıklıkta çalışırlar?" "Her otuz dakikada."	Otobüsler{otobüs/noun} bir{/det} saat{/noun} içinde{iç/adj} ne{/conj} sıklıkta{sık/adj} çalışırlar{çalışmak/verb} Her{her/det} otuz{/num} dakikada{dakika/noun}
+4820156	duran	Herhangi birinin yardımına ihtiyacımız yok.	Herhangi{herhangi/det} birinin{bir/noun} yardımına{yardım/noun} ihtiyacımız{ihtiyaç/noun} yok{/noun}
+4627498	duran	Birlikte zaman geçirmek önemli.	Birlikte{birlikte/adv} zaman{/noun} geçirmek{/verb} önemli{/adj}
+1009411	deyta	Yaptığı eylemlerin haklı olduğunu düşünüyorum.	Yaptığı{yapmak/verb} eylemlerin{eylem/noun} haklı{/adj} olduğunu{olmak/verb} düşünüyorum{düşünmek/verb}
+4481060	soliloquist	O, kesinlikle büyükannemle iyi anlaşacak.	O{o/pron} kesinlikle{/adv} büyükannemle{büyükanne/noun} iyi{/adj} anlaşacak{anlaşmak/verb}
+3464551	sezerpicak	Bu arada, biz garip şeyler yapan uzaylıları tanımlıyoruz.	Bu{bu/det} arada{ara/noun} biz{/pron} garip{/adj} şeyler{şey/noun} yapan{yapmak/verb} uzaylıları{uzaylı/noun} tanımlıyoruz{tanımlamak/verb}
+5198738	duran	Ona arkadaşları tarafından saygı gösterilir.	Ona{o/pron} arkadaşları{arkadaş/noun} tarafından{taraf/noun} saygı{/noun} gösterilir{gösterilmek/verb}
+4154887	duran	Yeni cadde inşa ediliyor.	Yeni{yeni/adj} cadde{/noun} inşa{/noun} ediliyor{edilmek/verb}
+1210645	duran	Onun geliri büyük ailesini geçindiremeyecek kadar çok küçüktü.	Onun{o/pron} geliri{gelir/noun} büyük{/adj} ailesini{aile/noun} geçindiremeyecek{geçmek/verb} kadar{/prep} çok{/adv} küçüktü{küçük/adj}
+5422398	oligophile	Bu gece belki kar yağacak.	Bu{bu/det} gece{/noun} belki{/adv} kar{/noun} yağacak{yağmak/verb}
+1090822	duran	Eğer saman yanarsa, gerçek bir felaket olur.	Eğer{eğer/conj} saman{/noun} yanarsa{yanmak/verb} gerçek{/adj} bir{/det} felaket{/noun} olur{olmak/verb}
+5505243	duran	Biz bir anlaşma yaptık.	Biz{biz/pron} bir{/det} anlaşma{/noun} yaptık{yapmak/verb}
+5174138	duran	Dergi makalesi yenin değerinin yükseleceğini söyledi.	Dergi{dergi/noun} makalesi{makale/noun} yenin{yen/noun} değerinin{değer/noun} yükseleceğini{yükselmek/verb} söyledi{söylemek/verb}
+4735190	duran	Neden sadece burada oturmuyoruz ve konuşmuyoruz?	Neden{neden/adv} sadece{/adv} burada{/adv} oturmuyoruz{oturmak/verb} ve{/conj} konuşmuyoruz{konuşmak/verb}
+4140068	duran	Burada görecek bir şey yok. Gidelim.	Burada{burada/adv} görecek{görmek/verb} bir{/det} şey{/noun} yok{/noun} Gidelim{gitmek/verb}
+4773111	deyta	Bu yemek tarifi kitabını ona kim verdi?	Bu{bu/det} yemek{/noun} tarifi{tarif/noun} kitabını{kitap/noun} ona{o/pron} kim{/pron} verdi{vermek/verb}
+1757287	duran	Bu fabrikada yüzlerce kişi çalışır.	Bu{bu/det} fabrikada{fabrika/noun} yüzlerce{/adj} kişi{/noun} çalışır{çalışmak/verb}
+6991933	soliloquist	Allah namerde muhtaç etmesin.	Allah{/name} namerde{namert/adj} muhtaç{/noun} etmesin{etmek/verb}
+6763728	duran	Bunu yapmak zor değildi.	Bunu{bu/pron} yapmak{/verb} zor{/adj} değildi{değil/noun}
+6061938	deyta	Fransızca konuşamayan birden fazla arkadaşım var.	Fransızca{/name} konuşamayan{konuşmak/verb} birden{/adv} fazla{/adv} arkadaşım{arkadaş/noun} var{/noun}
+1703985	duran	Bu konu ile bir ilgim yok.	Bu{bu/det} konu{/noun} ile{/conj} bir{/det} ilgim{ilgi/noun} yok{/noun}
+4734087	duran	Onların kazanmasına izin vermeyin.	Onların{o/pron} kazanmasına{kazanmak/verb} izin{/noun} vermeyin{vermek/verb}
+1704378	duran	Ona araba sürmeyi öğretmeye çalıştım.	Ona{o/pron} araba{/noun} sürmeyi{sürme/noun} öğretmeye{öğretmek/verb} çalıştım{çalışmak/verb}
+4708138	tnnglue	Konsey bilimsel araştırmalar için milyonlarca dolar ayırdı.	Konsey{konsey/noun} bilimsel{/adj} araştırmalar{araştırma/noun} için{/prep} milyonlarca{/adj} dolar{/noun} ayırdı{ayırmak/verb}
+4743498	duran	Keşke sana bütün ayrıntıları söyleyebilsem ama patronum bana söylemememi söyledi.	Keşke{keşke/intj} sana{/pron} bütün{/det} ayrıntıları{ayrıntı/noun} söyleyebilsem{söylemek/verb} ama{/conj} patronum{patron/noun} bana{/pron} söylemememi{söylemek/verb} söyledi{söylemek/verb}
+5887523	deyta	Fadıl köpeği dışarı çıkardı.	Fadıl{} köpeği{köpek/noun} dışarı{/noun} çıkardı{çıkmak/verb}
+4430235	duran	Senin şehrin nüfusu benim kasabanınkinin yaklaşık beş katı kadar büyüktür.	Senin{sen/pron} şehrin{şehir/noun} nüfusu{nüfus/noun} benim{ben/pron} kasabanınkinin{kasaba/noun} yaklaşık{/adj} beş{/num} katı{kat/noun} kadar{/prep} büyüktür{büyük/noun}
+5077697	duran	Neden hep bunu yapmak zorundayım?	Neden{neden/adv} hep{/adv} bunu{bu/pron} yapmak{/verb} zorundayım{zorunda/adj}
+5420524	deyta	Onlar haberler üzerine heyecanlandılar.	Onlar{o/pron} haberler{haber/noun} üzerine{üzeri/noun} heyecanlandılar{heyecanlanmak/verb}
+4457369	deyta	İki takım final maçında karşı karşıya geldi.	İki{iki/num} takım{/noun} final{/noun} maçında{maç/noun} karşı{/prep} karşıya{karşı/noun} geldi{gelmek/verb}
+3968951	duran	Onlar bir oyun oynuyorlar.	Onlar{o/pron} bir{/det} oyun{/noun} oynuyorlar{oynamak/verb}
+12053618	deyta	Kalman sadece dinlemiş olmak için dinliyordu.	Kalman{kalmak/verb} sadece{/adv} dinlemiş{dinlemek/verb} olmak{/verb} için{/prep} dinliyordu{dinlemek/verb}
+1732881	duran	Pencerenin yanında oturmayı tercih etmez misiniz?	Pencerenin{pencere/noun} yanında{yan/noun} oturmayı{oturmak/verb} tercih{/noun} etmez{etmek/verb} misiniz{mis/noun}
+3954415	duran	Bu yeri neden bu kadar çok sevdiğini anlayabiliyorum.	Bu{bu/det} yeri{yer/noun} neden{/adv} bu{/pron} kadar{/prep} çok{/adv} sevdiğini{sevmek/verb} anlayabiliyorum{anlamak/verb}
+5044751	duran	Hepimiz ondan nefret ediyoruz.	Hepimiz{hepimiz/pron} ondan{o/pron} nefret{/noun} ediyoruz{etmek/verb}
+3974513	duran	Sadece genellikle yaptığın şeyi yap.	Sadece{sadece/adv} genellikle{/adv} yaptığın{yapmak/verb} şeyi{şey/noun} yap{yapmak/verb/tr.command}
+1416371	duran	Bugün biraz keyifsiz hissediyorum.	Bugün{bugün/noun} biraz{/adv} keyifsiz{/adj} hissediyorum{hissetmek/verb}
+3838411	User20656	Birlikte kutlama yapmak eğlenceliydi.	Birlikte{birlikte/adv} kutlama{kutlamak/verb} yapmak{/verb} eğlenceliydi{eğlenceli/adj}
+5250282	deyta	Bu hala bize çok zaman vermez.	Bu{bu/det} hala{/noun} bize{biz/pron} çok{/adv} zaman{/noun} vermez{vermek/verb}
+5548162	deyta	Tüm canlılar varlığın tek zincirine bağlıdırlar.	Tüm{tüm/adj} canlılar{canlı/noun} varlığın{varlık/noun} tek{/adj} zincirine{zincir/noun} bağlıdırlar{}

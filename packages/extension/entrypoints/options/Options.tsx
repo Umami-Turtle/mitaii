@@ -3,7 +3,6 @@
  * feature it configures; this file only lists them. A section keeps its settings in its own
  * storage key (or the shared `settings` for what the overlay and popup read).
  */
-import { Button } from '@ui-sdk/react/button';
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import { t, type Key } from '../../lib/i18n/index.ts';
@@ -67,7 +66,22 @@ function useHashSection(): [string, (id: string) => void] {
   ];
 }
 
+/** W70 (MOB-04): on a phone, or with very large text, the sections stand above the settings instead of beside them. */
+const NARROW = '(max-width: 45em)';
+function useNarrow(): boolean {
+  const query = globalThis.matchMedia?.(NARROW);
+  const [narrow, setNarrow] = useState(query?.matches ?? false);
+  useEffect(() => {
+    if (!query) return;
+    const change = () => setNarrow(query.matches);
+    query.addEventListener?.('change', change);
+    return () => query.removeEventListener?.('change', change);
+  }, []);
+  return narrow;
+}
+
 export function Options() {
+  const narrow = useNarrow();
   const [section, setSection] = useHashSection();
   const locale = useLocale();
   const titleOf = useCallback((id: string) => say(SECTIONS.find((s) => s.id === id)?.title ?? 'settings.heading'), [locale]);
@@ -97,20 +111,9 @@ export function Options() {
     <main className="options">
       <header className="options-head">
         <h1>{t('settings.heading')}</h1>
-        <Button data-variant="ghost" render={<a href="/onboarding.html?step=check" target="_blank" rel="noopener" />}>
-          {t('settings.vocabCheck')}
-        </Button>
-        {/* W24 (MINE-07): the player page for video files. */}
-        <Button data-variant="ghost" render={<a href="/player.html" target="_blank" rel="noopener" />}>
-          {t('player.settingsLink')}
-        </Button>
-        {/* W45 (DICT-18): the dictionary page. */}
-        <Button data-variant="ghost" render={<a href="/dictionary.html" target="_blank" rel="noopener" />}>
-          {t('dictPage.settingsLink')}
-        </Button>
       </header>
       <SettingsSearch index={SETTINGS_INDEX} titleOf={titleOf} onGo={go} />
-      <Tabs className="sections" orientation="vertical" value={section} onValueChange={(v) => v && setSection(String(v))}>
+      <Tabs className="sections" orientation={narrow ? 'horizontal' : 'vertical'} value={section} onValueChange={(v) => v && setSection(String(v))}>
         <TabsList aria-label={t('settings.sections')}>
           {SECTIONS.map((s) => (
             <TabsTab key={s.id} value={s.id}>

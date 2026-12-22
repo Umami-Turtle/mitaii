@@ -63,7 +63,7 @@ describe('the "Your data" section', () => {
     const labels = entries.map((entry) => entry.label);
     for (const label of ['Choose an Anki file…', 'Or paste words, one per line', 'Download everything (.zip)', 'Back up now', 'Search notes'])
       expect(labels, `${label} is missing`).toContain(label);
-    expect(screen.getByText(/never uploads or shares them/)).toBeTruthy();
+    expect(screen.getByText(/never shares them/)).toBeTruthy();
   });
 
   it('lists, searches and edits notes on words', async () => {

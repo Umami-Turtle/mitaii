@@ -11,7 +11,7 @@
  * Pure functions on cards, so they are tested without storage.
  */
 import type { CardMemory } from '@mitaii/engine';
-import { DAY_MS, type Card, type LeechInfo, type Scene } from '../cards.ts';
+import { bareScene, DAY_MS, type Card, type LeechInfo, type Scene } from '../cards.ts';
 
 /** Forgotten this many times, a card becomes a leech (Anki uses 8 with learning steps; FSRS without them forgets sooner). */
 export const LEECH_LAPSES = 6;
@@ -39,9 +39,9 @@ export function isOpenLeech(card: Pick<Card, 'leech'>): boolean {
 }
 
 /** The scene the card shows next: a pinned one, otherwise one that changes with each repetition (SRS-08). */
-export function sceneToShow(card: Pick<Card, 'scenes' | 'memory' | 'pinnedScene'>): Scene {
+export function sceneToShow(card: Pick<Card, 'scenes' | 'memory' | 'pinnedScene' | 'headword'>): Scene {
   const pinned = card.pinnedScene && card.scenes.find((s) => s.id === card.pinnedScene);
-  return pinned || card.scenes[(card.memory?.reps ?? 0) % card.scenes.length]!;
+  return pinned || (card.scenes[(card.memory?.reps ?? 0) % card.scenes.length] ?? bareScene(card)); // W74: a card without a line
 }
 
 /** The card after the learner's choice. `mnemonic` is the memory aid, for that choice. */

@@ -5,7 +5,7 @@
  */
 import { getLocale, t } from '../i18n/index.ts';
 import { INDEX_FORMAT, PACK_INDEX_URL } from './config.ts';
-import { commitPack, hasStoredFile, storedPack, updateStoredPack, writeStoredFile } from './store.ts';
+import { commitPack, hasStoredFile, holdPack, storedPack, updateStoredPack, writeStoredFile } from './store.ts';
 import type { InstallState, ReleaseEncoding, ReleaseFile, ReleaseIndex, ReleasePack } from './types.ts';
 
 /** Why a download failed, in the interface language (`errors.pack.*`). */
@@ -237,9 +237,10 @@ function track(lang: string, work: () => Promise<void>): Promise<void> {
 /**
  * Downloads a language's newest pack (dictionary, tokeniser and the gloss files asked for) and
  * makes it the one in use. Files already stored for that version are not fetched again, so an
- * interrupted download resumes where it stopped.
+ * interrupted download resumes where it stopped. W75 (DICT-24): `hold` keeps it for the browser's next
+ * start instead, for an update nobody asked for.
  */
-export function installPack(lang: string, glossLangs: string[] = [], indexUrl = PACK_INDEX_URL): Promise<void> {
+export function installPack(lang: string, glossLangs: string[] = [], indexUrl = PACK_INDEX_URL, hold = false): Promise<void> {
   return track(lang, async () => {
     const found = await releasePack(lang);
     if (!found) throw new Error(PACK_TEXT.notPublished(lang));
@@ -248,7 +249,7 @@ export function installPack(lang: string, glossLangs: string[] = [], indexUrl = 
     const glosses = pack.files.filter((f) => f.glossLang && glossLangs.includes(f.glossLang));
     await fetchFiles(lang, pack.version, index, [...core, ...glosses], indexUrl);
     const now = Date.now();
-    await commitPack({
+    await (hold ? holdPack : commitPack)({
       lang,
       version: pack.version,
       files: core.map((f) => f.path),

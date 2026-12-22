@@ -16,13 +16,21 @@
 // tree, and contrast that axe cannot compute (text over the video picture; those are listed as
 // "needs review", not failed). No screen reader is installed for these tests.
 //
-//   node a11y.mjs <chromium|firefox> [--theme light|dark] [--no-build] [--shots dir]
+// - Text twice as large (UX-04, W70): the browser's own text size set to 32 px instead of 16, on every page:
+//   the text really grows, and nothing is cut off or pushed off the screen. In the same pass the system asks
+//   for less motion: nothing on the pages may still move.
+//
+//   node a11y.mjs <chromium|firefox> [--theme light|dark] [--only pages,text,overlay] [--no-build] [--shots dir]
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { setUp, sleep } from './lib/harness.mjs';
+import { CRAMPED } from './lib/cramped.mjs'; // W70
+import { importMangaVolume } from './lib/manga-volume.mjs';
+import { firefoxChrome } from './lib/keys.mjs';
+import { viewport } from './lib/phone.mjs';
 
 const args = process.argv.slice(2);
 const browserName = args[0];
@@ -183,46 +191,56 @@ async function setTheme(page, theme) {
   await sleep(150);
 }
 
-// W59: a one-page Japanese volume (the generated demo page) with its text as a .mokuro file.
-let mangaVolume;
-async function importMangaVolume(page) {
-  const fixture = new URL('./manga-ocr/fixtures/', import.meta.url);
-  const truth = JSON.parse(fs.readFileSync(new URL('demo-ja.json', fixture), 'utf8'));
-  const { zipSync } = await import(createRequire(new URL('../extension/package.json', import.meta.url)).resolve('fflate'));
-  const dir = fs.mkdtempSync(`${site.dir}/a11y-manga-`);
-  const name = dir.slice(dir.lastIndexOf('/') + 1);
-  fs.writeFileSync(`${dir}/v.cbz`, zipSync({ '001.png': [new Uint8Array(fs.readFileSync(new URL('demo-ja.png', fixture))), { level: 0 }] }));
-  const mokuro = { version: '0.2.5', title: 'アクセス', title_uuid: '00000000-0000-4000-8000-0000000000a1', volume: 'アクセス 1', volume_uuid: '00000000-0000-4000-8000-0000000000a2', pages: [{ version: '0.2.5', img_width: truth.width, img_height: truth.height, img_path: '001.png', blocks: truth.blocks.map((b) => ({ box: b.box, vertical: b.vertical, font_size: b.fontSize, lines_coords: b.linesCoords, lines: b.lines })) }] };
-  fs.writeFileSync(`${dir}/v.mokuro`, JSON.stringify(mokuro));
-  const list = [[`${site.origin}/${name}/v.cbz`, 'アクセス 1.cbz'], [`${site.origin}/${name}/v.mokuro`, 'アクセス 1.mokuro']];
-  const put = () => h.evaluate(page, async (list) => {
-    const input = document.querySelector('.import input[type="file"]:not([webkitdirectory])');
-    if (!input || input.disabled) return null;
-    const dt = new DataTransfer();
-    for (const [url, file] of list) dt.items.add(new File([await (await fetch(url)).blob()], file));
-    input.files = dt.files;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    return 1;
-  }, list);
-  const imported = (seconds) => h.until(() => h.evaluate(page, async () => {
-    const db = await new Promise((res, rej) => { const r = indexedDB.open('mitaii-manga'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    const all = await new Promise((res) => { const r = db.transaction('volumes').objectStore('volumes').getAll(); r.onsuccess = () => res(r.result); });
-    db.close();
-    return all.find((v) => v.title.startsWith('アクセス'))?.id ?? { error: document.querySelector('.import')?.innerText.slice(0, 400) ?? 'no import part' };
-  }), 'the manga volume was not imported', seconds);
-  // The page may not listen yet when its input is just drawn (sooner than anyone could choose a file): once more then.
-  await h.until(put, 'the manga page takes no files', 20);
-  return imported(12).catch(async () => { await h.until(put, 'the manga page takes no files', 20); return imported(40); });
+// W70 (UX-04): the browser's text size, as its own settings change it, and the system's wish for less motion.
+async function comfort(page, size, calm) {
+  if (b.name === 'firefox') {
+    await firefoxChrome(b.rdp, `for (const g of ['x-western', 'x-unicode', 'ja', 'zh-CN']) Services.prefs.setIntPref('font.size.variable.' + g, ${size});
+      if (${calm}) Services.prefs.setIntPref('ui.prefersReducedMotion', 1); else Services.prefs.clearUserPref('ui.prefersReducedMotion');
+      return 1;`);
+    return;
+  }
+  const target = (await b.browser.pages()).find((p) => p.url().includes(page));
+  const cdp = await target.createCDPSession();
+  await cdp.send('Page.setFontSizes', { fontSizes: { standard: size, fixed: Math.round(size * 0.8) } });
+  await target.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: calm ? 'reduce' : 'no-preference' }]);
+}
+/** The page's own text size, and what still moves. */
+const LARGE = () => {
+  const sizes = [...document.body.querySelectorAll('p, h1, h2, label, button, [data-slot="button"]')].filter((e) => e.getClientRects().length).map((e) => parseFloat(getComputedStyle(e).fontSize));
+  const ms = (list) => Math.max(...list.split(',').map((x) => parseFloat(x) * (x.trim().endsWith('ms') ? 1 : 1000)));
+  const moving = [...document.querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return ms(s.transitionDuration) > 1 || (s.animationName !== 'none' && ms(s.animationDuration) > 1); }).map((e) => `${e.tagName.toLowerCase()}.${e.className} ${getComputedStyle(e).transitionDuration}`);
+  return { body: parseFloat(getComputedStyle(document.body).fontSize), smallest: Math.min(...sizes, 999), moving: [...new Set(moving)].slice(0, 5) };
+};
+async function largeText(origin, pages) {
+  for (const [path, name] of pages) {
+    const part = path.replace(/[?#].*/, '');
+    await h.open(`${origin}${path}`);
+    await viewport(b, part, { width: 1280, height: 800 });
+    await comfort(part, 32, true);
+    await h.until(() => h.evaluate(part, () => (document.querySelector('[data-slot], main, h1') ? 1 : null)), `${name} did not draw`);
+    const large = await h.until(async () => { const x = await h.evaluate(part, LARGE); return x.body >= 27.9 ? x : { error: JSON.stringify(x) }; }, `${name}: the text does not grow with the browser's`, 8).catch((e) => { failures.push(e.message); return undefined; });
+    if (!large) continue;
+    await sleep(400);
+    if (large.smallest < 19) failures.push(`${name}: some text stays at ${large.smallest} px when the browser's is 32`);
+    if (large.moving.length) failures.push(`${name}: still moves when less motion is asked for: ${large.moving.join(', ')}`);
+    const cut = await h.evaluate(part, CRAMPED);
+    if (cut.length) failures.push(`${name} with text twice as large: ${cut.slice(0, 6).join('; ')}`);
+    await h.shot(part, `large-${name.replace(/\s+/g, '-')}`);
+  }
+  const last = pages.at(-1)[0].replace(/[?#].*/, '');
+  await comfort(last, 16, false);
+  await viewport(b, last);
+  h.say('text twice as large, less motion', `${pages.length} pages`);
 }
 
+let mangaVolume; // W59
 try {
   const origin = await h.extensionOrigin();
-  for (const theme of THEMES) {
+  for (const theme of h.wants('pages') || h.wants('text') ? THEMES : []) {
     h.step = `pages (${theme})`;
     const pages = [
       ['/popup.html', 'popup'],
-      ...['general', 'review', 'dictionaries', 'picture', 'ai', 'data', 'about'].map((s) => [`/options.html#${s}`, `settings ${s}`]),
+      ...['general', 'level', 'knowing', 'review', 'dictionaries', 'picture', 'ai', 'data', 'about'].map((s) => [`/options.html#${s}`, `settings ${s}`]),
       ['/review.html', 'review'],
       ['/subtitles.html', 'subtitles page'],
       ['/onboarding.html', 'welcome page'],
@@ -232,6 +250,7 @@ try {
       ['/dictionary.html?lang=de#history', 'dictionary history'], // W45 (DICT-16)
       ['/manga.html', 'manga page'], // W48 (MANGA-01)
       ['/options.html#mining', 'settings mining'], // W51 (MINE-21, ONB-06)
+      ['/write.html', 'journal'], // W72 (OUT-02)
       ['/episode.html', 'after-watching page'], // W51 (MINE-13): with no episode it says so
       ['/cards.html', 'cards page'], // W50: the card browser (SRS-25)
       ['/cards.html#memory', 'cards memory'], // W50 (SRS-02, 22, 28)
@@ -240,9 +259,13 @@ try {
       ['/library.html#drills', 'library drills'], // W55 (LISTEN-03)
       ['/library.html#drills=missed', 'library drills of missed words'], // W64 (LISTEN-02)
       ['/progress.html', 'progress page'], // W55: shows over time, time log, goals (DISC-10, 13, 14)
+      ['/report.html', 'report page'], // W75; W70
+      ['/moment.html', 'moment page'], // W53; W70
+      ['/subtitles.html?tab=0', 'subtitles page of a tab'], // W70
       ['/character.html?lang=ja&c=%E7%94%9F', 'character page'], // W57 (LANG-35, LANG-55): stroke order, parts, words
     ];
-    for (const [path, name] of pages) {
+    if (h.wants('text') && theme === THEMES[0] && theme === 'light') await largeText(origin, pages); // W70 (UX-04)
+    for (const [path, name] of h.wants('pages') ? pages : []) {
       await h.open(`${origin}${path}`);
       const part = path.replace(/#.*/, '');
       await setTheme(part, theme);
@@ -251,6 +274,7 @@ try {
       await check(part, `${name} (${theme})`);
       await h.shot(part, `${name.replace(/\s+/g, '-')}-${theme}`);
     }
+    if (!h.wants('pages')) continue;
     // W52 (READ-05/07/08/11/19): the reader's reading screen, a pasted text with its three panels open.
     {
       const READER = '/reader.html';
@@ -272,7 +296,7 @@ try {
       await h.open(`${origin}${MANGA}`);
       await setTheme(MANGA, theme);
       await h.until(() => h.evaluate(MANGA, () => document.querySelector('input[type="file"]') && 1), 'the manga library did not draw');
-      mangaVolume ??= await importMangaVolume(MANGA);
+      mangaVolume ??= await importMangaVolume(h, MANGA);
       await h.open(`${origin}${MANGA}?v=${encodeURIComponent(mangaVolume)}&p=1`);
       await setTheme(MANGA, theme);
       await h.until(() => h.evaluate(MANGA, () => (document.querySelectorAll('.mpage .mblock').length >= 3 ? 1 : null)), 'the manga page did not show its text');
@@ -285,7 +309,7 @@ try {
 
   // ---------------------------------------------------------------- the overlay
   const PAGE = 'words.html';
-  for (const theme of ['dark', 'light']) {
+  for (const theme of h.wants('overlay') ? ['dark', 'light'] : []) {
     h.step = `overlay (panel theme ${theme})`;
     await h.inExtension(async (theme) => {
       const api = globalThis.browser ?? chrome;

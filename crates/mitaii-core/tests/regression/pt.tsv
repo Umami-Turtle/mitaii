@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+5469012	bill	Meu filho está muito magro.	Meu{meu/det} filho{/noun/sg} está{estar/verb/prs.3s} muito{/adv} magro{/adj/sg.m}
+8217824	josivangoncalves	Quero que você imagine.	Quero{querer/verb/prs.1s} que{/pron} você{/pron} imagine{imaginar/verb/imp.3s}
+13860603	carlosalberto	Ela é inteligente e sempre muito elegante.	Ela{ela/pron} é{ser/verb/prs.3s} inteligente{/adj/sg} e{/conj} sempre{/adv} muito{/adv} elegante{/adj/sg}
+9066544	JGEN	Quando eu era criança, costumava ler histórias em quadrinhos.	Quando{quando/conj} eu{/pron} era{ser/verb/impf.3s} criança{/noun/sg} costumava{costumar/verb/impf.3s} ler{/verb/inf} histórias{história/noun/pl} em{/prep} quadrinhos{quadrinho/noun/pl}
+6910265	Bran	Essa é a verdadeira razão.	Essa{esse/pron/f} é{ser/verb/prs.3s} a{o/article/f} verdadeira{verdadeiro/adj/sg.f} razão{/noun/sg}
+8343287	JGEN	Eu realmente não gosto muito da Austrália.	Eu{eu/pron} realmente{/adv} não{/adv} gosto{gostar/verb/prs.1s} muito{/adv} da{/prep} Austrália{/name/sg}
+7024382	iart61	Em que ano entraste na empresa?	Em{em/prep} que{/pron} ano{/noun/sg} entraste{entrar/verb/pret.2s} na{/prep} empresa{/noun/sg}
+10683631	iart61	Num minuto, ele estará pronto.	Num{não/adv} minuto{/noun/sg} ele{/pron} estará{estar/verb/fut.3s} pronto{/adj/sg.m}
+2274901	Matheus	Domingo eu estou livre.	Domingo{domingo/noun/sg} eu{/pron} estou{estar/verb/prs.1s} livre{/adj/sg}
+5093434	bill	Você é tão alta.	Você{você/pron} é{ser/verb/prs.3s} tão{/adv} alta{alto/adj/sg.f}
+1810411	alexmarcelo	Você se sente sortudo?	Você{você/pron} se{/pron} sente{sentir/verb/prs.3s} sortudo{/adj/sg.m}
+13913388	carlosalberto	Fico feliz por ter sócios e não devo subestimá-los.	Fico{ficar/verb/prs.1s} feliz{/adj/sg} por{/prep} ter{/verb/inf} sócios{sócio/noun/pl} e{/conj} não{/adv} devo{dever/verb/prs.1s} subestimá{} los{os/pron}
+2618859	Ricardo14	Eu escrevi o número de telefone no bloco de notas.	Eu{eu/pron} escrevi{escrever/verb/pret.1s} o{/article} número{/noun/sg} de{/prep} telefone{/noun/sg} no{/prep} bloco{/noun/sg} de{/prep} notas{nota/noun/pl}
+6328578	carlosalberto	O amor move o Sol e outras estrelas.	O{o/article} amor{/noun/sg} move{mover/verb/prs.3s} o{/article} Sol{/name/sg} e{/conj} outras{outro/det/pl.f} estrelas{estrela/noun/pl}
+7029943	iart61	O Brasil tem mais de duzentos milhões de habitantes.	O{o/article} Brasil{/name/sg} tem{ter/verb/prs.3s} mais{/adv} de{/prep} duzentos{/adj/sg.m} milhões{milhão/noun/pl} de{/prep} habitantes{habitante/noun/pl}
+2696978	carlosalberto	Ela o ajudou a superar a tristeza.	Ela{ela/pron} o{/pron} ajudou{ajudar/verb/pret.3s} a{/pron} superar{/verb/inf} a{o/article/f} tristeza{/noun/sg}
+1320525	alexmarcelo	As notícias me deixaram feliz.	As{o/article/pl.f} notícias{notícia/noun/pl} me{/pron} deixaram{deixar/verb/pret.3p} feliz{/adj/sg}
+3536402	mervert1	Qual o nosso destino?	Qual{qual/pron} o{/article} nosso{/det} destino{/noun/sg}
+9441309	bill	Por favor, não fume aqui.	Por{por/prep} favor{/noun/sg} não{/adv} fume{fumar/verb/imp.3s} aqui{/adv}
+1784558	alexmarcelo	E ainda por cima ele se mexe!	E{e/conj} ainda{/adv} por{/prep} cima{/noun/sg} ele{/pron} se{/pron} mexe{mexer/verb/prs.3s}
+8056037	MacGyver	Eu sei que tu podes fazer isso.	Eu{eu/pron} sei{saber/verb/prs.1s} que{/pron} tu{/pron} podes{poder/verb/prs.2s} fazer{/verb/inf} isso{/pron}
+8095311	MacGyver	Ela não me entende.	Ela{ela/pron} não{/adv} me{/pron} entende{entender/verb/prs.3s}
+2553136	alexmarcelo	Esse jogo é tão realista!	Esse{esse/det} jogo{/noun/sg} é{ser/verb/prs.3s} tão{/adv} realista{/adj/sg}
+1777495	alexmarcelo	Como não sabia seu endereço, não podia escrever-lhe.	Como{como/adv} não{/adv} sabia{saber/verb/impf.3s} seu{/det} endereço{/noun/sg} não{/adv} podia{poder/verb/impf.3s} escrever{/verb/inf} lhe{ele/pron/dat}
+7002116	iart61	Pelo andar da carruagem vê-se logo quem lá vai dentro.	Pelo{pelo/prep} andar{/noun/sg} da{/prep} carruagem{/noun/sg} vê{ver/verb/prs.3s} se{/pron} logo{/adv} quem{/pron} lá{/adv} vai{ir/verb/prs.3s} dentro{/adv}
+8851874	carlosalberto	Que cursos você está fazendo?	Que{que/conj} cursos{curso/noun/pl} você{/pron} está{estar/verb/prs.3s} fazendo{fazer/verb/ger}
+941351	alexmarcelo	Pretendo ver a rainha.	Pretendo{pretender/verb/prs.1s} ver{/verb/inf} a{o/article/f} rainha{/noun/sg}
+8312501	iT4LL	Vai desejar o café?	Vai{ir/verb/prs.3s} desejar{/verb/inf} o{/article} café{/noun/sg}
+964119	alexmarcelo	Se continuares bebendo assim, estarás embriagado logo.	Se{se/pron} continuares{continuar/verb/inf.2s} bebendo{beber/verb/ger} assim{/adv} estarás{estar/verb/fut.2s} embriagado{embriagar/verb/ptcp.pst} logo{/adv}
+2720544	Ricardo14	Eu só queria ter um bom momento como qualquer outro.	Eu{eu/pron} só{/adv} queria{querer/verb/impf.3s} ter{/verb/inf} um{/article} bom{/adj/sg.m} momento{/noun/sg} como{/prep} qualquer{/det} outro{/det}
+2103587	MarlonX19	Vocês dormiram com ela?	Vocês{vocês/pron} dormiram{dormir/verb/pret.3p} com{/prep} ela{/pron}
+5962138	bill	Foi um privilégio trabalhar com você.	Foi{ser/verb/pret.3s} um{/article} privilégio{/noun/sg} trabalhar{/verb/inf} com{/prep} você{/pron}
+12199382	megamanenm	Esta casa é muito melhor do que a dele.	Esta{este/det/f} casa{/noun/sg} é{ser/verb/prs.3s} muito{/adv} melhor{bem/adv/cmp} do{/prep} que{/pron} a{/pron} dele{delir/verb/prs.3s}
+1308541	satsu	Aquele vento apagou nossa última vela.	Aquele{aquele/det} vento{/noun/sg} apagou{apagar/verb/pret.3s} nossa{nosso/det/f} última{último/adj/sg.f} vela{/noun/sg}
+2368096	alexmarcelo	Minha irmã caçula quer me matar.	Minha{meu/det/f} irmã{irmão/noun} caçula{/adj/sg} quer{querer/verb/prs.3s} me{/pron} matar{/verb/inf}
+1190008	alexmarcelo	Aqueles são os nossos livros.	Aqueles{aquele/pron/pl.m} são{ser/verb/prs.3p} os{o/article/pl.m} nossos{nosso/det/pl.m} livros{livro/noun/pl}
+974317	alexmarcelo	Preciso de remédio para o sono.	Preciso{preciso/adj/sg.m} de{/prep} remédio{/noun/sg} para{/prep} o{/article} sono{/noun/sg}
+7071255	iart61	Queria cinco pães, por favor.	Queria{querer/verb/impf.3s} cinco{/num} pães{pão/noun/pl} por{/prep} favor{/noun/sg}
+5020220	bill	As salas estão todas ocupadas.	As{o/article/pl.f} salas{sala/noun/pl} estão{estar/verb/prs.3p} todas{todo/det/pl.f} ocupadas{ocupado/adj/pl.f}
+2716777	carlosalberto	Beethoven estava surdo em seus últimos anos de vida.	Beethoven{} estava{estar/verb/impf.3s} surdo{/adj/sg.m} em{/prep} seus{seu/det/pl.m} últimos{último/adj/pl.m} anos{ano/noun/pl} de{/prep} vida{/noun/sg}
+7101861	Ricardo14	Quero que você me escreva frequentemente.	Quero{querer/verb/prs.1s} que{/pron} você{/pron} me{/pron} escreva{escrever/verb/imp.3s} frequentemente{/adv}
+9046094	JGEN	Você me dará uma pista?	Você{você/pron} me{/pron} dará{dar/verb/fut.3s} uma{um/article/f} pista{/noun/sg}
+7097694	Ricardo14	"As duas traduções realmente correspondem?" "Sim, de fato."	As{o/article/pl.f} duas{dois/num/f} traduções{tradução/noun/pl} realmente{/adv} correspondem{corresponder/verb/prs.3p} Sim{sim/adv} de{/prep} fato{/noun/sg}
+4229339	carlosalberto	Quem está se afogando agarra-se até a uma palha.	Quem{quem/pron} está{estar/verb/prs.3s} se{/pron} afogando{afogar/verb/ger} agarra{agarrar/verb/prs.3s} se{/pron} até{/adv} a{/prep} uma{um/article/f} palha{/noun/sg}
+1983886	alexmarcelo	João não acertou nenhuma questão no chute.	João{/name/sg} não{/adv} acertou{acertar/verb/pret.3s} nenhuma{nenhum/pron/f} questão{/noun/sg} no{/prep} chute{/noun/sg}
+1230763	alexmarcelo	Vive numa cidadezinha do interior.	Vive{viver/verb/prs.3s} numa{/prep} cidadezinha{/noun/sg} do{/prep} interior{/noun/sg}
+1069372	alexmarcelo	Não posso concordar com você.	Não{não/adv} posso{poder/verb/prs.1s} concordar{/verb/inf} com{/prep} você{/pron}
+4368192	ajdavidl	Foi bom falar com você.	Foi{ser/verb/pret.3s} bom{/adj/sg.m} falar{/verb/inf} com{/prep} você{/pron}
+5016342	alexmarcelo	O céu desta foto está muito saturado.	O{o/article} céu{/noun/sg} desta{/prep} foto{/noun/sg} está{estar/verb/prs.3s} muito{/adv} saturado{/adj/sg.m}
+2445342	MarlonX19	Eu o persuadi para que desistisse da ideia.	Eu{eu/pron} o{/pron} persuadi{persuadir/verb/pret.1s} para{/prep} que{/pron} desistisse{desistir/verb/impf.sbj.3s} da{/prep} ideia{/noun/sg}
+2066431	MarlonX19	Vou fazer alguma coisa sozinho por um tempo.	Vou{ir/verb/prs.1s} fazer{/verb/inf} alguma{algum/pron/f} coisa{/noun/sg} sozinho{/adj/sg.m} por{/prep} um{/article} tempo{/noun/sg}
+4189705	carlosalberto	Você era a mais bonita das cabrochas dessa ala.	Você{você/pron} era{ser/verb/impf.3s} a{/pron} mais{/adv} bonita{bonito/adj/sg.f} das{/prep} cabrochas{cabrocha/noun/pl} dessa{/prep} ala{/noun/sg}
+6567412	heo598	Eu tentei impedir aquilo de acontecer.	Eu{eu/pron} tentei{tentar/verb/pret.1s} impedir{/verb/inf} aquilo{/pron} de{/prep} acontecer{/verb/inf}
+7090301	iart61	Quantas páginas tem esse livro?	Quantas{quanto/det/pl.f} páginas{página/noun/pl} tem{ter/verb/prs.3s} esse{/det} livro{/noun/sg}
+12203956	carlosalberto	Cinco jogadores foram substituídos em cada equipe durante a partida.	Cinco{cinco/num} jogadores{jogador/noun/pl} foram{ser/verb/pret.3p} substituídos{substituir/verb/ptcp.pst.pl.m} em{/prep} cada{/pron} equipe{/noun/sg} durante{/prep} a{o/article/f} partida{/noun/sg}
+9762918	Ricardo14	Eu entendi algumas palavras que ela disse.	Eu{eu/pron} entendi{entender/verb/pret.1s} algumas{algum/pron/pl.f} palavras{palavra/noun/pl} que{/pron} ela{/pron} disse{dizer/verb/pret.3s}
+8899144	Ricardo14	Você é um irmãozão!	Você{você/pron} é{ser/verb/prs.3s} um{/num} irmãozão{}
+6154690	carlosalberto	Eu pretendo ir lá.	Eu{eu/pron} pretendo{pretender/verb/prs.1s} ir{/verb/inf} lá{/adv}
+7200751	Adelpa	Isto é um gato pardo.	Isto{isto/pron} é{ser/verb/prs.3s} um{/article} gato{/noun/sg} pardo{/adj/sg.m}
+5016183	alexmarcelo	Você deveria se arriscar mais.	Você{você/pron} deveria{dever/verb/cond.3s} se{/pron} arriscar{/verb/inf} mais{/adv}
+10247664	carlosalberto	Eu não trabalho hoje, tenho um dia de folga.	Eu{eu/pron} não{/adv} trabalho{trabalhar/verb/prs.1s} hoje{/adv} tenho{ter/verb/prs.1s} um{/article} dia{/noun/sg} de{/prep} folga{/noun/sg}
+7103998	iart61	Tenham cuidado ao atravessar o viaduto.	Tenham{ter/verb/imp.3p} cuidado{/noun/sg} ao{/prep} atravessar{/verb/inf} o{/article} viaduto{/noun/sg}
+5088591	ianna	Faz frio na minha cidade.	Faz{fazer/verb/prs.3s} frio{/noun/sg} na{/prep} minha{meu/det/f} cidade{/noun/sg}
+3638380	felipeluiss	Ele precisa de ficar sozinho.	Ele{ele/pron} precisa{precisar/verb/prs.3s} de{/prep} ficar{/verb/inf} sozinho{/adj/sg.m}
+7232774	MacGyver	Me sinto mal a respeito disso.	Me{me/pron} sinto{sentir/verb/prs.1s} mal{/adv} a{o/article/f} respeito{/noun/sg} disso{/prep}
+5949975	Ricardo14	Não vou fazê-lo esperar muito.	Não{não/adv} vou{ir/verb/prs.1s} fazê{fazer/verb} lo{o/pron} esperar{/verb/inf} muito{/adv}
+7049185	iart61	Quem rasgou as minhas cartas?	Quem{quem/pron} rasgou{rasgar/verb/pret.3s} as{o/article/pl.f} minhas{meu/det/pl.f} cartas{carta/noun/pl}
+4462667	CarolCavalcanti5	Essa maçã é azeda.	Essa{esse/det/f} maçã{/noun/sg} é{ser/verb/prs.3s} azeda{azedo/adj/sg.f}
+1043237	alexmarcelo	Atingiu em cheio o seu objetivo.	Atingiu{atingir/verb/pret.3s} em{/prep} cheio{/adj/sg.m} o{/article} seu{/det} objetivo{/noun/sg}
+871021	alexmarcelo	Você é um tolo.	Você{você/pron} é{ser/verb/prs.3s} um{/article} tolo{/noun/sg}
+6202843	carlosalberto	Tenha cuidado, senhor! O senhor está cutucando aí um vespeiro.	Tenha{ter/verb/imp.3s} cuidado{/noun/sg} senhor{/noun/sg} O{o/article} senhor{/noun/sg} está{estar/verb/prs.3s} cutucando{cutucar/verb/ger} aí{/adv} um{/article} vespeiro{/noun/sg}
+6119918	bill	Eu não estava preocupado.	Eu{eu/pron} não{/adv} estava{estar/verb/impf.3s} preocupado{/adj/sg.m}
+5501366	ToinhoAlam	Ou você ou ela tem que ir lá.	Ou{ou/conj} você{/pron} ou{/conj} ela{/pron} tem{ter/verb/prs.3s} que{/pron} ir{/verb/inf} lá{/adv}
+4189304	carlosalberto	Se necessário, virei amanhã de manhã cedo.	Se{se/conj} necessário{/adj/sg.m} virei{vir/verb/fut.1s} amanhã{/adv} de{/prep} manhã{/noun/sg} cedo{/adv}
+4481884	Ricardo14	Chegarei às seis e meia da manhã.	Chegarei{chegar/verb/fut.1s} às{/prep} seis{/num} e{/conj} meia{/noun/sg} da{/prep} manhã{/noun/sg}
+5232944	paulosilas	A capital do Rio Grande do Sul é Porto Alegre.	A{o/article/f} capital{/noun/sg} do{/prep} Rio{/name/sg} Grande{grande/adj/sg} do{/prep} Sul{/name/sg} é{ser/verb/prs.3s} Porto{/name/sg} Alegre{alegrar/verb/imp.3s}
+9741453	bill	Volto para a Austrália amanhã.	Volto{voltar/verb/prs.1s} para{/prep} a{o/article/f} Austrália{/name/sg} amanhã{/adv}
+13745830	carlosalberto	Por que você não aprende turco?	Por{por/prep} que{/pron} você{/pron} não{/adv} aprende{aprender/verb/prs.3s} turco{/noun/sg}
+9071646	Ricardo14	A sua segurança é muito importante para nós.	A{o/article/f} sua{seu/det/f} segurança{/noun/sg} é{ser/verb/prs.3s} muito{/adv} importante{/adj/sg} para{/prep} nós{/pron}
+8879424	Ricardo14	Ficamos nos falando por mais de duas horas.	Ficamos{ficar/verb/prs.1p} nos{os/pron} falando{falar/verb/ger} por{/prep} mais{/adv} de{/prep} duas{dois/num/f} horas{hora/noun/pl}
+502367	carlosalberto	Que é o amor?	Que{que/pron} é{ser/verb/prs.3s} o{/article} amor{/noun/sg}
+5248021	alexmarcelo	Ela joga tênis bem.	Ela{ela/pron} joga{jogar/verb/prs.3s} tênis{/noun/sg} bem{/adv}
+13910797	jvlopes91	Você é um sujeito de muita sorte.	Você{você/pron} é{ser/verb/prs.3s} um{/article} sujeito{/noun/sg} de{/prep} muita{muito/pron/f} sorte{/noun/sg}
+12384606	piterkeo	Preciso comprar frutas e verduras.	Preciso{preciso/adj/sg.m} comprar{/verb/inf} frutas{fruta/noun/pl} e{/conj} verduras{verdura/noun/pl}
+5462692	carlosalberto	Desde quando Ricardo está casado?	Desde{desde/prep} quando{/conj} Ricardo{/name/sg} está{estar/verb/prs.3s} casado{/adj/sg.m}
+5987805	Ricardo14	Ela parecia estar ansiosa.	Ela{ela/pron} parecia{parecer/verb/impf.3s} estar{/verb/inf} ansiosa{ansioso/adj/sg.f}
+8067123	MacGyver	Precisamos conversar sobre isso.	Precisamos{precisar/verb/prs.1p} conversar{/verb/inf} sobre{/prep} isso{/pron}
+7454432	Ricardo14	Estamos felizes por estar aqui.	Estamos{estar/verb/prs.1p} felizes{feliz/adj/pl} por{/prep} estar{/verb/inf} aqui{/adv}
+1373768	tulio	A pantera matou o caçador.	A{o/article/f} pantera{/noun/sg} matou{matar/verb/pret.3s} o{/article} caçador{/noun/sg}
+2574586	alexmarcelo	Eu tenho saudade daquele tempo.	Eu{eu/pron} tenho{ter/verb/prs.1s} saudade{/noun/sg} daquele{/prep} tempo{/noun/sg}
+2701209	carlosalberto	Não chores! Com lágrimas não remedias a dor.	Não{não/adv} chores{chorar/verb/prs.sbj.2s} Com{com/prep} lágrimas{lágrima/noun/pl} não{/adv} remedias{remediar/verb/prs.2s} a{o/article/f} dor{/noun/sg}
+2751241	Ricardo14	Isso é uma lástima.	Isso{isso/pron} é{ser/verb/prs.3s} uma{um/article/f} lástima{/noun/sg}
+902731	brauliobezerra	Fiquei cada vez menos interessado em matemática.	Fiquei{ficar/verb/pret.1s} cada{/pron} vez{/noun/sg} menos{/adv} interessado{interessar/verb/ptcp.pst} em{/prep} matemática{/noun/sg}
+5769809	Ricardo14	Eu sou um carpinteiro.	Eu{eu/pron} sou{ser/verb/prs.1s} um{/article} carpinteiro{/noun/sg}
+2582214	alexmarcelo	O dúbnio é um elemento químico de símbolo Db.	O{o/article} dúbnio{/noun/sg} é{ser/verb/prs.3s} um{/article} elemento{/noun/sg} químico{/adj/sg.m} de{/prep} símbolo{/noun/sg} Db{}
+1560388	alexmarcelo	Haverá uma crise econômica ao fim deste ano.	Haverá{haver/verb/fut.3s} uma{um/article/f} crise{/noun/sg} econômica{econômico/adj/sg.f} ao{/prep} fim{/noun/sg} deste{/prep} ano{/noun/sg}
+8068749	MacGyver	Isso não tem nada a ver com vocês.	Isso{isso/pron} não{/adv} tem{ter/verb/prs.3s} nada{/pron} a{/pron} ver{/verb/inf} com{/prep} vocês{/pron}
+9741845	Ricardo14	Eu não acho isso coerente.	Eu{eu/pron} não{/adv} acho{achar/verb/prs.1s} isso{/pron} coerente{/adj/sg}
+951511	une_monica	Você será capaz de ver a diferença muito facilmente.	Você{você/pron} será{ser/verb/fut.3s} capaz{/adj/sg} de{/prep} ver{/verb/inf} a{o/article/f} diferença{/noun/sg} muito{/adv} facilmente{/adv}
+1057813	alexmarcelo	Se ainda não sabes sambar, deixa que eu te ensine.	Se{se/pron} ainda{/adv} não{/adv} sabes{saber/verb/prs.2s} sambar{/verb/inf} deixa{deixar/verb/prs.3s} que{/pron} eu{/pron} te{/pron} ensine{ensinar/verb/imp.3s}

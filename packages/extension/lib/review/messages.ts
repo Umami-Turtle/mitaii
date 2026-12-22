@@ -110,6 +110,8 @@ export type ReviewMessage =
   /** W50 (SRS-28): the starter deck's levels and sizes, and a deck by level. */
   | { type: 'reviews:starter'; lang: string }
   | { type: 'reviews:starterDeck'; lang: string; count: number; level?: string }
+  /** W73 (SRS-34): is there a card for writing this character; make one (what was deleted comes back by the undo of the card list). */
+  | { type: 'reviews:writing'; lang: string; char: string; make?: boolean }
   /** W64 (DICT-13): meanings to choose from, or null when the pack gives too few that fit. */
   | ({ type: 'reviews:guess' } & GuessRequest);
 
@@ -142,6 +144,7 @@ export interface ReviewResponses {
   'reviews:makePattern': { card: Card; created: boolean };
   'reviews:starter': StarterInfo;
   'reviews:starterDeck': StarterResult;
+  'reviews:writing': { id?: string; created?: boolean };
   'reviews:guess': Guess | null;
 }
 

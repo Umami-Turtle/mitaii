@@ -23,9 +23,13 @@ import { displayKey, SHORTCUT_INFO, siteKey, type ShortcutAction } from '../shor
 import { seekVideo } from '../site-player.ts';
 import { applyFixes, exportCues, exportName, loadFixes, refOf, saveFixes, splitTime, type FixOp } from '../subtitle-memory/fixes.ts';
 import { CoverBar, coverFor, rememberCover } from './cover-bar.ts';
-import { DifficultyMap, gradient, strip, type LineScore } from './difficulty.ts';
+import { ControlsWatch } from './controls.ts'; // W71
+import { DifficultyMap, gradient, isHard, strip, type LineScore } from './difficulty.ts';
+import { EAR_ENOUGH, fastLines, Pace, slowdown } from './pace.ts'; // W70
+import { callModule } from '../modules/types.ts'; // W70
 import { drmNoteKey, watchProtection } from './drm.ts';
 import { OwnFullscreen } from './fullscreen.ts';
+import { SmallWindow } from './pip.ts'; // W70 (PLAT-14)
 import { LineEditor, type EditRequest } from './line-editor.ts';
 import { confidenceUseful, doubtfulTokens, machineKind, type MachineKind } from './machine.ts';
 import { AFTER_SEEK_MS, FAST_RATE, gapAt, gapLine, landing, silencesOn, type Gap } from './silences.ts';
@@ -45,6 +49,9 @@ const SKIP_UNDO_MS = 8000;
 export interface ToolsHost {
   video: HTMLVideoElement;
   lang: string;
+  /** W70 (PLAT-14): the overlay's own element, and what to do when it changed windows. */
+  host: HTMLElement;
+  windowChanged(): void;
   frame: HTMLElement;
   stack: HTMLElement;
   line: HTMLElement;
@@ -65,6 +72,8 @@ export interface ToolsHost {
   redraw(): void;
   /** Each line's unknown words, on the video's clock (SUB-15). */
   scores(): LineScore[];
+  /** W70 (SUB-09): the item keys of a line's words when the learner knows every one of them. */
+  knownLine?(index: number): string[] | undefined;
   /** A loop or a slow replay is on: playback is the learner's, nothing is skipped. */
   busy(): boolean;
   /** Whether the pinned word panel takes the right of the picture. */
@@ -120,6 +129,7 @@ export class SubtitleTools {
   // SUB-26, SUB-74, SUB-67
   private placedAt = 0;
   private readonly fullscreen: OwnFullscreen;
+  private readonly small: SmallWindow; // W70
   private readonly stopProtection: () => void;
   // ACQ-08
   private machine: MachineKind | undefined;
@@ -131,7 +141,7 @@ export class SubtitleTools {
   // W63
   private readonly signs: SignsLayer;
   private readonly siteBar: SiteBar;
-  private siteBarAt = 0;
+  private siteBarAt = -Infinity;
   /** An advert has the player: its bar is not the video's. */
   private away = false;
   private readonly spoken: SpokenMark;
@@ -140,6 +150,14 @@ export class SubtitleTools {
   /** Nothing is offered until it is known that the series may be. */
   private offerAllowed = false;
   private resumeOnReturn = false;
+  // W70 (SUB-19, SUB-09)
+  private readonly pace: Pace;
+  private speeds: { cues: readonly Cue[]; at: number; fast: Set<number>; dense: Set<number> } | null = null;
+  private paceOff = false;
+  private paceTold = false;
+  private hideTold = false;
+  private readonly ears = new Map<string, number>();
+  private earsAhead = -2;
 
   constructor(private readonly host: ToolsHost) {
     const { video } = host;
@@ -151,6 +169,7 @@ export class SubtitleTools {
       done: (request) => this.fixed(request),
       close: () => (this.editing = -1),
     });
+    this.pace = new Pace(video); // W70
     this.cover = new CoverBar((bar) => void updateToolboxMemory((m) => rememberCover(m, location.hostname, host.titleKey, bar)).catch(() => {}));
     this.map = new DifficultyMap((ms) => this.jumpVideo(ms));
     this.transcriptMap = new DifficultyMap((ms) => this.jumpVideo(ms));
@@ -158,6 +177,7 @@ export class SubtitleTools {
     this.signs = new SignsLayer(video, host.lang, host.stack); // W63 (SUB-23)
     this.spoken = new SpokenMark(host.line); // W63 (ACQ-09)
     this.siteBar = new SiteBar(video); // W63 (SUB-82)
+    this.controls = new ControlsWatch(video); // W71
     host.frame.prepend(this.cover.el, this.signs.el);
     if (host.ready) {
       this.offer = new ReadyOffer({ open: () => void this.getReady(), never: () => this.neverReady(), series: () => Boolean(host.ready!.series()) });
@@ -172,6 +192,8 @@ export class SubtitleTools {
     this.machineTag.setAttribute('role', 'note');
     host.line.before(this.machineTag);
     this.fullscreen = new OwnFullscreen(video);
+    this.small = new SmallWindow(video, host.host, () => host.windowChanged()); // W70
+    video.addEventListener('enterpictureinpicture', this.onNativePip);
     this.stopProtection = watchProtection(video, () => void this.protectedNote());
 
     void loadToolbox().then((s) => this.apply(s));
@@ -201,7 +223,10 @@ export class SubtitleTools {
   destroy(): void {
     this.alive = false;
     this.endFast();
+    this.pace.end(); // W70
     this.stopProtection();
+    this.small.close(); // W70
+    this.host.video.removeEventListener('enterpictureinpicture', this.onNativePip);
     this.fullscreen.destroy();
     this.siteBar.clear(); // W63
     browser?.storage?.onChanged.removeListener(this.onStorage);
@@ -233,8 +258,9 @@ export class SubtitleTools {
     this.applyVertical();
     this.host.transcript.setWritten(this.writtenLines(), settings.transcriptNotes);
     if (!this.silencesOn) this.endFast();
+    if (!settings.slowDense) this.pace.end(); // W70
     this.signs.setOn(settings.signs); // W63
-    this.siteBarAt = 0; // W63: the map turned on or off shows at once
+    this.siteBarAt = -Infinity; // W63: the map turned on or off shows at once (W71: also in the first seconds of a page)
     // Only the shading (and which translation goes with it) is drawn in the line: anything else redrawn would close a word panel just opened.
     if (shading || translation) this.host.redraw();
   }
@@ -304,7 +330,7 @@ export class SubtitleTools {
     // Words changed before a split or a join are a fix of their own, made first.
     let base: Cue = cue;
     if (text !== cue.text && request.kind !== 'save') {
-      ops.push({ kind: 'edit', at: refOf(cue), text, when });
+      ops.push({ kind: 'edit', at: refOf(cue, cues, this.editing), text, when });
       base = { ...cue, text };
     }
     let note = '';
@@ -312,7 +338,7 @@ export class SubtitleTools {
       case 'save': {
         const { startMs, endMs } = request;
         if (!(endMs > startMs)) return t('subTools.edit.badOrder');
-        const op: FixOp = { kind: 'edit', at: refOf(cue), when };
+        const op: FixOp = { kind: 'edit', at: refOf(cue, cues, this.editing), when };
         if (text !== cue.text) op.text = text;
         if (Math.abs(startMs - cue.startMs) >= 1) op.startMs = startMs;
         if (Math.abs(endMs - cue.endMs) >= 1) op.endMs = endMs;
@@ -326,14 +352,14 @@ export class SubtitleTools {
         const offset = request.offset - (request.text.replace(/\r/g, '').length - request.text.replace(/\r/g, '').trimStart().length);
         const splitMs = request.splitMs ?? splitTime(base, offset);
         if (!base.text.slice(0, offset).trim() || !base.text.slice(offset).trim() || !(splitMs > base.startMs && splitMs < base.endMs)) return t('subTools.edit.noSplit');
-        ops.push({ kind: 'split', at: refOf(base), offset, splitMs, when });
+        ops.push({ kind: 'split', at: refOf(base, cues, this.editing), offset, splitMs, when });
         note = t('subTools.edit.split.done');
         break;
       }
       case 'merge': {
         const next = cues[this.editing + 1];
         if (!next) return undefined;
-        ops.push({ kind: 'merge', at: refOf(base), next: refOf(next), when });
+        ops.push({ kind: 'merge', at: refOf(base, cues, this.editing), next: refOf(next), when });
         note = t('subTools.edit.merged');
         break;
       }
@@ -448,6 +474,8 @@ export class SubtitleTools {
         return this.toggleVertical();
       case 'ownFullscreen':
         return void this.toggleFullscreen();
+      case 'smallWindow':
+        return void this.toggleSmall();
       default:
         return;
     }
@@ -473,7 +501,9 @@ export class SubtitleTools {
       this.markSeen();
       this.silences();
     }
+    this.keepPace(at); // W70
     this.updateMap(false);
+    this.keepClear(now); // W71
     if (this.vertical) {
       // At once when the word panel's drawer opens or closes over the picture, else twice a second.
       const drawer = this.host.drawerInside();
@@ -504,6 +534,71 @@ export class SubtitleTools {
   setAway(away: boolean): void {
     this.away = away;
     this.updateMap(true);
+  }
+
+  // ------------------------------------------------------------------ W70: slowing and hiding lines (pace.ts)
+
+  /** Which lines are fast or full of new words; worked out again now and then, as words become known. */
+  private get lineSpeeds() {
+    const cues = this.host.cues();
+    const now = performance.now();
+    if (this.speeds?.cues !== cues || now - this.speeds.at > 15_000) {
+      this.speeds = { cues, at: now, fast: this.speeds?.cues === cues ? this.speeds.fast : fastLines(cues), dense: this.settings.slowDense ? new Set(this.host.scores().filter(isHard).map((s) => s.index)) : new Set() };
+    }
+    return this.speeds;
+  }
+
+  /** SUB-19: this line a little slower, the next one as before. */
+  private keepPace(now: number): void {
+    if (!this.settings.slowDense || this.paceOff) return;
+    if (this.host.busy() || this.fast || this.host.video.paused) return this.host.video.paused ? undefined : this.pace.end();
+    const line = this.host.at(now);
+    const cue = this.host.cues()[line];
+    const { dense, fast } = this.lineSpeeds;
+    if (!this.pace.at(cue ? line : -1, cue ? slowdown(cue, dense.has(line), fast.has(line)) : 1) || this.paceTold) return;
+    this.paceTold = true;
+    // Said once per video, with the way out: nothing changes the speed unasked without a word.
+    this.host.toast(t('comfort.pace.slowed'), () => {
+      this.paceOff = true;
+      this.pace.end();
+    });
+  }
+
+  /** The learner's own speed counts from here (a slow replay is about to keep it). */
+  endPace(): void {
+    this.pace.end();
+  }
+
+  /** SUB-09: whether this line may stay hidden; lines whose words' figures are not here yet show. */
+  mayHide(index: number): boolean {
+    if (!this.settings.hideKnown) return false;
+    this.askEars(index);
+    const keys = this.host.knownLine?.(index);
+    if (!keys?.length || this.lineSpeeds.fast.has(index)) return false;
+    if (!keys.every((k) => (this.ears.get(k) ?? 0) >= EAR_ENOUGH)) return false;
+    if (!this.hideTold) {
+      this.hideTold = true;
+      this.host.flash(t('comfort.hide.told', { key: this.keyText('revealLine') }), 5000);
+    }
+    return true;
+  }
+
+  /** A line was missed by ear: its words' figures are asked for again. */
+  missedByEar(keys: readonly string[]): void {
+    for (const k of keys) this.ears.delete(k);
+  }
+
+  /** The figures of this line's words and of the next few lines'. */
+  private askEars(index: number): void {
+    if (index === this.earsAhead) return;
+    this.earsAhead = index;
+    const ask = new Set<string>();
+    for (let i = Math.max(0, index); i < index + 6; i++) for (const k of this.host.knownLine?.(i) ?? []) if (!this.ears.has(k)) ask.add(k);
+    if (!ask.size) return;
+    callModule<Record<string, number>>({ type: 'comfort:ear', lang: this.host.lang, keys: [...ask] }).then(
+      (ears) => { for (const [k, v] of Object.entries(ears)) this.ears.set(k, v); },
+      () => {},
+    );
   }
 
   // ------------------------------------------------------------------ W63 (SUB-79): listen-first per kind of line
@@ -659,6 +754,25 @@ export class SubtitleTools {
     }).catch(() => {});
   }
 
+  // ------------------------------------------------------------------ W71: above the player's own controls
+
+  private readonly controls: ControlsWatch;
+  private clearedAt = 0;
+  private clearPx = 0;
+
+  /** The line moves up while the player's controls show under it. Never under the pointer or while a word is open. */
+  private keepClear(now: number): void {
+    const moved = this.pointerAt > this.clearedAt;
+    if (now - this.clearedAt < (moved ? 60 : 200)) return;
+    this.clearedAt = now;
+    const { frame, stack } = this.host;
+    if (stack.matches(':hover') || frame.querySelector('.popup.open')) return;
+    const px = this.controls.clear(frame.getBoundingClientRect(), now, this.pointerAt);
+    if (px === this.clearPx) return;
+    this.clearPx = px;
+    frame.style.setProperty('--mitaii-clear', `${px}px`);
+  }
+
   // ------------------------------------------------------------------ SUB-15: the difficulty map
 
   private onPointer = (event: PointerEvent): void => {
@@ -682,12 +796,14 @@ export class SubtitleTools {
       this.transcriptMap.update(scores, duration);
     }
     // W63 (SUB-82): the site's own bar shows the same strip. Seldom: it changes only as the learner learns.
-    if (force || now - this.siteBarAt > 5000) {
+    // W71: sooner while the learner looks at a player whose bar was not built yet, so our own map does not come first.
+    if (force || now - this.siteBarAt > (wanted && !this.siteBar.shown ? 1000 : 5000)) {
       this.siteBarAt = now;
       const scores = on && !this.away ? this.host.scores() : [];
       this.siteBar.draw(telling(scores) ? gradient(strip(scores, this.durationMs(scores), 200)) : 'none');
     }
-    this.map.el.hidden = !wanted || this.map.empty;
+    // W71: once is enough. Where the site's bar has the strip, its hard parts are buttons in the transcript.
+    this.map.el.hidden = !wanted || this.map.empty || this.siteBar.shown;
     this.transcriptMap.el.hidden = !on || this.transcriptMap.empty;
     if (!this.map.el.hidden || !this.transcriptMap.el.hidden) {
       const at = this.host.video.currentTime * 1000;
@@ -748,6 +864,20 @@ export class SubtitleTools {
       this.host.flash(t('subTools.fullscreen.on', { key: this.keyText('ownFullscreen') }), 3500);
     }
   }
+
+  // W70 (PLAT-14): a small window on top with the video and the line.
+  private async toggleSmall(): Promise<void> {
+    if (!this.small.open && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    const result = await this.small.toggle();
+    if (result === 'refused') return this.host.flash(t('comfort.pip.refused'), 5000);
+    if (result === 'opened' && (await onceFor('pip-on').catch(() => false))) this.host.flash(t('comfort.pip.on', { key: this.keyText('smallWindow') }), 4000);
+  }
+
+  /** The browser's own small window shows only the picture: say once how to have the line there, where that is possible. */
+  private onNativePip = (): void => {
+    if (!SmallWindow.possible) return;
+    void onceFor('pip-native').then((first) => first && this.alive && this.host.notify(t('comfort.pip.native', { key: this.keyText('smallWindow') }), undefined, 12_000)).catch(() => {});
+  };
 
   /** The browser's own fullscreen showed the bare video: once per site, say how to have the line there. */
   private onFullscreen = (): void => {

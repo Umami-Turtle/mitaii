@@ -12,6 +12,7 @@ import { languageName } from '../../../lib/i18n/format.ts';
 import { t } from '../../../lib/i18n/index.ts';
 import { useT } from '../../../lib/i18n/react.tsx';
 import { callModule } from '../../../lib/modules/types.ts';
+import { ProblemsPanel } from '../../../lib/problems/ProblemsPanel.tsx'; // W74 (ENG-09)
 import type { PackCredits } from '../../../lib/packs/handler.ts';
 
 function SourceItem({ source }: { source: DataSource }) {
@@ -62,6 +63,13 @@ function packSources(credits: PackCredits): DataSource[] {
 
 /** W64 (SRS-32): example sentences come beside a pack, so no pack's manifest names them (docs/data-licences.md). */
 const TATOEBA: DataSource = { name: 'Tatoeba', url: 'https://tatoeba.org', license: 'CC BY 2.0 FR', licenseUrl: 'https://creativecommons.org/licenses/by/2.0/fr/' };
+/** W73 (ONB-12, DISC-07): the level word lists come with the extension, title statistics from Jiten when asked for. */
+const HSK_LISTS: DataSource = { name: 'HSK 3.0 (ivankra/hsk30)', url: 'https://github.com/ivankra/hsk30', license: 'MIT', licenseUrl: 'https://github.com/ivankra/hsk30/blob/master/LICENSE', attribution: 'Ivan Krasilnikov, Shawky, Pleco Inc.' };
+const JLPT_LISTS: DataSource = { name: 'JLPT (tanos.co.uk)', url: 'http://www.tanos.co.uk/jlpt/', license: 'CC BY', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/', attribution: 'Jonathan Waller' };
+const JITEN: DataSource = { name: 'Jiten', url: 'https://jiten.moe', license: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/' };
+
+/** W70 (UX-12): the font behind "Easier to read" comes with the extension (public/fonts, its licence beside it). */
+const EASY_FONT: DataSource = { name: 'Atkinson Hyperlegible Next', url: 'https://www.brailleinstitute.org/freefont/', license: 'SIL Open Font License 1.1', licenseUrl: 'https://openfontlicense.org/', attribution: 'The Atkinson Hyperlegible Next Project Authors (Braille Institute)' };
 
 export function AboutSection() {
   useT();
@@ -96,6 +104,9 @@ export function AboutSection() {
       ))}
       <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
         <SourceItem source={{ ...TATOEBA, usedFor: t('practice.about.examples'), attribution: t('practice.about.examplesCredit') }} />
+        <SourceItem source={{ ...HSK_LISTS, usedFor: t('levelLists.usedFor') }} />
+        <SourceItem source={{ ...JLPT_LISTS, usedFor: t('levelLists.usedFor') }} />
+        <SourceItem source={{ ...JITEN, usedFor: t('levelLists.jiten') }} />
       </ul>
 
       <h3>{t('settings.about.softwareTitle')}</h3>
@@ -106,6 +117,10 @@ export function AboutSection() {
         </a>
         {`${t('common.separator')}${browser.runtime.getManifest?.().version ?? ''}`}
       </p>
+      <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+        <SourceItem source={{ ...EASY_FONT, usedFor: t('comfortPages.about.font') }} />
+      </ul>
+      <ProblemsPanel />
     </div>
   );
 }

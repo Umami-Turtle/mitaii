@@ -8,6 +8,8 @@ import { loadSettings, type Settings } from '../protocol.ts';
 import { VideoSession } from '../session.ts';
 import { Stage } from '../stage.ts';
 import { useSitePlayer } from '../site-player.ts';
+import { tellPage } from './profiles/page.ts';
+import { loadPageProfile } from './profiles/use.ts';
 import type { AdapterContext, SiteAdapter } from './types.ts';
 
 /** Settings whose change means starting over; the rest apply to the live session. */
@@ -37,7 +39,9 @@ export function runAdapter(adapter: SiteAdapter): { stop: () => void; restart: (
   async function start(): Promise<void> {
     stop();
     const mine = run;
-    const ctx: AdapterContext = { settings: await loadSettings(), stale: () => mine !== run };
+    const [settings, profile] = await Promise.all([loadSettings(), loadPageProfile()]);
+    tellPage(profile); // PLAT-11
+    const ctx: AdapterContext = { settings, stale: () => mine !== run };
     if (ctx.stale() || !ctx.settings.enabled || !adapter.handles(location)) return;
     const found = await adapter.findVideo(ctx);
     if (!found || ctx.stale()) return;
@@ -73,6 +77,16 @@ export function runAdapter(adapter: SiteAdapter): { stop: () => void; restart: (
     else if (after?.appearance) void loadSettings().then((s) => session?.applyAppearance(s.appearance)); // W34 (SUB-68): keeps a site's own look
   });
   for (const event of adapter.navigationEvents ?? []) document.addEventListener(event, () => void start());
+  // W71: a page left behind says so, or the popup lists its subtitles on the next site; one come back to starts again.
+  let left = false;
+  window.addEventListener('pagehide', () => {
+    left = Boolean(session);
+    stop();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && left) void start();
+    left = false;
+  });
   void start();
   return { stop, restart: start };
 }

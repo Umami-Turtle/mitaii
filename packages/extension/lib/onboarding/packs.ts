@@ -73,7 +73,7 @@ export function dictionaryCheck(language: Language): DictionaryCheck {
 }
 
 /** Languages whose ranks count written forms: Spanish "dejo" is common as "I leave", hardly as "aftertaste". */
-const FORM_RANKS: ReadonlySet<string> = new Set(['es', 'fr', 'ru', 'ko', 'ar', 'th']);
+const FORM_RANKS: ReadonlySet<string> = new Set(['es', 'fr', 'ru', 'ko', 'ar', 'th', 'it', 'pt', 'pl', 'uk', 'el', 'tr', 'he', 'fa', 'vi', 'nl', 'sv', 'hi', 'id', 'ur']);
 
 /** W62: only the words a subtitle would show as this very word, so that no rare word stands in a common form's place. */
 function ownWords(lang: string, language: Language, words: RankedWord[]): RankedWord[] {

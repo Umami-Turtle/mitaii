@@ -14,5 +14,7 @@
 .expr-known, .expr-ignored { --expr-color: transparent; box-shadow: none !important; background-image: none !important; }
 .due { position: relative; }
 .due::after { content: ''; position: absolute; top: -0.12em; right: -0.12em; width: 0.32em; height: 0.32em; border-radius: 50%; background: var(--due-dot, #ff8a3d); pointer-events: none; }
+/* W73 (KNOW-17): a word of a grammar pattern not known yet, while the grammar lens is on. */
+.gram { background-image: radial-gradient(circle, var(--gram-dot, #7fd1ae) 1px, transparent 1.3px) !important; background-size: 5px 3px !important; background-repeat: repeat-x !important; background-position: left top !important; }
 /* The reader and manga pages draw words as .w and have no expression line of their own. */
 .w.expr { box-shadow: inset 0 -1.5px 0 var(--expr-color, transparent); }

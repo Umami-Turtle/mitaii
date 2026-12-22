@@ -16,11 +16,15 @@ import { switchLanguage } from '../../lib/language-switch.ts';
 import { openOnboarding } from '../../lib/onboarding/open.ts';
 import { DEFAULT_SETTINGS, LANGUAGES, loadSettings, saveSettings, send, type PackStatus, type ReviewCounts, type Settings } from '../../lib/protocol.ts';
 import type { DueCounts } from '../../lib/review/badge.ts';
+import type { SyncView } from '../../lib/sync/messages.ts';
+import { library } from '../../lib/library/client.ts';
+import { callModule } from '../../lib/modules/types.ts';
+import type { ProfileList } from '../../lib/profiles/names.ts';
 import { callReviews } from '../../lib/review/messages.ts';
 import { GearIcon } from './icons.tsx';
 import { extensionUrl, openTab } from './open.ts';
 import { LanguageOffer, LanguagePicker, useYourLanguages } from './LanguageSwitch.tsx';
-import { PackNotice, Suggestion } from './Notices.tsx';
+import { PackNotice, Suggestion, SyncNotice, syncNeedsYou } from './Notices.tsx';
 import { PageCard, readPage, useTabSound } from './PageCard.tsx';
 import { Palette, type Action } from './Palette.tsx';
 import { Places } from './Places.tsx';
@@ -70,10 +74,15 @@ export function Popup() {
   // SRS-31: reviews due per language, kept by the background's count (lib/review/badge.ts).
   const [due, setDue] = useState<DueCounts>({});
   const [asking, setAsking] = useState(false);
+  // W74: where this browser syncs, and the people who use it; both only for those who set them up.
+  const [sync, setSync] = useState<SyncView>();
+  const [people, setPeople] = useState<ProfileList>();
   useEffect(() => {
     void currentSite().then(setSite, () => {}).finally(() => setLooked(true));
     void callReviews({ type: 'reviews:dueCounts' }).then((d) => setDue(d ?? {}), () => {});
     void loadSettings().then(setSettings);
+    void callModule<SyncView>({ type: 'datasync:view' }).then((v) => setSync(v ?? undefined), () => {});
+    void callModule<ProfileList>({ type: 'profiles:list' }).then((p) => setPeople(p ?? undefined), () => {});
   }, []);
 
   const lang = settings.targetLang;
@@ -111,6 +120,7 @@ export function Popup() {
       { id: 'translation', label: settings.showTranslation ? t('popup.act.translationOff') : t('popup.act.translationOn'), words: t('popup.act.translation.syn'), run: () => change({ showTranslation: !settings.showTranslation }) },
       { id: 'check', label: t('popup.vocabCheck'), words: t('popup.act.check.syn'), run: () => openOnboarding('check').then(() => window.close()) },
       { id: 'ear', label: t('popup.act.ear'), words: t('popup.act.ear.syn'), run: () => openTab(extensionUrl('/library.html#drills=missed')) },
+      { id: 'journal', label: t('popup.act.journal'), words: t('popup.act.journal.syn'), run: () => openTab(extensionUrl('/write.html')) },
     ];
     if (site) {
       list.push({ id: 'read-page', label: t('popup.site.readPage'), words: t('popup.act.readPage.syn'), run: () => readPage(site) });
@@ -118,11 +128,18 @@ export function Popup() {
       if (!site.enabled) list.push({ id: 'turn-on', label: t('popup.site.turnOn'), run: () => turnOnHere(site) }, { id: 'turn-on-all', label: t('popup.site.allSites'), run: () => turnOnEverywhere(site) });
       else if (!site.builtIn) list.push({ id: 'turn-off', label: site.everywhere ? t('popup.site.turnOffEverywhere') : t('popup.site.turnOff'), run: () => turnOff(site) });
     }
+    if (sync?.place) list.push({ id: 'sync', label: t('sync.now'), words: t('sync.syn'), run: () => {
+        // The settings show how far it is, and what went wrong.
+        void callModule({ type: 'datasync:now' }).catch(() => {});
+        return openTab(extensionUrl('/options.html#data'));
+      } });
+    for (const p of people?.list ?? []) if (p.id !== people!.active) list.push({ id: `person:${p.id || 'first'}`, label: t('profiles.switchTo', { name: p.name || t('profiles.first') }), words: t('profiles.syn'), run: () => void callModule({ type: 'profiles:switch', id: p.id }).catch(() => {}) });
+    if (site) list.push({ id: 'later', label: t('popup.act.later'), words: t('popup.act.later.syn'), run: () => void library.laterTab(site.tabId).then(() => window.close(), () => {}) });
     if (sound) list.push(sound.status?.running ? { id: 'sound', label: t('popup.tabSound.stop'), run: sound.stop } : { id: 'sound', label: t('popup.tabSound.start'), run: sound.start });
     const others = [...mine, ...LANGUAGES.map((l) => l.code).filter((code) => !mine.includes(code))].filter((code) => code !== lang);
     for (const code of others) list.push({ id: `learn:${code}`, label: t('langSwitch.choose', { language: languageName(code) }), words: languageName(code), run: () => learn(code) });
     return list;
-  }, [settings.enabled, settings.showTranslation, site, sound?.status, mine.join(), lang, locale, change, learn]);
+  }, [settings.enabled, settings.showTranslation, site, sync?.place, people, sound?.status, mine.join(), lang, locale, change, learn]);
 
   return (
     <main className="popup" data-loaded={(looked && counts !== undefined) || undefined}>
@@ -158,7 +175,7 @@ export function Popup() {
         </section>
         {counts && <Reviews counts={counts} watching={Boolean(site?.hasVideo)} />}
         {/* One thing at a time: without its dictionary there is nothing to check words with. */}
-        {pack?.state === 'ready' && <Suggestion lang={lang} />}
+        {syncNeedsYou(sync) ? <SyncNotice /> : pack?.state === 'ready' && <Suggestion lang={lang} />}
       </div>
 
       <Palette lang={lang} actions={actions} onAsking={setAsking} />

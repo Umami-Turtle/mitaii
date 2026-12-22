@@ -33,7 +33,7 @@ else
   exec 8>&-
   n=$slot
 fi
-export E2E_CDP_PORT=$((9420 + n)) E2E_RDP_PORT=$((6120 + n)) E2E_SITE_PORT=$((8790 + n))
+export E2E_CDP_PORT=$((9420 + n)) E2E_RDP_PORT=$((6120 + n)) E2E_SITE_PORT=$((25000 + n * 1000))
 export E2E_BUILD_RUN="slot-$$-$(date +%s)" E2E_BUILD_SLOT="slot$slot-"
 # A crash or the time limit can leave this slot's browser running.
 sweep() { pkill -f "[r]emote-debugging-port=$E2E_CDP_PORT "; pkill -f "[s]tart-debugger-server $E2E_RDP_PORT "; }

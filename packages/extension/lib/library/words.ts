@@ -25,17 +25,32 @@ export function leftOut(key: string, auto: ReadonlySet<string>, record: ReturnTy
   return auto.has(key) && !marked(record);
 }
 
-/** The share of running words known, as running words counted and known. */
-export function coverageOf(counts: ReadonlyMap<string, number>, auto: ReadonlySet<string>, recordOf: RecordOf): Coverage {
+/**
+ * The share of running words known, as running words counted and known. `rest` (W73): running words a public
+ * count leaves out at its rare end; they are taken as known as often as the rarest tenth that is listed.
+ */
+export function coverageOf(counts: ReadonlyMap<string, number>, auto: ReadonlySet<string>, recordOf: RecordOf, rest = 0): Coverage {
   let total = 0;
   let known = 0;
+  const listed: [n: number, known: boolean][] = [];
   for (const [key, n] of counts) {
     const record = recordOf(key);
     if (leftOut(key, auto, record)) continue;
+    const knows = record?.state === 'known';
     total += n;
-    if (record?.state === 'known') known += n;
+    if (knows) known += n;
+    if (rest) listed.push([n, knows]);
   }
-  return { total, known };
+  if (!rest || !total) return { total, known };
+  listed.sort((a, b) => a[0] - b[0]);
+  let seen = 0;
+  let right = 0;
+  for (const [n, knows] of listed) {
+    if (seen >= total / 10) break;
+    seen += n;
+    if (knows) right += n;
+  }
+  return { total: total + rest, known: known + Math.round((rest * right) / seen) };
 }
 
 /** A record's state as it was at a time: before its last change, if that change came later. */

@@ -1,24 +1,29 @@
 /**
  * W55: the library's own database (`mitaii-library`), apart from the learner's main database. It
- * holds only what can be made again from the sources (an index of the words in everything watched and
- * read), so it is not in backups, and removing it loses nothing.
+ * holds an index of the words in everything watched and read, made again from the sources when it is gone,
+ * so it is not in backups.
  *
  * - `index`: per source (an episode, a subtitle file, a book, a manga volume), every word's count, the
  *   places it occurs and the words that are names or numbers (`SourceIndex`, corpus.ts).
+ * - `texts` (W73): the lines or word counts of titles on the learner's list (plans.ts).
+ * - `benchmark` (W73): the lines of the monthly listening check with their sound (benchmark.ts).
  */
-import type { SourceIndex } from './corpus.ts';
+import type { SourceIndex, Unit } from './corpus.ts';
+import { profileDb } from '../profiles/names.ts'; // W74 (DATA-12)
 
 export const LIBRARY_DB = 'mitaii-library';
-const VERSION = 1;
+const VERSION = 2;
 
 let opening: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
-  opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(LIBRARY_DB, VERSION);
+  opening ??= profileDb(LIBRARY_DB).then((name) => new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(name, VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains('index')) db.createObjectStore('index', { keyPath: 'id' }).createIndex('lang', 'lang');
+      if (!db.objectStoreNames.contains('texts')) db.createObjectStore('texts', { keyPath: 'id' }); // W73
+      if (!db.objectStoreNames.contains('benchmark')) db.createObjectStore('benchmark', { keyPath: 'id' }); // W73
     };
     request.onsuccess = () => {
       request.result.onversionchange = () => {
@@ -28,7 +33,7 @@ function open(): Promise<IDBDatabase> {
       resolve(request.result);
     };
     request.onerror = () => reject(request.error);
-  });
+  }));
   opening.catch(() => (opening = undefined));
   return opening;
 }
@@ -93,5 +98,34 @@ export async function deleteIndexes(ids: readonly string[]): Promise<void> {
   const db = await open();
   const tx = db.transaction('index', 'readwrite');
   for (const id of ids) tx.objectStore('index').delete(id);
+  await finished(tx);
+}
+
+// ------------------------------------------------------------------ W73: texts of saved titles, the listening check
+
+export interface PlanText {
+  /** The saved title's id. */
+  id: string;
+  units?: Unit[];
+  /** Word counts without the text (Jiten): how often each word comes up, and the running words not listed. */
+  words?: { text: string; count: number }[];
+  rest?: number;
+}
+
+type Extra = 'texts' | 'benchmark';
+
+export async function putRow(store: Extra, row: { id: string }): Promise<void> {
+  const tx = (await open()).transaction(store, 'readwrite');
+  tx.objectStore(store).put(row);
+  await finished(tx);
+}
+
+export async function getRow<T>(store: Extra, id: string): Promise<T | undefined> {
+  return req((await open()).transaction(store).objectStore(store).get(id) as IDBRequest<T | undefined>);
+}
+
+export async function deleteRow(store: Extra, id: string): Promise<void> {
+  const tx = (await open()).transaction(store, 'readwrite');
+  tx.objectStore(store).delete(id);
   await finished(tx);
 }

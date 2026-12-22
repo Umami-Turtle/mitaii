@@ -1,3 +1,4 @@
+import '../../lib/problems/watch.ts'; // W74 (ENG-09)
 import '../../ui/global.css';
 import '@ui-sdk/core/web.css';
 import './character.css';

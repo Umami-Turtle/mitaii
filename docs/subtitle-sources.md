@@ -26,9 +26,9 @@ fit this before it is added.
    | Source | Key | Counted for |
    |---|---|---|
    | OpenSubtitles | One application key shipped with mitaii, as they require. The learner may sign in with an account of their own | The internet address without an account, the account with one |
-   | SubDL, Jimaku | The learner's own free key | The learner |
+   | SubDL, Jimaku, Subsource | The learner's own free key | The learner |
    | Assrt | The learner's own token | The learner, and the internet address |
-   | Gestdown | None | — |
+   | Gestdown, LRCLIB (song lyrics) | None | The internet address |
 
 5. **What is kept, and where.** Keys (`sourceKeys`) and the OpenSubtitles session (`openSubtitlesAccount`:
    name, token, allowance) are in this browser's extension storage. The OpenSubtitles password is sent to
@@ -56,7 +56,8 @@ How many downloads a free account has is read from the login's answer, since the
 | OpenSubtitles.com REST | Yes, JSON | App key (shipped in the app) + optional user login | Anonymous 5 downloads/day per IP per key; logged-in free 20/day (one doc says 10); VIP 1000; search unlimited; 5 req/s per IP | SRT/VTT/etc. converted server-side, always UTF-8 | All three; `zh-cn`, `zh-tw`, `ze` (bilingual) | Yes | **Implement first** |
 | OpenSubtitles.org XML-RPC | Yes, XML-RPC | Registered user agent (none issued since 2022) | VIP-gated | gz | — | Responds | Skip |
 | SubDL | Yes, JSON (v1 + v2) | Per-user key (free account) | Free key: 2,000 searches + 50 downloads/day | ZIP, or single raw file | 90+ languages, anime; includes Subscene archive | Yes | **Implement first** (user key) |
-| Subsource | Yes, JSON | Per-user key | Free key: 60/min, 1,800/h, 7,200/day | ZIP | Unverified | Yes | Phase 2 (user key) |
+| Subsource | Yes, JSON | Per-user key | Free key: 60/min, 1,800/h, 7,200/day | ZIP | Unverified | Yes | **Implemented** (user key, 2026-12-22) |
+| LRCLIB | Yes, JSON | None | Per client, not published as a number | Timed lyrics (LRC) | Songs only, many languages | Yes | **Implemented** for songs (2026-12-22) |
 | Jimaku | Yes, JSON (OpenAPI) | Per-user key (free account) | IP rate limit, 25 per window | SRT, ASS, ZIP, 7z, SUB/IDX, SUP | Japanese only (anime, some live action) | Yes | **Implement first** (user key) |
 | Gestdown (Addic7ed proxy) | Yes, JSON | None | Unverified | Raw SRT | German TV verified; TV only | Yes | **Implement first** |
 | Assrt 射手网(伪) | Yes, JSON | Per-user token | 20 req/min shared by token **and** IP | SRT/ASS/SSA/VobSub, often RAR/ZIP | Chinese (Simplified, Traditional, bilingual) incl. anime | Yes | **Implemented** (user token, 2026-12-21) |
@@ -130,6 +131,19 @@ How many downloads a free account has is read from the login's answer, since the
 - **Terms.** The terms page renders only with JavaScript and was not read. **Unverified.**
 - **Coverage.** **Unverified:** it is widely described as a Subscene successor.
 - **Alive.** **Verified.**
+- **In mitaii** (`lib/sources/subsource.ts`, W71, 2026-12-22). `movies/search` by IMDb id where it is known, else by
+  title; each season is an entry of its own; then `subtitles` in one language. Languages have names (`german`; Chinese
+  has six). Request and answer shapes are the ones in their documentation. *Tested* against those shapes only: no key.
+
+## LRCLIB (song lyrics)
+
+- **API.** `GET https://lrclib.net/api/search?track_name=&artist_name=` returns records with `syncedLyrics` (LRC), the
+  song's `duration` and `instrumental`; `GET /api/get/{id}` one of them. **Documented:** lrclib.net/docs.
+  **Verified** with one search and `access-control-allow-origin: *`.
+- **Auth and limits.** No key; clients name themselves in `User-Agent`. Limits are per client and "not part of the
+  contract"; `Retry-After` on 429.
+- **In mitaii** (`lib/sources/lrclib.ts`): asked only about songs, and no other source is. Records of another length
+  (more than 8 s) are another recording and are left out; the same text is listed once.
 
 ## Jimaku (Japanese)
 
@@ -189,8 +203,10 @@ How many downloads a free account has is read from the login's answer, since the
 ## Identifying the title being watched
 
 1. **Page metadata first.** JSON-LD (`TVEpisode`, `Movie`), `og:title`, and site-specific player state usually give the series, season, episode and sometimes an IMDb ID. This is unverified per site and part of SUB-4x.
-2. **Release-style names.** [guessit-js](https://github.com/opensubtitles/guessit-js) is a TypeScript port of guessit by OpenSubtitles (LGPL-3.0, last push 2026-12-09). Run it in-process. Its hosted demo is "for testing and evaluation only". **Documented:** GitHub.
-3. **Wikidata** (no key; CC0).
+2. **Release-style names.** *Done in our own code* (`guessFromRelease`, W71): it agrees with guessit-js 5.5.1 on title, season,
+   episode and year for the names in `test/w71-titles.test.ts`, bar four noted there, without its 300 KB. [guessit-js](https://github.com/opensubtitles/guessit-js) is a TypeScript port of guessit by OpenSubtitles (LGPL-3.0, last push 2026-12-09). Run it in-process. Its hosted demo is "for testing and evaluation only". **Documented:** GitHub.
+3. **Wikidata** (no key; CC0). *Built* (`lib/sources/identify.ts`, W71): two requests, only when a source that can be searched
+   by id is asked; the ids are used only when one work is left, and a search by id that finds nothing is made again by title.
    - **Verified:** `wbsearchentities` and SPARQL answer without a key.
    - The IDs live in P345 (IMDb), P4947 (TMDB movie), P4983 (TMDB TV), P8729 (AniList) and P4086 (MyAnimeList).
    - Ambiguous titles need a type filter. **Verified:** "Dark" in German search returned an item without these IDs.
@@ -209,7 +225,7 @@ How many downloads a free account has is read from the login's answer, since the
 
 ## Files, archives and encodings
 
-- **ZIP is everywhere** (SubDL, Subsource, Jimaku, Assrt). The browser's `DecompressionStream` does not read ZIP containers, so a small ZIP library is needed. **RAR and 7z** occur on Jimaku, Assrt and Kitsunekko and need a WASM decoder. Start with ZIP plus raw files, show RAR and 7z results as "unsupported" for now, and add them later.
+- **ZIP is everywhere** (SubDL, Subsource, Jimaku, Assrt). The browser's `DecompressionStream` does not read ZIP containers, so a small ZIP library is needed. **RAR and 7z** occur on Jimaku, Assrt and Kitsunekko and need a WASM decoder. RAR and 7z are read since W71 (`lib/subtitle-rar.ts`, the decoder the manga page has).
 - **Image subtitles** (SUB/IDX, SUP, VobSub) appear on Jimaku and Assrt. Filter them out by extension and `subtype`.
 - **Encoding detection** when the source does not normalise it (all except OpenSubtitles):
   1. Check for a BOM (UTF-8 or UTF-16).

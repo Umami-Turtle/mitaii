@@ -22,7 +22,7 @@ function WordRow({ word, lang, checked, made, onCheck, onMake }: { word: SeriesW
       <div className="lib-word-head">
         <label data-slot="label" className="lib-word-pick">
           <Checkbox checked={checked} disabled={made || !word.scene} onCheckedChange={(on) => onCheck(on === true)} aria-label={t('library.words.pick', { word: word.headword })}>
-            <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+            <CheckboxIndicator />
           </Checkbox>
           <span className="lib-word-headword" lang={lang}>
             {word.headword}

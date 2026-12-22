@@ -9,6 +9,7 @@
  * W59 (MANGA-12): pages are always read with their sound effects and side notes, marked `side`; the
  * manga page shows them only while its switch is on.
  */
+import { readByAi } from '../ai/read-page.ts'; // W72
 import { MANGA_ENGINE_MOCR } from '../ocr/manga/engine.ts';
 import { mangaOcr, type MangaOcrStatus } from '../ocr/manga/index.ts';
 import type { MangaVolume, ReadJob, ReadJobMode } from './library.ts';
@@ -33,6 +34,7 @@ export async function ocrAvailability(lang: string): Promise<OcrAvailability> {
 export function wantsPage(mode: ReadJobMode, text: MangaPageText | undefined): boolean {
   if (!text) return true;
   if (mode === 'missing' || text.source !== 'ocr' || text.blocks.some((b) => b.corrected)) return false;
+  if (mode !== 'all' && readByAi(text)) return false; // W72 (AI-16): paid for, and read because this reader could not
   return mode === 'all' || text.engine !== MANGA_ENGINE_MOCR;
 }
 

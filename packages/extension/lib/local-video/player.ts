@@ -14,7 +14,7 @@ import { cueLine } from '../lang-details/ruby.ts'; // W61 (LANG-64)
 import { guessLanguage } from '../language-guess.ts';
 import { send, type ParsedSubtitles, type SessionState, type Settings, type SourceOrigin, type SubtitleRole } from '../protocol.ts';
 import { toBase64, VideoSession } from '../session.ts';
-import { guessFromText, type TitleGuess } from '../title-guess.ts';
+import { guessFromRelease, type TitleGuess } from '../title-guess.ts';
 import { stem, type MatchedSubtitle } from './names.ts';
 import { localSource } from './source.ts';
 import { fallbackChoice, rankSubtitles } from './tracks.ts';
@@ -34,27 +34,11 @@ export interface LocalPlayerOptions {
   trackLabel?: (n: number) => string;
 }
 
-/** Where the title in a release name ends: the episode, the year, or the first release tag. */
-const TITLE_END = /\bS\d{1,2}\s*E\d{1,3}\b|\b\d{1,2}x\d{1,3}\b|\s-\s\d{1,4}\b|\b(?:19|20)\d{2}\b|\b(?:480p|576p|720p|1080p|2160p|4k|uhd|bluray|blu-ray|bdrip|brrip|dvdrip|webrip|web-dl|web|hdtv|hdrip|remux|x264|x265|h264|h265|hevc|avc|aac|proper|repack|german|deutsch|english|multi|dual|subbed|dubbed)\b/i;
-
 /**
  * What is playing, from the file's name, to search subtitle sites with:
  * "Dark.S02E05.German.1080p.WEB.x264.mkv" → Dark, season 2, episode 5.
  */
-export function guessFromFileName(name: string): TitleGuess {
-  const text = stem(name).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/[._]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const guess = guessFromText(text);
-  const end = TITLE_END.exec(text);
-  const title = (end ? text.slice(0, end.index) : text).replace(/[\s-]+$/, '').trim();
-  const out: TitleGuess = { title: title || guess.title };
-  // Anime releases number episodes alone: "[Group] Title - 07 [1080p]".
-  const bare = guess.episode == null ? /\s-\s(\d{1,3})(?:v\d)?\b/.exec(text) : null;
-  if (bare) Object.assign(guess, { season: 1, episode: Number(bare[1]) });
-  if (guess.season != null) out.season = guess.season;
-  if (guess.episode != null) out.episode = guess.episode;
-  if (guess.year != null) out.year = guess.year;
-  return out;
-}
+export const guessFromFileName = (name: string): TitleGuess => guessFromRelease(stem(name));
 
 /** Reads a subtitle file in the background, as a dropped file is read on sites. */
 export async function readSubtitles(file: File): Promise<ParsedSubtitles> {

@@ -6,11 +6,12 @@
  * import) or learning (any other card studied at least once). New cards, never studied, say nothing about
  * what the learner knows and are left out. Words go through the engine to the item keys subtitles use, and
  * become knowledge events tagged `import:anki-connect`; an import never lowers what mitaii has. Nothing is
- * written to Anki. Refreshed when the learner asks.
+ * written to Anki. Refreshed when the learner asks, and by itself now and then once they did (ONB-13, handler.ts).
  */
 import { MATURE_DAYS } from '../cards.ts';
 import { fieldText, furiganaReading } from '../portability/anki-text.ts';
-import { applyStates, resolveKeys, wordId, type Analyzer, type ImportState, type WordInput } from '../portability/words.ts';
+import { applyStates, raises, resolveKeys, wordId, type Analyzer, type ImportState, type WordInput } from '../portability/words.ts';
+import { done, knowledgeFor, main } from '../db.ts';
 import { invoke, searchTerm, type AnkiCardInfo, type AnkiClientOptions } from './client.ts';
 
 export interface AnkiWord extends WordInput {
@@ -81,8 +82,28 @@ export interface ReadResult {
   unmatched: number;
 }
 
-/** Read the decks and record what they say about the words. */
-export async function readAnki(lang: string, decks: string[], field: string, analyze: Analyzer, client: AnkiClientOptions = {}, at = Date.now()): Promise<ReadResult> {
+/**
+ * ONB-13 (W74): the words the learner marked themselves after Anki was last read. Reading by itself leaves
+ * them alone: it would undo the learner's own word a few times a day.
+ */
+async function markedSince(lang: string, keys: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  const tx = (await main()).transaction('events');
+  const index = tx.objectStore('events').index('item');
+  const found = keys.map((key) => [key, index.getAll([lang, key])] as const);
+  await done(tx);
+  for (const [key, req] of found) {
+    const events = req.result as { type: string; at: number; source?: string }[];
+    const newest = (is: (e: (typeof events)[number]) => boolean) => Math.max(0, ...events.filter(is).map((e) => e.at));
+    const marked = newest((e) => e.type === 'mark' && !e.source?.startsWith('import'));
+    if (marked && marked >= newest((e) => e.source === SOURCE)) out.add(key);
+  }
+  return out;
+}
+const SOURCE = 'import:anki-connect';
+
+/** Read the decks and record what they say about the words. `byItself`: not asked for just now. */
+export async function readAnki(lang: string, decks: string[], field: string, analyze: Analyzer, client: AnkiClientOptions = {}, at = Date.now(), byItself = false): Promise<ReadResult> {
   const words = await readDeckWords(decks, field, client);
   const keys = await resolveKeys(lang, words, analyze);
   const states = new Map<string, ImportState>();
@@ -94,7 +115,13 @@ export async function readAnki(lang: string, decks: string[], field: string, ana
     if (!before || RANK[w.state] > RANK[before]) states.set(key, w.state);
   }
   // A word studied in Anki has a card there: "learning" as a flashcard, not as a lookup.
-  await applyStates(lang, states, 'import:anki-connect', at, true);
+  let apply = states;
+  if (byItself) {
+    const current = await knowledgeFor(lang, [...states.keys()]);
+    const own = await markedSince(lang, [...states].filter(([key, state]) => raises(current.get(key), state, true)).map(([key]) => key));
+    apply = new Map([...states].filter(([key]) => !own.has(key)));
+  }
+  await applyStates(lang, apply, SOURCE, at, true);
   let known = 0;
   let learning = 0;
   for (const s of states.values()) s === 'known' ? known++ : learning++;

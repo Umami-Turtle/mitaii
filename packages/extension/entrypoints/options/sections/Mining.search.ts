@@ -17,4 +17,7 @@ export const MINING_SETTINGS = defineSettings('mining', [
   { id: 'mining.ankiAuto', label: 'mining.anki.auto', hint: 'mining.anki.autoHint', synonyms: 'mining.syn.anki' },
   { id: 'mining.ankiTags', label: 'mining.anki.tags', hint: 'mining.anki.tagsHint' },
   { id: 'mining.ankiReadField', label: 'mining.anki.readField', hint: 'mining.anki.readHint', synonyms: 'mining.syn.ankiRead' },
+  { id: 'mining.ankiPort', label: 'anki.port', hint: 'anki.portHint', synonyms: 'anki.portSyn' }, // W74 (MINE-29)
+  { id: 'mining.ankiReadAuto', label: 'anki.readAuto', hint: 'anki.readAutoHint', synonyms: 'mining.syn.ankiRead' }, // W74 (ONB-13)
+  { id: 'mining.ankiTwoWay', label: 'anki.twoWay', hint: 'anki.twoWayHint', synonyms: 'anki.twoWaySyn' }, // W74 (ONB-10)
 ]);

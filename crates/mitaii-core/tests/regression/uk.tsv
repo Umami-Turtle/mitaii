@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+5746413	deniko	Я лише хотіла упевнитися.	Я{я/pron/nom.sg} лише{/adv} хотіла{хотіти/verb/pst.sg.f} упевнитися{}
+10163948	Walentinio	А що було насправді?	А{а/conj} що{/pron/nom.sg} було{бути/verb/pst.sg.n} насправді{/adv}
+6488040	deniko	Розбудіть мене о шостій, будь ласка.	Розбудіть{розбудити/verb/imp.2p} мене{я/pron/acc.sg} о{/prep} шостій{шостий/adj/dat.sg.f} будь{бути/verb/imp.2s} ласка{/noun/nom.sg}
+11376584	rmdas	Ми не очікували такого опору.	Ми{ми/pron/nom.pl} не{/adv} очікували{очікувати/verb/pst.pl.m} такого{такий/det/acc.sg.m.an} опору{опір/noun/gen.sg}
+6952461	deniko	Я люблю англійську мову.	Я{я/pron/nom.sg} люблю{любити/verb/prs.1s} англійську{англійський/adj/acc.sg.f} мову{мова/noun/acc.sg}
+8034981	deniko	Усі знають, що два плюс два буде чотири.	Усі{всі/det} знають{знати/verb/prs.3p} що{/conj} два{/num/nom.pl.mn} плюс{} два{/num/nom.pl.mn} буде{бути/verb/fut.3s} чотири{/num/nom.pl}
+12262446	cbc_yall	Даміано власноруч убив прибульця.	Даміано{} власноруч{/adv} убив{убити/verb/pst.sg.m} прибульця{прибулець/noun/acc.sg}
+11704327	bicolino34	Смерть подібна на сон.	Смерть{смерть/noun/nom.sg} подібна{подібний/adj/nom.sg.f} на{/prep} сон{/noun/nom.sg}
+6628398	deniko	Ви нам пообіцяли, що ніколи більше цього не робитимете.	Ви{ви/pron/nom.sg} нам{ми/pron/dat.pl} пообіцяли{пообіцяти/verb/pst.pl.m} що{/conj} ніколи{/adv} більше{багато/adv/cmp} цього{цей/det/acc.sg.m.an} не{/adv} робитимете{робити/verb/fut.2p}
+4307932	shanghainese	Лише цього не вистачало!	Лише{лише/adv} цього{цей/det/acc.sg.m.an} не{/adv} вистачало{вистачати/verb/pst.sg.n}
+6639609	deniko	Ви вже їх знайшли?	Ви{ви/pron/nom.sg} вже{уже/adv} їх{вони/pron/acc.pl} знайшли{знайти/verb/pst.pl.m}
+6374509	deniko	Я хочу ще трохи поспати.	Я{я/pron/nom.sg} хочу{хотіти/verb/prs.1s} ще{/adv} трохи{/adv} поспати{/verb/inf}
+8055687	deniko	Я весь час був тут.	Я{я/pron/nom.sg} весь{/pron/nom.sg.m} час{/noun/nom.sg} був{бути/verb/pst.sg.m} тут{/adv}
+6667348	deniko	У нас недостатньо бомб.	У{у/prep} нас{ми/pron/acc.pl} недостатньо{/adv} бомб{бомба/noun/gen.pl}
+9086824	deniko	Я чекав до останньої хвилини.	Я{я/pron/nom.sg} чекав{чекати/verb/pst.sg.m} до{/prep} останньої{останній/adj/gen.sg.f} хвилини{хвилина/noun/gen.sg}
+472832	deniko	Чи є прямий рейс до Нью Йорка?	Чи{чи/conj} є{бути/verb/prs.3s} прямий{/adj/nom.sg.m} рейс{/noun/nom.sg} до{/prep} Нью{} Йорка{}
+576895	aandrusiak	Ми з ним на зв'язку.	Ми{ми/pron/nom.pl} з{/prep} ним{він/pron/ins.sg.m} на{/prep} зв'язку{зв'язок/noun/gen.sg}
+623506	aandrusiak	Дельфіни - надзвичайно розумні тварини.	Дельфіни{дельфін/noun/nom.pl} надзвичайно{/adv} розумні{розумний/adj/nom.pl} тварини{тварина/noun/gen.sg}
+633124	aandrusiak	Борсуки риють глибокі нори.	Борсуки{борсук/noun/nom.pl} риють{рити/verb/prs.3p} глибокі{глибокий/adj/nom.pl} нори{нора/noun/gen.sg}
+6724646	deniko	Вона практично молиться на нього.	Вона{вона/pron/nom.sg.f} практично{/adv} молиться{молитися/verb/inf} на{/prep} нього{він/pron/acc.sg.m}
+7146675	deniko	У вас є джинси мого розміру?	У{у/prep} вас{ви/pron/acc.sg} є{бути/verb/prs.3s} джинси{/noun/nom.pl} мого{мій/pron/acc.sg.m.an} розміру{розмір/noun/gen.sg}
+6375660	deniko	Який твій улюблений гарячий напій?	Який{який/pron/nom.sg.m} твій{/pron/nom.sg.m} улюблений{/adj/nom.sg.m} гарячий{/adj/nom.sg.m} напій{/noun/nom.sg}
+8035003	deniko	У теперішній ситуації я не можу нічого зробити.	У{у/prep} теперішній{/adj/nom.sg.m} ситуації{ситуація/noun/gen.sg} я{/pron/nom.sg} не{/adv} можу{могти/verb/prs.1s} нічого{ніщо/pron/gen.sg} зробити{/verb/inf}
+6965716	deniko	Навіщо ти був у Бостоні?	Навіщо{навіщо/adv} ти{/pron/nom.sg} був{бути/verb/pst.sg.m} у{/prep} Бостоні{Бостон/name/loc.sg}
+6790666	deniko	Тобі не спало на думку зачинити вікна?	Тобі{ти/pron/dat.sg} не{/adv} спало{спати/verb/pst.sg.n} на{/prep} думку{думка/noun/acc.sg} зачинити{/verb/inf} вікна{вікно/noun/gen.sg}
+8368229	deniko	Ви любите читати англійську літературу, правда?	Ви{ви/pron/nom.sg} любите{любити/verb/prs.2p} читати{/verb/inf} англійську{англійський/adj/acc.sg.f} літературу{література/noun/acc.sg} правда{/noun/nom.sg}
+6372417	deniko	Ти бачила інвалідне крісло дідуся?	Ти{ти/pron/nom.sg} бачила{бачити/verb/pst.sg.f} інвалідне{} крісло{/noun/nom.sg} дідуся{дідусь/noun/acc.sg}
+6788958	deniko	Десять будинків згоріли вщент.	Десять{десять/num/nom.pl} будинків{будинок/noun/gen.pl} згоріли{згоріти/verb/pst.pl.m} вщент{/adv}
+7738349	deniko	У неї гарні блакитні очі.	У{у/prep} неї{вона/pron/acc.sg.f} гарні{гарний/adj/nom.pl} блакитні{блакитний/adj/nom.pl} очі{око/noun/nom.pl}
+6885129	deniko	Гаразд, у чому секрет?	Гаразд{гаразд/intj} у{/prep} чому{що/pron/loc.sg} секрет{/noun/nom.sg}
+8106092	deniko	Я не здав письмовий тест.	Я{я/pron/nom.sg} не{/adv} здав{здати/verb/pst.sg.m} письмовий{/adj/nom.sg.m} тест{/noun/nom.sg}
+6091721	deniko	Де ми повинні зустрітися?	Де{де/adv} ми{/pron/nom.pl} повинні{повинен/adj/pl} зустрітися{/verb/inf}
+3947108	rmdas	Скільки тракторів ви продали минулого тижня?	Скільки{скільки/det/nom.pl} тракторів{трактор/noun/gen.pl} ви{/pron/nom.sg} продали{продати/verb/pst.pl.m} минулого{минулий/adj/acc.sg.m.an} тижня{тиждень/noun/gen.sg}
+4918321	older	Це ясно як божий день.	Це{це/pron} ясно{/adv} як{/conj} божий{/adj/nom.sg.m} день{/noun/nom.sg}
+494454	deniko	В холодильнику нічого не лишилося.	В{в/prep} холодильнику{холодильник/noun/dat.sg} нічого{ніщо/pron/gen.sg} не{/adv} лишилося{лишитися/verb/pst.sg.n}
+8038163	deniko	Чому б вам трохи не відпочити?	Чому{чому/adv} б{би/particle} вам{ви/pron/dat.sg} трохи{/adv} не{/adv} відпочити{/verb/inf}
+7429822	deniko	Я певен у собі.	Я{я/pron/nom.sg} певен{певний/adj/sg.m.short} у{/prep} собі{себе/pron/loc}
+3970571	shanghainese	Маю сказати тобі щось важливе.	Маю{мати/verb/prs.1s} сказати{/verb/inf} тобі{ти/pron/dat.sg} щось{/pron/nom.sg} важливе{важливий/adj/nom.sg.n}
+7366310	miketheknight	До Хелловіну лишився лише один тиждень.	До{до/prep} Хелловіну{Хелловін/name/dat.sg} лишився{лишитися/verb/pst.sg.m} лише{/adv} один{/num/nom.sg.m} тиждень{/noun/nom.sg}
+7491353	miketheknight	Він цькує менших дітей.	Він{він/pron/nom.sg.m} цькує{цькувати/verb/prs.3s} менших{} дітей{дитина/noun/acc.pl}
+7684461	deniko	Ти приготував спагеті, так?	Ти{ти/pron/nom.sg} приготував{приготувати/verb/pst.sg.m} спагеті{/noun} так{/adv}
+5868752	deniko	Це не варто ризику.	Це{це/pron} не{/adv} варто{/adj} ризику{ризик/noun/gen.sg}
+8103120	User55521	Вона малює дуже гарний малюнок.	Вона{вона/pron/nom.sg.f} малює{малювати/verb/prs.3s} дуже{/adv} гарний{/adj/nom.sg.m} малюнок{/noun/nom.sg}
+6985461	deniko	Не хвилюйтеся. У вас вийде.	Не{не/adv} хвилюйтеся{хвилюватися/verb/imp.2p} У{у/prep} вас{ви/pron/acc.sg} вийде{вийти/verb/fut.3s}
+5866107	deniko	Я ненавиджу ту фотографію.	Я{я/pron/nom.sg} ненавиджу{ненавидіти/verb/prs.1s} ту{той/det/acc.sg.f} фотографію{фотографія/noun/acc.sg}
+875222	aandrusiak	Це маєш вирішити ти.	Це{це/pron} маєш{мати/verb/prs.2s} вирішити{/verb/inf} ти{/pron/nom.sg}
+6280715	deniko	Хіба ви не починаєте нудьгувати?	Хіба{хіба/particle} ви{/pron/nom.sg} не{/adv} починаєте{починати/verb/prs.2p} нудьгувати{/verb/inf}
+6281547	deniko	Ти ж не повинен цього робити?	Ти{ти/pron/nom.sg} ж{/particle} не{/adv} повинен{/adj} цього{цей/det/acc.sg.m.an} робити{/verb/inf}
+7132736	deniko	Визнаю, що він має рацію.	Визнаю{визнати/verb/fut.1s} що{/conj} він{/pron/nom.sg.m} має{мати/verb/prs.3s} рацію{рація/noun/acc.sg}
+6282053	deniko	Ти не могла би, будь ласка, припинии це робити?	Ти{ти/pron/nom.sg} не{/adv} могла{могти/verb/pst.sg.f} би{/particle} будь{бути/verb/imp.2s} ласка{/noun/nom.sg} припинии{} це{/pron} робити{/verb/inf}
+11063116	Ahha	Я не знала, що ти вмієш грати на тромбоні.	Я{я/pron/nom.sg} не{/adv} знала{знати/verb/pst.sg.f} що{/conj} ти{/pron/nom.sg} вмієш{} грати{/verb/inf} на{/prep} тромбоні{тромбон/noun/loc.sg}
+9195281	Ahha	Я не буду мити тобі машину. Мий її сам.	Я{я/pron/nom.sg} не{/adv} буду{бути/verb/fut.1s} мити{/verb/inf} тобі{ти/pron/dat.sg} машину{машина/noun/acc.sg} Мий{мити/verb/imp.2s} її{вона/pron/acc.sg.f} сам{/pron/nom.sg.m}
+6306412	deniko	Вам не сподобалася моя книжка.	Вам{ви/pron/dat.sg} не{/adv} сподобалася{сподобатися/verb/pst.sg.f} моя{мій/pron/nom.sg.f} книжка{/noun/nom.sg}
+7138876	deniko	Я думаю, вони мене побачили.	Я{я/pron/nom.sg} думаю{думати/verb/prs.1s} вони{/pron/nom.pl} мене{я/pron/acc.sg} побачили{побачити/verb/pst.pl.m}
+5952111	older	Це занадто складно пояснити.	Це{це/pron} занадто{/adv} складно{/adv} пояснити{/verb/inf}
+7870500	deniko	Я не настільки цинічний.	Я{я/pron/nom.sg} не{/adv} настільки{/adv} цинічний{/adj/nom.sg.m}
+494371	deniko	Вона схожа на матір.	Вона{вона/pron/nom.sg.f} схожа{схожий/adj/nom.sg.f} на{/prep} матір{мати/noun/acc.sg}
+7716234	Oleksandr_Tahayev	Пелюстки цієї троянди дуже ніжні.	Пелюстки{пелюстка/noun/nom.pl} цієї{цей/det/gen.sg.f} троянди{троянда/noun/gen.sg} дуже{/adv} ніжні{ніжний/adj/nom.pl}
+6290960	deniko	Вона заробляє більше, ніж витрачає.	Вона{вона/pron/nom.sg.f} заробляє{заробляти/verb/prs.3s} більше{багато/adv/cmp} ніж{/conj} витрачає{витрачати/verb/prs.3s}
+11533714	deniko	Ми на вас не чекатимемо.	Ми{ми/pron/nom.pl} на{/prep} вас{ви/pron/acc.sg} не{/adv} чекатимемо{чекати/verb/fut.1p}
+6017525	deniko	Чудово, що ти знову з нами.	Чудово{чудово/adv} що{/conj} ти{/pron/nom.sg} знову{/adv} з{/prep} нами{ми/pron/ins.pl}
+4920053	triantafillou	Чому ви так впевнені, що це саме він?	Чому{чому/adv} ви{/pron/nom.sg} так{/adv} впевнені{впевнений/adj/nom.pl} що{/conj} це{/pron} саме{/particle} він{/pron/nom.sg.m}
+495408	ChickenKiev	Чи ти повністю виконав домашнє завдання?	Чи{чи/conj} ти{/pron/nom.sg} повністю{/adv} виконав{виконати/verb/pst.sg.m} домашнє{домашній/adj/nom.sg.n} завдання{/noun/nom.sg}
+598921	aandrusiak	Я сховався під столом.	Я{я/pron/nom.sg} сховався{сховатися/verb/pst.sg.m} під{/prep} столом{стіл/noun/ins.sg}
+8083053	deniko	Поліція примусила злочинця кинути зброю.	Поліція{поліція/noun/nom.sg} примусила{примусити/verb/pst.sg.f} злочинця{злочинець/noun/acc.sg} кинути{/verb/inf} зброю{зброя/noun/acc.sg}
+11991888	Ahha	Він подарував мені гарний настрій.	Він{він/pron/nom.sg.m} подарував{подарувати/verb/pst.sg.m} мені{я/pron/dat.sg} гарний{/adj/nom.sg.m} настрій{/noun/nom.sg}
+8055516	deniko	Я таким не займаюся по понеділках.	Я{я/pron/nom.sg} таким{такий/det/ins.sg.mn} не{/adv} займаюся{займатися/verb/prs.1s} по{/prep} понеділках{понеділок/noun/loc.pl}
+6579672	deniko	Ось чому мені потрібно з ними познайомитися.	Ось{ось/particle} чому{/adv} мені{я/pron/dat.sg} потрібно{/adj} з{/prep} ними{вони/pron/ins.pl} познайомитися{/verb/inf}
+7667097	deniko	Я рада, що ти поставив мені це запитання.	Я{я/pron/nom.sg} рада{/noun/nom.sg} що{/conj} ти{/pron/nom.sg} поставив{поставити/verb/pst.sg.m} мені{я/pron/dat.sg} це{/pron} запитання{/noun/nom.sg}
+6025118	deniko	Ти не міг би, будь ласка, взяти слухавку?	Ти{ти/pron/nom.sg} не{/adv} міг{могти/verb/pst.sg.m} би{/particle} будь{бути/verb/imp.2s} ласка{/noun/nom.sg} взяти{/verb/inf} слухавку{}
+517277	Reem	Це не моя помилка.	Це{це/pron} не{/adv} моя{мій/pron/nom.sg.f} помилка{/noun/nom.sg}
+7153682	deniko	Мені було страшно заходити до печери.	Мені{я/pron/dat.sg} було{бути/verb/pst.sg.n} страшно{/adv} заходити{/verb/inf} до{/prep} печери{печера/noun/gen.sg}
+7100732	deniko	У вас дуже блідий вигляд. Ви в порядку?	У{у/prep} вас{ви/pron/acc.sg} дуже{/adv} блідий{/adj/nom.sg.m} вигляд{/noun/nom.sg} Ви{ви/pron/nom.sg} в{/prep} порядку{порядок/noun/gen.sg}
+13705306	glossboss	Вчора мені наснився сон.	Вчора{вчора/adv} мені{я/pron/dat.sg} наснився{наснитися/verb/pst.sg.m} сон{/noun/nom.sg}
+7997398	deniko	Боюся, я не закінчу звіт вчасно.	Боюся{боятися/verb/prs.1s} я{/pron/nom.sg} не{/adv} закінчу{закінчити/verb/fut.1s} звіт{/noun/nom.sg} вчасно{/adv}
+3187339	shanghainese	Я зробила це заради неї.	Я{я/pron/nom.sg} зробила{зробити/verb/pst.sg.f} це{/pron} заради{/prep} неї{вона/pron/acc.sg.f}
+11558080	deniko	Тури ставлять у кутки у початковій позиції.	Тури{тур/noun/nom.pl} ставлять{ставити/verb/prs.3p} у{/prep} кутки{куток/noun/nom.pl} у{/prep} початковій{початковий/adj/dat.sg.f} позиції{позиція/noun/gen.sg}
+5757118	deniko	Я хочу бути добрим батьком.	Я{я/pron/nom.sg} хочу{хотіти/verb/prs.1s} бути{/verb/inf} добрим{добрий/adj/ins.sg.mn} батьком{батько/noun/ins.sg}
+11229689	ZegPhig	Бог слідкує за нами з небес.	Бог{бог/noun/nom.sg} слідкує{слідкувати/verb/prs.3s} за{/prep} нами{ми/pron/ins.pl} з{/prep} небес{небо/noun/gen.pl}
+6579504	deniko	Розпочніть заощаджувати вже сьогодні.	Розпочніть{розпочати/verb/imp.2p} заощаджувати{/verb/inf} вже{уже/adv} сьогодні{/adv}
+7796279	deniko	Можете поцілувати мене, якщо хочете.	Можете{могти/verb/prs.2p} поцілувати{/verb/inf} мене{я/pron/acc.sg} якщо{/conj} хочете{хотіти/verb/prs.2p}
+5830549	deniko	Я приїхав на машині.	Я{я/pron/nom.sg} приїхав{приїхати/verb/pst.sg.m} на{/prep} машині{машина/noun/dat.sg}
+10141682	Walentinio	На нас напали пірати.	На{на/prep} нас{ми/pron/acc.pl} напали{напасти/verb/pst.pl.m} пірати{пірат/noun/nom.pl}
+6282503	deniko	Чому ти це робиш?	Чому{чому/adv} ти{/pron/nom.sg} це{/pron} робиш{робити/verb/prs.2s}
+494832	ChickenKiev	Цікаво знати, хто похований в тій гробниці.	Цікаво{цікаво/adv} знати{/verb/inf} хто{/pron/nom.sg} похований{поховати/verb/pass.pst} в{/prep} тій{той/det/dat.sg.f} гробниці{гробниця/noun/gen.sg}
+7646843	deniko	Я б дуже хотіла провести Різдво з вами.	Я{я/pron/nom.sg} б{би/particle} дуже{/adv} хотіла{хотіти/verb/pst.sg.f} провести{/verb/inf} Різдво{/name/nom.sg} з{/prep} вами{ви/pron/ins.sg}
+1589042	deniko	Ти закінчив із книжкою?	Ти{ти/pron/nom.sg} закінчив{закінчити/verb/pst.sg.m} із{з/prep} книжкою{книжка/noun/ins.sg}
+6281554	deniko	Ти ж не робитимеш цього?	Ти{ти/pron/nom.sg} ж{/particle} не{/adv} робитимеш{робити/verb/fut.2s} цього{цей/det/acc.sg.m.an}
+5843043	deniko	Вона висока та розкішна.	Вона{вона/pron/nom.sg.f} висока{високий/adj/nom.sg.f} та{/conj} розкішна{розкішний/adj/nom.sg.f}
+5728284	deniko	Як хтось може бути настільки недобросовісним?	Як{як/conj} хтось{/pron/nom.sg} може{могти/verb/prs.3s} бути{/verb/inf} настільки{/adv} недобросовісним{недобросовісний/adj/ins.sg.mn}
+915816	ascolto	Не знаю, хто назвав цього пса Почі.	Не{не/adv} знаю{знати/verb/prs.1s} хто{/pron/nom.sg} назвав{назвати/verb/pst.sg.m} цього{цей/det/acc.sg.m.an} пса{пес/noun/acc.sg} Почі{}
+1284488	shanghainese	Твій також не поганий.	Твій{твій/pron/nom.sg.m} також{/adv} не{/adv} поганий{/adj/nom.sg.m}
+6599999	deniko	Все гаразд. Я тебе вибачаю.	Все{весь/pron/nom.sg.n} гаразд{/adv} Я{я/pron/nom.sg} тебе{ти/pron/acc.sg} вибачаю{вибачати/verb/prs.1s}
+558766	aandrusiak	Я хотів його побити, та він утік від мене.	Я{я/pron/nom.sg} хотів{хотіти/verb/pst.sg.m} його{він/pron/acc.sg.m} побити{/verb/inf} та{/conj} він{/pron/nom.sg.m} утік{} від{/prep} мене{я/pron/acc.sg}
+6316651	deniko	Я не встигла на автобус.	Я{я/pron/nom.sg} не{/adv} встигла{встигти/verb/pst.sg.f} на{/prep} автобус{/noun/nom.sg}
+5777837	mkazarian	Я закінчив роботу перед вечерею.	Я{я/pron/nom.sg} закінчив{закінчити/verb/pst.sg.m} роботу{робота/noun/acc.sg} перед{/prep} вечерею{вечеря/noun/ins.sg}
+6783133	deniko	Я хотіла би бути пташкою.	Я{я/pron/nom.sg} хотіла{хотіти/verb/pst.sg.f} би{/particle} бути{/verb/inf} пташкою{пташка/noun/ins.sg}
+6692927	deniko	Мені цікаво, чи це правда.	Мені{я/pron/dat.sg} цікаво{/adv} чи{/conj} це{/pron} правда{/noun/nom.sg}
+7959165	deniko	Ти говориш нісенітниці, мій друже.	Ти{ти/pron/nom.sg} говориш{говорити/verb/prs.2s} нісенітниці{нісенітниця/noun/gen.sg} мій{/pron/nom.sg.m} друже{друг/noun/voc.sg}
+6675001	deniko	Яка в тебе адреса?	Яка{який/pron/nom.sg.f} в{/prep} тебе{ти/pron/acc.sg} адреса{/noun/nom.sg}

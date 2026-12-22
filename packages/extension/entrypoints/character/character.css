@@ -18,30 +18,6 @@
 .character-body { display: grid; grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr); gap: 28px; align-items: start; }
 @media (max-width: 720px) { .character-body { grid-template-columns: 1fr; } }
 
-.stroke-order { margin: 0; display: flex; flex-direction: column; gap: 8px; }
-.stroke-svg {
-  width: 100%;
-  max-width: 320px;
-  aspect-ratio: 1;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background:
-    linear-gradient(to right, transparent calc(50% - 0.5px), color-mix(in srgb, var(--ui-border) 70%, transparent) calc(50% - 0.5px), color-mix(in srgb, var(--ui-border) 70%, transparent) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
-    linear-gradient(to bottom, transparent calc(50% - 0.5px), color-mix(in srgb, var(--ui-border) 70%, transparent) calc(50% - 0.5px), color-mix(in srgb, var(--ui-border) 70%, transparent) calc(50% + 0.5px), transparent calc(50% + 0.5px));
-}
-.stroke-svg g { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.stroke-svg .guide { stroke: color-mix(in srgb, var(--ui-foreground, currentColor) 14%, transparent); }
-.stroke-svg .ink { stroke: var(--ui-foreground, currentColor); }
-.stroke-svg .ink path.drawing { stroke: var(--accent-new, #2a6fdb); stroke-dasharray: 1; stroke-dashoffset: 1; animation-name: draw-stroke; animation-timing-function: ease-in-out; animation-fill-mode: forwards; }
-@keyframes draw-stroke { to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .stroke-svg .ink path.drawing { animation: none; stroke-dashoffset: 0; }
-}
-.stroke-order figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.stroke-count { font-variant-numeric: tabular-nums; }
-.stroke-controls { display: flex; flex-wrap: wrap; gap: 6px; }
-.credit { font-size: 12px; margin: 0; }
-
 .facts-column { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .big-glyph { font-size: 96px; line-height: 1; margin: 0; }
 .fact p { margin: 2px 0; }
@@ -53,20 +29,6 @@
 .word-list.other { flex-direction: column; }
 .word-list .gloss { font-size: 13px; }
 
-/* Writing practice (SRS-19, W61). */
-.stroke-mode { align-self: flex-start; margin-bottom: 8px; }
-.writing-area { cursor: crosshair; touch-action: none; user-select: none; }
-.writing[data-state='done'] .writing-area { cursor: default; border-color: var(--accent-known, #2e8b57); }
-.stroke-svg.writing-area .drawn polyline { stroke: var(--ui-foreground, currentColor); }
-.stroke-svg.writing-area .drawn .wrong { stroke: var(--ui-destructive, #c0392b); opacity: 0; animation: wrong-stroke 1.6s ease-out; }
-@keyframes wrong-stroke { 0%, 40% { opacity: 0.9; } 100% { opacity: 0; } }
-.write-hint circle { fill: var(--accent-new, #2a6fdb); stroke: none; }
-.write-said { margin: 0; min-height: 2.8em; max-width: 320px; }
-.outline-switch { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
-@media (prefers-reduced-motion: reduce) {
-  .stroke-svg.writing-area .drawn .wrong { animation: none; opacity: 0.6; }
-}
-
 /* Look-alikes side by side (DICT-23, W61). */
 .alike-list { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; margin: 6px 0 0; padding: 0; }
 .alike-list li { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 104px; text-align: center; }
@@ -74,3 +36,5 @@
 .alike-list span.alike-char { border: 1px solid transparent; }
 .alike-reading { font-size: 14px; }
 .alike-meaning { font-size: 12px; overflow-wrap: anywhere; }
+.writing-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.writing-card p { margin: 0; }

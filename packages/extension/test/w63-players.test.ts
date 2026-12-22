@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { listenView } from '../lib/overlay/lines.ts';
 import { gapLine } from '../lib/overlay/silences.ts';
 import { findBar, SiteBar, telling } from '../lib/overlay/site-bar.ts';
+import { forgetPageProfile, PageProfile } from '../lib/adapters/profiles/use.ts';
 import { DEFAULT_TOOLBOX, normalizeToolbox } from '../lib/overlay/toolbox.ts';
 import { namedLanguage, PLAYERS } from '../lib/players.ts';
 import { soundNote } from '../lib/watch/dubbed.ts';
@@ -95,9 +96,11 @@ describe('the map on the site’s own bar', () => {
   };
 
   it('finds the bar of the video’s own player only', () => {
+    forgetPageProfile(new PageProfile(undefined, 'www.youtube.com')); // W71 (PLAT-11): a site's bar is looked for on that site
     expect(findBar(site('<div id="movie_player"><div><video></video></div><div><div class="ytp-progress-bar"></div></div></div>'))?.className).toBe('ytp-progress-bar');
     expect(findBar(site('<main><video></video><div><video></video><div class="vjs-progress-holder"></div></div></main>'))).toBeUndefined();
     expect(findBar(site('<div><video controls></video></div>'))).toBeUndefined();
+    forgetPageProfile();
   });
 
   it('is not drawn when every part is as hard as the next, or nothing is', () => {

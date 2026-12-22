@@ -1,0 +1,8 @@
+.anywhere { box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; max-width: 640px; margin: 0 auto; padding: 32px 24px 48px; }
+.anywhere h1 { font-size: 22px; }
+.anywhere h2 { margin-bottom: 6px; font-size: 16px; }
+[data-slot="field"].anywhere-row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
+.anywhere-row > :first-child { flex: 1; min-width: 0; }
+.anywhere-row > [data-slot="switch"] { flex: none; }
+.command { display: grid; grid-template-columns: 11em 1fr auto; align-items: center; gap: 10px; margin-top: 10px; }
+.command code { padding: 6px 10px; border-radius: var(--ui-radius); background: var(--ui-muted); overflow-wrap: anywhere; user-select: all; }

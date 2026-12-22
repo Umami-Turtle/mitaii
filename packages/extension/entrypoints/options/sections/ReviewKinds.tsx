@@ -65,7 +65,7 @@ export function ReviewKinds({ settings, save }: { settings: ReviewSettings; save
           {LANGUAGES.map((l) => (
             <label data-slot="label" key={l.code} className="typed-lang">
               <Checkbox value={l.code} aria-label={t('scheduling.settings.typedLang', { language: languageName(l.code) })}>
-                <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+                <CheckboxIndicator />
               </Checkbox>
               <span aria-hidden="true">{languageName(l.code)}</span>
             </label>

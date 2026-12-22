@@ -20,6 +20,11 @@ export interface GlossSettings {
   lang: string;
   /** Show definitions written in the language being learned, where the pack has them. */
   monolingual: boolean;
+  /**
+   * W75 (LANG-13): a language learned through another one than the learner's own: Japanese with German
+   * meanings, `{ ja: 'de' }`. Its second subtitle line is in that language too (`loadSettings`).
+   */
+  through?: Record<string, string>;
 }
 
 export const DEFAULT_GLOSS_SETTINGS: GlossSettings = { lang: '', monolingual: false };
@@ -59,7 +64,8 @@ export function browserGlossLanguage(languages: readonly string[] = globalThis.n
 
 export function normalizeGlossSettings(stored: Partial<GlossSettings> | undefined): GlossSettings {
   const lang = typeof stored?.lang === 'string' && (stored.lang === '' || GLOSS_LANGUAGES.some((l) => l.code === stored.lang)) ? stored.lang : '';
-  return { lang, monolingual: stored?.monolingual === true };
+  const through = Object.fromEntries(Object.entries(stored?.through ?? {}).filter(([learned, code]) => learned !== code && GLOSS_LANGUAGES.some((l) => l.code === code)));
+  return { lang, monolingual: stored?.monolingual === true, ...(Object.keys(through).length && { through }) };
 }
 
 export async function loadGlossSettings(): Promise<GlossSettings> {
@@ -80,9 +86,17 @@ export function updateGlossSettings(change: (s: GlossSettings) => GlossSettings)
   return run;
 }
 
-/** The learner's own language, with "same as the browser" resolved. */
-export function ownLanguage(settings: GlossSettings): string {
-  return settings.lang || browserGlossLanguage();
+/** The learner's own language, with "same as the browser" resolved; for a `learned` language, the one it is learned through. */
+export function ownLanguage(settings: GlossSettings, learned?: string): string {
+  return (learned && settings.through?.[learned]) || settings.lang || browserGlossLanguage();
+}
+
+/** Learn a language through another one, or (undefined) through the learner's own again. */
+export function learnThrough(settings: GlossSettings, learned: string, code: string | undefined): GlossSettings {
+  const through = { ...settings.through };
+  if (code && code !== learned) through[learned] = code;
+  else delete through[learned];
+  return { lang: settings.lang, monolingual: settings.monolingual, ...(Object.keys(through).length && { through }) };
 }
 
 /**
@@ -96,7 +110,7 @@ export function glossFileFor(manifest: Pick<PackManifest, 'lang' | 'glossLang' |
     const own = files.find((g) => g.lang === manifest.lang);
     if (own) return { lang: own.lang, file: own.file };
   }
-  const lang = ownLanguage(settings);
+  const lang = ownLanguage(settings, manifest.lang);
   if (lang === manifest.glossLang) return undefined;
   const file = files.find((g) => g.lang === lang);
   return file && { lang: file.lang, file: file.file };

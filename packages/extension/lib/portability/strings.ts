@@ -8,7 +8,7 @@ import { t } from '../i18n/index.ts';
 import type { BackupReason } from './backups.ts';
 import type { ImportState } from './words.ts';
 
-const REASON_KEY = { auto: 'data.backup.reason.auto', manual: 'data.backup.reason.manual', 'before-restore': 'data.backup.reason.beforeRestore', 'before-import': 'data.backup.reason.beforeImport' } as const satisfies Record<BackupReason, string>;
+const REASON_KEY = { auto: 'data.backup.reason.auto', manual: 'data.backup.reason.manual', 'before-restore': 'data.backup.reason.beforeRestore', 'before-import': 'data.backup.reason.beforeImport', 'before-sync': 'sync.backupReason' } as const satisfies Record<BackupReason, string>;
 
 export const T = {
   get intro() { return t('data.intro'); },

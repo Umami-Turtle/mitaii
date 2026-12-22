@@ -1,0 +1,101 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+5890609	fekundulo	הוא מקבל שכר חודשי נאה.	הוא{/pron} מקבל{קיבל/verb/prs.sg.m} שכר{/noun/sg} חודשי{/adj} נאה{/adj/f}
+1486614	Eldad	אל תשכחי להוריד את המים באסלה.	אל{/adv} תשכחי{שכח/verb/fut.2sf} להוריד{הוריד/verb/pst.3sm} את{/prep} המים{מים/noun} באסלה{אסלה/noun}
+9301595	Alkrasnov	המספרים האלה לא נכונים.	המספרים{מספר/noun} האלה{אל/noun/f} לא{/adv} נכונים{נכון/adj/pl.m}
+13068726	fekundulo	אלו ערים באוסטרליה ביקרת?	אלו{/pron} ערים{עיר/noun/pl} באוסטרליה{אוסטרליה/name} ביקרת{ביקר/verb/pst.2sf}
+572194	Eldad	ערב טוב, מה שלומך?	ערב{/noun/sg} טוב{/adj} מה{/pron} שלומך{שלום/noun/poss.2s}
+13628657	fekundulo	תום אוהב לחתור בקיאקים.	תום{/noun/sg} אוהב{אהב/verb/prs.sg.m} לחתור{חתר/verb/imp.sg.m} בקיאקים{}
+667199	Eldad	כדי להגיע לרמת שליטה בשפה זרה יש צורך בהרבה סבלנות.	כדי{/adv} להגיע{הגיע/verb/pst.3sm} לרמת{רמה/noun/sg} שליטה{/noun} בשפה{שפה/noun/sg} זרה{זר/noun/f} יש{/noun/sg} צורך{/noun/sg} בהרבה{הרבה/det} סבלנות{/noun/sg}
+3122759	fekundulo	יש לה עכשיו זמן הורים להשאר בבית עם תום.	יש{/intj} לה{/name} עכשיו{/adv} זמן{/noun/sg} הורים{הורה/noun/pl} להשאר{נשאר/verb/imp.sg.m} בבית{בית/noun/sg} עם{/prep} תום{/noun/sg}
+8813404	shekitten	תום הוא שונא נשים.	תום{/noun/sg} הוא{/pron} שונא{שנא/verb/prs.sg.m} נשים{שם/verb/fut.1p}
+1702980	MrShoval	כשהגעתי הביתה עשיתי מקלחת נעימה, קרה כקרח.	כשהגעתי{הגיע/verb/pst.1s} הביתה{/adv} עשיתי{עשה/verb/pst.1s} מקלחת{/noun/sg} נעימה{נעים/adj/f} קרה{/verb/imp.sg.m} כקרח{קרח/noun/sg}
+2308410	Ramiav	זהו המלון בו היינו באותו זמן.	זהו{/particle} המלון{מלון/noun} בו{ב־/prep} היינו{היה/verb/pst.1p} באותו{את/prep} זמן{/noun/sg}
+1132927	hebrajska	האם יש חתול על השולחן?	האם{/particle} יש{/noun/sg} חתול{/noun/sg} על{/prep} השולחן{שולחן/noun/sg}
+3672033	Eldad	אני רוצה יותר כסף.	אני{/pron} רוצה{רצה/verb/prs.sg.m} יותר{/adv} כסף{/noun/sg}
+13781024	rul	מלחמות לא היו צריכות להתקיים מעולם.	מלחמות{מלחמה/noun/pl} לא{/adv} היו{היה/verb/imp.pl.m} צריכות{צריך/adj/pl.f} להתקיים{} מעולם{/adv}
+5329001	MrShoval	יש לי תחושות סותרות לגבי ילדותי.	יש{/intj} לי{ל־/prep} תחושות{תחושה/noun/pl} סותרות{סתר/verb/prs.pl.f} לגבי{/prep} ילדותי{/adj}
+4660045	fekundulo	את לא בטוחה שם.	את{/prep} לא{/adv} בטוחה{ביטוח/noun/poss.3sf} שם{/adv}
+2117025	fekundulo	האם אתה רוצה עוד מזה?	האם{/particle} אתה{/pron} רוצה{רצה/verb/prs.sg.m} עוד{/adv} מזה{/prep}
+1847368	MrShoval	הייתי מסביר לך את זה, אבל הראש שלך יתפוצץ.	הייתי{היה/verb/pst.1s} מסביר{הסביר/verb/prs.sg.m} לך{הלך/verb/imp} את{/prep} זה{/pron} אבל{/conj} הראש{ראש/noun} שלך{/noun} יתפוצץ{התפוצץ/verb/fut.3sm}
+1705042	MrShoval	מתי קנית את זה?	מתי{/adv} קנית{קנה/verb/pst.2sf} את{/prep} זה{/pron}
+5632637	fekundulo	זאת משרה עם תשלום.	זאת{זה/pron/f} משרה{השרה/verb/prs.sg.m} עם{/prep} תשלום{/noun/sg}
+8164558	fekundulo	המסורת בעל פה היתה קיימת כבר מאות בשנים.	המסורת{מסורת/noun/sg} בעל{/adj} פה{/adv} היתה{היה/verb/pst.3sf} קיימת{קיים/verb/pst.2sf} כבר{/adv} מאות{מאה/num/pl} בשנים{שניים/num/m}
+1940600	fekundulo	הבחורות עומדות מול הספריה.	הבחורות{בחורה/noun/pl} עומדות{עמד/verb/prs.pl.f} מול{/prep} הספריה{ספר/noun/poss.3sf}
+5785068	fekundulo	אנשים הנוטים לאלימות עלולים להיות מסוכנים.	אנשים{איש/noun/pl} הנוטים{נווט/noun} לאלימות{אלימות/noun} עלולים{עלול/adj/pl.m} להיות{/verb} מסוכנים{מסוכן/adj/pl.m}
+2153052	fekundulo	ממרחק נשמעו קולות, טריקת תריסים ונביחת כלבים.	ממרחק{מרחק/noun/sg} נשמעו{נשמע/verb/pst.3p} קולות{קול/noun/pl} טריקת{} תריסים{תריס/noun/pl} ונביחת{נביחה/noun/sg} כלבים{כלב/noun/pl}
+2086408	Eldad	כלי רכב דרס את הקשיש.	כלי{/noun/sg} רכב{/noun/sg} דרס{/verb/imp.sg.m} את{/prep} הקשיש{קשיש/noun/sg}
+2029251	Eldad	אני צריך עוד כסף.	אני{/pron} צריך{/adj} עוד{/adv} כסף{/noun/sg}
+2006161	fekundulo	אל תהיה כל כך נמהר!	אל{/adv} תהיה{היה/verb/fut.3sf} כל{/noun/sg} כך{/pron} נמהר{מהר/verb/fut.1p}
+5723743	fekundulo	אני כבר לא צריך הלוואה.	אני{/pron} כבר{/adv} לא{/adv} צריך{/adj} הלוואה{/noun}
+1388243	Eldad	למחרת חזרה איזבלה הביתה.	למחרת{למוחרת/adv} חזרה{/noun/sg} איזבלה{} הביתה{/adv}
+5883700	fekundulo	למי אכפת איפה זה ממוקם?	למי{מי/pron} אכפת{/adv} איפה{/adv} זה{/pron} ממוקם{הוקם/verb/prs.sg.m}
+5796731	fekundulo	לא הבאתי לך מתנה.	לא{/adv} הבאתי{הביא/verb/pst.1s} לך{הלך/verb/imp} מתנה{מת/verb/imp.pl.f}
+2356655	fekundulo	אינני סוגר את החדרים שלכם.	אינני{} סוגר{סגר/verb/prs.sg.m} את{/prep} החדרים{חדר/noun} שלכם{של/prep}
+2024973	fekundulo	זאת רק דעה פרטית.	זאת{זה/pron/f} רק{/adv} דעה{/noun/sg} פרטית{פרטי/adj/f}
+5658946	fekundulo	תום היה מלא תשוקת חיים בנוסף.	תום{/noun/sg} היה{/verb/imp.sg.m} מלא{/adj} תשוקת{תשוקה/noun/sg} חיים{/name} בנוסף{/adv}
+6056225	fekundulo	ממותה קפואה נמצאה בסיביר.	ממותה{/noun} קפואה{קפוא/adj/f} נמצאה{נמצא/verb/pst.3sf} בסיביר{סיביר/name}
+5523311	fekundulo	את צריכה לכבד את הפרטיות שלי.	את{/prep} צריכה{צריך/adj/f} לכבד{כבד/verb/imp.sg.m} את{/prep} הפרטיות{פרטיות/noun} שלי{של/prep}
+13879903	rul	יש תנינים בנהר הזה?	יש{/intj} תנינים{תנין/noun/pl} בנהר{נהר/noun/sg} הזה{זה/pron}
+6026068	fekundulo	איש לא האמין לכך באמת.	איש{/noun/sg} לא{/adv} האמין{/verb/pst.3sm} לכך{כך/adv} באמת{/adv}
+5808786	fekundulo	המזכירה שלו הכחישה במפורש שהיא הדליפה מידע חסוי כלשהו.	המזכירה{מזכיר/noun/f} שלו{שלה/verb/imp.pl.m} הכחישה{הכחיש/verb/pst.3sf} במפורש{מפורש/adj} שהיא{היא/pron} הדליפה{} מידע{/noun} חסוי{/adj} כלשהו{/pron}
+5590789	fekundulo	תום נראה טוב מאד בעיני.	תום{/noun/sg} נראה{/verb/ptcp.prs.sg.m} טוב{/adv} מאד{מאוד/adv} בעיני{בעיני־/prep}
+1985621	MrShoval	כמה זמן זה לקח?	כמה{/det} זמן{/noun/sg} זה{/pron} לקח{/verb/pst.3sm}
+2685576	fekundulo	העיריה רוצה להאריך את הכביש.	העיריה{עירייה/noun} רוצה{רצה/verb/prs.sg.m} להאריך{האריך/verb/pst.3sm} את{/prep} הכביש{כביש/noun}
+4808803	fekundulo	אני יודעת שהיית מודאג לגבי תום.	אני{/pron} יודעת{ידע/verb/prs.sg.f} שהיית{היה/verb/pst.2sf} מודאג{/adj} לגבי{/prep} תום{/noun/sg}
+12671343	fekundulo	לינדה יצאה עם בן ראש העיר.	לינדה{נידה/verb/fut.3sm} יצאה{יצא/verb/pst.3sf} עם{/prep} בן{/noun/sg} ראש{/noun/sg} העיר{/verb/pst.3sm}
+5830429	fekundulo	הוא הסביר את הרקע הפוליטי של המלחמה בטלוויזיה.	הוא{/pron} הסביר{/verb/pst.3sm} את{/prep} הרקע{רקע/noun/sg} הפוליטי{פוליטי/adj} של{/prep} המלחמה{מלחמה/noun} בטלוויזיה{טלוויזיה/noun}
+5806034	fekundulo	הוא לא מסוגל להתרכז בעבודתו האקדמית.	הוא{/pron} לא{/adv} מסוגל{/adj} להתרכז{התרכז/verb/pst.3sm} בעבודתו{עבודה/noun/poss.3sm} האקדמית{אקדמיה/noun/sg.con}
+2131775	fekundulo	אינני מתקן את המכונית שלהן.	אינני{} מתקן{/noun/sg} את{/prep} המכונית{מכונית/noun/sg} שלהן{של/prep}
+1993613	Eldad	למה את עושה את עצמך כאילו אינך מכירה אותי?	למה{/adv} את{/prep} עושה{עשה/verb/prs} את{/prep} עצמך{עצם/noun/poss.2s} כאילו{/conj} אינך{/particle} מכירה{הכיר/verb/prs.sg.f} אותי{את/prep}
+9707991	NizzanCohen	אל תדברי על זה בפניו.	אל{/adv} תדברי{דיבר/verb/fut.2sf} על{/prep} זה{/pron} בפניו{בפני/prep}
+1908237	fekundulo	מי הילד שמשחק את התפקיד של פטר פן?	מי{/pron} הילד{ילד/noun} שמשחק{משחק/noun/sg} את{/prep} התפקיד{תפקיד/noun} של{/prep} פטר{/noun/sg} פן{/conj}
+1890740	MrShoval	הוא לא ראה איש.	הוא{/pron} לא{/adv} ראה{/verb/imp.sg.m} איש{/noun/sg}
+5577245	fekundulo	אני מתערבת אתך שתום די מרוגז.	אני{/pron} מתערבת{התערב/verb/prs.sg.f} אתך{את/prep} שתום{תום/noun/sg} די{/adv} מרוגז{}
+1819910	MrShoval	אפשר לדבר עם גברת בראן?	אפשר{/verb/pst.3sm} לדבר{/verb} עם{/prep} גברת{גבר/verb/pst.2sf} בראן{}
+4654581	fekundulo	רק תן לי את האקדח שלך.	רק{/adv} תן{נתן/verb/imp} לי{/name} את{/prep} האקדח{אקדח/noun} שלך{של/prep}
+5596148	fekundulo	עליך לתת אמון באינטואיציה שלך.	עליך{עול/noun/poss.2s} לתת{נתן/verb/inf} אמון{/noun/sg} באינטואיציה{} שלך{של/prep}
+1889429	fekundulo	חשתי איך ידיי רועדות.	חשתי{חש/verb/pst.1s} איך{/adv} ידיי{יד/noun/poss.1s} רועדות{רעד/verb/prs.pl.f}
+3561373	nava	יש לי מיליון שאלות.	יש{/intj} לי{/name} מיליון{/num} שאלות{שאלה/noun/pl}
+1199388	Eldad	מצאתי משהו עוד יותר סקסי.	מצאתי{מצא/verb/pst.1s} משהו{/pron} עוד{/adv} יותר{/adv} סקסי{/adj}
+5560601	fekundulo	הוא אוהב כדורגל מאד.	הוא{/pron} אוהב{אהב/verb/prs.sg.m} כדורגל{/noun} מאד{מאוד/adv}
+758064	Eldad	היא הציגה שאלה טובה מאוד.	היא{/pron} הציגה{הציג/verb/pst.3sf} שאלה{/noun} טובה{טוב/adj/f} מאוד{/adv}
+2317786	fekundulo	אי אפשר היה להוכיח את חפותו של הנאשם.	אי{/adv} אפשר{/verb/pst.3sm} היה{/verb/imp.sg.m} להוכיח{הוכיח/verb/pst.3sm} את{/prep} חפותו{} של{/prep} הנאשם{נאשם/noun}
+6017452	fekundulo	אין צורך לציין שאסור להביא חיות מחמד.	אין{/particle} צורך{/noun/sg} לציין{ציין/verb/pst.3sm} שאסור{אסר/verb/imp.sg.m} להביא{הביא/verb/pst.3sm} חיות{חיה/noun/pl} מחמד{/noun/sg}
+5779891	fekundulo	הוא שלט לחלוטין בנוסחאות המתמטיות הדרושות.	הוא{/pron} שלט{/verb/imp.sg.m} לחלוטין{/adv} בנוסחאות{נוסחה/noun/pl} המתמטיות{} הדרושות{}
+1876437	MrShoval	אני אוהב את ריח הפנקייק בבוקר.	אני{/pron} אוהב{אהב/verb/prs.sg.m} את{/prep} ריח{/noun/sg} הפנקייק{} בבוקר{בוקר/noun/sg}
+5604654	fekundulo	תתרגלי לזה תוך שלושה או ארבעה שבועות.	תתרגלי{התרגל/verb/fut.2sf} לזה{זה/det} תוך{/noun/sg} שלושה{/num/m} או{/conj} ארבעה{/num} שבועות{שבוע/noun/pl}
+2017806	MrShoval	איזה מין רעיון זה, להכניס נאמנים לתוך הארמון?	איזה{/det} מין{/noun/sg} רעיון{/noun/sg} זה{/pron} להכניס{הכניס/verb/pst.3sm} נאמנים{נאמן/verb/prs.pl.m} לתוך{/prep} הארמון{ארמון/noun}
+1420951	MrShoval	מספיק עם הטיעון הזה.	מספיק{/adv} עם{/prep} הטיעון{טיעון/noun} הזה{זה/pron}
+3025044	fekundulo	שלם בזמן את חובותיך.	שלם{/adj} בזמן{/adv} את{/prep} חובותיך{חובה/noun/poss.2s}
+5768414	fekundulo	היא אהבה טניס והפכה למאמנת טניס.	היא{/pron} אהבה{/noun/sg} טניס{/noun/sg} והפכה{הפך/verb/pst.3sf} למאמנת{אומן/verb/prs.sg.f} טניס{/noun/sg}
+3858403	Eldad	אני קונה רק מכוניות צהובות.	אני{/pron} קונה{קנה/verb/prs.sg.m} רק{/adv} מכוניות{מכונית/noun/pl} צהובות{צהוב/adj/pl.f}
+5996852	fekundulo	לא הייתי מודע שיש לתום בעיות.	לא{/adv} הייתי{היה/verb/pst.1s} מודע{/adj} שיש{שש/verb/imp} לתום{תום/noun/sg} בעיות{בעיה/noun/pl}
+2020454	Eldad	אני צריך לקנות סורק חדש.	אני{/pron} צריך{/adj} לקנות{קנה/verb/inf} סורק{סרק/verb/prs.sg.m} חדש{/adj}
+8166007	fekundulo	אם זכרוני אינו מטעני, יש לה חמישה אחים.	אם{/conj} זכרוני{זיכרון/noun/poss.1s} אינו{/particle} מטעני{מטען/noun/pl} יש{/noun/sg} לה{/name} חמישה{/num} אחים{אח/noun/pl}
+2435189	shanghainese	טון המאמר היה פסימיסטי.	טון{/noun} המאמר{מאמר/noun} היה{/verb/imp.sg.m} פסימיסטי{}
+1846630	MrShoval	בעלי הקמצן לקח אותי למקדונלד'ס לכבוד יום הנישואין שלנו.	בעלי{בעל/noun/pl} הקמצן{קמצן/noun} לקח{/verb/pst.3sm} אותי{את/prep} למקדונלד'ס{} לכבוד{/prep} יום{/noun/sg} הנישואין{נישואין/noun} שלנו{של/prep}
+568175	Eldad	הוא הקדיש את חייו לעבודה רפואית.	הוא{/pron} הקדיש{/verb/pst.3sm} את{/prep} חייו{חיים/noun/poss.3sm} לעבודה{עבודה/noun/sg} רפואית{רפואי/adj/f}
+5999732	fekundulo	אתה רקדן טוב יותר מתום.	אתה{/pron} רקדן{/noun/sg} טוב{/adj} יותר{/adv} מתום{תום/noun/sg}
+5739887	fekundulo	אתה לא סבור שהגיע הזמן שתשתקע?	אתה{/pron} לא{/adv} סבור{/adj} שהגיע{הגיע/verb/pst.3sm} הזמן{זמן/noun} שתשתקע{}
+1738914	MrShoval	בדיוק קנינו שני פריטי ריהוט.	בדיוק{/adv} קנינו{קנה/verb/pst.1p} שני{/noun} פריטי{פריט/noun/pl.con} ריהוט{/noun}
+1957082	Eldad	לא היה לה שום קשר לזה.	לא{/adv} היה{/verb/imp.sg.m} לה{ל־/prep} שום{/det} קשר{/noun/sg} לזה{זה/pron}
+5454528	fekundulo	לא נראו עדיין סימנים לאביב.	לא{/adv} נראו{} עדיין{/adv} סימנים{סימן/noun/pl} לאביב{אביב/noun/sg}
+5974244	fekundulo	הם מפחדים להיות לבד.	הם{/pron} מפחדים{פיחד/verb/prs.pl.m} להיות{/verb} לבד{/adv}
+3682670	Eldad	שמי ניתן לי על שם הסבא-רבא שלי.	שמי{שם/noun/poss.1s} ניתן{/verb/pst.3sm} לי{/name} על{/prep} שם{/adv} הסבא{סבא/noun} רבא{} שלי{של/prep}
+8163990	fekundulo	חשבתי שאתה גר באוסטרליה.	חשבתי{חשב/verb/pst.1s} שאתה{את/prep} גר{/noun/sg.m} באוסטרליה{אוסטרליה/name}
+2727822	Eldad	בקושי יכולתי לסבול את הכאב.	בקושי{קושי/noun/sg} יכולתי{יכולת/noun/poss.1s} לסבול{סבל/verb/imp.sg.m} את{/prep} הכאב{כאב/noun}
+1910193	fekundulo	הקוף הזכר נבון מטבעו.	הקוף{קוף/noun} הזכר{זכר/noun} נבון{/adj} מטבעו{מטבע/noun/poss.3sm}
+5612918	fekundulo	איש לא יפגע בה.	איש{/noun/sg} לא{/adv} יפגע{פגע/verb/fut.3sm} בה{ב־/prep}
+732299	Eldad	תוכלי לומר לי מהי השעה המדויקת, בבקשה?	תוכלי{יכול/verb/fut.2sf} לומר{אמר/verb/inf} לי{ל־/prep} מהי{} השעה{/verb/pst.3sm} המדויקת{} בבקשה{/intj}
+2253440	MrShoval	כל הקרנות מוקפאות עד הודעה חדשה.	כל{/noun/sg} הקרנות{קרן/noun/pl} מוקפאות{} עד{/prep} הודעה{/noun} חדשה{חדש/adj/f}
+3195329	fekundulo	העיתונים גרפו רווח עצום מהארוע.	העיתונים{עיתון/noun/pl} גרפו{גרף/verb/imp.pl.m} רווח{/noun/sg} עצום{עצם/verb/imp.sg.m} מהארוע{אירוע/noun}
+4322352	Eldad	שעוני נגנב אתמול בלילה.	שעוני{שעון/noun/pl} נגנב{גנב/verb/pass} אתמול{/adv} בלילה{/noun}
+2356536	fekundulo	אינני שולטת על הארץ שלהם.	אינני{} שולטת{שלט/verb/prs.sg.f} על{/prep} הארץ{ארץ/noun} שלהם{של/prep}
+1911803	MrShoval	שני מומחים זה די והותר.	שני{/noun} מומחים{מומחה/noun/pl} זה{/pron} די{/adv} והותר{נותר/verb/imp.sg.m}
+1746640	Eldad	הנה המכונית שלינדה דיברה עליה אתמול.	הנה{/adv} המכונית{מכונית/noun/sg} שלינדה{נידה/verb/fut.3sm} דיברה{דיבר/verb/pst.3sf} עליה{עלייה/noun/sg} אתמול{/adv}
+4620039	MrShoval	אין לי קושי להאציל סמכויות.	אין{/particle} לי{ל־/prep} קושי{/noun/sg} להאציל{אציל/noun} סמכויות{סמכות/noun/pl}
+5941561	fekundulo	היא דיקלמה את השיר בקול רם.	היא{/pron} דיקלמה{} את{/prep} השיר{שיר/noun/sg} בקול{קול/noun/sg} רם{/name}
+3029721	fekundulo	מה קורה עכשיו בקולנוע?	מה{/pron} קורה{קרה/verb/prs.sg.m} עכשיו{/adv} בקולנוע{קולנוע/noun/sg}
+2039544	fekundulo	הוא חוזר על עצמו לעיתים קרובות.	הוא{/pron} חוזר{חזר/verb/prs.sg.m} על{/prep} עצמו{עצם/noun/poss.3sm} לעיתים{/adv} קרובות{קרוב/adj/pl.f}
+6062540	fekundulo	אתה מוכן להיות טיפה יותר בשקט?	אתה{/pron} מוכן{/adj} להיות{/verb} טיפה{/adv} יותר{/adv} בשקט{שקט/adj}
+1918829	fekundulo	זו הנערה ששרתה אותי בחנות אתמול.	זו{/pron} הנערה{נער/noun} ששרתה{שרה/verb/pst.3sf} אותי{את/prep} בחנות{חנות/noun/sg} אתמול{/adv}

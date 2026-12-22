@@ -61,6 +61,7 @@ function cleanRecord(raw: unknown): EpisodeRecord | undefined {
     savedAt: Date.now(),
     lines,
     lookups,
+    ...(Number.isInteger(r.seenTo) && { seenTo: Math.min(r.seenTo!, lines.length - 1) }), // W72
     ...(r.ended && { ended: true }),
   };
 }

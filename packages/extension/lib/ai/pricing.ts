@@ -6,7 +6,7 @@
  * 1. the learner, who may enter a price for any model (an OpenAI-compatible service's, say);
  * 2. free for Ollama (it runs on the learner's computer);
  * 3. Anthropic's published list for Claude models (**Documented**: Anthropic's pricing table, as of
- *    2026-11-03; Claude Haiku 5.5's price is for prompts up to 100K tokens, which mitaii's always are);
+ *    2026-12-10; Claude Haiku 5.5's price is for prompts up to 100K tokens, which mitaii's always are);
  * 4. OpenRouter's own model list, which gives each model's price per token (**Documented**: its API
  *    reference); its free models and the free router cost nothing.
  * Otherwise the price is unknown: tokens are still counted, the cost is not, and the meter says so.
@@ -25,6 +25,8 @@ export interface Price {
 /** Anthropic's list prices (input, output per million tokens). */
 export const LIST_PRICES: Readonly<Record<string, readonly [number, number]>> = {
   'claude-haiku-5-5': [0.1, 0.5],
+  'claude-sonnet-5-6': [2, 10],
+  'claude-opus-5-6': [4, 20],
   'claude-sonnet-5-5': [2, 10],
   'claude-opus-5-5': [4, 20],
   'claude-fable-5-2': [8, 40],

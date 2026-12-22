@@ -31,6 +31,7 @@ import { AiError, complete, openrouterModels, testProvider, type Provider } from
 import { Queue, Skipped } from './queue.ts';
 import { activeProvider, loadAiSettings, loadUsage, providerPermitted, recordUsage, settingsProblem, underLimit } from './settings.ts';
 import { MAX_SENTENCE, readSentenceCheck, sentencePrompt, type CheckSentenceRequest, type CheckSentenceResponse } from './sentence.ts'; // W64 (OUT-01)
+import { visualTokens } from './read-page.ts'; // W72
 import { capReached, loadSpend, recordSpend } from './spend.ts';
 import { AI_TEXT } from './strings.ts';
 import type {
@@ -71,7 +72,7 @@ const queue = new Queue(2, 16);
 /** Work already asked for, so a second request for the same thing waits for the first. */
 const inFlight = new Map<string, Promise<unknown>>();
 
-function shared<T>(key: string, work: () => Promise<T>): Promise<T> {
+export function shared<T>(key: string, work: () => Promise<T>): Promise<T> {
   const existing = inFlight.get(key) as Promise<T> | undefined;
   if (existing) return existing;
   const run = work().finally(() => inFlight.delete(key));
@@ -79,10 +80,10 @@ function shared<T>(key: string, work: () => Promise<T>): Promise<T> {
   return run;
 }
 
-type Ready = { provider: Provider; dailyLimit: number; settings: Awaited<ReturnType<typeof loadAiSettings>> };
+export type Ready = { provider: Provider; dailyLimit: number; settings: Awaited<ReturnType<typeof loadAiSettings>> };
 
 /** The provider to use, or why there is none. */
-async function ready(): Promise<Ready | AiUnavailable> {
+export async function ready(): Promise<Ready | AiUnavailable> {
   const settings = await loadAiSettings();
   if (!settings.enabled) return { state: 'off' };
   const problem = settingsProblem(settings);
@@ -91,16 +92,16 @@ async function ready(): Promise<Ready | AiUnavailable> {
   return { provider: activeProvider(settings), dailyLimit: settings.dailyLimit, settings };
 }
 
-const isReady = (r: Ready | AiUnavailable): r is Ready => 'provider' in r;
+export const isReady = (r: Ready | AiUnavailable): r is Ready => 'provider' in r;
 
-async function learnerLanguage(given?: string): Promise<string> {
+export async function learnerLanguage(given?: string): Promise<string> {
   if (given) return given;
   const { settings } = (await browser.storage.local.get('settings')) as { settings?: { nativeLang?: string } };
   return settings?.nativeLang || 'en';
 }
 
 /** W58 (AI-15): the price of a model of the active provider, or undefined when unknown. */
-async function priceOf(r: Ready, model: string): Promise<Price | undefined> {
+export async function priceOf(r: Ready, model: string): Promise<Price | undefined> {
   const listed =
     r.provider.id === 'openrouter'
       ? (await openrouterModels(r.provider).catch(() => [])).map((m) => ({ id: m.id, free: m.free, prompt: m.pricePrompt, completion: m.priceCompletion }))
@@ -114,13 +115,24 @@ async function checkCap(r: Ready): Promise<void> {
 }
 
 /** Ask the model, count the request, and parse the answer as JSON. */
-async function ask(r: Ready, model: string, prompt: Prompt, urgent: boolean): Promise<unknown> {
+export async function ask(r: Ready, model: string, prompt: Prompt, urgent: boolean): Promise<unknown> {
   if (!(await underLimit(r.settings))) throw new AiError('rate', AI_TEXT.limitReached);
   await checkCap(r);
   return queue.run(async () => {
+    if (prompt.signal?.aborted) throw new AiError('stopped', AI_TEXT.stopped); // W72: stopped while it waited
     // Work that waited in the queue may find the month's limit reached meanwhile (W58).
     await checkCap(r);
-    const completion = await complete(r.provider, model, prompt);
+    const completion = await complete(r.provider, model, prompt).catch(async (error: unknown) => {
+      // W72: a request stopped on its way may still be charged for what was sent: counted, as estimated.
+      if (error instanceof AiError && error.kind === 'stopped') {
+        const sent = promptTokens(prompt) + (prompt.image ? visualTokens(prompt.image.width, prompt.image.height) : 0);
+        const price = await priceOf(r, model);
+        const cost = price ? costOf(price, sent, 0) : undefined;
+        await recordUsage(model, sent, 0, cost);
+        await recordSpend(r.provider.id, model, sent, 0, cost);
+      }
+      throw error;
+    });
     // W58 (AI-15): the cost the provider reported, or worked out from the model's known price.
     const price = completion.costUsd === undefined ? await priceOf(r, model) : undefined;
     const cost = completion.costUsd ?? (price ? costOf(price, completion.inputTokens, completion.outputTokens) : undefined);
@@ -136,7 +148,7 @@ async function ask(r: Ready, model: string, prompt: Prompt, urgent: boolean): Pr
 }
 
 /** What to tell the caller about a failed request. Errors of mitaii's own are logged, without the request. */
-function unavailable(error: unknown): AiUnavailable {
+export function unavailable(error: unknown): AiUnavailable {
   if (error instanceof AiError && error.kind === 'cap') return { state: 'limit', which: 'month' };
   if (error instanceof AiError) return error.message === AI_TEXT.limitReached ? { state: 'limit', which: 'day' } : { state: 'error', error: error.message };
   if (error instanceof BadAnswer) return { state: 'error', error: AI_TEXT.badAnswer };
@@ -625,7 +637,7 @@ export async function literal(request: LiteralRequest): Promise<LiteralResponse>
 
 /** Tokens a request's instructions and schema take on top of its text (structured output adds a little). */
 const REQUEST_OVERHEAD = 300;
-const promptTokens = (p: Prompt) => estimateTokens(p.system) + estimateTokens(p.user) + estimateTokens(JSON.stringify(p.schema)) + REQUEST_OVERHEAD;
+export const promptTokens = (p: Prompt) => estimateTokens(p.system) + estimateTokens(p.user) + estimateTokens(JSON.stringify(p.schema)) + REQUEST_OVERHEAD;
 
 export async function estimate(request: EstimateRequest): Promise<EstimateResponse> {
   const r = await ready();

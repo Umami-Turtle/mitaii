@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-net-stop"
+description = "Enables the net_stop command without any pre-configured scope."
+commands.allow = ["net_stop"]
+
+[[permission]]
+identifier = "deny-net-stop"
+description = "Denies the net_stop command without any pre-configured scope."
+commands.deny = ["net_stop"]
