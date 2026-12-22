@@ -1,0 +1,19 @@
+# German words written alike (KNOW-15): which one keeps the plain key, so that it never changes hands between two builds.
+# word	part of speech	mark (gender:plural of a noun, past of a verb)
+Bank	noun	f:Banken
+Bord	noun	m:
+Finne	noun	m:Finnen
+Gehalt	noun	n:Gehälter
+Golf	noun	n:
+Leiter	noun	m:Leiter
+Star	noun	m:Stars
+Ton	noun	m:Töne
+bewegen	verb	bewegte
+durchbrechen	verb	durchbrach
+durchfahren	verb	fuhr durch
+erlöschen	verb	erlosch
+schaffen	verb	schaffte
+scheren	verb	scherte
+umgehen	verb	ging um
+umstellen	verb	stellte um
+unterstellen	verb	unterstellte

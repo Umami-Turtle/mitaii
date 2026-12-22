@@ -1,0 +1,168 @@
+# Verb-noun phrases of German (Funktionsverbgefüge and close kin), written for mitaii (W60, DICT-22).
+# phrase, noun, verb, preposition before the noun (or empty), the same said with one plain verb, English
+eine Entscheidung treffen|Entscheidung|treffen||entscheiden|to make a decision
+eine Wahl treffen|Wahl|treffen||wählen|to make a choice
+Vorbereitungen treffen|Vorbereitung|treffen||vorbereiten|to make preparations
+Maßnahmen treffen|Maßnahme|treffen||handeln|to take measures
+Maßnahmen ergreifen|Maßnahme|ergreifen||handeln|to take measures
+eine Vereinbarung treffen|Vereinbarung|treffen||vereinbaren|to make an agreement
+eine Verabredung treffen|Verabredung|treffen||sich verabreden|to make an arrangement to meet
+Vorsorge treffen|Vorsorge|treffen||vorsorgen|to take precautions
+eine Frage stellen|Frage|stellen||fragen|to ask a question
+einen Antrag stellen|Antrag|stellen||beantragen|to apply, to submit a request
+eine Forderung stellen|Forderung|stellen||fordern|to make a demand
+eine Bedingung stellen|Bedingung|stellen||verlangen|to set a condition
+eine Diagnose stellen|Diagnose|stellen||diagnostizieren|to make a diagnosis
+zur Verfügung stellen|Verfügung|stellen|zur|geben, bereitstellen|to make available
+zur Verfügung stehen|Verfügung|stehen|zur|da sein|to be available
+in Frage stellen|Frage|stellen|in|bezweifeln|to call into question
+in Frage kommen|Frage|kommen|in|möglich sein|to be a possibility
+unter Beweis stellen|Beweis|stellen|unter|beweisen|to prove
+auf den Kopf stellen|Kopf|stellen|auf|gründlich durchsuchen, ganz verändern|to turn upside down
+zur Rede stellen|Rede|stellen|zur|Erklärung verlangen|to confront someone
+in Rechnung stellen|Rechnung|stellen|in|berechnen|to charge for, to invoice
+einen Fehler machen|Fehler|machen||sich irren|to make a mistake
+einen Fehler begehen|Fehler|begehen||sich irren|to make a mistake
+einen Vorschlag machen|Vorschlag|machen||vorschlagen|to make a suggestion
+eine Pause machen|Pause|machen||pausieren|to take a break
+Fortschritte machen|Fortschritt|machen||vorankommen|to make progress
+sich Sorgen machen|Sorge|machen||sich sorgen|to worry
+sich Gedanken machen|Gedanke|machen||nachdenken|to think about, to worry about
+sich Mühe geben|Mühe|geben||sich bemühen|to make an effort
+sich die Mühe machen|Mühe|machen||sich bemühen|to go to the trouble of
+Spaß machen|Spaß|machen||Freude bereiten|to be fun
+Angst machen|Angst|machen||ängstigen|to frighten
+Angst haben|Angst|haben||sich fürchten|to be afraid
+Lust haben|Lust|haben||wollen|to feel like (doing something)
+Recht haben|Recht|haben||richtig liegen|to be right
+eine Ausnahme machen|Ausnahme|machen||ausnahmsweise erlauben|to make an exception
+einen Eindruck machen|Eindruck|machen||wirken|to make an impression
+einen Unterschied machen|Unterschied|machen||unterscheiden|to make a difference
+ein Foto machen|Foto|machen||fotografieren|to take a photo
+Karriere machen|Karriere|machen||beruflich aufsteigen|to have a successful career
+Schluss machen|Schluss|machen||aufhören, sich trennen|to stop, to break up
+Hoffnung machen|Hoffnung|machen||ermutigen|to give hope
+Bescheid sagen|Bescheid|sagen||informieren|to let someone know
+Bescheid geben|Bescheid|geben||informieren|to let someone know
+Bescheid wissen|Bescheid|wissen||informiert sein|to know about it
+eine Antwort geben|Antwort|geben||antworten|to give an answer
+einen Rat geben|Rat|geben||raten|to give advice
+sein Wort geben|Wort|geben||versprechen|to give one's word
+eine Erlaubnis geben|Erlaubnis|geben||erlauben|to give permission
+jemandem Gelegenheit geben|Gelegenheit|geben||ermöglichen|to give someone the opportunity
+in Auftrag geben|Auftrag|geben|in|beauftragen, bestellen|to commission
+jemandem die Schuld geben|Schuld|geben||beschuldigen|to blame someone
+eine Rolle spielen|Rolle|spielen||wichtig sein|to play a part, to matter
+eine Rede halten|Rede|halten||reden|to give a speech
+einen Vortrag halten|Vortrag|halten||vortragen|to give a talk
+ein Versprechen halten|Versprechen|halten||tun, was man versprochen hat|to keep a promise
+sein Wort halten|Wort|halten||tun, was man versprochen hat|to keep one's word
+Abstand halten|Abstand|halten||fernbleiben|to keep one's distance
+den Mund halten|Mund|halten||schweigen|to shut up
+sich in Grenzen halten|Grenze|halten|in|nicht groß sein|to be limited
+im Auge behalten|Auge|behalten|im|beobachten|to keep an eye on
+Abschied nehmen|Abschied|nehmen||sich verabschieden|to say goodbye
+Rücksicht nehmen|Rücksicht|nehmen||berücksichtigen|to be considerate
+Platz nehmen|Platz|nehmen||sich setzen|to take a seat
+Einfluss nehmen|Einfluss|nehmen||beeinflussen|to influence
+Stellung nehmen|Stellung|nehmen||sich äußern|to comment, to take a position
+Bezug nehmen|Bezug|nehmen||sich beziehen|to refer to
+Kontakt aufnehmen|Kontakt|aufnehmen||sich melden|to get in touch
+in Anspruch nehmen|Anspruch|nehmen|in|benutzen, beanspruchen|to make use of, to take up
+in Kauf nehmen|Kauf|nehmen|in|akzeptieren|to accept (a disadvantage)
+in Betrieb nehmen|Betrieb|nehmen|in|einschalten, eröffnen|to put into operation
+in Empfang nehmen|Empfang|nehmen|in|empfangen|to receive
+in Schutz nehmen|Schutz|nehmen|in|verteidigen|to defend someone
+in den Arm nehmen|Arm|nehmen|in|umarmen|to hug
+auf den Arm nehmen|Arm|nehmen|auf|veräppeln|to pull someone's leg
+zu Protokoll nehmen|Protokoll|nehmen|zu|protokollieren|to put on record
+zu Protokoll geben|Protokoll|geben|zu|aussagen|to state for the record
+zur Kenntnis nehmen|Kenntnis|nehmen|zur|bemerken|to take note of
+unter die Lupe nehmen|Lupe|nehmen|unter|genau prüfen|to examine closely
+Verantwortung tragen|Verantwortung|tragen||verantwortlich sein|to bear responsibility
+Verantwortung übernehmen|Verantwortung|übernehmen||verantwortlich sein|to take responsibility
+Folgen haben|Folge|haben||sich auswirken|to have consequences
+die Kontrolle verlieren|Kontrolle|verlieren||nicht mehr steuern können|to lose control
+den Verstand verlieren|Verstand|verlieren||verrückt werden|to lose one's mind
+die Geduld verlieren|Geduld|verlieren||ungeduldig werden|to lose patience
+aus den Augen verlieren|Auge|verlieren|aus|den Kontakt verlieren|to lose sight of
+die Nerven verlieren|Nerv|verlieren||in Panik geraten|to lose one's nerve
+Zeit verlieren|Zeit|verlieren||langsamer werden|to lose time
+Bezug haben|Bezug|haben||sich beziehen|to have a connection
+in Gefahr bringen|Gefahr|bringen|in|gefährden|to endanger
+in Ordnung bringen|Ordnung|bringen|in|reparieren, ordnen|to fix, to sort out
+zur Sprache bringen|Sprache|bringen|zur|ansprechen|to bring up (a topic)
+zum Ausdruck bringen|Ausdruck|bringen|zum|ausdrücken|to express
+zum Lachen bringen|Lachen|bringen|zum|erheitern|to make someone laugh
+zu Ende bringen|Ende|bringen|zu|beenden|to finish
+ums Leben bringen|Leben|bringen|ums|töten|to kill
+ums Leben kommen|Leben|kommen|ums|sterben|to lose one's life
+auf die Idee kommen|Idee|kommen|auf|sich ausdenken|to get the idea
+auf den Punkt kommen|Punkt|kommen|auf|das Wichtige sagen|to get to the point
+auf den Gedanken kommen|Gedanke|kommen|auf|sich ausdenken|to get the idea
+zur Sache kommen|Sache|kommen|zur|das Wichtige sagen|to get to the point
+zur Welt kommen|Welt|kommen|zur|geboren werden|to be born
+zur Ruhe kommen|Ruhe|kommen|zur|ruhig werden|to calm down
+zu Wort kommen|Wort|kommen|zu|sprechen dürfen|to get a chance to speak
+zu Besuch kommen|Besuch|kommen|zu|besuchen|to come to visit
+zu dem Schluss kommen|Schluss|kommen|zu|folgern|to come to the conclusion
+in Bewegung setzen|Bewegung|setzen|in|bewegen|to set in motion
+in Kraft treten|Kraft|treten|in|gültig werden|to come into force
+in Kraft setzen|Kraft|setzen|in|gültig machen|to put into force
+unter Druck setzen|Druck|setzen|unter|bedrängen|to put pressure on
+unter Druck stehen|Druck|stehen|unter|bedrängt sein|to be under pressure
+aufs Spiel setzen|Spiel|setzen|aufs|riskieren|to risk
+auf dem Spiel stehen|Spiel|stehen|auf|in Gefahr sein|to be at stake
+in Brand setzen|Brand|setzen|in|anzünden|to set on fire
+ein Ende setzen|Ende|setzen||beenden|to put an end to
+sich in Verbindung setzen|Verbindung|setzen|in|Kontakt aufnehmen|to get in touch
+in Verbindung stehen|Verbindung|stehen|in|Kontakt haben|to be connected, to be in contact
+zu Ende gehen|Ende|gehen|zu|enden|to come to an end
+in Erfüllung gehen|Erfüllung|gehen|in|wahr werden|to come true
+auf die Nerven gehen|Nerv|gehen|auf|nerven|to get on someone's nerves
+aus dem Weg gehen|Weg|gehen|aus|meiden|to avoid
+im Weg stehen|Weg|stehen|im|stören|to be in the way
+im Stich lassen|Stich|lassen|im|nicht helfen|to let someone down
+in Ruhe lassen|Ruhe|lassen|in|nicht stören|to leave alone
+Bekanntschaft machen|Bekanntschaft|machen||kennenlernen|to get to know
+Kritik üben|Kritik|üben||kritisieren|to criticise
+Druck ausüben|Druck|ausüben||drängen|to exert pressure
+Einfluss ausüben|Einfluss|ausüben||beeinflussen|to exert influence
+Hilfe leisten|Hilfe|leisten||helfen|to give help
+Widerstand leisten|Widerstand|leisten||sich wehren|to resist
+einen Beitrag leisten|Beitrag|leisten||beitragen|to make a contribution
+Gesellschaft leisten|Gesellschaft|leisten||bei jemandem bleiben|to keep someone company
+ein Verbrechen begehen|Verbrechen|begehen||gegen das Gesetz handeln|to commit a crime
+Selbstmord begehen|Selbstmord|begehen||sich töten|to commit suicide
+einen Mord begehen|Mord|begehen||ermorden|to commit murder
+Anzeige erstatten|Anzeige|erstatten||anzeigen|to report to the police
+Bericht erstatten|Bericht|erstatten||berichten|to report
+Interesse zeigen|Interesse|zeigen||sich interessieren|to show interest
+Interesse haben|Interesse|haben||sich interessieren|to be interested
+Verdacht schöpfen|Verdacht|schöpfen||misstrauisch werden|to become suspicious
+Hoffnung schöpfen|Hoffnung|schöpfen||hoffen|to find new hope
+Freundschaft schließen|Freundschaft|schließen||sich anfreunden|to make friends
+einen Vertrag schließen|Vertrag|schließen||vereinbaren|to conclude a contract
+einen Vertrag unterschreiben|Vertrag|unterschreiben||vereinbaren|to sign a contract
+Frieden schließen|Frieden|schließen||sich versöhnen|to make peace
+eine Lösung finden|Lösung|finden||lösen|to find a solution
+Verwendung finden|Verwendung|finden||verwendet werden|to be used
+Beachtung finden|Beachtung|finden||beachtet werden|to receive attention
+einen Rekord aufstellen|Rekord|aufstellen||der Beste sein|to set a record
+eine Behauptung aufstellen|Behauptung|aufstellen||behaupten|to make a claim
+ein Gespräch führen|Gespräch|führen||sprechen|to have a conversation
+Krieg führen|Krieg|führen||kämpfen|to wage war
+ein Leben führen|Leben|führen||leben|to lead a life
+zum Tod führen|Tod|führen|zum|töten|to lead to death
+Schaden anrichten|Schaden|anrichten||beschädigen|to do damage
+Schlange stehen|Schlange|stehen||anstehen|to queue
+Bilanz ziehen|Bilanz|ziehen||bewerten|to take stock
+Konsequenzen ziehen|Konsequenz|ziehen||daraus lernen|to draw the consequences
+in Betracht ziehen|Betracht|ziehen|in|erwägen|to take into consideration
+in Erwägung ziehen|Erwägung|ziehen|in|erwägen|to consider
+zur Verantwortung ziehen|Verantwortung|ziehen|zur|verantwortlich machen|to hold accountable
+eine Prüfung ablegen|Prüfung|ablegen||geprüft werden|to take an exam
+einen Eid ablegen|Eid|ablegen||schwören|to take an oath
+einen Besuch abstatten|Besuch|abstatten||besuchen|to pay a visit
+Wert legen|Wert|legen||wichtig finden|to attach importance
+in Bewegung kommen|Bewegung|kommen|in|sich bewegen|to start moving

@@ -6,7 +6,7 @@ dist/
 .DS_Store
 
 # Built language packs and their raw sources (large, rebuilt with `bun run packs`)
-data/
+/data/
 packages/extension/public/packs/
 
 # Local browser profiles used by end-to-end tests
