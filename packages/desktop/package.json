@@ -1,6 +1,6 @@
 {
   "name": "@mitaii/desktop",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "mitaii as a desktop app: the extension's pages in a window of their own (Tauri 2).",
   "license": "AGPL-3.0-or-later",

@@ -1,10 +1,10 @@
 # mitaii privacy policy
 
-Last updated: 16 December 2026. Applies to the mitaii browser extension, version 0.1 and later.
+Last updated: 22 December 2026. Applies to the mitaii browser extension, version 0.1 and later.
 
 mitaii is a free, open-source browser extension (AGPL-3.0-or-later,
-[source code](https://github.com/Umami-Turtle/mitaii)) that adds interactive subtitles to videos
-for language learners. It has no accounts, no server of its own, no analytics and no advertising.
+[source code](https://github.com/Umami-Turtle/mitaii)) that helps people learn languages from
+the videos they watch and the books, articles and manga they read. It has no accounts, no server of its own, no analytics and no advertising.
 
 ## The short version
 
@@ -19,7 +19,8 @@ for language learners. It has no accounts, no server of its own, no analytics an
 ## What is stored on your computer
 
 The words you have met and how well you know them, your flashcards (with a sentence, a picture and
-a short sound clip from the video, and the address and title of the video it came from), your review history, your notes, your settings, any
+a short sound clip from the video, and the address and title of the video it came from), your review history, your notes, your settings, the
+books, manga and articles you open in the reader, your list of things to watch or read later, your journal, any
 dictionaries or decks you import, and daily backups of all of this. It is kept in the extension's
 storage in your browser profile. "Your data" in mitaii's settings exports all of it to a file;
 uninstalling mitaii deletes all of it.
@@ -49,16 +50,21 @@ download sends (your IP address and the browser's standard request headers, to t
 - **Computer voices** for saying words aloud, from Hugging Face (`huggingface.co`), only when you
   choose a built-in voice.
 - **The text reader** for subtitles that are part of the video picture (PaddleOCR), from Hugging Face,
-  only when you turn picture reading on.
+  only when you turn picture reading on or read a manga page; and, if you choose it on the manga page, a larger
+  reader for Japanese (manga-ocr), from the same place.
 
 ## Features that send something, only when you turn them on
 
 | Feature | Off until | What is sent | To whom |
 |---|---|---|---|
 | Searching subtitle sites | you search, after a one-time consent prompt | the video's title (and season and episode, if known) as the search; the file you pick is downloaded | the sites you search: Addic7ed through Gestdown (`api.gestdown.info`), OpenSubtitles, SubDL, Jimaku, Assrt, Subsource; for a song its name and artist go to LRCLIB (`lrclib.net`) instead. When a site that can be searched by a film's number is asked, the title first goes to Wikidata to find that number |
+| Reading a web page, a link or a feed in mitaii's reader | you open one, or follow a feed; the browser asks for each site | a normal request for that page or feed, with the cookies you already have on that site, as when you open it yourself | that site |
+| The words of a Japanese title from Jiten | you ask for a title's words in the library | the title you typed, then the number of the one you chose | Jiten (`jiten.moe`) |
+| Keeping cards in step with Anki | you connect Anki in Settings | your cards, with their pictures and sounds | the Anki program on your own computer (AnkiConnect) |
 | Recordings of words by native speakers | you turn on "look recordings up online" | the word you open, to find its recordings | Wikimedia Commons, and Tatoeba for example sentences |
 | AI help | you turn it on and enter your own key or local address | the subtitle lines around the word or line you ask about, the dictionary meanings to choose from, and your key | the AI service you choose: Anthropic, OpenRouter, an OpenAI-compatible service, or Ollama on your own computer |
 | AI help: questions, line translations, literal translations, preparing a whole video | AI help is on, and you ask, or turn the line or literal translations on, or press Start | the line and the lines before it (never later ones), your question and the conversation so far; for line translations the video's title is kept on your computer only; for literal translations also the translation shown with the line; when preparing a whole video, every line of it, after you have seen the estimate | the AI service you chose |
+| AI help: writing and reading | AI help is on, and you press the button for it | for a recap, a chat or a retelling after watching: the lines watched so far, some of the words you are learning, and what you write; for the journal: your entry; for an easier version or translations in the reader: the passage or chapter; for a manga page: the picture of that page, after a message that says so | the AI service you chose |
 | Syncing your devices | you set it up in Settings → Your data and name a place | your learning data: words, cards with their pictures and sounds, answers, notes, saved lines, books and minutes, with the titles and addresses they came from; encrypted before it is sent if you choose a passphrase. Never your settings, keys or passwords for other services | only the place you named: a folder on your computer, the mitaii app on the same computer, a WebDAV server, or a server you run yourself |
 | Translating lines in the browser (Chrome, Edge) | you turn on line translations and click the download offer | nothing: the browser translates on your computer; it downloads its language model from the browser maker once | — |
 

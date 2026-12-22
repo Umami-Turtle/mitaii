@@ -72,7 +72,9 @@ export default defineConfig({
     // Chromium: the sound of protected videos is recorded from the tab (lib/capture/tab-audio.ts),
     // asked for from the toolbar popup when wanted; `offscreen` shows no install warning.
     // W84 (PLAT-05): `nativeMessaging` reaches the mitaii app on this computer, asked for when the learner chooses it.
-    optional_permissions: [...(process.env.WXT_E2E_NATIVE ? [] : ['nativeMessaging']), ...(browser !== 'firefox' && !process.env.WXT_E2E_VOICES ? ['tabCapture'] : [])],
+    // Not in Chromium's store build yet: the app answers only extension ids it knows (`CHROMIUM_IDS` in
+    // packages/desktop/src-tauri/src/bridge.rs), and the store's id is not among them. Settings then leaves the app out.
+    optional_permissions: [...(process.env.WXT_E2E_NATIVE || (browser !== 'firefox' && process.env.MITAII_STORE_BUILD) ? [] : ['nativeMessaging']), ...(browser !== 'firefox' && !process.env.WXT_E2E_VOICES ? ['tabCapture'] : [])],
     commands: {
       'open-reviews': {
         suggested_key: { default: 'Alt+Shift+R' },
@@ -113,9 +115,8 @@ export default defineConfig({
           // The test build cannot click the consent prompt, so it is given at install.
           data_collection_permissions: process.env.WXT_E2E_HOSTS ? { required: ['websiteContent', 'searchTerms', 'browsingActivity', 'authenticationInfo'] } : { required: ['none'], optional: ['websiteContent', 'searchTerms', 'browsingActivity', 'authenticationInfo'] },
         },
-        // W70 (MOB-04): offered on Firefox for Android too, from the same version on. Checked at a phone's
-        // size with touches made by the browser, not on a phone.
-        gecko_android: {},
+        // W70 (MOB-04): no `gecko_android` until mitaii has run on a real phone: with it, addons.mozilla.org offers
+        // the add-on on Android and locks that choice; without it, the upload form has a box to tick.
       },
     }),
   }),
