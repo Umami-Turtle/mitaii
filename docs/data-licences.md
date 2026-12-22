@@ -24,8 +24,10 @@ reading, not confirmed by the rights holder).
 | [CFDICT](https://chine.in/mandarin/dictionnaire/CFDICT/) (Chine Informations) | 2024-12-14 (final) | CC BY-SA 3.0 | French meanings for Chinese words | zh |
 | mecab-jieba 0.1.3, built by Lindera 7.4.2, from [jieba](https://github.com/fxsjy/jieba), CC-CEDICT and UD Chinese GSD | 0.1.3 | MIT (jieba, mecab-jieba); CC BY-SA 4.0 (CC-CEDICT, UD Chinese GSD/GSDSimp) | Splitting Chinese into words | zh |
 | [wordfreq](https://github.com/rspeer/wordfreq) `large_de`, `large_ja`, `large_zh` | v3.2 (data of 3.0, 2021) | CC BY-SA 4.0, with source credits (below) | Frequency rank of each entry | all |
-| [Wiktionary, English edition](https://en.wiktionary.org/), extracted by kaikki.org: the [Spanish](https://kaikki.org/dictionary/Spanish/), [French](https://kaikki.org/dictionary/French/), [Russian](https://kaikki.org/dictionary/Russian/), [Korean](https://kaikki.org/dictionary/Korean/), [Arabic](https://kaikki.org/dictionary/Arabic/) and [Thai](https://kaikki.org/dictionary/Thai/) words (W56, LANG-03; any other kaikki.org language builds the same way) | download date (the day the pack is built) | CC BY-SA 4.0 (Wiktionary text is CC BY-SA and GFDL) | Entries, English meanings, parts of speech, inflected forms (the index of forms), old and other spellings, IPA, Wiktionary's romanisation (Arabic, Thai), Commons recording names | es, fr, ru, ko, ar, th (built locally, not yet published) |
-| [wordfreq](https://github.com/rspeer/wordfreq) `large_es`, `large_fr`, `large_ru`, `large_ar`, `small_ko` (W56) | v3.2 | CC BY-SA 4.0, with source credits | Frequency rank (Korean: only the small list exists, so fewer words are ranked; Thai: wordfreq has no list, entries have no rank) | es, fr, ru, ar, ko |
+| [Wiktionary, English edition](https://en.wiktionary.org/), extracted by kaikki.org: the [Spanish](https://kaikki.org/dictionary/Spanish/), [French](https://kaikki.org/dictionary/French/), [Russian](https://kaikki.org/dictionary/Russian/), [Korean](https://kaikki.org/dictionary/Korean/), [Arabic](https://kaikki.org/dictionary/Arabic/) and [Thai](https://kaikki.org/dictionary/Thai/) words (W56, LANG-03; any other kaikki.org language builds the same way) | download date (the day the pack is built) | CC BY-SA 4.0 (Wiktionary text is CC BY-SA and GFDL) | Entries, English meanings, parts of speech, inflected forms (the index of forms), old and other spellings, IPA, Wiktionary's romanisation (Arabic, Thai), Commons recording names; since wave 12 also the inflection tables (what form each form is, stress and vowel marks), gender, aspect, root, hanja, classifiers and compound parts (W62) | es, fr, ru, ko, ar, th |
+| [Universal Dependencies](https://universaldependencies.org/) r2.16 treebanks (W62): UD_Spanish-AnCora (CC BY 4.0), UD_Spanish-GSD, UD_French-GSD, -ParisStories, -Rhapsodie, UD_Russian-GSD, -Taiga, UD_Korean-Kaist, -GSD, -KSL, UD_Thai-TUD (all CC BY-SA 4.0), UD_Arabic-PUD (CC BY-SA 3.0) | r2.16 | see left | Counts: which word a written form usually is, which part of speech follows which. No sentence is in a pack | es, fr, ru, ko, ar, th |
+| Thai National Corpus word counts, from [PyThaiNLP](https://github.com/PyThaiNLP/pythainlp) (W62) | the release pinned in `crates/mitaii-pack/src/wiktionary.rs` | CC0 1.0 | Frequency rank of Thai words | th |
+| [wordfreq](https://github.com/rspeer/wordfreq) `large_es`, `large_fr`, `large_ru`, `large_ar`, `small_ko` (W56) | v3.2 | CC BY-SA 4.0, with source credits | Frequency rank (Korean: only the small list exists, so fewer words are ranked, and verbs take their rank from the Korean treebanks; Thai: wordfreq has no list, ranks come from the Thai National Corpus) | es, fr, ru, ar, ko |
 | [Wiktionary, English edition](https://en.wiktionary.org/): `{{ja-pron\|acc=}}` of the pages in the nakadaka and complex Tōkyō accent categories (MediaWiki API, `mitaii-pack fetch-pitch`), and the pitch-accent categories (“Japanese terms with Heiban/Atamadaka/Odaka/Nakadaka pitch accent (Tōkyō)”) of the kaikki.org Japanese extract (W57, LANG-34) | pages read 2026-12-21; download date of `kaikki-ja.jsonl.gz` | CC BY-SA 4.0 | Pitch accent of Japanese words (`accent` fact): the page's number, else heiban 0, atamadaka 1, odaka = morae, nakadaka only where it fixes the number (three morae → 2) | ja |
 | [KanjiVG](https://kanjivg.tagaini.net/) (Ulrich Apel and contributors) (W57, LANG-35/55) | release 20260714 (`kanjivg-20260714.xml.gz`) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | Stroke order and parts of Japanese characters (`strokes.json`) | ja |
 | [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) (Shaunak Kishore) `graphics.txt` and `dictionary.txt` (W57, LANG-55) | master at the download date | `graphics.txt`: [Arphic Public License](https://github.com/skishore/makemeahanzi/blob/master/APL/english/ARPHICPL.TXT) (strokes from Arphic's AR PL fonts); `dictionary.txt`: [LGPL 3.0 or later](https://www.gnu.org/licenses/lgpl-3.0.html) | Stroke order (medians), parts and etymology hints of Chinese characters (`strokes.json`) | zh |
@@ -160,6 +162,70 @@ the Revised Romanization of Korean (2000), and the Georgian national system (200
 letters are facts, not creative works (**Assumed**). Where the romanisation comes from the
 dictionary (Arabic, Thai, Hebrew, Persian), it is Wiktionary's, under the pack's CC BY-SA 4.0.
 
+## Example sentences beside the packs (W64, SRS-32)
+
+[Tatoeba](https://tatoeba.org/) sentences and translations (weekly exports from downloads.tatoeba.org, read
+2026-12-21), chosen for the common words of each language by `scripts/examples.ts` and published as
+`examples.json` (sentences, English translations), `examples-<language>.json` (other translations) and
+`examples.audio` (recordings) beside a pack.
+
+- **Text:** [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/); sentences Tatoeba marks CC0 are
+  marked so in the file. The author of the sentence and of the translation are kept with each and named on
+  the card, with a link to the sentence's page. The text is unchanged apart from spaces; choosing it and marking the word is
+  the change made. A sentence without an author is left out.
+- **Recordings** have the licence each speaker chose, and only those that may be passed on are taken: CC0,
+  CC BY and CC BY-SA. Recordings without a licence, and non-commercial ones, are left out. The speaker
+  and the licence are named on the card.
+- The files are kept apart from `dictionary.pack` (CC BY-SA 4.0) and listed on their own in the release's
+  `LICENSES.md`.
+
+## German word pairs and first meanings from Tatoeba (W60, DICT-22, DICT-28, KNOW-15)
+
+[Tatoeba](https://tatoeba.org/)'s German sentences and their English translations (weekly exports), read when the
+German pack is built (`crates/mitaii-pack/src/german_depth.rs`).
+
+- **Licence:** [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). *Documented.* The credit is in the
+  pack's manifest and on the About screen.
+- **What is kept:** which meaning of a word comes first, which of two words written alike is the common one, and
+  short pairs of words with their counts ("eine Entscheidung treffen", 170). No sentence is in the pack. That such
+  counts are facts about the sentences and no copy of them is our reading (**Assumed**); the credit is given anyway.
+- The lists checked by hand (`crates/mitaii-pack/data/german-*.tsv`, `mitaii-core/src/lang/data/german-phrases.txt`)
+  are our own work, under the repository's licence.
+
+## Spanish, French, Russian, Korean, Arabic and Thai in depth (W62)
+
+- **Treebank counts.** *Documented:* each treebank's licence is in its own repository and in the pack's manifest.
+  A pack keeps shares ("tuviera" is *tener* in all of its uses) and a table of which part of speech follows which.
+  That such counts are facts about the texts is our reading (**Assumed**); the credit is given anyway, and the
+  packs are CC BY-SA 4.0 as a whole. Treebanks that rule out commercial use (UD_Arabic-PADT, UD_Russian-SynTagRus)
+  were left out, which is why Arabic counts come from the small PUD.
+- **Test sentences in the repository.** `crates/mitaii-core/tests/regression/*.tsv` holds 3,300 sentences from
+  [Tatoeba](https://tatoeba.org/) (weekly export read 2026-12-21, CC BY 2.0 FR). Each line has the sentence's number
+  and author; what we add is the analysis beside it. They are test data and in no pack or build.
+
+## Readings of Chinese characters, look-alikes, and recordings of tones (W61)
+
+**Which reading a Chinese character has (LANG-59)** is learned when the Chinese pack is built
+(`crates/mitaii-pack/src/polyphones.rs`) from three sources. Only how often characters and words stand together is
+kept, as weights; no sentence is in the pack. That such weights are no copy of the sentences is our reading
+(**Assumed**); all three are credited in the pack's manifest and on the About screen anyway.
+
+- **CPP** (Chinese Polyphones with Pinyin), published with [g2pM](https://github.com/kakaobrain/g2pM) by Kakao Brain:
+  [Apache License 2.0](https://github.com/kakaobrain/g2pM/blob/master/LICENSE); its sentences are from the Chinese
+  Wikipedia (CC BY-SA). *Documented.*
+- **The English Wiktionary's Chinese examples** with pinyin, through kaikki.org: CC BY-SA 4.0, already a source.
+- **Tatoeba's Mandarin sentences with checked pinyin:**
+  [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). *Documented.*
+
+**Look-alike characters (DICT-23)** are worked out from the packs' own stroke data (KanjiVG for Japanese, Make Me a
+Hanzi for Chinese) and stored in the same separate files, under the same licences.
+
+**Recordings for the tone and pitch drills (LANG-58)** are by speakers of
+[Lingua Libre](https://lingualibre.org/) on Wikimedia Commons. mitaii holds a list of words with the file names,
+speakers and licences (CC0, CC BY 4.0 or CC BY-SA 4.0, read from each file's own page on 2026-12-22;
+`packages/extension/lib/library/tone-words.ts`), not the sounds. They play from Commons when the learner allows
+recordings online, with the speaker, the licence and a link to the file's page shown.
+
 ## Removed or not used
 
 Nothing that was bundled before this audit had to be removed: every earlier source (Wiktionary
@@ -173,4 +239,3 @@ Not bundled, by decision (LEGAL-03; user import only, e.g. through Yomitan dicti
 - **JPDB** frequency data and **BCCWJ** lists (NINJAL): no redistribution licence.
 - **Leipzig Corpora Collection** word lists: considered for German frequency; their terms of use
   differ between corpora and were not clear enough to bundle; wordfreq covers the need.
-- **Tatoeba** sentences: not used yet (CC BY 2.0 FR / CC0, would be fine to add with credit).

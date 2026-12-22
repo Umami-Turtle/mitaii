@@ -166,7 +166,7 @@ export class BatchView {
       return out;
     }
     out.push(h('p', undefined, t('aiTools.batch.lines', { count: e.lines }), e.cachedLines ? ` · ${t('aiTools.batch.cached', { count: e.cachedLines })}` : ''));
-    out.push(h('p', undefined, t('aiTools.batch.size', { requests: e.requests, tokens: formatTokens(e.inputTokens + e.outputTokens), model: e.model })));
+    out.push(h('p', undefined, t('aiTools.batch.size', { count: e.requests, tokens: formatTokens(e.inputTokens + e.outputTokens), model: e.model })));
     if (e.costUsd === undefined) out.push(h('p', 'panel-note', t('aiTools.batch.costUnknown', { model: e.model })));
     else out.push(h('p', undefined, h('b', undefined, e.costUsd === 0 ? t('aiTools.batch.free') : t('aiTools.batch.cost', { cost: formatUsd(e.costUsd) }))));
     const s = e.spend;

@@ -8,6 +8,7 @@
  * asked for.
  */
 import { t } from '../i18n/core.ts';
+import { WordIndexBuilder, INDEX_VERSION, type WordIndexRecord } from './word-index.ts';
 import type { DictionaryInfo, KanjiMetaRow, KanjiRow, Rows, StoreName, TermMetaRow, TermRow } from './types.ts';
 
 export const DB_NAME = 'mitaii-dictionaries';
@@ -30,9 +31,12 @@ let opening: Promise<IDBDatabase> | undefined;
 
 export function openStore(): Promise<IDBDatabase> {
   opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
+    const req = indexedDB.open(DB_NAME, 2);
+    req.onupgradeneeded = (event) => {
       const db = req.result;
+      // 2 (W65): the words of each dictionary's meanings and the text of its headwords (word-index.ts)
+      if (event.oldVersion < 2) db.createObjectStore('wordIndex', { keyPath: 'dict' });
+      if (event.oldVersion >= 1) return;
       db.createObjectStore('dictionaries', { keyPath: 'id' });
       const terms = db.createObjectStore('terms', { keyPath: ['dict', 'i'] });
       terms.createIndex('term', 'term');
@@ -100,11 +104,47 @@ export async function addRows(batch: Rows): Promise<void> {
 /** Removes a dictionary and every row of it. */
 export async function deleteDictionary(id: string): Promise<void> {
   const db = await openStore();
-  const tx = db.transaction(['dictionaries', ...STORES], 'readwrite');
+  const tx = db.transaction(['dictionaries', 'wordIndex', ...STORES], 'readwrite');
   tx.objectStore('dictionaries').delete(id);
+  tx.objectStore('wordIndex').delete(id);
   const range = IDBKeyRange.bound([id, -Infinity], [id, Infinity]);
   for (const name of STORES) tx.objectStore(name).delete(range);
   await done(tx);
+}
+
+export async function putWordIndex(record: WordIndexRecord): Promise<void> {
+  const db = await openStore();
+  const tx = db.transaction('wordIndex', 'readwrite');
+  tx.objectStore('wordIndex').put(record);
+  await done(tx);
+}
+
+/** The stored search index of a dictionary; made now, from its rows, when it was imported before there was one. */
+export async function wordIndexRecord(info: DictionaryInfo): Promise<WordIndexRecord> {
+  const db = await openStore();
+  const stored = await result(db.transaction('wordIndex').objectStore('wordIndex').get(info.id) as IDBRequest<WordIndexRecord | undefined>);
+  if (stored?.version === INDEX_VERSION) return stored;
+  const builder = new WordIndexBuilder();
+  const READ = 2000;
+  for (let from = 0; ; from += READ) {
+    const range = IDBKeyRange.bound([info.id, from], [info.id, from + READ], false, true);
+    const rows = await result(db.transaction('terms').objectStore('terms').getAll(range) as IDBRequest<TermRow[]>);
+    builder.add(rows);
+    if (from + READ >= info.counts.terms) break;
+  }
+  const record = await builder.finish(info.id);
+  // (removed meanwhile: nothing is kept of it)
+  if ((await listDictionaries()).some((d) => d.id === info.id)) await putWordIndex(record);
+  return record;
+}
+
+/** Rows of one dictionary by their numbers, in the order asked. */
+export async function termRows(dict: string, numbers: readonly number[]): Promise<TermRow[]> {
+  if (!numbers.length) return [];
+  const db = await openStore();
+  const store = db.transaction('terms').objectStore('terms');
+  const rows = await Promise.all(numbers.map((i) => result(store.get([dict, i]) as IDBRequest<TermRow | undefined>)));
+  return rows.filter((r): r is TermRow => r !== undefined);
 }
 
 /** Rows whose index value is one of `keys`, from the dictionaries in `dicts`. */

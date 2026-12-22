@@ -1,6 +1,7 @@
 //! Writes the dictionary pack format that `mitaii_core::pack` reads.
 
 use mitaii_core::dict::{Entry, PackManifest};
+use mitaii_core::grammar::GrammarData;
 use mitaii_core::pack::{
     Codec, FORMAT, HEADER_LEN, MAGIC, POSTINGS_FLAG, encode_entry, write_varint,
 };
@@ -55,10 +56,22 @@ fn compress(codec: Codec, level: i32, raw: &[u8]) -> Vec<u8> {
 /// rebuild that changes anything is a new version and installed copies get
 /// replaced. Returns the file's bytes and the final manifest.
 pub fn build_pack(
-    mut manifest: PackManifest,
+    manifest: PackManifest,
     entries: &[Entry],
     options: PackOptions,
 ) -> (Vec<u8>, PackManifest) {
+    build_pack_with(manifest, entries, &GrammarData::default(), options)
+}
+
+/// [`build_pack`] with a grammar part after the sections (W62, LANG-68).
+pub fn build_pack_with(
+    mut manifest: PackManifest,
+    entries: &[Entry],
+    grammar: &GrammarData,
+    options: PackOptions,
+) -> (Vec<u8>, PackManifest) {
+    assert!(grammar.entries.is_empty() || grammar.entries.len() == entries.len());
+    let grammar = grammar.encode();
     let per_block = options.entries_per_block.max(1) as usize;
 
     // Entries, with the strings they share collected on the way.
@@ -131,6 +144,7 @@ pub fn build_pack(
     let sections = [strings, index, postings, block_offsets, blocks];
     let mut hash = sha1_smol::Sha1::new();
     sections.iter().for_each(|s| hash.update(s));
+    hash.update(&grammar);
     manifest.version = format!("{}+{}", manifest.version, &hash.digest().to_string()[..8]);
     manifest.entry_count = entries.len() as u32;
     let manifest_json = serde_json::to_vec(&manifest).expect("a manifest is plain data");
@@ -145,7 +159,7 @@ pub fn build_pack(
         options.codec as u32,
         per_block as u32,
         entries.len() as u32,
-        0,
+        grammar.len() as u32,
     ] {
         out.extend(n.to_le_bytes());
     }
@@ -155,6 +169,7 @@ pub fn build_pack(
     debug_assert_eq!(out.len(), HEADER_LEN);
     out.extend(manifest_json);
     sections.iter().for_each(|s| out.extend_from_slice(s));
+    out.extend(grammar);
     (out, manifest)
 }
 

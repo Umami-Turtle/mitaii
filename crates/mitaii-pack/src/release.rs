@@ -43,6 +43,8 @@ pub const NOTES_FILE: &str = "RELEASE_NOTES.md";
 pub const INDEX_FORMAT: u32 = 2;
 /// The only compression the extension reads.
 pub const GZIP: &str = "gzip";
+/// Example sentences beside a pack (W64, SRS-32), written by `scripts/examples.ts`.
+pub const EXAMPLES_FILE: &str = "examples.json";
 /// A file is published compressed only when that saves at least this share
 /// of its size; otherwise as it is.
 const MIN_SAVING: f64 = 0.05;
@@ -70,6 +72,10 @@ pub struct ReleasePack {
     #[serde(default)]
     pub unpacked_size: u64,
     pub files: Vec<ReleaseFile>,
+    /// Files beside the pack that are fetched only when a feature asks for them
+    /// (W64, SRS-32: example sentences). Versions before them ignore the field.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extras: Vec<ReleaseFile>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -167,6 +173,10 @@ fn pack_files(dir: &Path, manifest: &PackManifest) -> Vec<(String, Option<String
     if dir.join(crate::strokes::FILE).exists() {
         files.push((crate::strokes::FILE.to_owned(), None));
     }
+    // W60: collocations and look-alike words, a core file of the German pack.
+    if dir.join(crate::german_depth::FILE).exists() {
+        files.push((crate::german_depth::FILE.to_owned(), None));
+    }
     files.extend(
         manifest
             .glosses
@@ -174,6 +184,24 @@ fn pack_files(dir: &Path, manifest: &PackManifest) -> Vec<(String, Option<String
             .map(|g| (g.file.clone(), Some(g.lang.clone()))),
     );
     files
+}
+
+/// The files beside the pack in `dir` (W64, SRS-32): example sentences, their translations and
+/// recordings, written by `scripts/examples.ts`.
+fn extra_files(dir: &Path) -> Vec<String> {
+    let mut found: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| {
+            n == EXAMPLES_FILE
+                || n == "examples.audio"
+                || (n.starts_with("examples-") && n.ends_with(".json"))
+        })
+        .collect();
+    found.sort();
+    found
 }
 
 /// A built pack, read for publishing.
@@ -205,8 +233,9 @@ pub fn prepare(packs: &Path, dist: &Path, langs: &[String], base: &str) -> Resul
     std::fs::create_dir_all(dist)?;
     clear_dist(dist)?;
     let mut built = Vec::new();
-    // (language, path, gloss language, bytes) of every file, in index order.
+    // (language, path, gloss language, bytes) of every file, in index order; the extras' places in it.
     let mut files: Vec<(usize, String, Option<String>, Vec<u8>)> = Vec::new();
+    let mut extras: Vec<usize> = Vec::new();
     for lang in langs {
         let dir: PathBuf = packs.join(lang);
         let manifest: PackManifest = serde_json::from_slice(
@@ -217,6 +246,13 @@ pub fn prepare(packs: &Path, dist: &Path, langs: &[String], base: &str) -> Resul
             let bytes =
                 std::fs::read(dir.join(&path)).map_err(|e| format!("{lang}/{path}: {e}"))?;
             files.push((built.len(), path, gloss_lang, bytes));
+        }
+        // W64 (SRS-32): example sentences, when they were made for this pack.
+        for path in extra_files(&dir) {
+            let bytes =
+                std::fs::read(dir.join(&path)).map_err(|e| format!("{lang}/{path}: {e}"))?;
+            extras.push(files.len());
+            files.push((built.len(), path, None, bytes));
         }
         let notice = manifest
             .tokenizer
@@ -235,9 +271,12 @@ pub fn prepare(packs: &Path, dist: &Path, langs: &[String], base: &str) -> Resul
             size: 0,
             unpacked_size: 0,
             files: Vec::new(),
+            extras: Vec::new(),
         })
         .collect();
-    for (((pack, path, gloss_lang, _), raw), packed) in files.into_iter().zip(&raw).zip(packed) {
+    for (i, (((pack, path, gloss_lang, _), raw), packed)) in
+        files.into_iter().zip(&raw).zip(packed).enumerate()
+    {
         let lang = &langs[pack];
         let worth_it = (packed.len() as f64) <= raw.len() as f64 * (1.0 - MIN_SAVING);
         let mut file = ReleaseFile {
@@ -259,7 +298,11 @@ pub fn prepare(packs: &Path, dist: &Path, langs: &[String], base: &str) -> Resul
         } else {
             std::fs::write(dist.join(&file.asset), raw)?;
         }
-        languages[pack].files.push(file);
+        if extras.contains(&i) {
+            languages[pack].extras.push(file);
+        } else {
+            languages[pack].files.push(file);
+        }
     }
     for (pack, lang) in languages.iter_mut().zip(langs) {
         // The manifest names its own language; the folder's name wins.
@@ -461,8 +504,19 @@ why, is in mitaii's `docs/data-licences.md`.\n",
                 file_licence(f, manifest)
             );
         }
+        for f in &pack.extras {
+            let licence = if f.path.ends_with(".audio") {
+                "CC BY 4.0, CC BY-SA 4.0 or CC0 1.0, per recording"
+            } else {
+                "CC BY 2.0 FR; some sentences CC0 1.0"
+            };
+            let _ = writeln!(out, "| `{}` | `{}` | {licence} |", f.asset, f.path);
+        }
         out.push_str("\n### Sources\n\n");
         sources_section(&mut out, manifest);
+        if !pack.extras.is_empty() {
+            out.push_str(EXAMPLES_CREDIT);
+        }
         if let Some(notice) = b.notice() {
             let fence = if notice.contains("~~~") {
                 "````"
@@ -478,6 +532,14 @@ why, is in mitaii's `docs/data-licences.md`.\n",
     }
     out
 }
+
+/// W64 (SRS-32): the example sentences beside a pack.
+const EXAMPLES_CREDIT: &str = "- **Tatoeba**: [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). <https://tatoeba.org>
+  Used for: example sentences on starter cards, their translations and recordings (`examples*` files).
+  Credit: every sentence and translation names its author and its number on Tatoeba in the file, and every \
+recording its speaker and licence; the card shows them. Changes: a selection was made, spaces tidied, and \
+recordings brought to one loudness and converted to Opus.
+";
 
 /// `RELEASE_NOTES.md`: the packs with their sizes, and every dataset's
 /// licence and credit.
@@ -644,6 +706,9 @@ mod tests {
         std::fs::write(dir.join("tokenizer/dict.trie"), b"trie").unwrap();
         std::fs::write(dir.join("tokenizer/NOTICE.txt"), b"NO WARRANTY notice").unwrap();
         std::fs::write(dir.join("glosses-de.pack"), b"glosses").unwrap();
+        // W64 (SRS-32): example sentences beside the pack.
+        std::fs::write(dir.join(EXAMPLES_FILE), b"{} ".repeat(500)).unwrap();
+        std::fs::write(dir.join("examples-de.json"), b"{}").unwrap();
 
         let dist = root.join("dist");
         std::fs::create_dir_all(&dist).unwrap();
@@ -706,6 +771,11 @@ mod tests {
         );
         assert!(pack.size < pack.unpacked_size);
 
+        // The examples are listed apart, so older versions neither download nor count them.
+        let extras: Vec<&str> = pack.extras.iter().map(|f| f.asset.as_str()).collect();
+        assert_eq!(extras, ["zh--examples-de.json", "zh--examples.json.gz"]);
+        assert!(dist.join("zh--examples.json.gz").exists());
+
         let written: ReleaseIndex =
             serde_json::from_slice(&std::fs::read(dist.join(INDEX_FILE)).unwrap()).unwrap();
         assert_eq!(written, index);
@@ -724,6 +794,8 @@ mod tests {
         assert!(licences.contains("NO WARRANTY notice"));
         assert!(licences.contains("Credit: HanDeDict contributors"));
         assert!(licences.contains("**jieba**: [MIT]"));
+        assert!(licences.contains("| `zh--examples.json.gz` | `examples.json` | CC BY 2.0 FR;"));
+        assert!(licences.contains("**Tatoeba**: [CC BY 2.0 FR]"));
         let notes = std::fs::read_to_string(dist.join(NOTES_FILE)).unwrap();
         assert!(notes.contains("| Chinese (zh) | `1+abc` |"));
         assert!(notes.contains("German: **HanDeDict**"));

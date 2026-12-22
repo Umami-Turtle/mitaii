@@ -10,6 +10,9 @@
  *   half pairs of common kanji that the dictionary does not list as a word.
  * - Chinese: pairs of common content characters that the dictionary does not list as a word.
  *
+ * - Spanish, French, Russian, Korean (W62): the start of one common word and the end of another. Arabic, Thai:
+ *   a common word with one consonant changed.
+ *
  * **Assumed**: that dictionary absence is enough. A kanji or hanzi pair can still be guessable
  * from its parts; pairs are drawn from content characters, and function characters are avoided.
  */
@@ -85,7 +88,59 @@ export function pairCharacters(singles: readonly string[]): string[] {
   return [...new Set(singles.filter((ch) => /^[一-鿿]$/.test(ch) && !FUNCTION_CHARS.has(ch)))];
 }
 
+// ------------------------------------------- Spanish, French, Russian, Korean, Arabic, Thai (W62)
+
+const VOWELS = /[aeiouyáéíóúàâèêëîïôùûüаеёиоуыэюя]/i;
+
+/** Where a word can be cut so that both halves look like the language: after a vowel before a consonant. */
+function cutsOf(word: string): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < word.length - 1; i++) if (VOWELS.test(word[i - 1]!) && !VOWELS.test(word[i]!)) out.push(i);
+  return out;
+}
+
+const THAI_CONSONANTS = [...'กขคงจชดตทนบปผพฟมยรลวสหอ'];
+const THAI_CONSONANT = /[\u0E01-\u0E2E]/g;
+const ARABIC_LETTERS = [...'بتثجحخدذرزسشصضطظعغفقكلمن'];
+
+/**
+ * A made-up word from the language's own common words: the start of one and the end of another (Spanish,
+ * French, Russian by syllables, Korean by its blocks), or one consonant changed (Arabic, Thai).
+ */
+function splicedCandidate(lang: string, words: readonly string[], random: () => number): string | undefined {
+  const a = pick(words, random);
+  if (lang === 'ko') return a.slice(0, -1) + pick(words, random).slice(-1);
+  if (lang === 'ar') {
+    const at = 1 + Math.floor(random() * (a.length - 1));
+    return ARABIC_LETTERS.includes(a[at]!) ? a.slice(0, at) + pick(ARABIC_LETTERS, random) + a.slice(at + 1) : undefined;
+  }
+  if (lang === 'th') {
+    const places = [...a.matchAll(THAI_CONSONANT)].map((m) => m.index);
+    if (!places.length) return undefined;
+    const at = pick(places, random);
+    return a.slice(0, at) + pick(THAI_CONSONANTS, random) + a.slice(at + 1);
+  }
+  const b = pick(words, random);
+  const [from, to] = [cutsOf(a), cutsOf(b)];
+  if (!from.length || !to.length) return undefined;
+  const text = a.slice(0, from[0]!) + b.slice(pick(to, random));
+  return text.length >= 4 && text.length <= 11 ? text : undefined;
+}
+
+/** Languages whose pseudo-words come from their own common words. */
+const SPLICED: ReadonlySet<string> = new Set(['es', 'fr', 'ru', 'ko', 'ar', 'th']);
+
+/** Words fit for `splicedCandidate`: lower-case words of ordinary length. */
+export function spliceWords(lang: string, words: readonly string[]): string[] {
+  if (!SPLICED.has(lang)) return [];
+  const [min, max] = lang === 'ko' ? [2, 4] : lang === 'th' ? [3, 8] : lang === 'ar' ? [3, 6] : [4, 10];
+  return words.filter((w) => w.length >= min && w.length <= max && w === w.toLowerCase());
+}
+
 // ------------------------------------------------------------------ filter
+
+/** Chance also spells rude words ("cunt" from French halves); none is shown, whatever language it is rude in. */
+const RUDE = /cunt|fuck|shit|cock|dick|twat|nigg|fagg|slut|whore|rape|fick|fotz|hure|nutt|arsch|schei[sß]|put[aeo]|merd|encul|niqu|salop|bite|coñ|verga|mierd|joder|polla|ху[йеяи]|пизд|бля|[её]б[аеиу]|씨발|병신|보지|자지/i;
 
 /** True when a candidate is (or contains) a real word, so it cannot serve as a pseudo-word. */
 export function looksReal(lang: string, text: string, dict: DictionaryCheck): boolean {
@@ -112,6 +167,8 @@ export interface PseudoOptions {
   count: number;
   /** Common single characters, for Japanese and Chinese pairs (see `pairCharacters`). */
   characters?: readonly string[];
+  /** W62: the language's common words, for languages that make theirs from them (see `spliceWords`). */
+  words?: readonly string[];
   /** Words the check also shows; a pseudo-word never repeats one. */
   avoid?: ReadonlySet<string>;
 }
@@ -120,7 +177,9 @@ export interface PseudoOptions {
 export function pseudoWords(lang: string, dict: DictionaryCheck, options: PseudoOptions): string[] {
   const { random, count } = options;
   const chars = pairCharacters(options.characters ?? []);
+  const words = spliceWords(lang, options.words ?? []);
   const candidate = (): string | undefined => {
+    if (words.length >= 20) return splicedCandidate(lang, words, random) ?? '';
     if (lang === 'de') return germanCandidate(random);
     if (lang === 'zh') return chars.length >= 2 ? pairCandidate(chars, random) : undefined;
     if (lang === 'ja') return chars.length >= 2 && random() < 0.5 ? pairCandidate(chars, random) : kanaCandidate(random);
@@ -130,7 +189,7 @@ export function pseudoWords(lang: string, dict: DictionaryCheck, options: Pseudo
   for (let tries = 0; out.size < count && tries < count * 60; tries++) {
     const text = candidate();
     if (text === undefined) break;
-    if (out.has(text) || options.avoid?.has(text) || looksReal(lang, text, dict)) continue;
+    if (!text || out.has(text) || options.avoid?.has(text) || RUDE.test(text) || looksReal(lang, text, dict)) continue;
     out.add(text);
   }
   return shuffled([...out], random);

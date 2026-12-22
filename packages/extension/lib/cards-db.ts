@@ -35,8 +35,7 @@ export async function addMined(request: MineRequest, entry: Card['entry'], at: n
   const db = await main();
   const tx = db.transaction(['cards', 'media'], 'readwrite');
   const store = tx.objectStore('cards');
-  const id = cardId(request);
-  const existing = await result(store.get(id) as IDBRequest<Card | undefined>);
+  const { id, existing } = await cardOf(store, request); // W60
   if (existing && hasScene(existing, request.scene.sentence)) {
     await done(tx);
     return { outcome: 'duplicate', card: existing };
@@ -79,6 +78,25 @@ export async function addMined(request: MineRequest, entry: Card['entry'], at: n
   await done(tx);
   if (request.savedLine) void noteCardMade(request.savedLine.lang, request.savedLine.id, { cardId: id, sceneId: scene.id, headword: request.headword }).catch(() => false);
   return { outcome: existing ? 'sceneAdded' : 'created', card, sceneId: scene.id };
+}
+
+/** W60 (KNOW-15): the ids a word's card may have once cards have moved between words written alike (see `cardOf`). */
+export const movedCardIds = (id: string): string[] => [id, `${id}|`, id.replace(/^([^|]*\|[^|]*)\|.*$/, '$1')];
+
+/**
+ * W60 (KNOW-15): the card a request belongs to, and its id. A word's card is found by its key; a card that moved
+ * to another of two words written alike (`lib/knowledge/homographs.ts`) keeps its old id, so it is found by its
+ * item, and the word that still has the old key gets an id of its own.
+ */
+async function cardOf(store: IDBObjectStore, request: MineRequest): Promise<{ id: string; existing?: Card }> {
+  const get = (id: string) => result(store.get(id) as IDBRequest<Card | undefined>);
+  const id = cardId(request);
+  const existing = await get(id);
+  if (request.kind !== 'word' || !request.itemKey || request.lang !== 'de') return { id, existing };
+  if (existing) return existing.itemKey === undefined || existing.itemKey === request.itemKey ? { id, existing } : { id: `${id}|`, existing: await get(`${id}|`) };
+  if (request.itemKey.split('|').length < 3) return { id };
+  const plain = await get(cardId({ ...request, itemKey: request.itemKey.split('|').slice(0, 2).join('|') }));
+  return plain?.itemKey === request.itemKey ? { id: plain.id, existing: plain } : { id };
 }
 
 /** Take a mined scene back; a card left with no scene and never reviewed goes with it. */

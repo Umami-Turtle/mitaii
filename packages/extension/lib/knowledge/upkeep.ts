@@ -6,6 +6,7 @@
 import { inferFromLookup } from './inference.ts';
 import { startKnowledgeCompaction } from './compact.ts';
 import { wildAnswer } from './due.ts';
+import { startWordMoves } from './homographs.ts'; // W60 (KNOW-15)
 
 /** Called as a lookup is recorded; never delays or fails the lookup itself. */
 export function afterLookup(lang: string, key: string, line: string[] | undefined, at: number): void {
@@ -16,4 +17,5 @@ export function afterLookup(lang: string, key: string, line: string[] | undefine
 /** Call once from the background's top level. */
 export function startKnowledgeUpkeep(): void {
   startKnowledgeCompaction();
+  startWordMoves(); // W60
 }

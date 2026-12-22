@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import './setup-dom.ts';
 import type { CardMemory, Outcome, Rating } from '@mitaii/engine';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createAgent } from '@ui-sdk/react/agent';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,7 +86,15 @@ vi.mock('../lib/protocol.ts', async (original) => ({
   },
 }));
 
+// As when the popup reads the list before the switch is saved: it still has no language in it.
+vi.mock('../lib/language-switch.ts', async (original) => ({
+  ...(await original<typeof import('../lib/language-switch.ts')>()),
+  loadRecent: async () => [],
+  switchLanguage: async (to: string, from: string) => [to, from],
+}));
+
 const { Popup } = await import('../entrypoints/popup/Popup.tsx');
+const { searchActions } = await import('../entrypoints/popup/Palette.tsx');
 const agent = createAgent();
 
 /** Every control must have a name, or neither a screen reader nor an agent can find it. */
@@ -114,11 +122,11 @@ describe('popup', () => {
     render(<Popup />);
     expect(await screen.findByText('2 cards to review')).toBeTruthy();
     const labels = namedControls();
-    for (const label of ['Interactive subtitles', "I'm learning", 'Translation line', 'Review']) expect(labels, `${label} is missing`).toContain(label);
+    for (const label of ['Subtitles', "I'm learning", 'Translation', 'Review', 'Settings', 'Search words, pages and settings', 'Dictionary', 'More']) expect(labels, `${label} is missing`).toContain(label);
 
     const result = await agent.act({
       steps: [
-        { ref: 'Interactive subtitles', action: 'setChecked', args: [false] },
+        { ref: 'Subtitles', action: 'setChecked', args: [false] },
         { ref: "I'm learning", action: 'setValue', args: ['Japanese'] },
       ],
     });
@@ -132,5 +140,74 @@ describe('popup', () => {
     render(<Popup />);
     await user.click(await screen.findByRole('button', { name: 'Review' }));
     await waitFor(() => expect(backend.opened).toBe(1));
+  });
+
+  it('shows no button for reviews while there are no cards', async () => {
+    backend.cards = new Map();
+    render(<Popup />);
+    await waitFor(() => expect(document.querySelector('.popup[data-loaded]')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Review' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Reviews' })).toBeNull();
+  });
+
+  it('keeps the pages used less behind More', async () => {
+    const user = userEvent.setup();
+    render(<Popup />);
+    expect(await screen.findByRole('button', { name: 'Dictionary' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Manga' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    for (const name of ['Library', 'Manga', 'Cards', 'Progress']) expect(await screen.findByRole('button', { name })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Library'));
+    await user.click(screen.getByRole('button', { name: 'Less' }));
+    expect(screen.queryByRole('button', { name: 'Manga' })).toBeNull();
+  });
+
+  it('finds pages, actions, settings and words from one field, by typing anywhere', async () => {
+    const user = userEvent.setup();
+    render(<Popup />);
+    await screen.findByText('2 cards to review');
+    await user.keyboard('/');
+    const box = screen.getByRole('combobox', { name: 'Search words, pages and settings' });
+    expect(document.activeElement).toBe(box);
+    expect((box as HTMLInputElement).value).toBe('');
+    await user.keyboard('comic');
+    expect(await screen.findByRole('option', { name: /^Manga/ })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Look up “comic”' })).toBeTruthy();
+    // The rest makes room for the results.
+    expect(screen.queryByText('2 cards to review')?.closest('[hidden]')).toBeTruthy();
+    await user.clear(box);
+    await user.keyboard('turn subt');
+    await user.click(await screen.findByRole('option', { name: 'Turn subtitles off' }));
+    await waitFor(() => expect(backend.saved).toEqual([{ enabled: false }]));
+    expect((box as HTMLInputElement).value).toBe('');
+  });
+
+  it('keeps the language just left among the learner’s own', async () => {
+    const user = userEvent.setup();
+    render(<Popup />);
+    await screen.findByText('2 cards to review');
+    await user.keyboard('/learn span');
+    await user.click(await screen.findByRole('option', { name: 'Learn Spanish' }));
+    await waitFor(() => expect(backend.saved).toEqual([{ targetLang: 'es' }]));
+    await user.click(screen.getByRole('combobox', { name: "I'm learning" }));
+    const own = await screen.findByRole('group', { name: 'Your languages' });
+    expect(within(own).getAllByRole('option').map((x) => x.textContent?.split(' ')[0])).toEqual(['Spanish', 'German']);
+  });
+});
+
+describe('what the popup’s search finds', () => {
+  const actions = [
+    { label: 'Turn subtitles off', words: 'pause, stop' },
+    { label: 'Subtitles…', words: 'file, load' },
+    { label: 'Learn Spanish', words: 'Spanish' },
+  ];
+  const found = (query: string) => searchActions(actions, query).map((a) => a.label);
+  it('needs every word, and puts the closest label first', () => {
+    expect(found('subt')).toEqual(['Subtitles…', 'Turn subtitles off']);
+    expect(found('subtitles off')).toEqual(['Turn subtitles off']);
+    expect(found('load')).toEqual(['Subtitles…']);
+    expect(found('span')).toEqual(['Learn Spanish']);
+    expect(found('zebra')).toEqual([]);
+    expect(found(' ')).toEqual([]);
   });
 });

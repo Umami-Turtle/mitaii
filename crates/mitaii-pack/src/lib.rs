@@ -4,15 +4,23 @@ pub mod audio;
 pub mod chinese;
 pub mod frequency;
 pub mod german;
+pub mod german_depth; // W60 (DICT-22, DICT-23, DICT-28, KNOW-21)
+pub mod german_words; // W60 (KNOW-15)
 pub mod glosses;
 pub mod japanese;
 pub mod kanjidic;
 pub mod licenses;
 pub mod names;
 pub mod pitch;
+pub mod lookalikes; // W61 (DICT-23)
+pub mod polyphones;
+pub mod register; // W61 (LANG-14, LANG-39) // W61 (LANG-59)
 pub mod strokes; // W57 (LANG-35, LANG-55)
 pub mod release;
 pub mod sources;
+pub mod forms; // W62 (LANG-68)
+pub mod usage; // W62 (LANG-68)
+pub mod word_facts; // W62 (LANG-68)
 pub mod wiktionary; // W56 (LANG-03): any language from the English Wiktionary
 pub mod write;
 
@@ -59,6 +67,11 @@ pub struct Built {
     pub manifest: PackManifest,
     pub entries: Vec<Entry>,
     pub glosses: Vec<Glosses>,
+    /// W62: forms, facts and usage for the pack's grammar part; empty for
+    /// languages with an analyser of their own.
+    pub grammar: mitaii_core::grammar::GrammarData,
+    /// W60: other files of the pack, by name.
+    pub extra: Vec<(String, Vec<u8>)>,
 }
 
 /// Reads a language's sources into entries (downloading what is missing).
@@ -89,6 +102,8 @@ pub fn build(lang: &str, paths: &Paths, options: PackOptions) -> Result<Report> 
         mut manifest,
         entries,
         glosses,
+        grammar,
+        extra,
     } = load(lang, paths)?;
     let dir = paths.out.join(lang);
     std::fs::create_dir_all(&dir)?;
@@ -138,13 +153,17 @@ pub fn build(lang: &str, paths: &Paths, options: PackOptions) -> Result<Report> 
     }
 
     // W57 (LANG-35, LANG-55): stroke order beside the Japanese and Chinese packs, with its credit.
-    if let Some(source) = strokes::write(lang, paths, &dir)? {
+    if let Some(source) = strokes::write(lang, paths, &dir, &entries)? {
         manifest.sources.push(source);
+    }
+
+    for (name, bytes) in &extra {
+        std::fs::write(dir.join(name), bytes)?;
     }
 
     manifest.entries = PACK_FILE.to_owned();
     let freq_coverage = frequency::coverage(&entries);
-    let (bytes, manifest) = build_pack(manifest, &entries, options);
+    let (bytes, manifest) = write::build_pack_with(manifest, &entries, &grammar, options);
     std::fs::write(dir.join(PACK_FILE), &bytes)?;
     std::fs::write(
         dir.join(MANIFEST_FILE),

@@ -101,11 +101,20 @@ What every protected video had in common (Tested, both browsers, hardware accele
    curl; Pluto's is WebP), which mitaii falls back to. The Bitmovin demo has neither, so a card there
    gets no picture. Mining on the real sites was not automated (it needs subtitles on screen).
 
+6. **The recorded sound of a protected tab never reached a card (MINE-06). Fixed 2026-12-22 (W63).** The
+   background passed the overlay's request to the recorder with the request's own message type on top, so the
+   recorder did not take it for its own, and the card said "The recording was silent". With the fix, on the
+   Widevine stream in Chromium 159 (`drm.mjs chromium --record`), a line mined while the film plays is saved
+   with 4.8 s of its sound, not silent (**Tested**). So Chromium's tab recording does hear Widevine sound at the
+   software level. The check starts the recording with a switch of the test build; the click on the toolbar
+   button, and sites with an account, were not tried (MINE-30).
+
 ## How to repeat
 
 ```sh
 cd packages/e2e
 node drm.mjs chromium && node drm.mjs firefox             # the automated check
+node drm.mjs chromium --record                             # a card's sound from the protected tab
 node probe.mjs "https://pluto.tv/gsa/movies/64d2381f334a8a001398b09a/" --lang de --seconds 100 \
   --start "<script that clicks the consent banner's 'Essential Only' and the film's 'Watch Now'>"
 node probe.mjs "https://www.joyn.at/play/filme/fack-ju-goehte-2" --lang de --seconds 120 \

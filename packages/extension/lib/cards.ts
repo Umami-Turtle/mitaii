@@ -34,6 +34,17 @@ export interface AroundLines {
   after?: string;
 }
 
+/** W64 (SRS-32): the authors of an example sentence and the licences they gave it. */
+export interface SceneCredit {
+  source: string;
+  author: string;
+  url: string;
+  license: string;
+  translator?: string;
+  speaker?: string;
+  speakerLicense?: string;
+}
+
 export interface Scene {
   id: string;
   sentence: string;
@@ -76,6 +87,8 @@ export interface Scene {
   machine?: 'speech' | 'picture';
   /** W53 (ACQ-08): speech recognition was unsure of a word in the line. */
   doubtful?: boolean;
+  /** W64 (SRS-32): whom an example sentence on a starter card is by, shown with the answer. */
+  credit?: SceneCredit;
   at: number;
 }
 

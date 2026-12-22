@@ -5,6 +5,7 @@
 
 pub mod dict;
 pub mod engine;
+pub mod grammar; // W62 (LANG-68)
 pub mod knowledge;
 pub mod lang;
 pub mod pack;

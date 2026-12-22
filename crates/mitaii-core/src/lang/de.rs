@@ -2,7 +2,7 @@
 
 use super::generic::segment_words;
 use super::support::Features;
-use super::{LanguageSupport, Token, TokenPart, WordMatch, apply_entries, item_key, noun_gender};
+use super::{LanguageSupport, Token, TokenPart, WordMatch, Written, apply_entries, de_aux, de_context, de_words, item_key, noun_gender};
 use crate::dict::{Entry, Found, Lookup, short_gloss};
 use crate::text::{capitalize, is_capitalized};
 use crate::tokenizer::Tokenizer;
@@ -34,7 +34,8 @@ impl LanguageSupport for German {
     /// entries is the deinflection. A lower-case piece of a compound
     /// ("versicherung") is tried as the noun it is.
     fn match_word(&self, text: &str, sentence_initial: bool, found: &Found) -> Option<WordMatch> {
-        let mut entries = rank(text, sentence_initial, false, found);
+        // W60: spoken short forms and other spellings find the ordinary word.
+        let (mut entries, _) = read(text, sentence_initial, false, false, found);
         if entries.is_empty() && !is_capitalized(text) {
             entries = rank(&capitalize(text), false, false, found);
         }
@@ -48,6 +49,69 @@ impl LanguageSupport for German {
             reasons: Vec::new(),
         })
     }
+
+    fn entry_item_key_in(&self, entry: &Entry, found: &Found) -> String {
+        de_context::entry_key(entry, found)
+    }
+
+    /// W60 (DICT-22): verb-noun phrases, once every word is settled.
+    fn finish_line(&self, tokens: &mut [Token], _: &Found) {
+        for t in tokens.iter_mut() {
+            t.partner = None;
+        }
+        de_context::unmark_question_tag(tokens);
+        de_context::mark_phrases(tokens);
+    }
+}
+
+/// The entries for a word as written, best first: the spoken short form it is
+/// (*is*, *haste*, *aufm*), the word itself, or the word another spelling
+/// stands for (*daß*, *Strasse*, *fuer*), with how it is ordinarily written.
+/// `article_place`: a noun phrase follows, so a bare "ne" or "n" is "eine",
+/// "ein".
+fn read(text: &str, sentence_initial: bool, clause_ends: bool, article_place: bool, found: &Found) -> (Vec<Rc<Entry>>, Option<Written>) {
+    let bare = match text {
+        "ne" if article_place => Some("eine"),
+        "n" if article_place => Some("ein"),
+        _ => None,
+    };
+    let short = match bare {
+        Some(word) => Some((word.to_owned(), Written { kind: "short".into(), word: word.into() })),
+        None => de_words::spoken(text, sentence_initial, found),
+    };
+    if let Some((word, how)) = short {
+        let entries = rank(&word, sentence_initial, clause_ends, found);
+        if !entries.is_empty() {
+            return (entries, Some(how));
+        }
+    }
+    if let Some((word, how)) = de_words::swiss(text, found) {
+        return (rank(&word, sentence_initial, clause_ends, found), Some(how));
+    }
+    let entries = rank(text, sentence_initial, clause_ends, found);
+    if entries.is_empty()
+        && let Some((word, how)) = de_words::respelled(text, found)
+    {
+        return (rank(&word, sentence_initial, clause_ends, found), Some(how));
+    }
+    (entries, None)
+}
+
+/// Joins an apostrophe to the short form after it: *'ne*, *'n*, *'s*.
+fn join_apostrophes(tokens: Vec<Token>) -> Vec<Token> {
+    let mut out: Vec<Token> = Vec::with_capacity(tokens.len());
+    for t in tokens {
+        let joins = t.is_word
+            && de_words::starts_with_apostrophe(&t.text)
+            && out.last().is_some_and(|q| !q.is_word && matches!(q.text.as_str(), "'" | "’" | "‘" | "`" | "´"))
+            && (out.len() < 2 || out[out.len() - 2].text.ends_with(char::is_whitespace));
+        if joins && let Some(quote) = out.pop() {
+            out.push(Token::new(&format!("{}{}", quote.text, t.text), quote.start, true));
+        } else {
+            out.push(t);
+        }
+    }
+    out
 }
 
 /// A small preference for words that are frequent in everyday German: 2 for
@@ -123,7 +187,70 @@ const SEPARABLE_PREFIXES: &[&str] = &[
     "empor",
     "vorüber",
     "zuvor",
+    // W60
+    "überein",
+    "auseinander",
+    "hervor",
+    "heran",
+    "heim",
+    "herbei",
+    "herüber",
+    "hinüber",
+    "hindurch",
+    "hinterher",
+    "hinzu",
+    "hinweg",
+    "umher",
+    "umhin",
+    "voran",
+    "vorwärts",
+    "weh",
+    "leid",
+    "wahr",
+    "preis",
+    "bereit",
+    "kaputt",
+    "still",
+    "tot",
+    "drauf",
+    "drüber",
+    "dran",
+    "drum",
+    "inne",
+    "rückwärts",
+    "schwarz",
+    "quer",
+    "bloß",
+    "bekannt",
+    "aufrecht",
+    "fern",
+    "stehen",
+    "sitzen",
+    "liegen",
+    "hoch",
+    "nahe",
+    "vorweg",
+    "zugute",
+    "zugrunde",
+    "zustande",
 ];
+
+/// Spoken prefixes and the written ones they shorten: "Quatsch nicht rum" is
+/// *herumquatschen* where the dictionary has no *rumquatschen*.
+const LONG_PREFIXES: &[(&str, &[&str])] = &[
+    ("rum", &["herum"]),
+    ("raus", &["heraus", "hinaus"]),
+    ("rein", &["herein", "hinein"]),
+    ("rauf", &["herauf", "hinauf"]),
+    ("runter", &["herunter", "hinunter"]),
+    ("rüber", &["herüber", "hinüber"]),
+    ("ran", &["heran"]),
+    ("dran", &["daran"]),
+    ("drauf", &["darauf"]),
+];
+
+/// Words that start a new clause without a comma.
+const CLAUSE_START: &[&str] = &["und", "oder", "aber", "sondern", "denn", "weil", "wenn", "dass", "bevor", "ehe", "als", "sobald", "nachdem", "während", "damit", "obwohl", "bis"];
 
 /// Sounds inserted between the parts of a compound: Versicherung-s-karte,
 /// Kranke-n-haus.
@@ -199,7 +326,20 @@ fn rank(surface: &str, sentence_initial: bool, clause_ends: bool, found: &Found)
     if lower != surface {
         add(&lower, if sentence_initial { 4 } else { 1 }, true);
     }
+    // Of two verbs the one the form is built from regularly: "führe" is *führen*, not "would drive".
+    let regular = |e: &Entry| {
+        e.first_pos() == "verb"
+            && e.headword.strip_suffix("en").or_else(|| e.headword.strip_suffix('n')).is_some_and(|stem| lower.strip_prefix(stem).is_some_and(|end| matches!(end, "e" | "st" | "est" | "t" | "et" | "en" | "n" | "te" | "ten")))
+    };
     scored.sort_by_key(|(_, score)| std::cmp::Reverse(*score));
+    if let Some((first, best)) = scored.first().cloned()
+        && first.first_pos() == "verb"
+        && !regular(&first)
+        // "rastet" is *rasten* although *rasen* ("ihr rastet") is more frequent.
+        && let Some(at) = scored.iter().position(|(e, score)| *score >= best - i32::from(lower.ends_with("tet")) && regular(e))
+    {
+        scored[..=at].rotate_right(1);
+    }
     scored.into_iter().map(|(e, _)| e).collect()
 }
 
@@ -256,49 +396,114 @@ fn split_compound(word: &[char], found: &Found, depth: u32) -> Option<Vec<Rc<Ent
     best
 }
 
-/// A clause-final prefix and a verb earlier in the same clause it may belong to.
+/// A prefix at the end of its clause and the verb earlier in the clause it
+/// belongs to, with the dictionary's entries for the two together.
 struct Separated {
     verb: usize,
     prefix: usize,
-    combined: String,
+    entries: Vec<Rc<Entry>>,
 }
 
-fn find_separated(tokens: &[Token], verbs: &[Option<String>]) -> Vec<Separated> {
-    let mut out = Vec::new();
-    let mut clause_start = 0;
-    for i in 0..=tokens.len() {
-        if let Some(t) = tokens.get(i)
-            && (t.is_word || !has_any(&t.text, CLAUSE_BREAK))
-        {
-            continue;
+/// The verb entry of prefix and verb together, the separable one of two
+/// written alike (*umfahren*).
+fn joined_verb(prefix: &str, verb: &str, found: &Found) -> Vec<Rc<Entry>> {
+    let longer = LONG_PREFIXES.iter().find(|(short, _)| *short == prefix).map_or(&[][..], |(_, long)| *long);
+    for p in std::iter::once(&prefix).chain(longer) {
+        let combined = format!("{p}{verb}");
+        let mut entries: Vec<Rc<Entry>> = found.get(&combined).iter().filter(|e| e.first_pos() == "verb" && e.headword == combined).cloned().collect();
+        if entries.iter().any(|e| de_context::fact(e, "prefix").is_some()) {
+            entries.retain(|e| de_context::fact(e, "prefix").is_some());
         }
-        // The clause is tokens[clause_start..i]: take its last word.
-        if let Some(last) = (clause_start..i).rev().find(|k| tokens[*k].is_word) {
-            let prefix = tokens[last].text.to_lowercase();
-            if last > clause_start && SEPARABLE_PREFIXES.contains(&prefix.as_str()) {
-                for (v, headword) in verbs.iter().enumerate().take(last).skip(clause_start) {
-                    if let Some(headword) = headword {
-                        out.push(Separated {
-                            verb: v,
-                            prefix: last,
-                            combined: format!("{prefix}{headword}"),
-                        });
-                    }
+        if !entries.is_empty() {
+            return entries;
+        }
+    }
+    Vec::new()
+}
+
+/// Finds verbs whose prefix stands apart: at the end of the clause ("Ich rufe
+/// dich an"), or before the next clause where no comma marks it ("Setz dich
+/// hin und hör zu"). The verb is the nearest one before the prefix that makes
+/// a word with it; a word that is mostly something else ("gleich" is a form of
+/// *gleichen* too) only when there is no other.
+fn find_separated(tokens: &[Token], ranked: &[Vec<Rc<Entry>>], found: &Found) -> Vec<Separated> {
+    let mut out: Vec<Separated> = Vec::new();
+    let mut clauses: Vec<Vec<usize>> = vec![Vec::new()];
+    for (i, t) in tokens.iter().enumerate() {
+        if t.is_word {
+            clauses.last_mut().expect("never empty").push(i);
+        } else if has_any(&t.text, CLAUSE_BREAK) {
+            clauses.push(Vec::new());
+        }
+    }
+    let lower = |i: usize| tokens[i].text.to_lowercase();
+    let is_prefix = |i: usize| SEPARABLE_PREFIXES.contains(&lower(i).as_str());
+    for words in clauses {
+        let mut from = 0;
+        for (n, &at) in words.iter().enumerate() {
+            if n <= from && n == 0 || n < from || !is_prefix(at) {
+                continue;
+            }
+            let ends = match words.get(n + 1) {
+                None => true,
+                Some(&next) => {
+                    CLAUSE_START.contains(&lower(next).as_str())
+                        // "hin und her", "ab und zu" are phrases.
+                        && !(words.get(n + 2).is_some_and(|k| is_prefix(*k)) && words.len() == n + 3)
                 }
+            };
+            // The second half of "hin und her".
+            let paired = n >= 2 && words.get(n - 1).is_some_and(|k| lower(*k) == "und") && is_prefix(words[n - 2]);
+            if !ends || paired {
+                continue;
+            }
+            let prefix = lower(at);
+            let before = &words[from..n];
+            let as_verb = |v: usize| ranked[v].iter().find(|e| e.first_pos() == "verb");
+            let mostly_verb = |v: usize| ranked[v].first().is_some_and(|e| e.first_pos() == "verb");
+            let hit = [true, false].into_iter().find_map(|sure| {
+                before.iter().rev().copied().filter(|v| mostly_verb(*v) == sure).find_map(|v| {
+                    let verb = as_verb(v)?;
+                    // With *sein* the two are written apart ("Ich bin dabei") and mean what they say.
+                    if verb.headword == "sein" {
+                        return None;
+                    }
+                    let entries = joined_verb(&prefix, &verb.headword, found);
+                    (!entries.is_empty()).then_some((v, entries))
+                })
+            });
+            if let Some((verb, entries)) = hit {
+                out.push(Separated { verb, prefix: at, entries });
+                from = n + 1;
             }
         }
-        clause_start = i + 1;
     }
     out
 }
 
+/// Gives a token its entries and the item they are.
+fn give(t: &mut Token, entries: &[Rc<Entry>], found: &Found) {
+    apply_entries(t, entries);
+    if let Some(best) = entries.first() {
+        t.item_key = Some(de_context::entry_key(best, found));
+    }
+}
+
+/// A colon or an opening quotation mark: a sentence may start after it, so a
+/// capital says nothing there ("Sie sagte: „Ich bleibe.“").
+fn opens_speech(tokens: &[Token], i: usize) -> bool {
+    let text = &tokens[i].text;
+    let after_space = i == 0 || tokens[i - 1].text.ends_with(char::is_whitespace) || text.starts_with(char::is_whitespace);
+    has_any(text, ":„»") || after_space && text.trim_start().starts_with('"')
+}
+
 fn analyze_line(line: &str, found: &Found) -> Vec<Token> {
-    let mut tokens = segment_words(line);
+    let mut tokens = join_apostrophes(segment_words(line));
 
     // Pass 1: every surface form, plus its lower-case spelling.
-    let mut verbs: Vec<Option<String>> = vec![None; tokens.len()];
     // W57 (LANG-27): each word's ranked entries, for the context rules.
     let mut ranked_all: Vec<Vec<Rc<Entry>>> = vec![Vec::new(); tokens.len()];
+    let mut starts = vec![false; tokens.len()];
     let mut sentence_initial = true;
     // Whether punctuation follows each token directly. A line that simply
     // stops does not count: captions break lines in the middle of sentences.
@@ -310,78 +515,76 @@ fn analyze_line(line: &str, found: &Found) -> Vec<Token> {
                 .is_some_and(|next| !next.is_word)
         })
         .collect();
-    for (i, t) in tokens.iter_mut().enumerate() {
-        if !t.is_word {
-            if has_any(&t.text, SENTENCE_END) {
+    // A noun, or an adjective and a noun, comes next: where an article stands.
+    let article_place: Vec<bool> = (0..tokens.len())
+        .map(|i| tokens[i + 1..].iter().take_while(|t| t.is_word || t.text.trim().is_empty()).filter(|t| t.is_word).take(3).any(|t| is_capitalized(&t.text)))
+        .collect();
+    for i in 0..tokens.len() {
+        if !tokens[i].is_word {
+            if has_any(&tokens[i].text, SENTENCE_END) || opens_speech(&tokens, i) {
                 sentence_initial = true;
             }
             continue;
         }
-        let mut entries = rank(&t.text, sentence_initial, clause_ends[i], found);
-        // Spoken German drops "es" onto the word before: "hab's", "geht's".
-        if entries.is_empty()
-            && let Some(stem) = t
-                .text
-                .strip_suffix("'s")
-                .or_else(|| t.text.strip_suffix("’s"))
-        {
-            entries = rank(stem, sentence_initial, clause_ends[i], found);
-        }
-        verbs[i] = entries
-            .iter()
-            .find(|e| e.first_pos() == "verb")
-            .map(|e| e.headword.clone());
-        apply_entries(t, &entries);
+        let (entries, written) = read(&tokens[i].text, sentence_initial, clause_ends[i], article_place[i], found);
+        tokens[i].written = written;
+        apply_entries(&mut tokens[i], &entries);
         ranked_all[i] = entries;
+        starts[i] = sentence_initial;
         sentence_initial = false;
     }
     // W57 (LANG-27, LANG-61): article or pronoun, possessive or verb, adjective or adverb, by the neighbours.
-    for i in super::tagger::german(&mut tokens, &mut ranked_all) {
-        verbs[i] = ranked_all[i]
-            .iter()
-            .find(|e| e.first_pos() == "verb")
-            .map(|e| e.headword.clone());
-    }
+    super::tagger::german(&mut tokens, &mut ranked_all);
+    // W60: small words, participles and sentence starts.
+    de_context::refine(&tokens, &mut ranked_all, &starts);
 
     // Pass 2: separable verbs and compounds. Which words are still unknown is
     // settled before either changes anything.
     let unknown: Vec<usize> = (0..tokens.len())
         .filter(|i| {
             tokens[*i].is_word
-                && tokens[*i].entry_ids.is_none()
+                && ranked_all[*i].is_empty()
                 && tokens[*i].text.chars().count() >= MIN_COMPOUND
         })
         .collect();
 
-    for p in find_separated(&tokens, &verbs) {
-        let combined: Vec<Rc<Entry>> = found
-            .get(&p.combined)
-            .iter()
-            .filter(|e| e.first_pos() == "verb")
-            .cloned()
-            .collect();
-        if combined.is_empty() || tokens[p.verb].part_of.is_some() || tokens[p.verb].parts.is_some()
-        {
-            continue;
-        }
-        let prefix_text = tokens[p.prefix].text.clone();
-        apply_entries(&mut tokens[p.verb], &combined);
+    let separated = find_separated(&tokens, &ranked_all, found);
+    for p in &separated {
+        ranked_all[p.verb] = p.entries.clone();
         tokens[p.verb].parts = Some(vec![TokenPart {
-            text: prefix_text,
+            text: tokens[p.prefix].text.clone(),
             label: Some("separable prefix".into()),
             ..Default::default()
         }]);
-        apply_entries(&mut tokens[p.prefix], &combined);
+        ranked_all[p.prefix] = p.entries.clone();
         tokens[p.prefix].part_of = Some(p.verb as u32);
     }
+    // W60 (KNOW-15): which of the words written alike.
+    de_context::settle_homographs(&mut tokens, &mut ranked_all, found);
+    for (t, entries) in tokens.iter_mut().zip(&ranked_all) {
+        give(t, entries, found);
+    }
+    // W60 (DICT-28): "to have", or the helper of another verb.
+    de_aux::choose_meanings(&mut tokens, &ranked_all);
 
     for i in unknown {
-        let word: Vec<char> = tokens[i].text.chars().collect();
-        let Some(parts) = split_compound(&word, found, 0) else {
+        let split = |text: &str| split_compound(&text.chars().collect::<Vec<_>>(), found, 0);
+        let mut parts = split(&tokens[i].text);
+        if parts.is_none() {
+            // W60 (LANG-26): "Strassenbahnhaltestelle", "Mißverständnisse".
+            for (word, kind) in de_words::spellings(&tokens[i].text) {
+                parts = split(&word);
+                if parts.is_some() {
+                    tokens[i].written = Some(Written { kind: kind.into(), word });
+                    break;
+                }
+            }
+        }
+        let Some(parts) = parts else {
             continue;
         };
         let t = &mut tokens[i];
-        t.lemma = Some(t.text.clone());
+        t.lemma = Some(t.written.as_ref().map_or_else(|| t.text.clone(), |w| w.word.clone()));
         t.pos = Some("noun".into());
         // A compound takes the gender of its last part: die Haustür.
         t.gender = parts.last().and_then(|e| noun_gender(e));
@@ -401,14 +604,15 @@ fn analyze_line(line: &str, found: &Found) -> Vec<Token> {
                     label: Some(short_gloss(e, 40)),
                     // Each part is an item of its own, so a compound of
                     // known parts can read as "likely understandable".
-                    item_key: Some(item_key(&e.headword, Some(e.first_pos()))),
+                    item_key: Some(de_context::entry_key(e, found)),
                     entry_ids: Some(vec![e.id]),
+                    ..Default::default()
                 })
                 .collect(),
         );
     }
 
-    for t in tokens.iter_mut().filter(|t| t.is_word) {
+    for t in tokens.iter_mut().filter(|t| t.is_word && t.item_key.is_none()) {
         t.item_key = Some(item_key(
             t.lemma.as_deref().unwrap_or(&t.text),
             t.pos.as_deref(),
@@ -598,6 +802,15 @@ mod tests {
         ]);
         let tokens = analyze(&["Die Tür"], &dict).remove(0);
         assert_eq!(tokens[0].lemma.as_deref(), Some("der"));
+    }
+
+    #[test]
+    fn of_two_verbs_the_regular_form_wins() {
+        let verb = |id, headword: &str, keys: &[&str]| Entry { keys: keys.iter().map(|k| k.to_string()).collect(), freq: Some(200), ..entry(id, headword, "verb", "x") };
+        let dict = MemoryDictionary::new([verb(1, "fahren", &["fahren", "fuhr", "führe"]), verb(2, "führen", &["führen", "führe"])]);
+        let lemma = |line: &str| analyze(&[line], &dict).remove(0).into_iter().find_map(|t| t.lemma);
+        assert_eq!(lemma("führe").as_deref(), Some("führen"));
+        assert_eq!(lemma("fuhr").as_deref(), Some("fahren"));
     }
 
     #[test]

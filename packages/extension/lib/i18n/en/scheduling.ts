@@ -107,7 +107,6 @@ export const scheduling = {
   'scheduling.starter.added': { one: '{count} card added ({skipped} left out).', other: '{count} cards added ({skipped} left out).' },
   'scheduling.starter.voice': 'The downloaded voice says each word.',
   'scheduling.starter.noVoice': 'No voice is downloaded for this language, so the words have no sound. Settings → Voices has one.',
-  'scheduling.starter.noExamples': 'The cards have no example sentence yet; a line joins a card when you meet the word while watching or reading.',
   'scheduling.starter.noPack': 'The word list for this language is not downloaded yet (Settings → Dictionaries).',
   // Settings → Review
   'scheduling.settings.heading': 'Question kinds and review day',

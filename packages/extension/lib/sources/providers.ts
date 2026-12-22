@@ -3,7 +3,8 @@
  * are in docs/subtitle-sources.md; only Gestdown could be tested live without a key.
  */
 import { t } from '../i18n/index.ts';
-import { bytesToBase64, expectOk, fileNameFrom, normalizeTitle, USER_AGENT, type SubtitleProvider, type SubtitleQuery, type SubtitleResult } from './types.ts';
+import { clockTime } from './reset-time.ts'; // W63
+import { bytesToBase64, DownloadsUsedUp, expectOk, fileNameFrom, normalizeTitle, SessionEnded, USER_AGENT, type ProviderContext, type SubtitleProvider, type SubtitleQuery, type SubtitleResult } from './types.ts';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const episodeTag = (q: SubtitleQuery) => (q.season != null && q.episode != null ? ` S${pad(q.season)}E${pad(q.episode)}` : '');
@@ -61,7 +62,9 @@ export const gestdown: SubtitleProvider = {
 
 // ---------------------------------------------------------------- OpenSubtitles.com
 
-const OS_BASE = 'https://api.opensubtitles.com/api/v1';
+/** W63 (ACQ-25): a signed-in learner's requests go to the server their account belongs to, with their token. */
+const osBase = (account: ProviderContext['account']) => `https://${account?.host ?? 'api.opensubtitles.com'}/api/v1`;
+const osHeaders = (key: string, account: ProviderContext['account']) => ({ 'api-key': key, 'user-agent': USER_AGENT, ...(account && { authorization: `Bearer ${account.token}` }) });
 /** OpenSubtitles language codes that differ from plain primary tags. */
 const OS_LANGUAGES: Record<string, string> = { zh: 'zh-cn,zh-tw,ze', pt: 'pt-pt,pt-br' };
 
@@ -90,14 +93,14 @@ export const openSubtitles: SubtitleProvider = {
   key: 'app',
   keyUrl: 'https://www.opensubtitles.com/en/consumers',
   supports: (q) => q.title.length > 1,
-  async search(q, { fetch, key }) {
+  async search(q, { fetch, key, account }) {
     // Parameters sorted and lower-cased, as the API asks (it redirects otherwise).
     const params: Record<string, string> = { languages: OS_LANGUAGES[q.lang] ?? q.lang, query: q.title.toLowerCase() };
     if (q.season != null) params.season_number = String(q.season);
     if (q.episode != null) params.episode_number = String(q.episode);
     if (q.year != null && q.season == null) params.year = String(q.year);
     const search = Object.keys(params).sort().map((k) => `${k}=${encodeURIComponent(params[k]!)}`).join('&');
-    const res = await expectOk(await fetch(`${OS_BASE}/subtitles?${search}`, { headers: { 'api-key': key!, 'user-agent': USER_AGENT } }), 'OpenSubtitles');
+    const res = await osAnswer(await fetch(`${osBase(account)}/subtitles?${search}`, { headers: osHeaders(key!, account) }), account);
     const body = (await res.json()) as { data?: OsSubtitle[] };
     return (body.data ?? [])
       .filter((s) => s.attributes.files[0])
@@ -120,16 +123,49 @@ export const openSubtitles: SubtitleProvider = {
         };
       });
   },
-  async download(r, { fetch, key }) {
-    const res = await expectOk(
-      await fetch(`${OS_BASE}/download`, { method: 'POST', headers: { 'api-key': key!, 'user-agent': USER_AGENT, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ file_id: Number(r.id) }) }),
-      'OpenSubtitles',
-    );
-    const { link, file_name, remaining } = (await res.json()) as { link: string; file_name?: string; remaining?: number };
-    const file = await expectOk(await fetch(link), 'OpenSubtitles');
-    return { name: file_name ?? fileNameFrom(file, `${r.name}.srt`), base64: await bytesToBase64(await file.arrayBuffer()), ...(typeof remaining === 'number' ? { remaining } : {}) };
+  async download(r, { fetch, key, account }) {
+    const res = await fetch(`${osBase(account)}/download`, {
+      method: 'POST',
+      headers: { ...osHeaders(key!, account), 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ file_id: Number(r.id) }),
+    });
+    // W63 (ACQ-25): 406 is "your downloads for today are used up", with the time they come back.
+    if (res.status === 406) {
+      const body = (await res.json().catch(() => ({}))) as OsDownload;
+      const resetAt = resetTime(body.reset_time_utc);
+      throw new DownloadsUsedUp(usedUpText(resetAt, Boolean(account)), resetAt);
+    }
+    if (res.status === 401 && !account) throw new Error(t('watchMorePages.os.wantsAccount'));
+    const { link, file_name, remaining, reset_time_utc } = (await (await osAnswer(res, account)).json()) as OsDownload;
+    const file = await expectOk(await fetch(link!), 'OpenSubtitles');
+    const resetAt = resetTime(reset_time_utc);
+    return { name: file_name ?? fileNameFrom(file, `${r.name}.srt`), base64: await bytesToBase64(await file.arrayBuffer()), ...(typeof remaining === 'number' && { remaining }), ...(resetAt && { resetAt }) };
   },
 };
+
+interface OsDownload {
+  link?: string;
+  file_name?: string;
+  remaining?: number;
+  /** "2022-04-08T13:03:16.000Z" */
+  reset_time_utc?: string;
+}
+
+/** A 401 to a signed-in learner means the session is over; anything else is told as usual. */
+function osAnswer(res: Response, account: ProviderContext['account']): Promise<Response> {
+  if (res.status === 401 && account) throw new SessionEnded();
+  return expectOk(res, 'OpenSubtitles');
+}
+
+function resetTime(utc: string | undefined): number | undefined {
+  const at = Date.parse(utc ?? '');
+  return Number.isFinite(at) ? at : undefined;
+}
+
+function usedUpText(resetAt: number | undefined, account: boolean): string {
+  const text = resetAt ? t('watchMorePages.os.usedUpUntil', { time: clockTime(resetAt) }) : t('watchMorePages.os.usedUp');
+  return account ? text : `${text} ${t('watchMorePages.os.moreWithAccount')}`;
+}
 
 // ---------------------------------------------------------------- SubDL
 
@@ -216,4 +252,88 @@ export const jimaku: SubtitleProvider = {
   },
 };
 
-export const PROVIDERS: SubtitleProvider[] = [openSubtitles, gestdown, subdl, jimaku];
+// ---------------------------------------------------------------- Assrt 射手网(伪), W63 (LEGAL-05)
+
+interface AssrtSub {
+  id: number;
+  native_name?: string;
+  videoname?: string;
+  subtype?: string;
+  vote_machine_translate?: number;
+  down_count?: number;
+  url?: string;
+  filename?: string;
+  lang?: { desc?: string; langlist?: Record<string, boolean> };
+  filelist?: { url: string; f: string; s?: string }[];
+}
+
+interface AssrtReply {
+  status: number;
+  errmsg?: string;
+  sub?: { subs?: AssrtSub[] };
+}
+
+/** Text formats, best first; anything else in an archive (pictures, fonts) is not for reading. */
+const ASSRT_TEXT = ['srt', 'ass', 'ssa', 'vtt'];
+
+/** The file of an Assrt entry to read: this episode, a text format, simplified Chinese before traditional. */
+export function assrtFile(files: { url: string; f: string }[], episode?: number): { url: string; f: string } | undefined {
+  const ext = (f: string) => ASSRT_TEXT.indexOf(/\.(\w+)$/.exec(f)?.[1]?.toLowerCase() ?? '');
+  let texts = files.filter((x) => ext(x.f) >= 0);
+  if (episode != null && texts.length > 1) texts = texts.filter((x) => new RegExp(`(?:e|ep|第|[\\s\\[_-])0*${episode}(?!\\d)`, 'i').test(x.f));
+  const chinese = (f: string) => (/chs|sc\b|gb|简/i.test(f) ? 0 : /cht|tc\b|big5|繁/i.test(f) ? 2 : 1);
+  return [...texts].sort((a, b) => chinese(a.f) - chinese(b.f) || ext(a.f) - ext(b.f))[0];
+}
+
+async function assrt(path: string, { fetch, key }: ProviderContext): Promise<AssrtSub[]> {
+  const res = await fetch(`https://api.assrt.net/v1/${path}`, { headers: { authorization: `Bearer ${key!}` } });
+  // Errors carry a status in the body, with or without an HTTP error.
+  const body = (await res.json().catch(() => undefined)) as AssrtReply | undefined;
+  if (body?.status === 20001) throw new Error(t('errors.source.refused', { source: 'Assrt', detail: body.errmsg ?? '20001' }));
+  if (body?.status === 30900 || res.status === 429) throw new Error(t('errors.source.tooMany', { source: 'Assrt' }));
+  if (body?.status === 20900) return [];
+  if (!body || body.status !== 0) throw new Error(body?.errmsg ? t('errors.source.failedDetail', { source: 'Assrt', detail: body.errmsg }) : t('errors.source.http', { source: 'Assrt', status: String(res.status) }));
+  return body.sub?.subs ?? [];
+}
+
+/** Chinese subtitles; the learner's own free token. Asks for a credit with a link wherever it is used. */
+export const assrtNet: SubtitleProvider = {
+  id: 'assrt',
+  name: 'Assrt 射手网(伪)',
+  hosts: ['api.assrt.net', '*.assrt.net'],
+  key: 'user',
+  keyUrl: 'https://assrt.net/usercp.php',
+  credit: { text: '字幕服务由 assrt.net 提供', lang: 'zh-Hans', url: 'https://assrt.net/' },
+  languages: ['zh'],
+  // It wants three characters at least.
+  supports: (q) => q.lang === 'zh' && `${q.title}${episodeTag(q)}`.length >= 3,
+  async search(q, ctx) {
+    const words = q.season != null && q.episode != null ? `${q.title}${episodeTag(q)}` : q.episode != null ? `${q.title} ${pad(q.episode)}` : [q.title, q.year].filter(Boolean).join(' ');
+    const find = (text: string) => assrt(`sub/search?q=${encodeURIComponent(text)}&cnt=15`, ctx);
+    let subs = await find(words);
+    if (!subs.length && words !== q.title && q.title.length >= 3) subs = await find(q.title);
+    const at = q.episode != null ? `:${q.episode}` : '';
+    return subs
+      .filter((s) => !/vobsub|pgs|sup/i.test(s.subtype ?? '') && (!s.lang?.langlist || s.lang.langlist.langchs || s.lang.langlist.langcht || s.lang.langlist.langdou))
+      .map((s): SubtitleResult => ({
+        provider: 'assrt',
+        id: `${s.id}${at}`,
+        name: s.videoname || s.native_name || String(s.id),
+        lang: 'zh',
+        title: [s.native_name, s.lang?.desc].filter(Boolean).join(' · ') || undefined,
+        format: /srt|subrip/i.test(s.subtype ?? '') ? 'srt' : /ssa|ass/i.test(s.subtype ?? '') ? 'ass' : undefined,
+        ...(s.vote_machine_translate ? { machineTranslated: true } : {}),
+      }));
+  },
+  async download(r, ctx) {
+    const [id, episode] = r.id.split(':');
+    const [sub] = await assrt(`sub/detail?id=${encodeURIComponent(id!)}`, ctx);
+    const file = assrtFile(sub?.filelist ?? [], episode ? Number(episode) : undefined) ?? (sub?.url ? { url: sub.url, f: sub.filename ?? r.name } : undefined);
+    if (!file) throw new Error(t('errors.source.failed', { source: 'Assrt' }));
+    // Addresses come as http and last a short while: asked for afresh each time, and over https.
+    const res = await expectOk(await ctx.fetch(file.url.replace(/^http:/, 'https:')), 'Assrt');
+    return { name: file.f, base64: await bytesToBase64(await res.arrayBuffer()) };
+  },
+};
+
+export const PROVIDERS: SubtitleProvider[] = [openSubtitles, gestdown, subdl, jimaku, assrtNet];

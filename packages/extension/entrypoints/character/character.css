@@ -52,3 +52,25 @@
 .word-list a { font-size: 17px; }
 .word-list.other { flex-direction: column; }
 .word-list .gloss { font-size: 13px; }
+
+/* Writing practice (SRS-19, W61). */
+.stroke-mode { align-self: flex-start; margin-bottom: 8px; }
+.writing-area { cursor: crosshair; touch-action: none; user-select: none; }
+.writing[data-state='done'] .writing-area { cursor: default; border-color: var(--accent-known, #2e8b57); }
+.stroke-svg.writing-area .drawn polyline { stroke: var(--ui-foreground, currentColor); }
+.stroke-svg.writing-area .drawn .wrong { stroke: var(--ui-destructive, #c0392b); opacity: 0; animation: wrong-stroke 1.6s ease-out; }
+@keyframes wrong-stroke { 0%, 40% { opacity: 0.9; } 100% { opacity: 0; } }
+.write-hint circle { fill: var(--accent-new, #2a6fdb); stroke: none; }
+.write-said { margin: 0; min-height: 2.8em; max-width: 320px; }
+.outline-switch { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .stroke-svg.writing-area .drawn .wrong { animation: none; opacity: 0.6; }
+}
+
+/* Look-alikes side by side (DICT-23, W61). */
+.alike-list { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; margin: 6px 0 0; padding: 0; }
+.alike-list li { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 104px; text-align: center; }
+.alike-list .alike-char { font-size: 44px; line-height: 1.2; min-width: 72px; height: auto; padding: 4px 8px; box-sizing: border-box; }
+.alike-list span.alike-char { border: 1px solid transparent; }
+.alike-reading { font-size: 14px; }
+.alike-meaning { font-size: 12px; overflow-wrap: anywhere; }

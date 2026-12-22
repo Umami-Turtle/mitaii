@@ -22,6 +22,7 @@ const { correctBlock, restoreBlock, linesOf, splitLine, joinWithNext } = await i
 const { buildWordList, difficultyOf, mergeWordLists, textFingerprint, worthLearning } = await import('../lib/manga/wordlist.ts');
 const { cropAround, cardSize } = await import('../lib/manga/crop.ts');
 const { addReadPages, markPagesOnce, spreadsOf, spreadOf, pageChars, clampPage } = await import('../lib/manga/progress.ts');
+const { RarError } = await import('../lib/manga/unrar.ts');
 const { importManga, planImport, nameOf } = await import('../lib/manga/import.ts');
 const store = await import('../lib/manga/store.ts');
 const { emptyMangaReading } = await import('../lib/manga/library.ts');
@@ -201,9 +202,9 @@ describe('importing (MANGA-01, MANGA-14)', () => {
     expect(broken.problems.map((p) => p.reason)).toEqual(['mokuroBroken']);
   });
 
-  it('refuses CBR with a reason, and stops cleanly when cancelled', async () => {
-    const result = await importManga([{ file: new File(['Rar!'], 'a.cbr'), path: 'a.cbr' }], { lang: 'ja' });
-    expect(result.problems).toEqual([{ name: 'a.cbr', reason: 'cbr' }]);
+  it('says why a broken CBR is refused, and stops cleanly when cancelled', async () => {
+    const result = await importManga([{ file: new File(['Rar!'], 'a.cbr'), path: 'a.cbr' }], { lang: 'ja', openRar: async () => { throw new RarError('broken'); } });
+    expect(result.problems).toEqual([{ name: 'a.cbr', reason: 'cbrBroken' }]);
     const controller = new AbortController();
     const many = cbz(Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`${i}.png`, png(10, 10)])));
     const stopped = await importManga([{ file: many, path: 'big.cbz' }], { lang: 'ja', signal: controller.signal, onProgress: (p) => p.page === 5 && controller.abort() });

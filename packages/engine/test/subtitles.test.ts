@@ -57,7 +57,8 @@ describe('formats', () => {
     expect(file).toMatchObject({ format: 'ass', encoding: 'UTF-16LE', encodingSource: 'bom', framerateAssumed: false });
     expect(file.cues).toEqual([
       { startMs: 1000, endMs: 3000, text: 'お前はもう\n死んでいる。', style: 'Default' },
-      { startMs: 4000, endMs: 6000, text: 'ラーメン屋', style: 'Sign' },
+      // Written at the top left by \pos: a sign, with its place as shares of the picture.
+      { startMs: 4000, endMs: 6000, text: 'ラーメン屋', style: 'Sign', role: 'sign', place: { an: 2, x: 0.026, y: 0.035 } },
     ]);
   });
 

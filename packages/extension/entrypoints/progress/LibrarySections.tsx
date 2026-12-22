@@ -9,12 +9,13 @@
  *   message about a missed day.
  */
 import { Button } from '@ui-sdk/react/button';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
 import { NumberInput, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from '@ui-sdk/react/number-input';
 import { Progress, ProgressIndicator, ProgressTrack } from '@ui-sdk/react/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { formatDate, formatNumber } from '../../lib/i18n/format.ts';
 import { getLocale } from '../../lib/i18n/core.ts';
 import { useT } from '../../lib/i18n/react.tsx';
@@ -24,7 +25,7 @@ import { library } from '../../lib/library/client.ts';
 import type { GoalKind, GoalProgress } from '../../lib/library/goals.ts';
 import type { LibraryProgress, TimeView } from '../../lib/library/service.ts';
 import { dayMinutes, TIME_KINDS, type ManualEntry, type TimeKind } from '../../lib/library/timelog.ts';
-import { DifficultyChip, formatMinutes, percent } from '../../lib/library/ui.tsx';
+import { DifficultyChip, formatMinutes, percent, roughPercent } from '../../lib/library/ui.tsx';
 
 const libraryUrl = 'library.html';
 const dayDate = (day: string) => {
@@ -53,6 +54,19 @@ function ShareBars({ weeks, label }: { weeks: LibraryProgress['series'][number][
   );
 }
 
+/** Shows and books on the first screen; the others open below. */
+const FIRST_SHOWS = 4;
+
+/** W64: what is not used every time, behind one line that opens it. */
+function Second({ label, children, open, onOpenChange }: { label: string; children: ReactNode; open?: boolean; onOpenChange?: (open: boolean) => void }) {
+  return (
+    <Collapsible className="second-level" {...(open !== undefined && { open, onOpenChange })}>
+      <CollapsibleTrigger>{label}</CollapsibleTrigger>
+      <CollapsiblePanel>{children}</CollapsiblePanel>
+    </Collapsible>
+  );
+}
+
 export function ShowsSection({ lang, refresh = 0 }: { lang: string; refresh?: number }) {
   const t = useT();
   const [progress, setProgress] = useState<LibraryProgress>();
@@ -60,6 +74,16 @@ export function ShowsSection({ lang, refresh = 0 }: { lang: string; refresh?: nu
     void library.progress(lang).then(setProgress, () => setProgress({ series: [], listenedMinutes: 0, readMinutes: 0, pagesRead: 0, mangaPages: 0 }));
   }, [lang, refresh]);
   if (!progress) return null;
+  const more = progress.series.slice(FIRST_SHOWS);
+  const show = (s: LibraryProgress['series'][number]) => (
+    <li key={s.series} className="show">
+      <p>
+        <span lang={lang}>{t('library.progress.now', { percent: percent(s.now.total ? s.now.known / s.now.total : 0), title: s.title })}</span> <DifficultyChip coverage={s.now} pace={s.pace} />
+        {s.ear !== undefined && <span className="muted show-ear"> {t('practice.ear.share', { percent: roughPercent(s.ear) })}</span>}
+      </p>
+      <ShareBars weeks={s.weeks} label={t('library.progress.chart', { title: s.title })} />
+    </li>
+  );
   return (
     <section className="shows" aria-labelledby="shows-title">
       <h2 id="shows-title">{t('library.progress.title')}</h2>
@@ -68,16 +92,13 @@ export function ShowsSection({ lang, refresh = 0 }: { lang: string; refresh?: nu
         <li>{t('library.progress.pages', { books: formatNumber(progress.pagesRead), manga: formatNumber(progress.mangaPages) })}</li>
       </ul>
       {!progress.series.length && <p className="muted">{t('library.progress.none')}</p>}
-      <ul className="show-list">
-        {progress.series.map((s) => (
-          <li key={s.series} className="show">
-            <p>
-              <span lang={lang}>{t('library.progress.now', { percent: percent(s.now.total ? s.now.known / s.now.total : 0), title: s.title })}</span> <DifficultyChip coverage={s.now} />
-            </p>
-            <ShareBars weeks={s.weeks} label={t('library.progress.chart', { title: s.title })} />
-          </li>
-        ))}
-      </ul>
+      <ul className="show-list">{progress.series.slice(0, FIRST_SHOWS).map(show)}</ul>
+      {more.length > 0 && (
+        <Second label={t('practice.progress.moreShows', { count: more.length })}>
+          <ul className="show-list">{more.map(show)}</ul>
+        </Second>
+      )}
+      {progress.series.some((s) => s.ear !== undefined) && <p className="muted lib-note">{t('practice.ear.how')}</p>}
       <p>
         <Button data-variant="ghost" render={<a href={libraryUrl} />}>
           {t('library.progress.openLibrary')}
@@ -97,7 +118,7 @@ function ManualForm({ lang, onAdded }: { lang: string; onAdded: (entry: ManualEn
   return (
     <form
       className="time-form"
-      aria-labelledby="time-add-title"
+      aria-label={t('library.time.add')}
       onSubmit={(e) => {
         e.preventDefault();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !minutes || minutes <= 0) return setProblem(t('library.time.bad'));
@@ -109,7 +130,6 @@ function ManualForm({ lang, onAdded }: { lang: string; onAdded: (entry: ManualEn
         });
       }}
     >
-      <h3 id="time-add-title">{t('library.time.add')}</h3>
       <p className="muted">{t('library.time.addHint')}</p>
       <div className="time-fields">
         <Field>
@@ -196,13 +216,15 @@ export function TimeSection({ lang, onChange }: { lang: string; onChange?: () =>
           })}
         </ol>
       </figure>
-      <ManualForm
-        lang={lang}
-        onAdded={(entry) => {
-          setStatus({ text: t('library.time.added', { time: formatMinutes(entry.minutes), kind: kindName(t, entry.kind) }) });
-          changed();
-        }}
-      />
+      <Second label={t('library.time.add')}>
+        <ManualForm
+          lang={lang}
+          onAdded={(entry) => {
+            setStatus({ text: t('library.time.added', { time: formatMinutes(entry.minutes), kind: kindName(t, entry.kind) }) });
+            changed();
+          }}
+        />
+      </Second>
       <div role="status" className="time-status">
         {status && (
           <p>
@@ -223,8 +245,7 @@ export function TimeSection({ lang, onChange }: { lang: string; onChange?: () =>
         )}
       </div>
       {view.manual.length > 0 && (
-        <>
-          <h3>{t('library.time.manual')}</h3>
+        <Second label={t('practice.progress.manual', { count: view.manual.length })}>
           <ul className="manual-list">
             {view.manual.map((e) => (
               <li key={e.id}>
@@ -245,7 +266,7 @@ export function TimeSection({ lang, onChange }: { lang: string; onChange?: () =>
               </li>
             ))}
           </ul>
-        </>
+        </Second>
       )}
     </section>
   );
@@ -350,13 +371,12 @@ function GoalForm({ lang, onSaved }: { lang: string; onSaved: () => void }) {
   return (
     <form
       className="goal-form"
-      aria-labelledby="goal-add-title"
+      aria-label={t('library.goals.add')}
       onSubmit={(e) => {
         e.preventDefault();
         save();
       }}
     >
-      <h3 id="goal-add-title">{t('library.goals.add')}</h3>
       <div className="time-fields">
         <Field>
           <FieldLabel>{t('library.goals.kind')}</FieldLabel>
@@ -428,6 +448,7 @@ function GoalForm({ lang, onSaved }: { lang: string; onSaved: () => void }) {
 export function GoalsSection({ lang, refresh }: { lang: string; refresh?: number }) {
   const t = useT();
   const [goals, setGoals] = useState<GoalProgress[]>();
+  const [adding, setAdding] = useState(false);
   const load = useCallback(() => void library.goals(lang).then(setGoals, () => setGoals([])), [lang]);
   useEffect(load, [load, refresh]);
   if (!goals) return null;
@@ -441,7 +462,15 @@ export function GoalsSection({ lang, refresh }: { lang: string; refresh?: number
           <GoalItem key={g.goal.id} g={g} onRemove={() => void library.removeGoal(g.goal.id).then(load)} onNewDate={(by) => void library.saveGoal({ ...g.goal, by } as never).then(load)} />
         ))}
       </ul>
-      <GoalForm lang={lang} onSaved={load} />
+      <Second label={t('library.goals.add')} open={adding} onOpenChange={setAdding}>
+        <GoalForm
+          lang={lang}
+          onSaved={() => {
+            setAdding(false);
+            load();
+          }}
+        />
+      </Second>
     </section>
   );
 }

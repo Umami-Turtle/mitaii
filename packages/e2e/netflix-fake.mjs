@@ -27,7 +27,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { setUp, sleep } from './lib/harness.mjs';
 
-const PORT = 8767;
+const PORT = process.env.E2E_SITE_PORT ? Number(process.env.E2E_SITE_PORT) + 140 : 8767;
 const browserName = process.argv[2];
 // netflix.com is on the browsers' HSTS preload lists, so they ask for https. Chromium is given a
 // throwaway self-signed certificate and told to accept it; Firefox can turn the preload list off and

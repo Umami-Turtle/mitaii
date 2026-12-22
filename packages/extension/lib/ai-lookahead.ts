@@ -35,8 +35,8 @@ export class AiLookahead {
   refresh(): Promise<void> {
     this.ready = callAi({ type: 'ai:status' }).then(
       (status) => {
-        this.enabled = status.enabled && !status.problem;
-        this.precompute = this.enabled && status.precompute;
+        this.enabled = Boolean(status?.enabled && !status.problem);
+        this.precompute = this.enabled && Boolean(status?.precompute);
       },
       () => {
         this.enabled = false;

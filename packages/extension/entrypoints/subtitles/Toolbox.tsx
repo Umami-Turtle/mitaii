@@ -17,11 +17,12 @@ import { browser } from 'wxt/browser';
 import { languageName } from '../../lib/i18n/format.ts';
 import { useLocale, useT } from '../../lib/i18n/react.tsx';
 import { machineKind } from '../../lib/overlay/machine.ts';
-import { DEFAULT_TOOLBOX, loadToolbox, saveToolbox, TOOLBOX_KEY, type SilenceHow, type SilenceWhen, type ToolboxSettings } from '../../lib/overlay/toolbox.ts';
+import { DEFAULT_TOOLBOX, loadToolbox, offerReadyFor, readyOffered, saveToolbox, TOOLBOX_KEY, TOOLBOX_MEMORY_KEY, type SilenceHow, type SilenceWhen, type ToolboxSettings } from '../../lib/overlay/toolbox.ts';
 import { mayBeVertical, toggleVertical, verticalFor } from '../../lib/overlay/vertical.ts';
 import type { SessionCommand, SessionState, SourceInfo } from '../../lib/protocol.ts';
 import { displayKey, resolveKeys, SHORTCUT_INFO, type ShortcutAction } from '../../lib/shortcuts.ts';
 import { DEFAULT_WATCHING, loadWatching, type WatchSettings } from '../../lib/watching.ts';
+import { ListenFirstKinds } from '../options/sections/ListenFirstKinds.tsx'; // W63 (SUB-79)
 
 /** ACQ-08: a track made by speech recognition or read from the picture says so in the list. */
 export function MachineBadge({ source }: { source: SourceInfo }) {
@@ -29,7 +30,7 @@ export function MachineBadge({ source }: { source: SourceInfo }) {
   return machineKind(source) ? <span className="badge machine">{t('subToolsPages.machine')}</span> : null;
 }
 
-function useStoredValue<V>(key: string, load: () => Promise<V>, initial: V): V {
+function useStoredValue<V>(key: string, load: () => Promise<V>, initial: V, of?: string): V {
   const [value, setValue] = useState<V>(initial);
   useEffect(() => {
     let alive = true;
@@ -43,7 +44,7 @@ function useStoredValue<V>(key: string, load: () => Promise<V>, initial: V): V {
       alive = false;
       browser.storage.onChanged.removeListener(onChange);
     };
-  }, [key]);
+  }, [key, of]);
   return value;
 }
 
@@ -68,6 +69,9 @@ export function Toolbox({ state, lang, run, onError }: { state: SessionState; la
   const settings = useStoredValue<ToolboxSettings>(TOOLBOX_KEY, loadToolbox, DEFAULT_TOOLBOX);
   const watching = useStoredValue<WatchSettings>('watching', loadWatching, DEFAULT_WATCHING);
   const [saved, setSaved] = useState('');
+  // W63 (DISC-03): getting ready turned off for this series, to turn it on again.
+  const series = state.memory?.episode != null ? state.memory.titleId : undefined;
+  const readyHere = useStoredValue<boolean>(TOOLBOX_MEMORY_KEY, () => (series ? readyOffered(series) : Promise.resolve(true)), true, series);
   const keys = resolveKeys(watching.shortcuts);
   const key = (action: ShortcutAction) => displayKey(keys.get(action) ?? SHORTCUT_INFO[action].key);
   const save = (patch: Partial<ToolboxSettings>) => void saveToolbox(patch).catch((e: unknown) => onError(String(e)));
@@ -178,6 +182,44 @@ export function Toolbox({ state, lang, run, onError }: { state: SessionState; la
             <SwitchThumb />
           </Switch>
         </Field>
+        {/* W63: SUB-23, DISC-03, ACQ-09 */}
+        <Field className="setting-row">
+          <div>
+            <FieldLabel>{t('watchMorePages.signs')}</FieldLabel>
+            <FieldDescription className="muted">{t('watchMorePages.signsNote')}</FieldDescription>
+          </div>
+          <Switch checked={settings.signs} onCheckedChange={(signs) => save({ signs })}>
+            <SwitchThumb />
+          </Switch>
+        </Field>
+        <Field className="setting-row">
+          <div>
+            <FieldLabel>{t('watchMorePages.ready')}</FieldLabel>
+            <FieldDescription className="muted">{t('watchMorePages.readyNote')}</FieldDescription>
+          </div>
+          <Switch checked={settings.offerReady} onCheckedChange={(offerReady) => save({ offerReady })}>
+            <SwitchThumb />
+          </Switch>
+        </Field>
+        {settings.offerReady && series && !readyHere && (
+          <Field className="setting-row">
+            <FieldLabel>{t('watchMorePages.readyHere')}</FieldLabel>
+            <Switch checked={false} onCheckedChange={() => void offerReadyFor(series, true).catch(fail)}>
+              <SwitchThumb />
+            </Switch>
+          </Field>
+        )}
+        <Field className="setting-row">
+          <div>
+            <FieldLabel>{t('watchMorePages.saying')}</FieldLabel>
+            <FieldDescription className="muted">{t('watchMorePages.sayingNote')}</FieldDescription>
+          </div>
+          <Switch checked={settings.markSaying} onCheckedChange={(markSaying) => save({ markSaying })}>
+            <SwitchThumb />
+          </Switch>
+        </Field>
+        {/* W63 (SUB-79): only where listen-first is on, they change nothing otherwise */}
+        {watching.listenFirst && <ListenFirstKinds />}
         {mayBeVertical(lang) && (
           <Field className="setting-row">
             <FieldLabel>

@@ -55,7 +55,7 @@ export interface Index {
   format: number;
   created: string;
   base: string;
-  languages: { lang: string; version: string; size: number; unpackedSize?: number; files: IndexFile[] }[];
+  languages: { lang: string; version: string; size: number; unpackedSize?: number; files: IndexFile[]; /** W64 (SRS-32): files fetched only when asked for. */ extras?: IndexFile[] }[];
 }
 
 const USAGE = 'usage: bun run packs:publish -- --repo <owner/name> [--dry-run] [--skip-build] [--date YYYY-MM-DD] [--dist <dir>] [de|ja|zh|es|fr|ru|ko|ar|th|…]...';
@@ -106,7 +106,7 @@ export function indexUrl(repo: string): string {
 
 /** The files uploaded to the dated release: every pack file, the licences and the index itself. */
 export function releaseFiles(index: Index): string[] {
-  return [...index.languages.flatMap((p) => p.files.map((f) => f.asset)), 'LICENSES.md', 'packs.json'];
+  return [...index.languages.flatMap((p) => [...p.files, ...(p.extras ?? [])].map((f) => f.asset)), 'LICENSES.md', 'packs.json'];
 }
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
@@ -120,7 +120,7 @@ export function verifyDist(dist: string, index: Index): string[] {
   const problems: string[] = [];
   if (!existsSync(join(dist, 'LICENSES.md'))) problems.push('LICENSES.md is missing');
   for (const pack of index.languages) {
-    for (const f of pack.files) {
+    for (const f of [...pack.files, ...(pack.extras ?? [])]) {
       const at = join(dist, f.asset);
       if (!existsSync(at)) {
         problems.push(`${f.asset}: missing`);

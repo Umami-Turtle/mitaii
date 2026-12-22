@@ -200,6 +200,12 @@ impl Language {
         to_json(&self.0.entries(ids))
     }
 
+    /// W60 (KNOW-15): the knowledge item of each entry, as a JSON array; "" for an unknown id.
+    #[wasm_bindgen(js_name = itemKeys)]
+    pub fn item_keys(&self, ids: &[u32]) -> Result<String, JsError> {
+        to_json(&self.0.item_keys(ids))
+    }
+
     /// Looks up written forms (a JSON array of strings). Returns a JSON object
     /// from each form that was found to its entries.
     pub fn lookup(&self, keys: &str) -> Result<String, JsError> {
@@ -525,6 +531,16 @@ pub fn align_to_speech(
         &spans,
         &align_options(options)?,
     ))
+}
+
+/// W63 (ACQ-23): cues (JSON) against the speech found in the stretches of the
+/// video heard so far (both JSON `[{ startMs, endMs }]`). Returns a `HeardCheck` as JSON.
+#[wasm_bindgen(js_name = checkHeard)]
+pub fn check_heard(cues: &str, heard: &str, speech: &str) -> Result<String, JsError> {
+    let cues: Vec<subtitles::Cue> = from_json(cues)?;
+    let heard: Vec<Span> = from_json(heard)?;
+    let speech: Vec<Span> = from_json(speech)?;
+    to_json(&subtitles::heard::check_heard(&cues, &heard, &speech))
 }
 
 /// Cues (JSON) moved as an alignment (JSON) says, as JSON.

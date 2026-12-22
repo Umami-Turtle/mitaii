@@ -4,7 +4,8 @@
  * (DISC-08); listening drills on lines already heard (LISTEN-03); and the two minutes of priming before
  * an episode (DISC-03). Opened from the toolbar popup and the progress page.
  *
- * The address says what is shown: `#words=<series>`, `#search=<text>`, `#drills`, `#prime=<source>`.
+ * The address says what is shown: `#words=<series>`, `#search=<text>`, `#drills`, `#drills=missed` (W64), `#prime=<source>`,
+ * `#ready` (W63: the video waiting in its tab).
  */
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { useCallback, useEffect, useState } from 'react';
@@ -16,7 +17,9 @@ import { loadSettings } from '../../lib/protocol.ts';
 import { Drills } from './Drills.tsx';
 import { Entries } from './Entries.tsx';
 import { Prime } from './Prime.tsx';
+import { Ready } from './Ready.tsx'; // W63
 import { SearchView } from './Search.tsx';
+import { ToneDrill } from './ToneDrill.tsx'; // W61
 import { WordLists } from './WordLists.tsx';
 
 export type Tab = 'all' | 'words' | 'search' | 'drills';
@@ -26,6 +29,10 @@ export interface Route {
   series?: string;
   query?: string;
   prime?: string;
+  /** W64 (KNOW-27): drills on lines with words often missed by ear. */
+  missed?: boolean;
+  /** W63: priming for the video waiting in its tab. */
+  ready?: boolean;
 }
 
 export function parseRoute(hash: string): Route {
@@ -33,17 +40,19 @@ export function parseRoute(hash: string): Route {
   const [name, ...rest] = h.split('=');
   const value = rest.length ? decodeURIComponent(rest.join('=')) : undefined;
   if (name === 'prime' && value) return { tab: 'all', prime: value };
+  if (name === 'ready') return { tab: 'all', ready: true }; // W63
   if (name === 'words') return { tab: 'words', ...(value && { series: value }) };
   if (name === 'search') return { tab: 'search', ...(value && { query: value }) };
-  if (name === 'drills') return { tab: 'drills' };
+  if (name === 'drills') return { tab: 'drills', ...(value === 'missed' && { missed: true }) };
   return { tab: 'all' };
 }
 
 export function routeHash(route: Route): string {
   if (route.prime) return `#prime=${encodeURIComponent(route.prime)}`;
+  if (route.ready) return '#ready'; // W63
   if (route.tab === 'words') return route.series ? `#words=${encodeURIComponent(route.series)}` : '#words';
   if (route.tab === 'search') return route.query ? `#search=${encodeURIComponent(route.query)}` : '#search';
-  if (route.tab === 'drills') return '#drills';
+  if (route.tab === 'drills') return route.missed ? '#drills=missed' : '#drills';
   return '';
 }
 
@@ -95,6 +104,7 @@ export function LibraryPage() {
 
   if (!lang) return <main className="library-page"><p className="muted" role="status">{t('library.loading')}</p></main>;
 
+  if (route.ready) return <Ready onDone={() => go({ tab: 'all' })} />; // W63
   if (route.prime) return <Prime lang={lang} source={route.prime} onDone={() => go({ tab: 'all' })} />;
 
   return (
@@ -116,7 +126,9 @@ export function LibraryPage() {
         <TabsPanel value="all">{route.tab === 'all' && <Entries lang={lang} refresh={indexed} onWords={(series) => go({ tab: 'words', series })} onPrime={(prime) => go({ tab: 'all', prime })} />}</TabsPanel>
         <TabsPanel value="words">{route.tab === 'words' && <WordLists lang={lang} refresh={indexed} series={route.series} onSeries={(series) => go({ tab: 'words', series })} />}</TabsPanel>
         <TabsPanel value="search">{route.tab === 'search' && <SearchView lang={lang} refresh={indexed} query={route.query} onQuery={(query) => go({ tab: 'search', query })} />}</TabsPanel>
-        <TabsPanel value="drills">{route.tab === 'drills' && <Drills lang={lang} />}</TabsPanel>
+        <TabsPanel value="drills">
+          {route.tab === 'drills' && !route.missed && <ToneDrill lang={lang} />}
+          {route.tab === 'drills' && <Drills lang={lang} missed={route.missed} onMissed={(missed) => go({ tab: 'drills', missed })} />}</TabsPanel>
       </Tabs>
     </main>
   );

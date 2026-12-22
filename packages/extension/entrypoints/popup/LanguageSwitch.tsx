@@ -1,22 +1,75 @@
 /**
- * W56 (LANG-12) in the toolbar popup: the learner's languages as one-click buttons with what is due in
- * each, and the offer to switch when what is on screen is in another language ("This looks like
+ * LANG-12 in the toolbar popup: the language being learned, in the header. Its list has the learner's
+ * own languages first, with what is due in each, then every other one with how well it is supported
+ * (LANG-02). And the offer to switch when what is on screen is in another language ("This looks like
  * Spanish. Switch?"). Declining is remembered for the tab; switching is undone the same way.
  *
  * What is on screen: the shown subtitle track's language (or its lines, guessed), else the browser's
  * own detection of the page's language (`tabs.detectLanguage`, no permission needed).
  */
 import { Button } from '@ui-sdk/react/button';
+import { Select, SelectContent, SelectGroup, SelectGroupLabel, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
 import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { languageName } from '../../lib/i18n/format.ts';
 import { t } from '../../lib/i18n/index.ts';
 import { useT } from '../../lib/i18n/react.tsx';
+import { LanguageOption, languageItems, useLanguageTiers } from '../../lib/language-choice.tsx';
 import { detectContentLanguage, switchOffer } from '../../lib/language-guess.ts';
-import { decline, declinedIn, loadRecent, RECENT_KEY, switchLanguage, yourLanguages } from '../../lib/language-switch.ts';
+import { decline, declinedIn, loadRecent, yourLanguages } from '../../lib/language-switch.ts';
 import { LANGUAGES } from '../../lib/protocol.ts';
 import type { DueCounts } from '../../lib/review/badge.ts';
 import { trackOfTab } from './VideoEstimate.tsx';
+
+/**
+ * The learner's languages: the active one, those switched to before, and those with cards due. And
+ * the way to tell it of a switch: the stored list is read once, since read again on a switch it
+ * could still be the one from before, without the language just left.
+ */
+export function useYourLanguages(lang: string, due: DueCounts): [string[], (recent: string[]) => void] {
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => {
+    void loadRecent().then(setRecent);
+  }, []);
+  return [yourLanguages(lang, recent, due), setRecent];
+}
+
+export function LanguagePicker({ lang, mine, due, onSwitch }: { lang: string; mine: string[]; due: DueCounts; onSwitch: (lang: string) => void }) {
+  useT();
+  const tiers = useLanguageTiers(LANGUAGES.map((l) => l.code));
+  const option = (code: string) => {
+    const count = (due[code]?.due ?? 0) + (due[code]?.fresh ?? 0);
+    return (
+      <SelectItem key={code} value={code} label={languageName(code)}>
+        <LanguageOption code={code} support={tiers[code]} extra={count ? ` · ${t('langSwitch.due', { count })}` : ''} />
+      </SelectItem>
+    );
+  };
+  const others = LANGUAGES.map((l) => l.code).filter((code) => !mine.includes(code));
+  return (
+    <Select value={lang} items={languageItems()} onValueChange={(value) => value && value !== lang && onSwitch(String(value))}>
+      <SelectTrigger className="language" aria-label={t('popup.learning')}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align="end">
+        {mine.length > 1 ? (
+          <>
+            <SelectGroup>
+              <SelectGroupLabel>{t('langSwitch.yours')}</SelectGroupLabel>
+              {mine.map(option)}
+            </SelectGroup>
+            <SelectGroup>
+              <SelectGroupLabel>{t('langSwitch.others')}</SelectGroupLabel>
+              {others.map(option)}
+            </SelectGroup>
+          </>
+        ) : (
+          LANGUAGES.map((l) => option(l.code))
+        )}
+      </SelectContent>
+    </Select>
+  );
+}
 
 /** The language of the active tab's content, if it can be told. */
 async function contentLanguage(tabId: number): Promise<ReturnType<typeof detectContentLanguage>> {
@@ -30,27 +83,9 @@ async function contentLanguage(tabId: number): Promise<ReturnType<typeof detectC
   return detectContentLanguage({ pageLang: page });
 }
 
-export function LanguageSwitch({ lang, nativeLang, due, onSwitch }: { lang: string; nativeLang: string; due: DueCounts; onSwitch: (lang: string) => void }) {
+export function LanguageOffer({ lang, nativeLang, onSwitch }: { lang: string; nativeLang: string; onSwitch: (lang: string) => void }) {
   useT();
-  const [recent, setRecent] = useState<string[]>([]);
   const [offer, setOffer] = useState<{ tabId: number; lang: string }>();
-  const [shortcut, setShortcut] = useState<string>();
-  useEffect(() => {
-    void (browser as Partial<typeof browser> | undefined)?.commands
-      ?.getAll?.()
-      .then((all) => setShortcut(all.find((c) => c.name === 'switch-language')?.shortcut || undefined))
-      .catch(() => {});
-  }, []);
-  useEffect(() => {
-    void loadRecent().then(setRecent);
-    // The language list above saves the recent languages too, a moment after the choice.
-    const changed = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-      if (area === 'local' && RECENT_KEY in changes) void loadRecent().then(setRecent);
-    };
-    const events = (browser as Partial<typeof browser> | undefined)?.storage?.onChanged;
-    events?.addListener(changed);
-    return () => events?.removeListener(changed);
-  }, [lang]);
   useEffect(() => {
     let live = true;
     setOffer(undefined);
@@ -65,58 +100,24 @@ export function LanguageSwitch({ lang, nativeLang, due, onSwitch }: { lang: stri
       live = false;
     };
   }, [lang, nativeLang]);
-
-  const go = (to: string) => {
-    void switchLanguage(to, lang).then(setRecent, () => {});
-    onSwitch(to);
-  };
-  const mine = yourLanguages(lang, recent, due);
-
+  if (!offer) return null;
   return (
-    <>
-      {offer && (
-        <section className="language-offer" aria-live="polite">
-          <p>{t('langSwitch.offer', { language: languageName(offer.lang) })}</p>
-          <div className="row">
-            <Button data-variant="solid" onClick={() => go(offer.lang)}>
-              {t('langSwitch.switch', { language: languageName(offer.lang) })}
-            </Button>
-            <Button
-              data-variant="ghost"
-              onClick={() => {
-                void decline(offer.tabId, offer.lang);
-                setOffer(undefined);
-              }}
-            >
-              {t('langSwitch.notNow')}
-            </Button>
-          </div>
-        </section>
-      )}
-      {mine.length > 1 && (
-        <section className="your-languages" aria-label={t('langSwitch.yours')}>
-          <span className="muted">{t('langSwitch.yours')}</span>
-          <div className="row">
-            {mine.map((code) => {
-              const d = due[code];
-              const count = (d?.due ?? 0) + (d?.fresh ?? 0);
-              return (
-                <Button
-                  key={code}
-                  data-variant={code === lang ? 'solid' : 'outline'}
-                  aria-pressed={code === lang}
-                  aria-label={t('langSwitch.choose', { language: languageName(code) }) + (count ? `, ${t('langSwitch.due', { count })}` : '')}
-                  onClick={() => code !== lang && go(code)}
-                >
-                  {languageName(code)}
-                  {count > 0 && <span className="due-count"> · {count}</span>}
-                </Button>
-              );
-            })}
-          </div>
-          {shortcut && <span className="muted">{t('langSwitch.shortcut', { key: shortcut })}</span>}
-        </section>
-      )}
-    </>
+    <section className="notice language-offer" aria-live="polite">
+      <p>{t('langSwitch.offer', { language: languageName(offer.lang) })}</p>
+      <div className="actions">
+        <Button data-variant="solid" onClick={() => onSwitch(offer.lang)}>
+          {t('langSwitch.switch', { language: languageName(offer.lang) })}
+        </Button>
+        <Button
+          data-variant="ghost"
+          onClick={() => {
+            void decline(offer.tabId, offer.lang);
+            setOffer(undefined);
+          }}
+        >
+          {t('langSwitch.notNow')}
+        </Button>
+      </div>
+    </section>
   );
 }

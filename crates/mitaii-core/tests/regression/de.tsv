@@ -1,0 +1,301 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+10433888	Pfirsichbaeumchen	Geh ins Haus und hilf deiner Mutter!	Geh{gehen/verb} ins{/prep} Haus{/noun} und{/conj} hilf{helfen/verb} deiner{dein/det} Mutter{/noun}
+2316037	Tamy	Der geschickte Arzt konnte viele Krankheiten heilen.	Der{der/article} geschickte{geschickt/adj} Arzt{/noun} konnte{können/verb} viele{viel/det} Krankheiten{Krankheit/noun} heilen{/verb}
+12515647	Tom9358	Wem der Schuh passt, der zieht ihn sich an.	Wem{wer/pron} der{/article} Schuh{/noun} passt{passen/verb} der{/pron} zieht{anziehen/verb} ihn{/pron} sich{/pron} an{anziehen/verb}
+3466324	raggione	Mathematik war noch nie meine Stärke.	Mathematik{/noun} war{sein/verb} noch{/adv} nie{/adv} meine{mein/det} Stärke{/noun}
+12549234	Waldelfe	Sie sagten doch, Sie hätten das nicht getan.	Sie{/pron} sagten{sagen/verb} doch{/particle} Sie{/pron} hätten{haben/verb} das{/pron} nicht{/adv} getan{tun/verb}
+12047559	felix63	Diese Frau ist eigentlich nicht ermordet worden.	Diese{dieser/pron} Frau{/noun} ist{sein/verb} eigentlich{/adv} nicht{/adv} ermordet{ermorden/verb} worden{werden/verb}
+11232175	Pfirsichbaeumchen	Woher wusste sie, wo sie mich fände?	Woher{woher/adv} wusste{wissen/verb} sie{/pron} wo{/adv} sie{/pron} mich{ich/pron} fände{finden/verb}
+7589663	Pfirsichbaeumchen	Ich habe in dieser Stadt niemanden.	Ich{ich/pron} habe{haben/verb} in{/prep} dieser{/pron} Stadt{/noun} niemanden{niemand/pron}
+13911481	Ioan_Cristian	Was ist das Datum heute?	Was{was/pron} ist{sein/verb} das{der/article} Datum{/noun} heute{/adv}
+8205369	raggione	Sagen Sie etwas oder nicht?	Sagen{sagen/verb} Sie{/pron} etwas{/pron} oder{/conj} nicht{/adv}
+13930449	maaster	Marias Buttplug leuchtet.	Marias{Maria/name} Buttplug{} leuchtet{leuchten/verb}
+1976519	Zaghawa	Biege links ab, dann siehst du das Café.	Biege{abbiegen/verb} links{/adv} ab{abbiegen/verb} dann{/adv} siehst{sehen/verb} du{/pron} das{der/article} Café{/noun}
+14018222	carlosalberto	Eine Redewendung kann man nicht wörtlich übersetzen.	Eine{ein/article} Redewendung{/noun} kann{können/verb} man{/pron} nicht{/adv} wörtlich{/adv} übersetzen{/verb}
+789227	Pfirsichbaeumchen	Mir ging die Luft aus.	Mir{ich/pron} ging{ausgehen/verb} die{der/article} Luft{/noun} aus{ausgehen/verb}
+11563659	Pfirsichbaeumchen	Die Wellen steigen.	Die{der/article} Wellen{Welle/noun} steigen{/verb}
+1970901	Tamy	Er setzte seiner Laufbahn als Dichter ein jähes Ende.	Er{/pron} setzte{setzen/verb} seiner{sein/det} Laufbahn{/noun} als{/conj} Dichter{/noun} ein{/article} jähes{jäh/adj} Ende{/noun}
+366458	Wolf	Meine Uhr wurde gestohlen.	Meine{mein/det} Uhr{/noun} wurde{werden/verb} gestohlen{stehlen/verb}
+14111118	maaster	Er arbeitet über eine Leihfirma bei MHR.	Er{/pron} arbeitet{arbeiten/verb} über{/prep} eine{ein/article} Leihfirma{} bei{/prep} MHR{}
+9231156	felix63	Maria öffnet die Tür von innen.	Maria{/name} öffnet{öffnen/verb} die{der/article} Tür{/noun} von{/prep} innen{/adv}
+396592	xtofu80	Wem hast du das gegeben?	Wem{wer/pron} hast{haben/verb} du{/pron} das{/pron} gegeben{geben/verb}
+4641030	Tamy	Ich muss den Arzt rufen.	Ich{ich/pron} muss{müssen/verb} den{der/article} Arzt{/noun} rufen{/verb}
+2929744	al_ex_an_der	Der Ungeschickte beneidet den Geschickten.	Der{der/article} Ungeschickte{ungeschickt/adj} beneidet{beneiden/verb} den{der/article} Geschickten{geschickt/adj}
+1603952	Pfirsichbaeumchen	Herr Ogawa kennt diese Gegend gut.	Herr{/noun} Ogawa{} kennt{kennen/verb} diese{dieser/pron} Gegend{/noun} gut{/adj}
+2937264	Esperantostern	Sie hat geführt.	Sie{/pron} hat{haben/verb} geführt{führen/verb}
+6098870	Pfirsichbaeumchen	Kommt ihr von einem anderen Planeten?	Kommt{kommen/verb} ihr{/pron} von{/prep} einem{ein/article} anderen{anderer/adj} Planeten{Planet/noun}
+1892888	Espi	Die Heilmittel helfen der Genesung.	Die{der/article} Heilmittel{/noun} helfen{/verb} der{/article} Genesung{/noun}
+10056141	Melang	Was hast du noch vermisst?	Was{was/pron} hast{haben/verb} du{/pron} noch{/adv} vermisst{vermissen/verb}
+2996795	Pfirsichbaeumchen	Diese Art der Arbeit ist sehr gefährlich.	Diese{dieser/pron} Art{/noun} der{/article} Arbeit{/noun} ist{sein/verb} sehr{/adv} gefährlich{/adj}
+1311342	al_ex_an_der	Adam traf Eva, seine Frau.	Adam{/name} traf{treffen/verb} Eva{/name} seine{sein/det} Frau{/noun}
+14076538	mhr	Der Zar hat drei Söhne.	Der{der/article} Zar{/noun} hat{haben/verb} drei{/num} Söhne{Sohn/noun}
+716511	Manfredo	Wir haben kaum Zeit, unser Frühstück einzunehmen.	Wir{wir/pron} haben{/verb} kaum{/adv} Zeit{/noun} unser{/det} Frühstück{/noun} einzunehmen{einnehmen/verb}
+5804508	list	Warum verpfeifst du den Betrüger nicht?	Warum{warum/adv} verpfeifst{verpfeifen/verb} du{/pron} den{der/article} Betrüger{/noun} nicht{/adv}
+2935004	al_ex_an_der	Vielleicht ging sie an die privaten Adressen der Führer.	Vielleicht{vielleicht/adv} ging{gehen/verb} sie{/pron} an{/prep} die{der/article} privaten{privat/adj} Adressen{Adresse/noun} der{/article} Führer{/noun}
+2826902	Pfirsichbaeumchen	Die sind von selbst darauf gekommen.	Die{der/pron} sind{sein/verb} von{/prep} selbst{/particle} darauf{/adv} gekommen{kommen/verb}
+10573614	Pfirsichbaeumchen	Maria wurde von einem Rettungsschwimmer aus den Fluten geholt.	Maria{/name} wurde{werden/verb} von{/prep} einem{ein/article} Rettungsschwimmer{/noun} aus{/prep} den{der/article} Fluten{Flut/noun} geholt{holen/verb}
+5690062	raggione	Ein Waldlauf täte mir jetzt gut.	Ein{ein/article} Waldlauf{/noun} täte{tun/verb} mir{ich/pron} jetzt{/adv} gut{/adj}
+7922144	manese	Er putzte die Zähne, nackt im Badezimmer.	Er{/pron} putzte{putzen/verb} die{der/article} Zähne{Zahn/noun} nackt{/adj} im{/prep} Badezimmer{/noun}
+2467958	Manfredo	Ich wusste, dass du etwas Großartiges machen würdest.	Ich{ich/pron} wusste{wissen/verb} dass{/conj} du{/pron} etwas{/det} Großartiges{großartig/adj} machen{/verb} würdest{werden/verb}
+9847854	GaryGaryGary	Wer stand an der Spitze der Verschwörung?	Wer{wer/pron} stand{stehen/verb} an{/prep} der{/article} Spitze{/noun} der{/article} Verschwörung{/noun}
+3778658	Esperantostern	Ich beende meine Hausaufgaben.	Ich{ich/pron} beende{beenden/verb} meine{mein/det} Hausaufgaben{/noun}
+643746	Pfirsichbaeumchen	Sie ist in Indien und China gleichermaßen bekannt.	Sie{/pron} ist{sein/verb} in{/prep} Indien{/name} und{/conj} China{/name} gleichermaßen{/adv} bekannt{/adj}
+9767595	Zephyr	Dieses Mädchen ist ein bisschen naiv, was?	Dieses{dieser/pron} Mädchen{/noun} ist{sein/verb} ein{/article} bisschen{/adv} naiv{/adj} was{/pron}
+8866039	wolfgangth	Es ist fast perfekt.	Es{es/pron} ist{sein/verb} fast{/adv} perfekt{/adj}
+10526253	dennylator	Wenn nötig, komme ich mit dir.	Wenn{wenn/conj} nötig{/adj} komme{kommen/verb} ich{/pron} mit{/prep} dir{du/pron}
+4640690	raggione	Dafür kann man dich ins Gefängnis werfen.	Dafür{dafür/adv} kann{können/verb} man{/pron} dich{du/pron} ins{/prep} Gefängnis{/noun} werfen{/verb}
+841457	Esperantostern	Unser Experiment war vergangene Woche ohne Erfolg.	Unser{unser/det} Experiment{/noun} war{sein/verb} vergangene{vergangen/adj} Woche{/noun} ohne{/conj} Erfolg{/noun}
+13282760	Stuhr	Er hat es mit ihr gemacht.	Er{/pron} hat{haben/verb} es{/pron} mit{/prep} ihr{/pron} gemacht{machen/verb}
+6604050	raggione	Der Satz ist nicht sinnvoll.	Der{der/article} Satz{/noun} ist{sein/verb} nicht{/adv} sinnvoll{/adj}
+12670848	Waldelfe	Das kostet viel mehr, als du denkst.	Das{das/pron} kostet{kosten/verb} viel{/pron} mehr{/adv} als{/conj} du{/pron} denkst{denken/verb}
+1284406	Esperantostern	Die Königin hat das Museum besucht.	Die{der/article} Königin{/noun} hat{haben/verb} das{der/article} Museum{/noun} besucht{besuchen/verb}
+4334904	al_ex_an_der	Das ist ein beträchtlicher Geldbetrag	Das{das/pron} ist{sein/verb} ein{/article} beträchtlicher{beträchtlich/adj} Geldbetrag{/noun}
+2040588	Manfredo	Es ist später, als du denkst.	Es{es/pron} ist{sein/verb} später{spät/adj} als{/conj} du{/pron} denkst{denken/verb}
+1849155	Tamy	Schau, es regnet.	Schau{schauen/verb} es{/pron} regnet{regnen/verb}
+6143910	Espi	Niemand sollte Zugang zu einer Massenvernichtungswaffe haben.	Niemand{niemand/pron} sollte{sollen/verb} Zugang{/noun} zu{/prep} einer{ein/article} Massenvernichtungswaffe{/noun} haben{/verb}
+12841465	haciahmet	Soweit ich weiß, ist das mein Stift.	Soweit{soweit/conj} ich{/pron} weiß{wissen/verb} ist{sein/verb} das{/pron} mein{/det} Stift{/noun}
+2997252	pne	Sie mag niemanden und niemand mag sie.	Sie{/pron} mag{mögen/verb} niemanden{niemand/pron} und{/conj} niemand{/pron} mag{mögen/verb} sie{/pron}
+3258888	Pfirsichbaeumchen	„Ich komme wieder.“ – „Gut. Ich freue mich darauf.“	Ich{ich/pron} komme{wiederkommen/verb} wieder{wiederkommen/verb} Gut{gut/adv} Ich{ich/pron} freue{freuen/verb} mich{ich/pron} darauf{/adv}
+3955951	Esperantostern	Nimm nur meine Hand.	Nimm{nehmen/verb} nur{/adv} meine{mein/det} Hand{/noun}
+1907557	Zaghawa	Es waren insgesamt zehn Eier da.	Es{es/pron} waren{sein/verb} insgesamt{/adv} zehn{/num} Eier{Ei/noun} da{/adv}
+11144883	Pfirsichbaeumchen	Sie wird einiges zu erklären haben.	Sie{/pron} wird{werden/verb} einiges{/pron} zu{/prep} erklären{/verb} haben{/verb}
+1134628	Esperantostern	Gehst du dort geschäftlich hin?	Gehst{hingehen/verb} du{/pron} dort{/adv} geschäftlich{/adj} hin{hingehen/verb}
+13632207	mhr	Sie ist eine gute Ärztin.	Sie{/pron} ist{sein/verb} eine{ein/article} gute{gut/adj} Ärztin{/noun}
+6830237	Pfirsichbaeumchen	Ich zündete eine Kerze an, damit wir etwas sähen.	Ich{ich/pron} zündete{anzünden/verb} eine{ein/article} Kerze{/noun} an{anzünden/verb} damit{/conj} wir{/pron} etwas{/pron} sähen{sehen/verb}
+1805429	Tamy	Du musst deine Hände sauber halten.	Du{du/pron} musst{müssen/verb} deine{dein/det} Hände{Hand/noun} sauber{/adj} halten{/verb}
+10063508	wolfgangth	Das ist nicht Ihre Aufgabe.	Das{das/pron} ist{sein/verb} nicht{/adv} Ihre{ihr/det} Aufgabe{/noun}
+8342094	Yorwba	Den ganzen Sommer waren wir dort sehr glücklich.	Den{der/article} ganzen{ganz/adj} Sommer{/noun} waren{sein/verb} wir{/pron} dort{/adv} sehr{/adv} glücklich{/adj}
+1941632	Esperantostern	Bei Geld ist gut wohnen.	Bei{bei/prep} Geld{/noun} ist{sein/verb} gut{/adv} wohnen{/verb}
+1995524	Reini	Morgens trinke ich eine Tasse Tee im Bett.	Morgens{morgens/adv} trinke{trinken/verb} ich{/pron} eine{ein/article} Tasse{/noun} Tee{/noun} im{/prep} Bett{/noun}
+14151445	Waldelfe	Das, was letztens passiert ist, tut mir leid.	Das{das/pron} was{/pron} letztens{/adv} passiert{passieren/verb} ist{sein/verb} tut{leidtun/verb} mir{ich/pron} leid{leidtun/verb}
+13738672	mhr	Bitte antwortet ihnen.	Bitte{bitte/adv} antwortet{antworten/verb} ihnen{sie/pron}
+1935113	Pfirsichbaeumchen	Ich habe meine Familie entehrt.	Ich{ich/pron} habe{haben/verb} meine{mein/det} Familie{/noun} entehrt{entehren/verb}
+10248247	wolfgangth	Warum hast du solche Angst?	Warum{warum/adv} hast{haben/verb} du{/pron} solche{solch/pron} Angst{/noun}
+12441719	maaster	Mehr als die Hälfte des Geldes ist schon weg.	Mehr{mehr/pron} als{/conj} die{der/article} Hälfte{/noun} des{der/article} Geldes{Geld/noun} ist{sein/verb} schon{/adv} weg{/adv}
+741268	Manfredo	Mutter deckte den Tisch für das Abendbrot.	Mutter{/noun} deckte{decken/verb} den{der/article} Tisch{/noun} für{/prep} das{der/article} Abendbrot{/noun}
+2101933	Tamy	Keiner kann Ihnen helfen.	Keiner{keiner/pron} kann{können/verb} Ihnen{Sie/pron} helfen{/verb}
+12447887	Waldelfe	Wir verspäten uns, wenn wir uns nicht beeilen.	Wir{wir/pron} verspäten{/verb} uns{wir/pron} wenn{/conj} wir{/pron} uns{wir/pron} nicht{/adv} beeilen{/verb}
+466215	Espi	Mein Vater ist so alt, dass er schwerhörig ist.	Mein{mein/det} Vater{/noun} ist{sein/verb} so{/adv} alt{/adj} dass{/conj} er{/pron} schwerhörig{/adj} ist{sein/verb}
+397775	xtofu80	Herr Kato ist Lehrer.	Herr{/noun} Kato{} ist{sein/verb} Lehrer{/noun}
+12576758	Waldelfe	Sie wird ihr Heimatland nie wiedersehen.	Sie{/pron} wird{werden/verb} ihr{/det} Heimatland{/noun} nie{/adv} wiedersehen{/verb}
+14031073	maaster	Ich habe ihrem Leben einen Sinn gegeben.	Ich{ich/pron} habe{haben/verb} ihrem{ihr/det} Leben{/noun} einen{ein/article} Sinn{/noun} gegeben{geben/verb}
+12000143	Yorwba	Ein kleiner Stein wurde in unser Lager geworfen.	Ein{ein/article} kleiner{klein/adj} Stein{/noun} wurde{werden/verb} in{/prep} unser{/det} Lager{/noun} geworfen{werfen/verb}
+12902637	carlosalberto	Damals war es Winter.	Damals{damals/adv} war{sein/verb} es{/pron} Winter{/noun}
+12667261	Waldelfe	Hast du mit deinem Namen unterschrieben?	Hast{haben/verb} du{/pron} mit{/prep} deinem{dein/det} Namen{Name/noun} unterschrieben{unterschreiben/verb}
+1866179	Tamy	Ich sage dies aus meinem Herzen.	Ich{ich/pron} sage{sagen/verb} dies{} aus{/prep} meinem{mein/det} Herzen{Herz/noun}
+2483560	Pfirsichbaeumchen	Kaum jemand liest mein Netztagebuch.	Kaum{kaum/adv} jemand{/pron} liest{lesen/verb} mein{/det} Netztagebuch{/noun}
+430910	xtofu80	Sie spielte in diesem Projekt eine wichtige Rolle.	Sie{/pron} spielte{spielen/verb} in{/prep} diesem{dieser/pron} Projekt{/noun} eine{ein/article} wichtige{wichtig/adj} Rolle{/noun}
+13867178	mhr	So hat mich noch keiner genannt.	So{so/adv} hat{haben/verb} mich{ich/pron} noch{/adv} keiner{/pron} genannt{nennen/verb}
+10520836	Yorwba	Wir brauchen Anleitung.	Wir{wir/pron} brauchen{/verb} Anleitung{/noun}
+12541920	Waldelfe	Wir hören erst auf, wenn wir es bekommen.	Wir{wir/pron} hören{aufhören/verb} erst{/adv} auf{aufhören/verb} wenn{/conj} wir{/pron} es{/pron} bekommen{/verb}
+7793457	list	Menschen aus dem Ausland dürfen nicht einreisen.	Menschen{Mensch/noun} aus{/prep} dem{der/article} Ausland{/noun} dürfen{/verb} nicht{/adv} einreisen{/verb}
+441077	Espi	Alle Lichter sind ausgegangen.	Alle{alle/adj} Lichter{Licht/noun} sind{sein/verb} ausgegangen{ausgehen/verb}
+921124	Sudajaengi	Um den sonderbaren Fall zu untersuchen, wurden Detektive angeheuert.	Um{um/prep} den{der/article} sonderbaren{sonderbar/adj} Fall{/noun} zu{/prep} untersuchen{/verb} wurden{werden/verb} Detektive{Detektiv/noun} angeheuert{anheuern/verb}
+13876244	Waldelfe	Wir bewunderten das Monster in all seiner Scheußlichkeit.	Wir{wir/pron} bewunderten{bewundern/verb} das{der/article} Monster{/noun} in{/prep} all{/det} seiner{sein/det} Scheußlichkeit{}
+2150327	Lars224	Lass uns den Wein aufmachen.	Lass{lassen/verb} uns{wir/pron} den{der/article} Wein{/noun} aufmachen{/verb}
+915213	Sudajaengi	Gleich und gleich gesellt sich gern.	Gleich{gleich/adj} und{/conj} gleich{/adv} gesellt{gesellen/verb} sich{/pron} gern{/adv}
+12814997	Waldelfe	Schönheit ist überall.	Schönheit{/noun} ist{sein/verb} überall{/adv}
+663984	bluepie88	Kann ich dich in den nächsten zwanzig Minuten zurückrufen?	Kann{können/verb} ich{/pron} dich{du/pron} in{/prep} den{der/article} nächsten{nah/adj} zwanzig{/num} Minuten{Minute/noun} zurückrufen{/verb}
+11093066	Pfirsichbaeumchen	Alle beide sahen lächerlich aus.	Alle{alle/adj} beide{/pron} sahen{aussehen/verb} lächerlich{/adj} aus{aussehen/verb}
+2064411	Pfirsichbaeumchen	Was weißt du über den Zentralen Nachrichtendienst?	Was{was/pron} weißt{wissen/verb} du{/pron} über{/prep} den{der/article} Zentralen{Zentrale/noun} Nachrichtendienst{/noun}
+12791827	Rovo	Das Problem liegt außerhalb meines Verständnisses.	Das{der/article} Problem{/noun} liegt{liegen/verb} außerhalb{/prep} meines{mein/det} Verständnisses{Verständnis/noun}
+1334330	enteka	Wo Rauch ist, da ist auch Feuer.	Wo{wo/adv} Rauch{/noun} ist{sein/verb} da{/adv} ist{sein/verb} auch{/adv} Feuer{/noun}
+8292240	GuidoW	Wir sind ein wenig spät dran.	Wir{wir/pron} sind{sein/verb} ein{/article} wenig{/adj} spät{/adj} dran{/adv}
+13803395	Biderl	Viele Menschen haben Angst, krank zu werden.	Viele{viel/det} Menschen{Mensch/noun} haben{/verb} Angst{/noun} krank{/adj} zu{/prep} werden{/verb}
+4357057	Adelpa	Je mehr du reist, desto mehr lernst du.	Je{je/adv} mehr{/pron} du{/pron} reist{reisen/verb} desto{/conj} mehr{/pron} lernst{lernen/verb} du{/pron}
+5077598	Esperantostern	Der Schuster trägt oft die schlechtesten Schuhe.	Der{der/article} Schuster{/noun} trägt{tragen/verb} oft{/adv} die{der/article} schlechtesten{schlecht/adj} Schuhe{Schuh/noun}
+2591104	raggione	Ich will nicht, dass du weiter darüber nachdenkst.	Ich{ich/pron} will{wollen/verb} nicht{/adv} dass{/conj} du{/pron} weiter{/adv} darüber{/adv} nachdenkst{nachdenken/verb}
+1745242	al_ex_an_der	Komm, sieh und lach!	Komm{kommen/verb} sieh{sehen/verb} und{/conj} lach{lachen/verb}
+12287135	Adelpa	Das Leben ist das kostbarste aller Güter.	Das{der/article} Leben{/noun} ist{sein/verb} das{der/article} kostbarste{kostbar/adj} aller{all/det} Güter{Gut/noun}
+2461492	Tamy	Das Paar lebte glücklich bis zu seinem Ende.	Das{der/article} Paar{/noun} lebte{leben/verb} glücklich{/adj} bis{/prep} zu{/prep} seinem{sein/det} Ende{/noun}
+12296613	maaster	Ich benötige einflussreiche Freunde.	Ich{ich/pron} benötige{benötigen/verb} einflussreiche{einflussreich/adj} Freunde{/noun}
+12265110	Vortarulo	Sie sind keine Frau.	Sie{/pron} sind{sein/verb} keine{kein/pron} Frau{/noun}
+5369096	Pfirsichbaeumchen	Ich will kein Pferd.	Ich{ich/pron} will{wollen/verb} kein{/pron} Pferd{/noun}
+11605038	chonkiewords	Ich werde noch einen Schritt weiter gehen.	Ich{ich/pron} werde{werden/verb} noch{/adv} einen{ein/article} Schritt{/noun} weiter{/adv} gehen{/verb}
+13379148	Biderl	Ich will es noch mal probieren.	Ich{ich/pron} will{wollen/verb} es{/pron} noch{/adv} mal{/adv} probieren{/verb}
+13025878	Waldelfe	Wir wollen Rache.	Wir{wir/pron} wollen{/verb} Rache{/noun}
+13594067	maaster	Das Gericht hat mir die Hunde zugesprochen.	Das{der/article} Gericht{/noun} hat{haben/verb} mir{ich/pron} die{der/article} Hunde{Hund/noun} zugesprochen{zusprechen/verb}
+3694533	freddy1	Kannst du dich auf sie verlassen?	Kannst{können/verb} du{/pron} dich{du/pron} auf{/prep} sie{/pron} verlassen{/verb}
+11267333	Pfirsichbaeumchen	Können Sie nicht schneller fahren?	Können{können/verb} Sie{/pron} nicht{/adv} schneller{schnell/adj} fahren{/verb}
+14084751	Ioan_Cristian	Wer ist der erfolgreichste Spieler der deutschen Fußballnationalmannschaft?	Wer{wer/pron} ist{sein/verb} der{/article} erfolgreichste{erfolgreich/adj} Spieler{/noun} der{/article} deutschen{deutsch/adj} Fußballnationalmannschaft{/noun}
+7883020	Pfirsichbaeumchen	Ich nehme gerne Kritik an.	Ich{ich/pron} nehme{annehmen/verb} gerne{gern/adv} Kritik{/noun} an{annehmen/verb}
+13000451	mhr	Warum kommt er nicht zum Fest?	Warum{warum/adv} kommt{kommen/verb} er{/pron} nicht{/adv} zum{/prep} Fest{/noun}
+7522830	Pfirsichbaeumchen	Warum trägst du so gerne Hüte?	Warum{warum/adv} trägst{tragen/verb} du{/pron} so{/adv} gerne{gern/adv} Hüte{Hut/noun}
+442195	MUIRIEL	Italien ist ein sehr schönes Land.	Italien{/name} ist{sein/verb} ein{/article} sehr{/adv} schönes{schön/adj} Land{/noun}
+5227195	Pfirsichbaeumchen	Sei ohne Sorgen frohgemut!	Sei{sein/verb} ohne{/conj} Sorgen{Sorge/noun} frohgemut{/adj}
+344293	MUIRIEL	Ich denke, ich werde mich ein bisschen hinlegen.	Ich{ich/pron} denke{denken/verb} ich{/pron} werde{werden/verb} mich{ich/pron} ein{/article} bisschen{/adv} hinlegen{/verb}
+1697354	Pfirsichbaeumchen	Das ist es, was ich ihm gesagt habe.	Das{das/pron} ist{sein/verb} es{/pron} was{/pron} ich{/pron} ihm{er/pron} gesagt{sagen/verb} habe{haben/verb}
+12500840	Waldelfe	Lassen Sie mich und mein Kind in Ruhe!	Lassen{lassen/verb} Sie{/pron} mich{ich/pron} und{/conj} mein{/det} Kind{/noun} in{/prep} Ruhe{/noun}
+2734531	al_ex_an_der	Diese beiden Sprachen unterscheiden sich voneinander sehr.	Diese{dieser/pron} beiden{beide/det} Sprachen{Sprache/noun} unterscheiden{/verb} sich{/pron} voneinander{/adv} sehr{/adv}
+13798943	maaster	Er hat fünf Frauen getötet.	Er{/pron} hat{haben/verb} fünf{/num} Frauen{Frau/noun} getötet{töten/verb}
+3306495	al_ex_an_der	Nachts scheint alles möglich.	Nachts{nachts/adv} scheint{scheinen/verb} alles{/pron} möglich{/adj}
+11217661	Yorwba	Ich will auf das Konzert gehen.	Ich{ich/pron} will{wollen/verb} auf{/prep} das{der/article} Konzert{/noun} gehen{/verb}
+13765926	Biderl	Magst du es, mit anderen Menschen zusammen zu sein?	Magst{mögen/verb} du{/pron} es{/pron} mit{/prep} anderen{anderer/adj} Menschen{Mensch/noun} zusammen{/adv} zu{/prep} sein{/verb}
+6625664	Felixjp	Muss ich nach Boston gehen?	Muss{müssen/verb} ich{/pron} nach{/prep} Boston{} gehen{/verb}
+4034358	pinky	Du kommst aus Peking, richtig?	Du{du/pron} kommst{kommen/verb} aus{/prep} Peking{/name} richtig{/adj}
+2510374	raggione	Das ist genau, was du jetzt brauchst.	Das{das/pron} ist{sein/verb} genau{/adj} was{/pron} du{/pron} jetzt{/adv} brauchst{brauchen/verb}
+2461784	Zaghawa	Das Meeting wurde gestrichen.	Das{der/article} Meeting{/noun} wurde{werden/verb} gestrichen{streichen/verb}
+12516008	Naina	Gib mir die Schere.	Gib{geben/verb} mir{ich/pron} die{der/article} Schere{/noun}
+704275	samueldora	Joe und ich haben gestern einen Löwen gesehen.	Joe{jö/intj} und{/conj} ich{/pron} haben{/verb} gestern{/adv} einen{ein/article} Löwen{Löwe/noun} gesehen{sehen/verb}
+13776114	mhr	Ich bin kein Araber, sondern Kurde.	Ich{ich/pron} bin{sein/verb} kein{/pron} Araber{/noun} sondern{/conj} Kurde{/noun}
+8312723	brauchinet	Dieser Wein ist mir zu Kopf gestiegen.	Dieser{dieser/pron} Wein{/noun} ist{sein/verb} mir{ich/pron} zu{/prep} Kopf{/noun} gestiegen{steigen/verb}
+5030027	al_ex_an_der	Das Wort Evangelium bedeutet gute Nachricht.	Das{der/article} Wort{/noun} Evangelium{/noun} bedeutet{bedeuten/verb} gute{gut/adj} Nachricht{/noun}
+12252152	mhr	Ich mache mir Sorgen wegen meiner Kinder.	Ich{ich/pron} mache{machen/verb} mir{ich/pron} Sorgen{Sorge/noun} wegen{/prep} meiner{mein/det} Kinder{Kind/noun}
+4901520	Zaghawa	Hat sie Familie in Deutschland?	Hat{haben/verb} sie{/pron} Familie{/noun} in{/prep} Deutschland{/name}
+12480243	felix63	Ich werde es bringen.	Ich{ich/pron} werde{werden/verb} es{/pron} bringen{/verb}
+3978058	pullnosemans	Überall auf dem Boden war Blut.	Überall{überall/adv} auf{/prep} dem{der/article} Boden{/noun} war{sein/verb} Blut{/noun}
+8677168	Pfirsichbaeumchen	Es ist schrecklich, so etwas zu sagen.	Es{es/pron} ist{sein/verb} schrecklich{/adj} so{/adv} etwas{/pron} zu{/prep} sagen{/verb}
+8722417	Esperantostern	Geld kann man nicht atmen, trinken oder essen!	Geld{/noun} kann{können/verb} man{/pron} nicht{/adv} atmen{/verb} trinken{/verb} oder{/conj} essen{/verb}
+6321628	Pfirsichbaeumchen	Gut, ich sehe mir diese Dokumente heute an.	Gut{gut/adv} ich{/pron} sehe{ansehen/verb} mir{ich/pron} diese{dieser/pron} Dokumente{Dokument/noun} heute{/adv} an{ansehen/verb}
+562629	ludoviko	Computer werden ständig verbessert.	Computer{/noun} werden{/verb} ständig{/adj} verbessert{verbessern/verb}
+1341582	Pfirsichbaeumchen	Ich arbeite nachts.	Ich{ich/pron} arbeite{arbeiten/verb} nachts{/adv}
+10341554	Pfirsichbaeumchen	Wenn ich etwas wirklich will, gebe ich mir Mühe.	Wenn{wenn/conj} ich{/pron} etwas{/pron} wirklich{/adv} will{wollen/verb} gebe{geben/verb} ich{/pron} mir{ich/pron} Mühe{/noun}
+12547334	Waldelfe	Welche drei Fähigkeiten oder Eigenschaften hättet ihr gern?	Welche{welcher/det} drei{/num} Fähigkeiten{Fähigkeit/noun} oder{/conj} Eigenschaften{Eigenschaft/noun} hättet{haben/verb} ihr{/pron} gern{/adv}
+12188155	Pfirsichbaeumchen	Hast du eine geeignete Wohnung gefunden?	Hast{haben/verb} du{/pron} eine{ein/article} geeignete{geeignet/adj} Wohnung{/noun} gefunden{finden/verb}
+13212873	maaster	Versuch zu schlafen.	Versuch{/noun} zu{/prep} schlafen{/verb}
+7898344	raggione	Schließt eure Tür immer ab.	Schließt{abschließen/verb} eure{euer/det} Tür{/noun} immer{/adv} ab{abschließen/verb}
+13920215	mhr	Niemand, der hier wohnt, ist reich.	Niemand{niemand/pron} der{/pron} hier{/adv} wohnt{wohnen/verb} ist{sein/verb} reich{/adj}
+8014529	Pfirsichbaeumchen	Wart ihr schon einmal so richtig verliebt?	Wart{sein/verb} ihr{/pron} schon{/adv} einmal{/adv} so{/adv} richtig{/adv} verliebt{/adj}
+13950850	Vortarulo	Ich habe bis tief in die Nacht gelesen.	Ich{ich/pron} habe{haben/verb} bis{/prep} tief{/adj} in{/prep} die{der/article} Nacht{/noun} gelesen{lesen/verb}
+13574976	Rovo	Es ist nichts zu bezahlen!	Es{es/pron} ist{sein/verb} nichts{/pron} zu{/prep} bezahlen{/verb}
+5412306	halfdan	Darf ich die Augen nun öffnen?	Darf{dürfen/verb} ich{/pron} die{der/article} Augen{Auge/noun} nun{/adv} öffnen{/verb}
+13284053	Waldelfe	Ich fühlte mich so hilflos.	Ich{ich/pron} fühlte{fühlen/verb} mich{ich/pron} so{/adv} hilflos{/adj}
+2558865	mrtaistoi	Ich verfolge dich nicht.	Ich{ich/pron} verfolge{verfolgen/verb} dich{du/pron} nicht{/adv}
+13784139	Waldelfe	Nicht jeder wird von Gier getrieben.	Nicht{nicht/adv} jeder{/pron} wird{werden/verb} von{/prep} Gier{/noun} getrieben{treiben/verb}
+8918282	Pfirsichbaeumchen	Ich weiß, dass du Lehrerin bist.	Ich{ich/pron} weiß{wissen/verb} dass{/conj} du{/pron} Lehrerin{/noun} bist{sein/verb}
+2197507	Vortarulo	Schick ihn zu mir!	Schick{schicken/verb} ihn{/pron} zu{/prep} mir{ich/pron}
+8868243	Pfirsichbaeumchen	Ich lebe nach dem Motto „Leben und leben lassen“.	Ich{ich/pron} lebe{leben/verb} nach{/prep} dem{der/article} Motto{/noun} Leben{/noun} und{/conj} leben{/verb} lassen{/verb}
+10659249	Yorwba	9 lässt sich ohne Rest durch 3 dividieren.	lässt{lassen/verb} sich{/pron} ohne{/conj} Rest{/noun} durch{/prep} dividieren{/verb}
+4113405	Pfirsichbaeumchen	Ohne deine Hilfe hätte ich das nicht geschafft.	Ohne{ohne/conj} deine{dein/det} Hilfe{/noun} hätte{haben/verb} ich{/pron} das{/pron} nicht{/adv} geschafft{schaffen/verb}
+7354533	Yorwba	Öffnen Sie diese Fenster nicht.	Öffnen{öffnen/verb} Sie{/pron} diese{dieser/pron} Fenster{/noun} nicht{/adv}
+955647	Sudajaengi	Der Misserfolg ist seiner Sorglosigkeit geschuldet.	Der{der/article} Misserfolg{/noun} ist{sein/verb} seiner{sein/det} Sorglosigkeit{/noun} geschuldet{schulden/verb}
+2498225	freddy1	Meine kleine Schwester heiratete bevor sie zwanzig wurde.	Meine{mein/det} kleine{klein/adj} Schwester{/noun} heiratete{heiraten/verb} bevor{/conj} sie{/pron} zwanzig{/num} wurde{werden/verb}
+13830149	carlosalberto	Er klopft immer an die Tür, bevor er eintritt.	Er{/pron} klopft{klopfen/verb} immer{/adv} an{/prep} die{der/article} Tür{/noun} bevor{/conj} er{/pron} eintritt{eintreten/verb}
+646809	Pfirsichbaeumchen	Herr Takahashi gab uns Hausaufgaben auf.	Herr{/noun} Takahashi{} gab{aufgeben/verb} uns{wir/pron} Hausaufgaben{/noun} auf{aufgeben/verb}
+13397188	Waldelfe	Seht euch ruhig um.	Seht{umsehen/verb} euch{ihr/pron} ruhig{/adv} um{umsehen/verb}
+2629561	al_ex_an_der	Und das ist alles, woran Sie sich erinnern?	Und{und/conj} das{/pron} ist{sein/verb} alles{/pron} woran{/adv} Sie{/pron} sich{/pron} erinnern{/verb}
+2450302	freddy1	Warum hast du dich noch nicht ausgezogen?	Warum{warum/adv} hast{haben/verb} du{/pron} dich{du/pron} noch{/adv} nicht{/adv} ausgezogen{ausziehen/verb}
+12377352	mayabe	Vier multipliziert mit zwei macht acht.	Vier{vier/num} multipliziert{multiplizieren/verb} mit{/prep} zwei{/num} macht{machen/verb} acht{/num}
+10314352	Yorwba	Verzeihst du mir?	Verzeihst{verzeihen/verb} du{/pron} mir{ich/pron}
+11772850	Zahia_Ntmazirt	Sie hat mich vor kurzem verraten!	Sie{/pron} hat{haben/verb} mich{ich/pron} vor{/prep} kurzem{kurz/adj} verraten{/verb}
+7909525	Pfirsichbaeumchen	Er sagte mir, er sei verletzt.	Er{/pron} sagte{sagen/verb} mir{ich/pron} er{/pron} sei{sein/verb} verletzt{/adj}
+2514445	al_ex_an_der	In meiner Familie sind wir zu neunt.	In{in/prep} meiner{mein/det} Familie{/noun} sind{sein/verb} wir{/pron} zu{/prep} neunt{}
+10727879	toivo	Wir verfügen über begrenzte Ressourcen.	Wir{wir/pron} verfügen{/verb} über{/adv} begrenzte{begrenzt/adj} Ressourcen{Ressource/noun}
+10242598	wolfgangth	Ich habe versucht, ihm zu helfen.	Ich{ich/pron} habe{haben/verb} versucht{versuchen/verb} ihm{er/pron} zu{/prep} helfen{/verb}
+3127489	al_ex_an_der	Ich hoffe, ich habe alles richtig gemacht.	Ich{ich/pron} hoffe{hoffen/verb} ich{/pron} habe{haben/verb} alles{/pron} richtig{/adv} gemacht{machen/verb}
+4983248	Esperantostern	Sag nicht das Erste, was dir einfällt.	Sag{sagen/verb} nicht{/adv} das{der/article} Erste{/noun} was{/pron} dir{du/pron} einfällt{einfallen/verb}
+8816679	Pfirsichbaeumchen	Kann man sich beim Küssen mit dem Coronavirus anstecken?	Kann{können/verb} man{/pron} sich{/pron} beim{/prep} Küssen{küssen/verb} mit{/prep} dem{der/article} Coronavirus{/noun} anstecken{/verb}
+5908353	list	Ich liege in Morpheus Armen, komm doch morgen wieder!	Ich{ich/pron} liege{liegen/verb} in{/prep} Morpheus{/name} Armen{/noun} komm{wiederkommen/verb} doch{/particle} morgen{/adv} wieder{wiederkommen/verb}
+7720910	manese	Wenn du es probierst, schaffst du es.	Wenn{wenn/conj} du{/pron} es{/pron} probierst{probieren/verb} schaffst{schaffen/verb} du{/pron} es{/pron}
+12275794	mhr	Er raucht nicht mehr.	Er{/pron} raucht{rauchen/verb} nicht{/adv} mehr{/adv}
+12544889	Waldelfe	Schafft ihr das an einem Tag?	Schafft{schaffen/verb} ihr{/pron} das{/pron} an{/prep} einem{ein/article} Tag{/noun}
+816161	Esperantostern	Beeile dich, wir gehen los!	Beeile{beeilen/verb} dich{du/pron} wir{/pron} gehen{losgehen/verb} los{losgehen/verb}
+13709569	Biderl	Ich muss nicht nur eine Sache machen.	Ich{ich/pron} muss{müssen/verb} nicht{/adv} nur{/adv} eine{ein/article} Sache{/noun} machen{/verb}
+2157595	Sirio60	Schönes Wetter, nicht wahr?	Schönes{/noun} Wetter{/noun} nicht{/adv} wahr{/adj}
+812483	stupiddog	Soll ich dir etwas Heißes zum Trinken machen?	Soll{sollen/verb} ich{/pron} dir{du/pron} etwas{/det} Heißes{heiß/adj} zum{/prep} Trinken{/noun} machen{/verb}
+13004974	Vortarulo	Stan tippt, ohne auf die Tastatur zu gucken.	Stan{} tippt{tippen/verb} ohne{/conj} auf{/prep} die{der/article} Tastatur{/noun} zu{/prep} gucken{/verb}
+4527997	Zaghawa	Ich mag es nicht, Schuhe ohne Strümpfe zu tragen.	Ich{ich/pron} mag{mögen/verb} es{/pron} nicht{/adv} Schuhe{Schuh/noun} ohne{/conj} Strümpfe{Strumpf/noun} zu{/prep} tragen{/verb}
+12517607	mayabe	Ich brauche dringend eine Tasse Kaffee.	Ich{ich/pron} brauche{brauchen/verb} dringend{/adj} eine{ein/article} Tasse{/noun} Kaffee{/noun}
+444737	Pfirsichbaeumchen	Du singst immer.	Du{du/pron} singst{singen/verb} immer{/adv}
+8824360	wolfgangth	Ich kann dich jetzt nicht sehen.	Ich{ich/pron} kann{können/verb} dich{du/pron} jetzt{/adv} nicht{/adv} sehen{/verb}
+2575807	al_ex_an_der	Für dich ist es Zeit, zu Mittag zu essen.	Für{für/prep} dich{du/pron} ist{sein/verb} es{/pron} Zeit{/noun} zu{/prep} Mittag{/noun} zu{/prep} essen{/verb}
+2700107	al_ex_an_der	Ob er jemals glücklich war?	Ob{ob/conj} er{/pron} jemals{/adv} glücklich{/adj} war{sein/verb}
+7242261	raggione	Betreut ihr die Kinder?	Betreut{betreuen/verb} ihr{/pron} die{der/article} Kinder{Kind/noun}
+990975	Dirk80	Ich soll geliebt werden.	Ich{ich/pron} soll{sollen/verb} geliebt{lieben/verb} werden{/verb}
+13950536	Waldelfe	Die Winter sind hier kalt und dunkel.	Die{der/article} Winter{/noun} sind{sein/verb} hier{/adv} kalt{/adj} und{/conj} dunkel{/adj}
+2930495	Pfirsichbaeumchen	Sie sind bestimmt sehr beschäftigt.	Sie{/pron} sind{sein/verb} bestimmt{/adv} sehr{/adv} beschäftigt{/adj}
+6042803	Esperantostern	Wollen heißt Widersprüche wecken.	Wollen{wollen/verb} heißt{heißen/verb} Widersprüche{Widerspruch/noun} wecken{/verb}
+10390991	machacrazy	Du kommst mich morgen besuchen, oder nicht?	Du{du/pron} kommst{kommen/verb} mich{ich/pron} morgen{/adv} besuchen{/verb} oder{/conj} nicht{/adv}
+12580530	Waldelfe	Ich bin geistig müde.	Ich{ich/pron} bin{sein/verb} geistig{/adj} müde{/adj}
+7104522	Pfirsichbaeumchen	Im Laufe der Zeit stieg ihre Zuneigung zueinander.	Im{im/prep} Laufe{Lauf/noun} der{/article} Zeit{/noun} stieg{steigen/verb} ihre{ihr/det} Zuneigung{/noun} zueinander{/adv}
+11017010	maaster	Das ist weniger als die Hälfte.	Das{das/pron} ist{sein/verb} weniger{/adv} als{/conj} die{der/article} Hälfte{/noun}
+10354969	Rawrren	Sklaverei und Sklavenhandel sind in allen ihren Formen verboten.	Sklaverei{/noun} und{/conj} Sklavenhandel{/noun} sind{sein/verb} in{/prep} allen{/pron} ihren{ihr/det} Formen{Form/noun} verboten{/adj}
+9543422	Adelpa	Hat jemand eine Landkarte?	Hat{haben/verb} jemand{/pron} eine{ein/article} Landkarte{/noun}
+10687212	Pfirsichbaeumchen	Wie kam es zu dem Flugzeugabsturz?	Wie{wie/adv} kam{kommen/verb} es{/pron} zu{/prep} dem{der/article} Flugzeugabsturz{/noun}
+13855818	Waldelfe	Red soviel, wie du willst!	Red{reden/verb} soviel{/conj} wie{/adv} du{/pron} willst{wollen/verb}
+586129	cost	Möchte sich jemand dazu äußern?	Möchte{mögen/verb} sich{/pron} jemand{/pron} dazu{/adv} äußern{/verb}
+3517761	mrtaistoi	Erzähl uns was von dir.	Erzähl{erzählen/verb} uns{wir/pron} was{/pron} von{/prep} dir{du/pron}
+442590	Espi	Er will mich zum Besten halten.	Er{/pron} will{wollen/verb} mich{ich/pron} zum{/prep} Besten{Beste/noun} halten{/verb}
+12995325	Waldelfe	Folgt mir bei Twitter!	Folgt{folgen/verb} mir{ich/pron} bei{/prep} Twitter{/name}
+13746392	Tom9358	Wir trennen den meisten Abfall, aber keine Textilien.	Wir{wir/pron} trennen{/verb} den{der/article} meisten{viel/det} Abfall{/noun} aber{/conj} keine{kein/pron} Textilien{Textilie/noun}
+8673963	Pfirsichbaeumchen	Sieh mal aufs Preisschild!	Sieh{sehen/verb} mal{/adv} aufs{/prep} Preisschild{/noun}
+11881464	Naina	Keiner zwingt euch dazu, das zu übersetzen.	Keiner{keiner/pron} zwingt{zwingen/verb} euch{ihr/pron} dazu{/adv} das{/pron} zu{/prep} übersetzen{/verb}
+4893918	Pfirsichbaeumchen	Meine Mutter hält den Arzt für einen Scharlatan.	Meine{mein/det} Mutter{/noun} hält{halten/verb} den{der/article} Arzt{/noun} für{/prep} einen{ein/article} Scharlatan{/noun}
+14113986	Ioan_Cristian	Die Suppe braucht mehr Gewürze.	Die{der/article} Suppe{/noun} braucht{brauchen/verb} mehr{viel/det} Gewürze{Gewürz/noun}
+13306727	Waldelfe	Warum bist du so daran interessiert?	Warum{warum/adv} bist{sein/verb} du{/pron} so{/adv} daran{/adv} interessiert{/adj}
+7123981	maaster	Ich halte es für keine Herausforderung.	Ich{ich/pron} halte{halten/verb} es{/pron} für{/prep} keine{kein/pron} Herausforderung{/noun}
+11966656	Pfirsichbaeumchen	Ich habe ihn nicht zurückgerufen.	Ich{ich/pron} habe{haben/verb} ihn{/pron} nicht{/adv} zurückgerufen{zurückrufen/verb}
+604638	juwu	Halten Sie das Fenster geschlossen.	Halten{halten/verb} Sie{/pron} das{der/article} Fenster{/noun} geschlossen{/adj}
+5316815	Pfirsichbaeumchen	Ich möchte das lieber ohne deine Hilfe machen.	Ich{ich/pron} möchte{mögen/verb} das{/pron} lieber{gern/adv} ohne{/conj} deine{dein/det} Hilfe{/noun} machen{/verb}
+7074080	Hans07	Die Börse ist heute bullig.	Die{der/article} Börse{/noun} ist{sein/verb} heute{/adv} bullig{/adj}
+3386594	al_ex_an_der	Am Ort des Flugzeugabsturzes wird die Suchaktion fortgesetzt.	Am{am/prep} Ort{/noun} des{der/article} Flugzeugabsturzes{Flugzeugabsturz/noun} wird{werden/verb} die{der/article} Suchaktion{} fortgesetzt{fortsetzen/verb}
+14147448	Waldelfe	Solchen Leuten darf man nicht trauen.	Solchen{solch/pron} Leuten{Leute/noun} darf{dürfen/verb} man{/pron} nicht{/adv} trauen{/verb}
+2223224	Pfirsichbaeumchen	Wie lange warst du in Boston?	Wie{wie/adv} lange{/adv} warst{sein/verb} du{/pron} in{/prep} Boston{}
+659233	Esperantostern	Das Leben scheint ihr schwer und ohne ein Morgen.	Das{der/article} Leben{/noun} scheint{scheinen/verb} ihr{/pron} schwer{/adj} und{/conj} ohne{/conj} ein{/article} Morgen{/noun}
+1976388	Tamy	Wir werden einem solchen unbedachten Plan niemals zustimmen.	Wir{wir/pron} werden{/verb} einem{einer/pron} solchen{solch/pron} unbedachten{unbedacht/adj} Plan{/noun} niemals{/adv} zustimmen{/verb}
+10009694	Melang	Die Triebwerke des Flugzeugs sind ausgefallen.	Die{der/article} Triebwerke{Triebwerk/noun} des{der/article} Flugzeugs{Flugzeug/noun} sind{sein/verb} ausgefallen{ausfallen/verb}
+13802379	kumakyoo	Ich möchte von euch die Wahrheit.	Ich{ich/pron} möchte{mögen/verb} von{/prep} euch{ihr/pron} die{der/article} Wahrheit{/noun}
+935636	Sudajaengi	Ich hörte, wie sie mitten in der Nacht weinte.	Ich{ich/pron} hörte{hören/verb} wie{/adv} sie{/pron} mitten{/adv} in{/prep} der{/article} Nacht{/noun} weinte{weinen/verb}
+12678395	Waldelfe	Ihr könnt eigene Entscheidungen treffen.	Ihr{/pron} könnt{können/verb} eigene{eigen/adj} Entscheidungen{Entscheidung/noun} treffen{/verb}
+1929247	Esperantostern	Wer heute lacht, wird morgen weinen.	Wer{wer/pron} heute{/adv} lacht{lachen/verb} wird{werden/verb} morgen{/adv} weinen{/verb}
+12857623	Waldelfe	Sie spricht nur über Politik.	Sie{/pron} spricht{sprechen/verb} nur{/adv} über{/prep} Politik{/noun}
+12612003	Waldelfe	Danke, daß Sie mir heute alles gezeigt haben!	Danke{danke/intj} daß{dass/conj} Sie{/pron} mir{ich/pron} heute{/adv} alles{/pron} gezeigt{zeigen/verb} haben{/verb}
+431401	MUIRIEL	Du bist kein Baby mehr.	Du{du/pron} bist{sein/verb} kein{/pron} Baby{/noun} mehr{/adv}
+12425041	mayabe	Gebt ihr eine Puppe.	Gebt{geben/verb} ihr{/pron} eine{ein/article} Puppe{/noun}
+3778645	Esperantostern	Ich fand überhaupt nichts.	Ich{ich/pron} fand{finden/verb} überhaupt{/adv} nichts{/pron}
+13413763	grbwsk	Es warten sehr viele Leute in der Schlange.	Es{es/pron} warten{/verb} sehr{/adv} viele{viel/det} Leute{/noun} in{/prep} der{/article} Schlange{/noun}
+2152226	Pfirsichbaeumchen	Die Wissenschaft wird nicht alle unsere Probleme lösen.	Die{der/article} Wissenschaft{/noun} wird{werden/verb} nicht{/adv} alle{/adj} unsere{unser/det} Probleme{Problem/noun} lösen{/verb}
+1257357	Espi	Ich habe diese Uhr im Geschäft gekauft.	Ich{ich/pron} habe{haben/verb} diese{dieser/pron} Uhr{/noun} im{/prep} Geschäft{/noun} gekauft{kaufen/verb}
+13499517	mhr	Der Patient hat einen septischen Schock.	Der{der/article} Patient{/noun} hat{haben/verb} einen{ein/article} septischen{septisch/adj} Schock{/noun}
+4245132	Pfirsichbaeumchen	Woher haben Sie das Dokument?	Woher{woher/adv} haben{/verb} Sie{/pron} das{der/article} Dokument{/noun}
+903472	Sudajaengi	Sam wurde in die Schulbasketballmannschaft aufgenommen.	Sam{} wurde{werden/verb} in{/prep} die{der/article} Schulbasketballmannschaft{} aufgenommen{aufnehmen/verb}
+2750408	Pfirsichbaeumchen	Rauchen ist in diesem Restaurant untersagt.	Rauchen{rauchen/verb} ist{sein/verb} in{/prep} diesem{dieser/pron} Restaurant{/noun} untersagt{untersagen/verb}
+13535754	maaster	Ihr erwartet die Lösung von mir?	Ihr{/det} erwartet{/adj} die{der/article} Lösung{/noun} von{/prep} mir{ich/pron}
+1844785	Tamy	Möchtest du lieber eine Tasse Kaffee oder Tee?	Möchtest{mögen/verb} du{/pron} lieber{gern/adv} eine{ein/article} Tasse{/noun} Kaffee{/noun} oder{/conj} Tee{/noun}
+6644962	Felixjp	Frag mich das nicht.	Frag{fragen/verb} mich{ich/pron} das{/pron} nicht{/adv}
+10520387	Pfirsichbaeumchen	Sie schreibt gerne Fan fiction.	Sie{/pron} schreibt{schreiben/verb} gerne{gern/adv} Fan{/noun} fiction{}
+8644542	Melang	War die Nachricht von dir?	War{sein/verb} die{der/article} Nachricht{/noun} von{/prep} dir{du/pron}
+11588938	felix63	Die Stadt Amiens hat eine schöne Kathedrale.	Die{der/article} Stadt{/noun} Amiens{} hat{haben/verb} eine{ein/article} schöne{schön/adj} Kathedrale{/noun}
+4007100	Zaghawa	Mein Flug ist um 14.30 Uhr angekommen.	Mein{mein/det} Flug{/noun} ist{sein/verb} um{/prep} Uhr{/noun} angekommen{ankommen/verb}
+6644134	Felixjp	Ich möchte das nicht trinken.	Ich{ich/pron} möchte{mögen/verb} das{/pron} nicht{/adv} trinken{/verb}
+3049361	al_ex_an_der	Schicke ihn per E-Mail!	Schicke{schicken/verb} ihn{/pron} per{/prep} E{/noun} Mail{E-Mail/noun}
+12248517	mhr	Hast du einen Schraubenschlüssel?	Hast{haben/verb} du{/pron} einen{ein/article} Schraubenschlüssel{/noun}
+10131234	Yorwba	Pass auf, wenn du eine vielbefahrene Straße überquerst!	Pass{aufpassen/verb} auf{aufpassen/verb} wenn{/conj} du{/pron} eine{einer/pron} vielbefahrene{} Straße{/noun} überquerst{überqueren/verb}
+3925207	mouseburglar	Mücken haben mich am ganzen Arm gestochen.	Mücken{Mücke/noun} haben{/verb} mich{ich/pron} am{/prep} ganzen{ganz/adj} Arm{/noun} gestochen{stechen/verb}
+8560419	Pfirsichbaeumchen	So etwas sagst du nicht oft!	So{so/adv} etwas{/pron} sagst{sagen/verb} du{/pron} nicht{/adv} oft{/adv}
+2630145	Esperantostern	Festredner sprechen im Schlaf — anderer Menschen.	Festredner{/noun} sprechen{/verb} im{/prep} Schlaf{/noun} anderer{/pron} Menschen{Mensch/noun}
+1822243	Esperantostern	Das Publikum applaudierte der Schauspielerin.	Das{der/article} Publikum{/noun} applaudierte{applaudieren/verb} der{/article} Schauspielerin{/noun}
+11884071	Naina	Sie hat mir gesagt, sie werde versuchen zu gewinnen.	Sie{/pron} hat{haben/verb} mir{ich/pron} gesagt{sagen/verb} sie{/pron} werde{werden/verb} versuchen{/verb} zu{/prep} gewinnen{/verb}
+1866824	Esperantostern	Einige Äpfel verfaulten auf dem Baum.	Einige{einig/pron} Äpfel{Apfel/noun} verfaulten{verfaulen/verb} auf{/prep} dem{der/article} Baum{/noun}
+1490444	Pfirsichbaeumchen	Ich fange mir jedes Jahr eine Grippe ein.	Ich{ich/pron} fange{einfangen/verb} mir{ich/pron} jedes{jeder/pron} Jahr{/noun} eine{ein/article} Grippe{/noun} ein{einfangen/verb}
+3468033	Esperantostern	Ich denke nicht, dass ich das noch machen kann.	Ich{ich/pron} denke{denken/verb} nicht{/adv} dass{/conj} ich{/pron} das{/pron} noch{/adv} machen{/verb} kann{können/verb}
+2085509	al_ex_an_der	Der König befahl, all dies ins Schloss zu tragen.	Der{der/article} König{/noun} befahl{befehlen/verb} all{/det} dies{} ins{/prep} Schloss{/noun} zu{/prep} tragen{/verb}
+10623210	baumstumpf	Die Hauptaufgabe der weissen Blutzellen ist der Infektionsschutz.	Die{der/article} Hauptaufgabe{/noun} der{/pron} weissen{weiß/adj} Blutzellen{Blutzelle/noun} ist{sein/verb} der{/article} Infektionsschutz{/noun}
+12379696	Pfirsichbaeumchen	Die singen oft im Auto.	Die{der/pron} singen{/verb} oft{/adv} im{/prep} Auto{/noun}
+10065301	wolfgangth	Sie sind keine Franzosen.	Sie{/pron} sind{sein/verb} keine{kein/pron} Franzosen{Franzose/noun}
+344360	MUIRIEL	Seine Freundlichkeit hat mich bewegt.	Seine{sein/det} Freundlichkeit{/noun} hat{haben/verb} mich{ich/pron} bewegt{bewegen/verb}
+12566840	Waldelfe	Was wißt ihr über Halloween?	Was{was/pron} wißt{wissen/verb} ihr{/pron} über{/prep} Halloween{/noun}
+4901824	Zaghawa	Sie wurde von ihrer Großmutter großgezogen.	Sie{/pron} wurde{werden/verb} von{/prep} ihrer{ihr/det} Großmutter{/noun} großgezogen{großziehen/verb}
+6373876	Pfirsichbaeumchen	Niemand glaubt eure Geschichte.	Niemand{niemand/pron} glaubt{glauben/verb} eure{euer/det} Geschichte{/noun}
+401087	xtofu80	Er hatte Erfolg.	Er{/pron} hatte{haben/verb} Erfolg{/noun}
+6294052	Naina	Der Arzt riet ihm, weniger zu arbeiten.	Der{der/article} Arzt{/noun} riet{raten/verb} ihm{er/pron} weniger{/adv} zu{/prep} arbeiten{/verb}
+12049039	felix63	Deine Kommentare bringen mich zum Lachen.	Deine{dein/det} Kommentare{Kommentar/noun} bringen{/verb} mich{ich/pron} zum{/prep} Lachen{/noun}
+3588930	sigavax	Ich weiß, dass es unwahr ist.	Ich{ich/pron} weiß{wissen/verb} dass{/conj} es{/pron} unwahr{/adj} ist{sein/verb}
+1611763	Esperantostern	Es war wahr.	Es{es/pron} war{sein/verb} wahr{/adj}
+2049942	Tamy	Wenn Sie Journalist sein wollen, müssen Sie gut beobachten.	Wenn{wenn/conj} Sie{/pron} Journalist{/noun} sein{er/pron} wollen{/verb} müssen{/verb} Sie{/pron} gut{/adv} beobachten{/verb}
+8237632	MisterTrouser	Ich werde das nicht tragen.	Ich{ich/pron} werde{werden/verb} das{/pron} nicht{/adv} tragen{/verb}
+1210859	franzc424	Meine Mutter machte mir einen schönen Rock.	Meine{mein/det} Mutter{/noun} machte{machen/verb} mir{ich/pron} einen{ein/article} schönen{schön/adj} Rock{/noun}
+8154969	Pfirsichbaeumchen	Wir schreiben zusammen Romane.	Wir{wir/pron} schreiben{/verb} zusammen{/adv} Romane{Roman/noun}
+594828	juwu	Ich muss einen neuen Wintermantel kaufen.	Ich{ich/pron} muss{müssen/verb} einen{ein/article} neuen{neu/adj} Wintermantel{/noun} kaufen{/verb}
+12434659	maaster	Das ist meiner, aber ich brauche ihn nicht mehr.	Das{das/pron} ist{sein/verb} meiner{/pron} aber{/conj} ich{/pron} brauche{brauchen/verb} ihn{/pron} nicht{/adv} mehr{/adv}
+1604694	Pfirsichbaeumchen	Ziehe den Stecker heraus!	Ziehe{herausziehen/verb} den{der/article} Stecker{/noun} heraus{herausziehen/verb}
+10357276	Yorwba	Das ist so peinlich!	Das{das/pron} ist{sein/verb} so{/adv} peinlich{/adj}
+12612001	Waldelfe	Danke, daß du mir heute alles gezeigt hast!	Danke{danke/intj} daß{dass/conj} du{/pron} mir{ich/pron} heute{/adv} alles{/pron} gezeigt{zeigen/verb} hast{haben/verb}
+2830393	al_ex_an_der	Die schönsten Blumen haben die schärfsten Dornen.	Die{der/article} schönsten{schön/adj} Blumen{Blume/noun} haben{/verb} die{der/article} schärfsten{scharf/adj} Dornen{Dorn/noun}
+13879335	Naina	Sie wollte Mama nicht aufwecken.	Sie{/pron} wollte{wollen/verb} Mama{/noun} nicht{/adv} aufwecken{/verb}
+12379761	Naina	Ich denke, Sie werden es interessant finden.	Ich{ich/pron} denke{denken/verb} Sie{/pron} werden{/verb} es{/pron} interessant{/adv} finden{/verb}
+12525538	Waldelfe	Hast du das gleiche in einer anderen Farbe?	Hast{haben/verb} du{/pron} das{/pron} gleiche{gleich/adj} in{/prep} einer{ein/article} anderen{anderer/adj} Farbe{/noun}
+591245	Zaghawa	Es besteht eine geringe Chance auf Wiederkehr.	Es{es/pron} besteht{bestehen/verb} eine{ein/article} geringe{gering/adj} Chance{/noun} auf{/prep} Wiederkehr{/noun}
+8297671	GuidoW	Ihr liegt beide falsch.	Ihr{/pron} liegt{liegen/verb} beide{/pron} falsch{/adj}
+735073	Dejo	Du hast nur einige Rechtschreibfehler gemacht.	Du{du/pron} hast{haben/verb} nur{/adv} einige{einig/pron} Rechtschreibfehler{/noun} gemacht{machen/verb}
+3281260	al_ex_an_der	Kein Traum ist vergebens.	Kein{kein/pron} Traum{/noun} ist{sein/verb} vergebens{/adv}

@@ -81,3 +81,14 @@
 .preview { font-size: 12px; border-top: 1px solid var(--ui-border); padding-top: 6px; }
 .preview ol { margin: 4px 0 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .sources [data-slot="collapsible-trigger"] { align-self: flex-start; }
+
+/* W64: just listen (LISTEN-08, LISTEN-04). The picture is moved out of its box, so the controls stay. */
+.stage[data-sound-only] video { object-fit: none; object-position: -100000px 0; }
+.sound-only-note { position: absolute; inset: 12px 16px auto; margin: 0; color: rgb(255 255 255 / 0.7); font-size: 13px; pointer-events: none; }
+.listening-body { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+.condense-busy { display: flex; align-items: center; gap: 10px; }
+.condense-busy [data-slot="progress"] { flex: 1; }
+.condense-done { display: flex; flex-direction: column; gap: 8px; }
+.condense-lines { margin: 6px 0 0; padding: 0; list-style: none; max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.listening .setting { flex-wrap: wrap; }
+.listening .setting [data-slot="field-description"] { flex-basis: 100%; }

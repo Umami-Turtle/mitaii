@@ -12,7 +12,8 @@ import { knowledgeFor } from '../db.ts';
 import { listLookups } from '../dictionaries/history.ts';
 import { loadHistory } from '../knowledge/history.ts';
 import { recordsOf, weekStart } from '../knowledge/progress.ts';
-import { analyzeLines, entriesById } from '../languages.ts';
+import { earEstimate, missedWords } from '../knowledge/listening.ts'; // W64 (KNOW-27, LISTEN-02)
+import { analyzeLines, engineReady, entriesById } from '../languages.ts';
 import { allReading as allMangaReading, listSeries, listVolumes } from '../manga/store.ts';
 import { bulkMine, undoBulk, type BulkItem, type BulkResult } from '../mining/bulk.ts';
 import type { BulkMade } from '../mining/episode.ts';
@@ -23,15 +24,19 @@ import { getDoc, listDocs, listReading } from '../reader/store.ts';
 import { mine, unmine } from '../reviews.ts';
 import { loadBookmarks } from '../bookmarks.ts';
 import { momentsOf } from '../capture/moments.ts';
+import { earShare, inTurn, LINES_PER_WORD, MISSED_LINES, placesToHear, type EarOf } from './by-ear.ts'; // W64
 import { buildCatalog, loadHidden, recordLookup, pagesOfWords, type LibraryEntry } from './catalog.ts';
 import { buildIndex, fold, INDEX_VERSION, marksOf, mergeCounts, ownExamples, searchIndexes, seriesSources, unitPlace, wordCount, type AnalyzeOut, type SourceIndex, type SourceMeta, type Unit, type WordCount } from './corpus.ts';
+import { seriesPace } from './rates.ts'; // W64 (LISTEN-07)
+import { labelAtPace, type Pace } from './pace.ts';
+import { understoodSince } from './nearness.ts'; // W64 (DISC-11)
 import { labelFor, type Coverage, type DifficultyLabel } from './difficulty.ts';
 import { cardsProgress, cleanGoal, cleanGoals, finishProgress, GOALS_KEY, minutesProgress, type Goal, type GoalProgress } from './goals.ts';
 import { mangaUrl, readerUrl, videoMomentUrl } from './place.ts';
 import { bookMeta, listSources } from './sources.ts';
 import { allIndexes, deleteIndexes, getIndex, indexFingerprints, putIndex } from './store.ts';
 import { addTime, cleanEntry, cleanTimeLog, daysBetween, listeningMinutes, minutesByDay, TIME_LOG_KEY, totalsOver, type DayTotals, type ManualEntry, type TimeKind, type TimeLog } from './timelog.ts';
-import { coverageOf, coverageOver, unknownWords, type UnknownList } from './words.ts';
+import { coverageOf, coverageOver, stateAt, unknownWords, type UnknownList } from './words.ts';
 
 const getURL = (path: string) => (browser.runtime.getURL as (p: string) => string)(path);
 const primary = (lang: string) => lang.toLowerCase().split(/[-_]/)[0]!;
@@ -116,6 +121,24 @@ async function recordsFor(langs: Iterable<string>): Promise<Map<string, Knowledg
   return out;
 }
 
+/** W64 (LISTEN-02): by-ear estimates by language and word; undefined when the engine cannot be read. */
+async function earLookup(records: ReadonlyMap<string, KnowledgeRecord[]>): Promise<((lang: string) => EarOf) | undefined> {
+  try {
+    await engineReady();
+  } catch {
+    return undefined;
+  }
+  const byLang = new Map<string, EarOf>();
+  for (const [lang, list] of records) {
+    const map = new Map(list.map((r) => [r.key, r]));
+    byLang.set(lang, (key) => {
+      const r = map.get(key);
+      return r && earEstimate(r);
+    });
+  }
+  return (lang) => byLang.get(lang) ?? (() => undefined);
+}
+
 export async function loadTimeLog(): Promise<TimeLog> {
   return cleanTimeLog((await browser.storage.local.get(TIME_LOG_KEY))[TIME_LOG_KEY]);
 }
@@ -149,6 +172,7 @@ export async function libraryEntries(lang?: string): Promise<LibraryEntry[]> {
   ]);
   const langs = new Set([...history.sessions.map((s) => primary(s.lang)), ...docs.map((d) => primary(d.lang)), ...volumes.map((v) => primary(v.lang)), ...indexes.map((i) => i.lang)].filter((l) => !lang || l === lang));
   const records = await recordsFor(langs);
+  const earOf = await earLookup(records);
   const cards: Card[] = [];
   for (const l of langs) cards.push(...(await cardsOf(l).catch(() => [])));
   const entries = buildCatalog({
@@ -164,6 +188,7 @@ export async function libraryEntries(lang?: string): Promise<LibraryEntry[]> {
     log,
     hidden,
     recordOf: (l) => recordLookup(records.get(l) ?? []),
+    ...(earOf && { earOf }),
     getURL,
     mangaSeries: new Map(series.map((s) => [s.id, s.title])),
   });
@@ -180,6 +205,8 @@ export interface SeriesInfo {
   sources: number;
   coverage: Coverage;
   label?: DifficultyLabel;
+  /** W64 (LISTEN-07): spoken fast or slowly beside the learner's other titles. */
+  pace?: Pace;
   /** Different words and running words not known yet. */
   unknownWords: number;
   unknownTokens: number;
@@ -199,7 +226,8 @@ export async function seriesList(lang: string): Promise<SeriesInfo[]> {
     const { counts, auto } = mergeCounts(sources);
     const coverage = coverageOf(counts, auto, recordOf);
     const list = unknownWords(counts, auto, recordOf, 0);
-    const label = labelFor(coverage);
+    const pace = seriesPace(sources, indexes);
+    const label = labelAtPace(labelFor(coverage), pace);
     const watched = new Set(all.filter((i) => i.kind === 'episode' && i.episode != null).map((i) => `${i.season ?? 0}|${i.episode}`));
     out.push({
       series,
@@ -209,6 +237,7 @@ export async function seriesList(lang: string): Promise<SeriesInfo[]> {
       sources: sources.length,
       coverage,
       ...(label && { label }),
+      ...(pace && { pace }),
       unknownWords: list.distinct,
       unknownTokens: list.unknown,
       lastAt: Math.max(...all.map((s) => s.at)),
@@ -308,12 +337,14 @@ export interface SeriesWords {
   list: Omit<UnknownList, 'words'>;
   coverage: Coverage;
   label?: DifficultyLabel;
+  pace?: Pace;
   words: SeriesWord[];
 }
 
 /** DISC-05: "the 50 words that make up most of what you don't know here", each with a scene. */
 export async function seriesWords(lang: string, series: string, limit = 50): Promise<SeriesWords | undefined> {
-  const all = (await allIndexes(lang)).filter((i) => i.series === series);
+  const indexes = await allIndexes(lang);
+  const all = indexes.filter((i) => i.series === series);
   if (!all.length) return undefined;
   const sources = seriesSources(all, series).sort((a, b) => b.at - a.at);
   const recordOf = recordLookup(await recordsOf(lang));
@@ -351,8 +382,9 @@ export async function seriesWords(lang: string, series: string, limit = 50): Pro
       ...(found && { scene: found.view }),
     };
   });
-  const label = labelFor(coverage);
-  return { series, title: all[0]!.seriesTitle, lang, list: rest, coverage, ...(label && { label }), words };
+  const pace = seriesPace(sources, indexes);
+  const label = labelAtPace(labelFor(coverage), pace);
+  return { series, title: all[0]!.seriesTitle, lang, list: rest, coverage, ...(label && { label }), ...(pace && { pace }), words };
 }
 
 // ------------------------------------------------------------------ one-click cards from the library
@@ -726,12 +758,16 @@ export async function goalsView(lang: string, now = Date.now()): Promise<GoalPro
 // ------------------------------------------------------------------ progress over time (DISC-10)
 
 export interface SeriesOverTime {
+  /** W64 (LISTEN-07). */
+  pace?: Pace;
   series: string;
   title: string;
   kinds: SourceMeta['kind'][];
   /** The share known at the end of each of the last weeks, oldest first, and now. */
   weeks: { start: number; ratio: number; total: number }[];
   now: Coverage;
+  /** W64 (LISTEN-02): for videos, the share probably caught by ear, 0–1. An estimate. */
+  ear?: number;
 }
 
 export interface LibraryProgress {
@@ -747,6 +783,7 @@ export async function libraryProgress(lang: string, weeks = 12, now = Date.now()
   const l = primary(lang);
   const [indexes, records, log, history, entries] = await Promise.all([allIndexes(l), recordsOf(l), loadTimeLog(), loadHistory(), libraryEntries(l)]);
   const recordOf = recordLookup(records);
+  const earOf = (await earLookup(new Map([[l, records]])))?.(l);
   const ends: number[] = [];
   const thisWeek = weekStart(now);
   for (let i = weeks - 1; i >= 0; i--) ends.push(Math.min(now, weekStart(thisWeek - i * 7 * 86_400_000 + 86_400_000) + 7 * 86_400_000 - 1));
@@ -759,7 +796,10 @@ export async function libraryProgress(lang: string, weeks = 12, now = Date.now()
     const over = coverageOver(counts, auto, recordOf, ends);
     const nowCov = coverageOf(counts, auto, recordOf);
     if (nowCov.total < 20) continue;
-    series.push({ series: id, title: all[0]!.seriesTitle, kinds: [...new Set(sources.map((s) => s.kind))], weeks: over.map((c, i) => ({ start: weekStart(ends[i]!), ratio: c.total ? c.known / c.total : 0, total: c.total })), now: nowCov });
+    const kinds = [...new Set(sources.map((s) => s.kind))];
+    const ear = earOf && kinds.some((k) => k === 'episode' || k === 'subtitles') ? earShare(counts, auto, recordOf, earOf) : undefined;
+    const pace = seriesPace(sources, indexes);
+    series.push({ series: id, title: all[0]!.seriesTitle, kinds, ...(pace && { pace }), ...(ear !== undefined && { ear }), weeks: over.map((c, i) => ({ start: weekStart(ends[i]!), ratio: c.total ? c.known / c.total : 0, total: c.total })), now: nowCov });
   }
   series.sort((a, b) => Math.max(...(groups.get(b.series) ?? []).map((s) => s.at)) - Math.max(...(groups.get(a.series) ?? []).map((s) => s.at)));
   const byDay = minutesByDay(log, history.days, l);
@@ -774,12 +814,28 @@ export async function libraryProgress(lang: string, weeks = 12, now = Date.now()
   };
 }
 
+// ------------------------------------------------------------------ watched again (DISC-11, W64)
+
+/** Lines shown at most: the learner reads a few, not an episode. */
+const MAX_AGAIN = 100;
+
+/** The lines of a video all known now and not at the first watching, the words learned since marked. */
+export async function againLines(lang: string, source: string, since: number): Promise<UnitView[]> {
+  const index = await getIndex(source);
+  if (!index || index.lang !== primary(lang)) return [];
+  const recordOf = recordLookup(await recordsOf(index.lang));
+  const units = understoodSince(index, recordOf, since).slice(0, MAX_AGAIN);
+  const gained = new Set(Object.keys(index.places).filter((key) => recordOf(key)?.state === 'known' && stateAt(recordOf(key), since) !== 'known'));
+  return unitViews(index.lang, units.map((unit) => ({ index, unit })), gained);
+}
+
 // ------------------------------------------------------------------ listening drills (LISTEN-03)
 
 export interface DrillLine {
-  /** `card:<card>:<scene>` or `line:<saved line>`. */
+  /** `card:<card>:<scene>`, `line:<saved line>`, or `text:<source>:<unit>` for a line without sound (W64). */
   id: string;
-  kind: 'card' | 'line';
+  /** W64: `voice` is a line of the library whose sound is not kept: a computer voice reads it. */
+  kind: 'card' | 'line' | 'voice';
   text: string;
   translation?: string;
   marks: [number, number][];
@@ -791,6 +847,9 @@ export interface DrillLine {
   sceneId?: string;
   lineId?: string;
   at: number;
+  /** W64 (KNOW-27): the word often missed by ear this line is practised for, and the way back to the line. */
+  focus?: string;
+  open?: string;
 }
 
 /** Lines already heard whose sound is stored: cards' scenes with sound, and saved lines with their moment. */
@@ -809,4 +868,36 @@ export async function drillLines(lang: string, limit = 300): Promise<DrillLine[]
     out.push({ id: `line:${b.id}`, kind: 'line', text: b.text, marks: [], title: b.source.title, lineId: b.id, at: b.at });
   }
   return out.sort((a, b) => b.at - a.at).slice(0, limit);
+}
+
+// ------------------------------------------------------------------ words often missed by ear (KNOW-27, W64)
+
+/**
+ * Lines to practise for the words most often missed by ear: first lines whose sound is kept, then lines
+ * of the library with the word, which a computer voice reads. A few per word, the words in turn.
+ */
+export async function missedLines(lang: string, limit = MISSED_LINES): Promise<DrillLine[]> {
+  const l = primary(lang);
+  const words = (await missedWords(l, 50)).map((w) => w.key);
+  if (!words.length) return [];
+  const wanted = new Set(words);
+  const lines = new Map<string, DrillLine[]>(words.map((w) => [w, []]));
+  const kept = await drillLines(l);
+  const tokens = await analyzeLines(l, kept.map((k) => k.text)).catch(() => [] as Token[][]);
+  kept.forEach((line, i) => {
+    const keys = new Set((tokens[i] ?? []).map((t) => t.itemKey).filter((k): k is string => Boolean(k) && wanted.has(k!)));
+    if (line.itemKey && wanted.has(line.itemKey)) keys.add(line.itemKey);
+    for (const key of keys) lines.get(key)!.push(line);
+  });
+  const indexes = await allIndexes(l).catch(() => [] as SourceIndex[]);
+  for (const key of words) {
+    const list = lines.get(key)!;
+    if (list.length >= LINES_PER_WORD) continue;
+    for (const { index, unit } of placesToHear(indexes, key, LINES_PER_WORD)) {
+      const u = index.units[unit]!;
+      const open = openOf(index, u);
+      list.push({ id: `text:${index.id}:${unit}`, kind: 'voice', text: u.text.replace(/\s*\n\s*/g, ' ').trim(), marks: [], title: index.title, at: index.at, ...(open && { open }) });
+    }
+  }
+  return inTurn(words, (key) => lines.get(key)!, limit);
 }

@@ -1,5 +1,7 @@
 import type { Rating } from '@mitaii/engine';
 import { Button } from '@ui-sdk/react/button';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu';
 import { Progress, ProgressIndicator, ProgressTrack } from '@ui-sdk/react/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
 import { useShortcut } from '@ui-sdk/react/shortcuts';
@@ -32,9 +34,20 @@ import { ContextParagraph, KindQuestion, OpenScene, openerFor, OWN_KINDS, TypedF
 import { PatternDialog } from './PatternDialog.tsx';
 import { FitNote, RetireNote } from './Notes.tsx';
 import { SceneClip, SceneMore, shownSentence } from '../../lib/mining/SceneMore.tsx'; // W51
+// W64: dictation (SRS-33), guess first (DICT-13) and the credit of an example sentence (SRS-32).
+import type { Token } from '@mitaii/engine/view';
+import { DictationResult } from '../../lib/library/DictationResult.tsx';
+import { compareDictation, type Dictation } from '../../lib/library/dictation.ts';
+import { library } from '../../lib/library/client.ts';
+import { dictationRating, heardAndMissed } from '../../lib/review/dictation.ts';
+import type { Guess } from '../../lib/review/guess.ts';
+import { practisedWord, sentenceWords, type PractisedWord } from '../../lib/review/sentence.ts';
+import { DictationInput, GuessChoices, GuessResult, SceneCreditLine } from './Practice.tsx';
+import { WriteSentence } from './WriteSentence.tsx'; // W64 (OUT-01)
+import { articleFor } from '../../lib/lang-details/article.ts'; // W62
+import { articleOrGender } from '../../lib/lang-details/grammar.ts'; // W62
 import { CardDepth } from '../../lib/lang-details/CardDepth.tsx'; // W57 (LANG-24, LANG-34)
 
-const ARTICLE: Record<string, string> = { m: 'der', f: 'die', n: 'das' };
 const RATING_INDEX: Record<Rating, number> = { again: 0, hard: 1, good: 2, easy: 3 };
 const FULL_ANSWERS: { rating: Rating; key: string }[] = [
   { rating: 'again', key: '1' },
@@ -86,7 +99,7 @@ function Sentence({ scene, lang, blank }: { scene: Scene; lang: string; blank?: 
 function Headword({ card, withReading }: { card: Card; withReading: boolean }) {
   return (
     <p className="headline" lang={card.lang}>
-      {card.entry?.gender && <span className={`article ${card.entry.gender}`}>{ARTICLE[card.entry.gender] ?? card.entry.gender}</span>}
+      {card.entry?.gender && <span className={`article ${card.entry.gender}`}>{articleOrGender(card.lang, card.entry.gender, card.headword)}</span>}
       <strong>{card.headword}</strong>
       {withReading && card.reading && card.reading !== card.headword && <span className="reading">{card.reading}</span>}
       {card.pos && <span className="pos muted">{card.pos}</span>}
@@ -130,7 +143,7 @@ function Question({ card, scene, stage, frame, onPlay, canPlay }: { card: Card; 
   );
 }
 
-function Answer({ view, scene, stage, onPickSense, clip, onPlay, onAdjustClip, canPlay, voice, typed, onPattern }: { view: CardView; scene: Scene; stage: ReviewKind; onPickSense: (sense: number) => void; clip?: AudioClip; onPlay: () => void; onAdjustClip?: (startMs: number, endMs: number) => Promise<AudioClip | undefined>; canPlay?: boolean; voice?: string; typed?: ReactNode; onPattern?: () => void }) {
+function Answer({ view, scene, stage, onPickSense, clip, onPlay, onAdjustClip, canPlay, voice, typed }: { view: CardView; scene: Scene; stage: ReviewKind; onPickSense: (sense: number) => void; clip?: AudioClip; onPlay: () => void; onAdjustClip?: (startMs: number, endMs: number) => Promise<AudioClip | undefined>; canPlay?: boolean; voice?: string; typed?: ReactNode }) {
   const t = useT();
   const { card, frames } = view;
   const frame = frames[scene.id];
@@ -182,10 +195,17 @@ function Answer({ view, scene, stage, onPickSense, clip, onPlay, onAdjustClip, c
             )}
             {/* Cards imported from Anki have no address to go back to. */}
             {opener && <OpenScene opener={opener} />}
-            {onPattern && card.kind !== 'pattern' && <Button onClick={onPattern}>{t('scheduling.pattern.make')}</Button>}
           </div>
+          {scene.credit && <SceneCreditLine credit={scene.credit} />} {/* W64 (SRS-32) */}
           {voice && <span className="muted voice-credit">{t('scheduling.voice', { voice })}</span>}
-          {clip && onAdjustClip && <ClipAdjust clip={clip} onAdjust={onAdjustClip} />}
+          {clip && onAdjustClip && (
+            <Collapsible className="clip-adjust-more">
+              <CollapsibleTrigger data-variant="ghost">{t('clipAdjust.group')}</CollapsibleTrigger>
+              <CollapsiblePanel>
+                <ClipAdjust clip={clip} onAdjust={onAdjustClip} />
+              </CollapsiblePanel>
+            </Collapsible>
+          )}
         </div>
       </div>
     </section>
@@ -260,6 +280,16 @@ export function Review() {
   const [patternFrom, setPatternFrom] = useState<{ text: string; start: number }>();
   const [patternOpen, setPatternOpen] = useState(false);
   const [statusNote, setStatusNote] = useState('');
+  /** W64 (SRS-33): the line's words, read while it is heard, and how the typed line compares. */
+  const [lineTokens, setLineTokens] = useState<Token[]>();
+  const [dictation, setDictation] = useState<Dictation>();
+  const recorded = useRef(new Set<string>());
+  /** W64 (DICT-13): the meanings to choose from for the shown card, and the one chosen. */
+  const [guess, setGuess] = useState<Guess>();
+  const [picked, setPicked] = useState<number>();
+
+  /** W64 (OUT-01): words answered in this session, by card, with their last answer. */
+  const practised = useRef(new Map<string, PractisedWord>());
 
   const queue = useRef<string[]>([]);
   /** Cards answered "again", waiting to come back before the session ends. */
@@ -304,6 +334,9 @@ export function Review() {
     setTypedText('');
     setTypedResult(undefined);
     setStatusNote('');
+    setDictation(undefined);
+    setGuess(undefined);
+    setPicked(undefined);
     shownAt.current = Date.now();
     setPhase('card');
   }, []);
@@ -320,6 +353,7 @@ export function Review() {
         total.current = session.ids.length;
         if (!extra.extraNew && !extra.extraReviews) {
           answers.current = 0;
+          practised.current.clear();
           setTally(freshTally());
         }
         setPlan(session);
@@ -366,14 +400,15 @@ export function Review() {
   const question = useMemo(() => view && chooseQuestion(view.card, plan?.kinds ?? DEFAULT_KIND_OPTIONS), [view, plan?.kinds]);
   const scene = question?.scene;
   const stage = question?.kind;
-  const typing = Boolean(question?.typed);
+  const dictating = stage === 'dictation';
+  const typing = Boolean(question?.typed) || dictating;
   const clip = scene && clips[scene.id];
   const voiced = Boolean(question?.voiced && view);
   /** The scene's line read by the downloaded voice, when it has no recording (book, manga, starter). */
   const speak = useCallback(async () => {
     if (!view || !scene) return;
     primeAudio();
-    const word = view.card.kind === 'word' && scene.source.id.startsWith('starter:');
+    const word = view.card.kind === 'word' && scene.source.id.startsWith('starter:') && scene.sentence === view.card.headword; // W64: a starter card with an example is read as a line
     const speech = await callModule<BuiltInSpeech | null>({ type: 'tts:speak', lang: view.card.lang, text: word ? view.card.headword : scene.sentence, ...(word && view.card.reading ? { reading: view.card.reading } : {}) }).catch(() => null);
     if (!speech) return;
     setVoiceName(speech.voice);
@@ -404,7 +439,7 @@ export function Review() {
   }, [view]);
   // The line is heard with the answer, as it was said in the video. A listening question or a gap
   // to hear (SRS-05, 06) plays it with the question instead, once its sound is there.
-  const byEar = stage === 'listen' || stage === 'audioCloze';
+  const byEar = stage === 'listen' || stage === 'audioCloze' || dictating;
   const heardFirst = useRef<string>(undefined);
   useEffect(() => {
     if (!byEar || revealed || !view || !scene) return;
@@ -423,6 +458,33 @@ export function Review() {
     },
     [],
   );
+  // W64 (SRS-33): the words of the line to compare with, ready by the time it is typed.
+  useEffect(() => {
+    setLineTokens(undefined);
+    if (!dictating || !view || !scene) return;
+    let gone = false;
+    void send({ type: 'analyze', lang: view.card.lang, lines: [scene.sentence] }).then(
+      (r) => !gone && setLineTokens(r.lines[0] ?? []),
+      () => !gone && setLineTokens([]),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [dictating, view, scene]);
+  // W64 (DICT-13): questions about a word's meaning get choices, unless the learner was quicker.
+  const guessing = Boolean(plan?.kinds?.guess) && view?.card.kind === 'word' && (stage === 'recognize' || stage === 'recall') && Boolean(view.card.gloss);
+  useEffect(() => {
+    if (!guessing || !view) return;
+    let gone = false;
+    const { lang: language, itemKey, headword, pos, gloss } = view.card;
+    void callReviews({ type: 'reviews:guess', lang: language, key: itemKey, headword, pos, gloss: gloss! }).then(
+      (g) => !gone && g && setGuess(g),
+      () => undefined,
+    );
+    return () => {
+      gone = true;
+    };
+  }, [guessing, view]);
   const simple = plan?.simpleMode ?? false;
   const answerButtons = simple ? SIMPLE : FULL_ANSWERS;
   const studying = tab === 'review' && phase === 'card' && !editing && !helpOpen && !patternOpen;
@@ -446,6 +508,16 @@ export function Review() {
       const ms = Date.now() - shownAt.current;
       const result = await callReviews({ type: 'reviews:answer', id: view.card.id, rating, ms });
       setLeech(result.leech ? result.card : undefined);
+      if (dictation) {
+        // The line's other words count by ear once, also when the answer is undone and given again.
+        const once = `${view.card.id}|${view.card.memory?.reps ?? 0}`;
+        const { caught, missed } = heardAndMissed(view.card, dictation);
+        if (!recorded.current.has(once) && caught.length + missed.length) void library.drillResult(view.card.lang, caught, missed).catch(() => undefined);
+        recorded.current.add(once);
+      }
+      const said = practisedWord(view.card, rating);
+      practised.current.delete(view.card.id);
+      if (said) practised.current.set(view.card.id, said);
       const first = !view.card.memory;
       history.current.push({ logId: result.logId, id: view.card.id, rating, first, ms });
       unseen.current.delete(view.card.id);
@@ -461,6 +533,7 @@ export function Review() {
     if (!last || !lang) return;
     await send({ type: 'undoAnswer', logId: last.logId });
     history.current.pop();
+    practised.current.delete(last.id);
     later.current = later.current.filter((l) => l.id !== last.id);
     if (view && view.card.id !== last.id) queue.current.unshift(view.card.id);
     queue.current.unshift(last.id);
@@ -501,10 +574,24 @@ export function Review() {
   const checkTyped = () => {
     if (!view || phase !== 'card' || revealed) return;
     const card = view.card;
-    setTypedResult(compareTyped(typedText, { lang: card.lang, headword: card.headword, reading: card.reading, readingOnly: stage === 'reading', article: card.entry?.gender ? ARTICLE[card.entry.gender] : undefined }));
+    if (dictating) {
+      if (!lineTokens || !scene) return;
+      setDictation(compareDictation(typedText, scene.sentence, card.lang, lineTokens));
+      setRevealed(true);
+      return;
+    }
+    setTypedResult(compareTyped(typedText, { lang: card.lang, headword: card.headword, reading: card.reading, readingOnly: stage === 'reading', article: articleFor(card.lang, card.entry?.gender, card.headword) }));
     setRevealed(true);
   };
-  const proposed: Rating | undefined = typedResult && (simple && typedResult.rating === 'hard' ? 'good' : typedResult.rating);
+  const suggested: Rating | undefined = dictation && view && scene ? dictationRating(view.card, scene, dictation) : guess && picked !== undefined ? (picked === guess.answer ? 'good' : 'again') : typedResult?.rating;
+  const proposed: Rating | undefined = simple && suggested === 'hard' ? 'good' : suggested;
+  /** DICT-13: one choice, then the answer. */
+  const choose = (i: number) => {
+    if (!guess || revealed || phase !== 'card' || i >= guess.options.length) return;
+    setPicked(i);
+    setRevealed(true);
+  };
+  const choosing = studying && !revealed && Boolean(guess);
   /** SRS-27: the pattern dialog starts from the text selected in the line, if any. */
   const openPattern = () => {
     const selected = window.getSelection()?.toString().trim() ?? '';
@@ -531,12 +618,23 @@ export function Review() {
     if (!revealed && typing) return;
     const target = revealed ? `article.card .answers [data-rating="${proposed ?? 'good'}"]` : 'article.card .reveal';
     document.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
-  }, [phase, revealed, view, typing, proposed]);
+  }, [phase, revealed, view, typing, proposed, guess]);
   // A footer button that kept focus would be pressed again by the next Space.
   const thenBlur = (action: () => Promise<void> | void) => () => {
     (document.activeElement as HTMLElement | null)?.blur();
     void action();
   };
+  /** W64: behind "More" below the card. */
+  const moreActions = [
+    ...(phase === 'card'
+      ? [
+          ...(revealed && view && view.card.kind !== 'pattern' ? [{ value: 'pattern', label: t('scheduling.pattern.make'), key: '', run: openPattern }] : []),
+          { value: 'bury', label: t('review.bury'), key: 'B', run: thenBlur(bury) },
+          { value: 'suspend', label: t('review.suspend'), key: '', run: thenBlur(suspend) },
+        ]
+      : []),
+    { value: 'shortcuts', label: t('review.shortcuts'), key: '?', run: () => setHelpOpen(true) },
+  ];
 
   const label = (rating: Rating) => answerLabel(rating, simple);
   const help: ShortcutHelp[] = [
@@ -553,10 +651,10 @@ export function Review() {
   const when = () => studying;
   // Space and Enter do the usual thing: show the answer, then the "remembered" answer.
   useShortcut('space enter', () => (revealed ? answer(proposed ?? 'good') : typing ? checkTyped() : reveal()), { description: help[0]!.description, when });
-  useShortcut('1', () => answer('again'), { description: label('again'), when });
-  useShortcut('2', () => answer(simple ? 'good' : 'hard'), { description: label(simple ? 'good' : 'hard'), when });
-  useShortcut('3', () => answer('good'), { description: label('good'), when: () => studying && !simple });
-  useShortcut('4', () => answer('easy'), { description: label('easy'), when: () => studying && !simple });
+  useShortcut('1', () => (choosing ? choose(0) : answer('again')), { description: label('again'), when });
+  useShortcut('2', () => (choosing ? choose(1) : answer(simple ? 'good' : 'hard')), { description: label(simple ? 'good' : 'hard'), when });
+  useShortcut('3', () => (choosing ? choose(2) : answer('good')), { description: label('good'), when: () => studying && (!simple || choosing) });
+  useShortcut('4', () => (choosing ? choose(3) : answer('easy')), { description: label('easy'), when: () => studying && (!simple || choosing) });
   useShortcut('z', () => void undo(), { description: t('review.key.undo'), when: () => tab === 'review' && !editing && !helpOpen });
   useShortcut('a', () => (revealed || byEar) && play(), { description: t('review.key.play'), when });
   useShortcut(
@@ -657,7 +755,11 @@ export function Review() {
                 <Question card={view.card} scene={scene} stage={stage} frame={view.frames[scene.id]} onPlay={play} canPlay={Boolean(clip) || voiced} />
 
                 {!revealed ? (
-                  typing ? (
+                  dictating ? (
+                    <DictationInput lang={view.card.lang} value={typedText} onChange={setTypedText} onSubmit={checkTyped} ready={Boolean(lineTokens)} />
+                  ) : guess ? (
+                    <GuessChoices guess={guess} onChoose={choose} onSkip={reveal} />
+                  ) : typing ? (
                     <TypedInput lang={view.card.lang} reading={stage === 'reading'} value={typedText} onChange={setTypedText} onSubmit={checkTyped} />
                   ) : (
                     <div className="actions">
@@ -679,8 +781,15 @@ export function Review() {
                       onAdjustClip={adjustClip}
                       canPlay={voiced}
                       voice={voiced ? voiceName : undefined}
-                      typed={typedResult && proposed && <TypedFeedback result={typedResult} typed={typedText} lang={view.card.lang} proposed={label(proposed)} />}
-                      onPattern={openPattern}
+                      typed={
+                        dictation && proposed ? (
+                          <DictationResult line={scene.sentence} result={dictation} lang={view.card.lang}>
+                            <p className="muted typed-proposal">{t('scheduling.typed.proposed', { answer: label(proposed) })}</p>
+                          </DictationResult>
+                        ) : guess && picked !== undefined ? (
+                          <GuessResult guess={guess} picked={picked} />
+                        ) : typedResult && proposed && <TypedFeedback result={typedResult} typed={typedText} lang={view.card.lang} proposed={label(proposed)} />
+                      }
                     />
                     {statusNote && (
                       <p className="note" role="status">
@@ -735,6 +844,8 @@ export function Review() {
               </section>
             )}
 
+            {phase === 'done' && <WriteSentence words={sentenceWords(practised.current.values())} />}
+
             {(phase === 'empty' || phase === 'done') && retireCount > 0 && <RetireNote count={retireCount} />}
 
             {(phase === 'empty' || phase === 'done') && (more > 0 || moreReviews > 0) && (
@@ -756,22 +867,23 @@ export function Review() {
             <kbd aria-hidden="true">Z</kbd>
           </Button>
           {phase === 'card' && (
-            <>
-              <Button onClick={thenBlur(() => setEditing(true))}>
-                <span>{t('review.editCard')}</span>
-                <kbd aria-hidden="true">E</kbd>
-              </Button>
-              <Button onClick={thenBlur(bury)}>
-                <span>{t('review.bury')}</span>
-                <kbd aria-hidden="true">B</kbd>
-              </Button>
-              <Button onClick={thenBlur(suspend)}>{t('review.suspend')}</Button>
-            </>
+            <Button onClick={thenBlur(() => setEditing(true))}>
+              <span>{t('review.editCard')}</span>
+              <kbd aria-hidden="true">E</kbd>
+            </Button>
           )}
-          <Button data-variant="ghost" onClick={() => setHelpOpen(true)}>
-            <span>{t('review.shortcuts')}</span>
-            <kbd aria-hidden="true">?</kbd>
-          </Button>
+          {/* W64: what is seldom wanted is one step away; the keys work without it. */}
+          <Menu onAction={(value) => void moreActions.find((m) => m.value === value)?.run()}>
+            <MenuTrigger data-variant="ghost">{t('practice.entry.more')}</MenuTrigger>
+            <MenuContent align="start">
+              {moreActions.map((m) => (
+                <MenuItem key={m.value} value={m.value}>
+                  <span>{m.label}</span>
+                  {m.key && <kbd aria-hidden="true">{m.key}</kbd>}
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
           {plan && <span className="muted today">{t('review.answeredToday', { count: plan.reviewedToday + sincePlan })}</span>}
         </footer>
       )}

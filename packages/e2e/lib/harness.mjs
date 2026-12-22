@@ -63,7 +63,7 @@ export class Harness {
     let last;
     for (let i = 0; i < seconds * 2; i++) {
       last = await check().catch((e) => ({ error: e.message }));
-      if (last && !last.error) return last;
+      if (last && last.error == null) return last; // an empty message is an error too (a page still blank)
       await sleep(500);
     }
     throw new Error(`${what} (last: ${JSON.stringify(last)?.slice(0, 600)})`);
@@ -101,6 +101,14 @@ export class Harness {
       await this.b.evaluate('/onboarding.html', async () => { const api = globalThis.browser ?? chrome; const tab = await api.tabs.getCurrent(); await api.tabs.remove(tab.id); return 1; }).catch(() => {});
       await sleep(400);
     }
+    // Closing it can bring the helper to the front; Firefox's driver would then load pages over the helper.
+    await this.inExtension(async () => {
+      const api = globalThis.browser ?? chrome;
+      const web = (await api.tabs.query({ currentWindow: true })).find((t) => !t.url?.includes('e2e-helper'));
+      if (web) await api.tabs.update(web.id, { active: true });
+      return 1;
+    });
+    await sleep(200);
   }
 
   /** Runs `fn` in the helper extension page (see `extensionOrigin`). */
@@ -110,7 +118,7 @@ export class Harness {
       // Firefox has been seen to drop the background helper tab (W26, packs.mjs): open it again from
       // any extension page and say so.
       const page = (await this.b.tabs()).find((u) => u.startsWith(this.origin));
-      if (!page) throw new Error('no extension page to reopen the helper from');
+      if (!page) throw new Error(`no extension page to reopen the helper from; tabs: ${JSON.stringify(await this.b.tabs())}`);
       console.log(`  (the helper tab was gone; reopened it; tabs: ${JSON.stringify(await this.b.tabs())})`);
       await this.b.evaluate(page, async (url) => { await (globalThis.browser ?? chrome).tabs.create({ url, active: false }); return 1; }, `${this.origin}/options.html?e2e-helper`);
       await this.until(async () => ((await this.b.tabs()).some((u) => u.includes('e2e-helper')) && (await this.b.evaluate('e2e-helper', () => document.readyState === 'complete' || null))), 'the helper extension page did not open again');

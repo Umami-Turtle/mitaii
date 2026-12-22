@@ -45,6 +45,9 @@ manifest; the extension's About screen shows them. The licence audit is in
 | zh | CFDICT (French meanings) | `chine.in/assets/cfdict/cfdict.u8` (no longer updated since 2024-12-14) |
 | zh | mecab-jieba, built by Lindera | `lindera/lindera` release `v7.4.2` |
 | all | wordfreq `large_<lang>` lists | `rspeer/wordfreq` tag `v3.2` |
+| es, fr, ru, ko, ar, th | English Wiktionary (kaikki.org), with its inflection tables | `kaikki.org/dictionary/<Language>/…` |
+| es, fr, ru, ko, ar, th | Universal Dependencies treebanks r2.16, for counts only (W62; the list is in `src/usage.rs`) | `github.com/UniversalDependencies/UD_<Language>-<Name>` |
+| th | Thai National Corpus word counts, from PyThaiNLP (CC0) | `PyThaiNLP/pythainlp` |
 
 ## Reproducing a build
 

@@ -66,7 +66,7 @@ const fakeBrowser = {
     query: vi.fn(async () => [{ id: 5, url: 'https://example.com/film' }]),
     create: vi.fn(async () => ({})),
   },
-  scripting: { executeScript: vi.fn(async () => [{ result: [{ src: 'https://player.example.org/embed', big: true }] }]) },
+  scripting: { executeScript: vi.fn(async () => [{ result: { frames: [{ src: 'https://player.example.org/embed', big: true }], video: false } }]) },
   i18n: { getUILanguage: () => 'en-US' },
   alarms: { create: vi.fn(), get: vi.fn(async () => undefined), onAlarm: { addListener: vi.fn() } },
 };
@@ -271,12 +271,13 @@ describe('pages in German', () => {
     vi.stubGlobal('close', vi.fn());
     render(<Popup />);
     expect(await screen.findByText('3 Karten zu wiederholen')).toBeTruthy();
-    expect(await screen.findByText('Grundlegende Unterstützung')).toBeTruthy();
     const text = await settled();
-    for (const phrase of ['1 fällig · 2 neu', 'Interaktive Untertitel', 'Ich lerne', 'Übersetzungszeile', 'Volle Unterstützung, sobald das Wörterbuch heruntergeladen ist.', 'Wörterbuch herunterladen (13 MB)', 'Das Wörterbuch für diese Sprache ist noch nicht heruntergeladen', 'Ton dieses Tabs für Karten aufnehmen', 'Wortschatztest']) {
+    for (const phrase of ['1 fällig · 2 neu', 'Untertitel', 'Übersetzung', 'Wörterbuch herunterladen (13 MB)', 'Das Wörterbuch für diese Sprache ist noch nicht da', 'Lesen', 'Videodatei', 'Mehr']) {
       expect(text).toContain(phrase);
     }
-    expect(text).toMatch(/Aus für example\.com|An für example\.com/);
+    // The vocabulary check waits until there is a dictionary.
+    expect(text).not.toContain('Welche Wörter kennst du schon?');
+    expect(text).toMatch(/example\.com(aus|an)/);
     expect(screen.getByRole('combobox', { name: 'Ich lerne' }).textContent).toContain('Deutsch');
     vi.unstubAllGlobals();
   });
@@ -285,9 +286,9 @@ describe('pages in German', () => {
     const now = { known: 95, total: 100, ratio: 0.95, excluded: 0 };
     render(<VideoEstimateView estimate={{ state: 'ready', now, before: { ...now, known: 93, ratio: 0.93 } }} />);
     const text = await settled();
-    expect(text).toContain('Du kennst 95 % der Wörter in diesem Video');
+    expect(text).toContain('Du kennst 95 % der Wörter');
     expect(text).toContain('93 % → 95 %, seit du angefangen hast');
-    expect(text).toContain('Mit Hilfe der Untertitel gut schaubar');
+    expect(text).toContain('Gut zu schauen');
   });
 
   it('welcome page: languages, check, result and done', async () => {

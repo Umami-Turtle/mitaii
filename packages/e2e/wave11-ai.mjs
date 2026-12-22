@@ -402,7 +402,13 @@ try {
       await store({ ai: aiSettings({ literal: 'off', ...change }) });
       await openPage(P, at);
       const before = stub.state.requests.length;
-      await key(P, 'W', { shiftKey: true, code: 'KeyW' });
+      // The key does nothing until the page has read the AI settings: press again until a request is out.
+      await h.until(async () => {
+        if (stub.state.requests.length > before) return 1;
+        await key(P, 'W', { shiftKey: true, code: 'KeyW' });
+        await sleep(700);
+        return stub.state.requests.length > before ? 1 : null;
+      }, `W sent no request with ${JSON.stringify(change)}`);
       await until(P, (s) => /STUB EXPLANATION/.test(s.explain), `no explanation with ${JSON.stringify(change)}`);
       const sent = stub.state.requests.slice(before).find((r) => r.task === 'line_explanation');
       assert.ok(sent, `no explanation request with ${JSON.stringify(change)}`);

@@ -8,7 +8,7 @@
 //             plain (not underlined), and still looked up on hover (ジョン → John, kinds of name);
 //             経済的 is one word with its suffix.
 // - tones     LANG-53: readings over 你好, 不是, 一起 and 一个 as said (ní hǎo, bú shì, yì qǐ, yí ge);
-//             “Colour Chinese tones” is off by default and toggled in Settings → General, colouring
+//             “Colour Chinese and Thai tones” is off by default and toggled in Settings → General, colouring
 //             each character by tone (checked against LINE_TONE_COLOURS) and giving the word back
 //             to the text colour under a real pointer; “Show tones as they are said” switched off
 //             brings back the dictionary's tones (nǐ hǎo, green 你).
@@ -203,7 +203,7 @@ try {
     h.say('readings as said', `你好 ${reading(l0, '你好').rt}, 不是 ${reading(l0, '不是').rt}, 一起 ${reading(l1, '一起').rt}, 一个 ${reading(l1, '一个').rt}; panel “${said.pinned.match(/said[^|]*/)?.[0]}”`);
 
     h.step = 'tones: colour switch';
-    const colours = await flip('Colour Chinese tones');
+    const colours = await flip('Colour Chinese and Thai tones');
     assert.equal(colours.before.checked, 'false');
     await h.until(async () => ((await read('overlayWords'))?.toneColours === true ? 1 : null), 'turning the switch on did not save the setting');
     h.say('tone colour switch', `off, then on (saved); “${colours.after.description.slice(0, 80)}…”`);
@@ -224,9 +224,13 @@ try {
 
     h.step = 'tones: pointer';
     await moveMouse(b, 'lang-zh.html', yige.x, yige.y);
-    await sleep(150);
-    const hovered = await h.evaluate('lang-zh.html', WORDS);
-    const under = hovered.words[yige.i];
+    let hovered; let under;
+    for (let i = 0; i < 20; i++) {
+      await sleep(150);
+      hovered = await h.evaluate('lang-zh.html', WORDS);
+      under = hovered.words[yige.i];
+      if (under.tones.every((t) => t.color === hovered.ink)) break;
+    }
     assert.ok(under.tones.every((t) => t.color === hovered.ink), `under the pointer 一个 is ${JSON.stringify(under.tones)}, not ${hovered.ink}`);
     await moveMouse(b, 'lang-zh.html', 30, 30);
     await sleep(900);

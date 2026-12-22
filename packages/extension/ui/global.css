@@ -8,6 +8,10 @@
   --accent-new: light-dark(#1f6fc4, #6cb6ff);
   --accent-card: light-dark(#a35a00, #ffb454);
   --mark: light-dark(#ffe2a8, #6b4a12);
+  /* W64: an answer right, nearly right, missed. */
+  --answer-right: light-dark(#1b6e2f, #8fd99f);
+  --answer-close: light-dark(#8a5a00, #ffd27f);
+  --answer-missed: light-dark(#b3261e, #ff8a80);
   color-scheme: light dark;
 }
 

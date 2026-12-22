@@ -51,7 +51,7 @@ export function baseName(path: string): string {
 }
 
 export function stripExtension(name: string): string {
-  return name.replace(/\.(cbz|cbr|zip|rar|cb7|7z|epub|pdf|mokuro|html?|json)$/i, '');
+  return name.replace(/\.(cbz|cbr|zip|rar|cb7|7z|cbt|tar|epub|pdf|mokuro|html?|json)$/i, '');
 }
 
 /** The volume number written in a name, with the text before it. */

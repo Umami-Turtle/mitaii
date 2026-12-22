@@ -28,6 +28,8 @@ import type { MineRequest } from '../cards.ts';
 import { actionFor, keyName, type ShortcutAction } from '../shortcuts.ts';
 import { defaultKeyHints, WORD_POPUP_CSS, WordPopup } from '../word-popup.ts';
 import type { RubySpan } from '../reader/dom-text.ts';
+import { aiPickOf, type PreparedSenses } from '../ai/text-senses.ts';
+import type { SenseChoice } from '../ai/types.ts';
 import { exposureKeys, NOT_VOCABULARY, piecesOf, rubyReading, UNKNOWN, withRubyReading } from '../reader/words.ts';
 import { readingOrder, type Direction } from './order.ts';
 import { bubblePicture } from './picture.ts';
@@ -35,7 +37,7 @@ import { fitFontSize, joinBlock, lineRects, rubySpansOf, type JoinedText } from 
 import { blockLines, type MangaPageText } from './types.ts';
 import { wordMarks } from '../knowledge/marks.ts'; // W54
 import { applySpacing, knownShare, spacingGap, type SpacingMode } from '../lang-details/spacing.ts'; // W57 (LANG-54)
-import { loadOverlayWords } from '../overlay/settings.ts'; // W57 (LANG-54)
+import { followWordSpacing } from '../lang-details/spacing-setting.ts'; // W61 (LANG-54)
 
 const LINGER_MS = 300;
 const UNDO_KEY = 'Z';
@@ -66,6 +68,8 @@ export interface MangaViewOptions {
   /** Pages in the volume. */
   pages: number;
   analyze?: (lang: string, lines: string[]) => Promise<AnalyzeResult>;
+  /** W65 (AI-17): meanings AI help prepared for this text (never asks for new ones). */
+  prepared?: Pick<PreparedSenses, 'choice'>;
   /**
    * W59 (MANGA-12): sound effects and side notes (blocks marked `side`) are drawn, marked as unsure;
    * otherwise they are left out of the page (not drawn, not analysed, skipped by the bubble keys).
@@ -102,6 +106,8 @@ interface Active {
   pinned: boolean;
   state: KnowledgeState;
   glanced: boolean;
+  /** W65 (AI-17): the meaning prepared for this sentence; null when there is none, absent before it is known. */
+  ai?: SenseChoice | null;
 }
 
 const pct = (n: number) => `${(n * 100).toFixed(4)}%`;
@@ -126,10 +132,15 @@ export class MangaView {
 
   /** W57 (LANG-54) */
   private wordSpacing: SpacingMode = 'auto';
+  private stopSpacing: () => void;
 
   constructor(options: MangaViewOptions) {
     this.options = options;
-    void loadOverlayWords().then((w) => { this.wordSpacing = w.wordSpacing; }, () => {}); // W57 (LANG-54)
+    // W57, W61 (LANG-54): bubbles drawn before the setting was read, or before it was changed, are painted again.
+    this.stopSpacing = followWordSpacing((mode) => {
+      this.wordSpacing = mode;
+      for (const p of this.pages.values()) for (const entry of p.blocks.values()) this.paintBlock(entry);
+    });
     this.analyze = options.analyze ?? ((lang, lines) => send({ type: 'analyze', lang, lines }));
     this.host.dataset.mitaii = 'manga-popup';
     this.host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646;';
@@ -160,6 +171,7 @@ export class MangaView {
   }
 
   destroy(): void {
+    this.stopSpacing();
     this.close();
     const { root } = this.options;
     root.removeEventListener('mouseover', this.onOver);
@@ -419,7 +431,7 @@ export class MangaView {
       (i) => Boolean(entry.tokens[i]?.isWord) && !this.notVocabulary(entry, i),
       (i) => { const st = this.stateOf(entry.tokens[i]!); return st === 'known' || st === 'ignored'; },
     );
-    applySpacing(entry.el, spacingGap(this.wordSpacing, this.options.lang, known));
+    applySpacing(entry.el, spacingGap(this.wordSpacing, this.options.lang, known, entry.tokens));
   }
 
   /** New states from the background: recolour the blocks they concern. */
@@ -552,7 +564,16 @@ export class MangaView {
     const a = this.active;
     const token = a && this.tokenOf(a);
     if (!a || !token) return;
-    this.popup.show({ token, pinned: a.pinned, state: a.state, keys: () => defaultKeyHints(a.pinned), undoKey: UNDO_KEY }, a.el.isConnected ? a.el : (this.spansOf(a)[0] ?? a.el));
+    const show = () => this.popup.show({ token, pinned: a.pinned, state: a.state, keys: () => defaultKeyHints(a.pinned), undoKey: UNDO_KEY, ...(a.ai && { ai: a.ai }) }, a.el.isConnected ? a.el : (this.spansOf(a)[0] ?? a.el));
+    show();
+    // W65 (AI-17): the meaning AI help chose for this sentence, when the text was prepared
+    const entry = this.entryOf(a);
+    if (a.ai !== undefined || !entry || !this.options.prepared) return;
+    void this.options.prepared.choice(entry.joined.text, entry.tokens, entry.tokens[a.token]!.partOf ?? a.token).then((choice) => {
+      if (this.active !== a || a.ai) return;
+      a.ai = choice ?? null;
+      if (choice) show();
+    });
   }
 
   close(): void {
@@ -728,6 +749,7 @@ export class MangaView {
         pos: target.pos,
         gloss: target.gloss,
         entryId: target.entryIds[0],
+        ...aiPickOf(target.kind === 'word' ? a.ai : undefined),
         scene: { sentence, marks, source: { site: 'manga', id: this.options.volumeId, title: this.options.title, url: this.options.placeUrl(a.page, a.block), startMs: 0, endMs: 0 } },
         ...(frame && { frame }),
       };

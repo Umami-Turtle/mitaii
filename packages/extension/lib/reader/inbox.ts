@@ -10,7 +10,8 @@ export const INBOX_PREFIX = 'readerInbox:';
 const DAY_MS = 86_400_000;
 
 export interface InboxItem {
-  kind: 'selection' | 'page';
+  /** `link` (W65, READ-26): only an address; the reader page fetches it. */
+  kind: 'selection' | 'page' | 'link';
   /** The selected text (selection). */
   text?: string;
   /** The page's HTML without scripts and styles (page). */

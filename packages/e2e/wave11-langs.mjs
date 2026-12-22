@@ -54,12 +54,12 @@ const SEEK = async ([s]) => {
   return 1;
 };
 
-/** The line: its text without readings, direction, and each word's text, romanisation, class and box. */
+/** The line: its text without readings and without the stress and vowel marks of W62, direction, and each word's text, romanisation, class and box. */
 const LINE = () => {
   const r = document.querySelector('[data-mitaii="overlay"]')?.shadowRoot;
   const line = r?.querySelector('.line');
   if (!line) return null;
-  const base = (el) => { const c = el.cloneNode(true); c.querySelectorAll('rt, rp').forEach((x) => x.remove()); return c.textContent; };
+  const base = (el) => { const c = el.cloneNode(true); c.querySelectorAll('rt, rp').forEach((x) => x.remove()); return c.textContent.replace(/[\u0301\u064B-\u0652\u0670]/g, ''); };
   return {
     text: base(line), dir: line.dir, direction: getComputedStyle(line).direction,
     words: [...line.querySelectorAll('.word')].map((w) => { const box = w.getBoundingClientRect(); return { text: base(w), rt: w.querySelector('rt')?.textContent ?? '', cls: w.className, left: Math.round(box.left), right: Math.round(box.right) }; }),
@@ -70,7 +70,7 @@ const LINE = () => {
 const LOOK = async ([text, pin]) => {
   const pause = (ms) => new Promise((res) => setTimeout(res, ms));
   const r = document.querySelector('[data-mitaii="overlay"]').shadowRoot;
-  const base = (el) => { const c = el.cloneNode(true); c.querySelectorAll('rt, rp').forEach((x) => x.remove()); return c.textContent; };
+  const base = (el) => { const c = el.cloneNode(true); c.querySelectorAll('rt, rp').forEach((x) => x.remove()); return c.textContent.replace(/[\u0301\u064B-\u0652\u0670]/g, ''); };
   const word = [...r.querySelectorAll('.line .word')].find((w) => base(w) === text);
   if (!word) return { error: `no word ${text} in “${base(r.querySelector('.line'))}”` };
   r.querySelector('.stack').dispatchEvent(new MouseEvent('mouseenter'));
@@ -93,7 +93,7 @@ const LOOK = async ([text, pin]) => {
 /** Presses a key on the page and returns the word under the word cursor. */
 const CURSOR = async (key) => {
   const r = document.querySelector('[data-mitaii="overlay"]').shadowRoot;
-  const base = (el) => { const c = el.cloneNode(true); c.querySelectorAll('rt, rp').forEach((x) => x.remove()); return c.textContent; };
+  const base = (el) => { const c = el.cloneNode(true); c.querySelectorAll('rt, rp').forEach((x) => x.remove()); return c.textContent.replace(/[\u0301\u064B-\u0652\u0670]/g, ''); };
   document.dispatchEvent(new KeyboardEvent('keydown', { key, code: key === ']' ? 'BracketRight' : 'BracketLeft', bubbles: true }));
   await new Promise((res) => setTimeout(res, 500));
   const on = r.querySelector('.line .word.cursor') ?? r.querySelector('.line .word.active') ?? r.querySelector('.line .word.on');
@@ -240,7 +240,7 @@ try {
     await h.evaluate(PAGE, CLICK, ['^Read this text$']);
     const WORDS = () => {
       const content = document.querySelector('.reader-content');
-      const base = (el) => { const c = el.cloneNode(true); c.querySelectorAll('rt, rp').forEach((x) => x.remove()); return c.textContent; };
+      const base = (el) => { const c = el.cloneNode(true); c.querySelectorAll('rt, rp').forEach((x) => x.remove()); return c.textContent.replace(/[\u0301\u064B-\u0652\u0670]/g, ''); };
       const words = [...(content?.querySelectorAll('span.w') ?? [])].map((w) => { const r = w.getBoundingClientRect(); return { text: base(w), rt: w.querySelector('rt')?.textContent ?? '', left: Math.round(r.left), top: Math.round(r.top), cursor: w.classList.contains('cursor') }; });
       return { dir: content?.dir, direction: content ? getComputedStyle(content).direction : '', lang: content?.lang, words };
     };
@@ -270,6 +270,8 @@ try {
     h.step = 'switch';
     await target('de');
     await store({ 'languages:recent': [] });
+    // Without the welcome page, the Spanish page is the active one.
+    await h.closeWelcome();
     await h.open(`${site.origin}/w56-switch.html`);
     const origin = await h.extensionOrigin();
     // The popup in a background tab, so the Spanish page stays the active one it looks at.
@@ -286,27 +288,27 @@ try {
     h.say('the offer', offer);
     await h.evaluate('/popup.html', () => { [...document.querySelectorAll('.language-offer [data-slot="button"]')].find((x) => /Switch to/.test(x.textContent)).click(); return 1; });
     await h.until(async () => ((await read('settings'))?.targetLang === 'es' ? 1 : null), 'switching did not make Spanish the language being learned');
-    const mine = await h.until(() => h.evaluate('/popup.html', () => {
-      const names = [...document.querySelectorAll('.your-languages [data-slot="button"]')].map((x) => `${x.textContent}${x.getAttribute('aria-pressed') === 'true' ? '*' : ''}`);
-      return names.length >= 2 ? names : null;
-    }), '“Your languages” did not list both languages');
-    assert.ok(mine.some((n) => /Spanish\*/.test(n)) && mine.some((n) => /German/.test(n)), `your languages: ${mine.join(', ')}`);
-    await h.shot('/popup.html', 'switch-popup');
-    h.say('switched to Spanish', `your languages: ${mine.join(', ')}`);
-    // One click back.
-    await h.evaluate('/popup.html', () => { [...document.querySelectorAll('.your-languages [data-slot="button"]')].find((x) => /German/.test(x.textContent)).click(); return 1; });
-    await h.until(async () => ((await read('settings'))?.targetLang === 'de' ? 1 : null), 'the button did not switch back to German');
-    h.say('switched back with one click');
-    // The language list says each language's tier.
-    await h.evaluate('/popup.html', () => { document.querySelector('.settings [data-slot="select-trigger"]').click(); return 1; });
-    const items = await h.until(() => h.evaluate('/popup.html', () => {
-      const all = [...document.querySelectorAll('[data-slot="select-item"]')].map((x) => x.textContent);
-      return all.length > 10 && all.some((x) => /·/.test(x)) ? all : null;
-    }), 'the language list shows no tiers');
-    assert.ok(items.some((x) => /German · Full support/.test(x)), `items: ${items.slice(0, 6).join(' | ')}`);
-    assert.ok(items.some((x) => /Spanish · Good support/.test(x)), `items: ${items.join(' | ')}`);
+    // From here the popup is in front: a list may not open in a tab that is never painted.
+    await h.inExtension(async () => { const api = globalThis.browser ?? chrome; const tab = (await api.tabs.query({})).find((t) => t.url?.includes('/popup.html')); await api.tabs.update(tab.id, { active: true }); return 1; });
+    // The language choice in the popup's header: the learner's own languages first, then the others.
+    const LIST = () => {
+      if (!document.querySelector('[data-slot="select-item"]')) document.querySelector('.popup-head [data-slot="select-trigger"]').click();
+      const groups = [...document.querySelectorAll('[data-slot="select-group"]')].map((g) => ({ name: g.querySelector('[data-slot="select-group-label"]')?.textContent, items: [...g.querySelectorAll('[data-slot="select-item"]')].map((x) => x.textContent) }));
+      return groups.length === 2 && groups[1].items.some((x) => /·/.test(x)) ? groups : null;
+    };
+    const groups = await h.until(() => h.evaluate('/popup.html', LIST), 'the language list does not have the learner’s languages first');
+    assert.equal(groups[0].name, 'Your languages');
+    assert.deepEqual(groups[0].items.map((x) => x.split(' ')[0]).sort(), ['German', 'Spanish'], `your languages: ${groups[0].items.join(', ')}`);
     await h.shot('/popup.html', 'switch-list');
-    h.say('tiers in the list', items.filter((x) => /German|Spanish|Thai|Arabic|Hindi/.test(x)).join(' | '));
+    // The list says each language's tier.
+    const items = groups.flatMap((g) => g.items);
+    assert.ok(items.some((x) => /German · Full support/.test(x)), `items: ${items.slice(0, 6).join(' | ')}`);
+    assert.ok(items.some((x) => /Spanish · (Good|Full) support/.test(x)), `items: ${items.join(' | ')}`);
+    h.say('switched to Spanish', `your languages: ${groups[0].items.join(', ')}`);
+    // Back again from the list.
+    await h.evaluate('/popup.html', () => { [...document.querySelectorAll('[data-slot="select-item"]')].find((x) => /^German/.test(x.textContent)).click(); return 1; });
+    await h.until(async () => ((await read('settings'))?.targetLang === 'de' ? 1 : null), 'the list did not switch back to German');
+    h.say('switched back');
   }
 
   console.log(`\nall passed (${h.browserName}): ${h.results.join(', ')}`);

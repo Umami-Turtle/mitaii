@@ -20,7 +20,7 @@ export const depth: Translation<typeof en> = {
   'depth.allCharsKnown': 'du kennst alle seine Zeichen',
   'depth.spacing': 'Abstände zwischen Wörtern',
   'depth.spacingHint':
-    'Schmale Lücken zwischen japanischen oder chinesischen Wörtern machen Zeilen anfangs leichter lesbar. Bei „Mit dem Lernen ausblenden“ werden sie schmaler, je mehr Wörter du in dem kennst, was du schaust oder liest, und verschwinden, sobald du neun von zehn Wörtern kennst.',
+    'Schmale Lücken zwischen japanischen oder chinesischen Wörtern machen Zeilen anfangs leichter lesbar. Bei „Mit dem Lernen ausblenden“ werden sie schmaler, je mehr Wörter du in dem kennst, was du schaust oder liest, und verschwinden, sobald du neun von zehn Wörtern kennst. Nur in Kana geschriebenes Japanisch behält sie.',
   'depth.spacing.auto': 'Mit dem Lernen ausblenden',
   'depth.spacing.on': 'Immer',
   'depth.spacing.off': 'Nie',

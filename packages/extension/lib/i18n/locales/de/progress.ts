@@ -53,6 +53,5 @@ export const progress: Translation<typeof en> = {
   'progress.time.underMinute': 'weniger als eine Minute',
   'progress.time.hours': '{hours} Std. {minutes} Min.',
 
-  'progress.popup.open': 'Dein Fortschritt',
-  'progress.popup.sweep': { one: '{count} Wort wirkt bekannt: prüf es', other: '{count} Wörter wirken bekannt: prüf sie' },
+  'progress.popup.sweep': { one: '{count} Wort wirkt bekannt', other: '{count} Wörter wirken bekannt' },
 };

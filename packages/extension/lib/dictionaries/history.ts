@@ -184,6 +184,18 @@ export async function clearLookups(lang?: string): Promise<number> {
   return removed;
 }
 
+/** Puts these lookups in the place of every one kept (a restored backup, DICT-33); the newest `MAX_LOOKUPS`. */
+export async function replaceLookups(records: readonly LookupRecord[]): Promise<number> {
+  const keep = [...records].sort((a, b) => b.at - a.at).slice(0, MAX_LOOKUPS).reverse();
+  const db = await open();
+  const tx = db.transaction('lookups', 'readwrite');
+  const store = tx.objectStore('lookups');
+  store.clear();
+  for (const { id: _id, ...record } of keep) store.add(record);
+  await done(tx);
+  return keep.length;
+}
+
 // ------------------------------------------------------------------ for the page
 
 /** Text compared without case or accents, for the history's search box. */

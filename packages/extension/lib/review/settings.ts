@@ -23,6 +23,10 @@ export interface ReviewSettings {
   typedLangs: string[];
   /** SRS-07: mature words are sometimes asked from the line's translation and picture: say or type the word. */
   production: boolean;
+  /** SRS-33: stable cards with a line to hear sometimes ask to type the whole line. */
+  dictation: boolean;
+  /** DICT-13: questions about a word's meaning first offer four meanings to choose from. */
+  guessFirst: boolean;
   /** SRS-17 (bet): seeing a word in the wild without looking it up nudges its review a little later. */
   exposureNudge: boolean;
 }
@@ -39,6 +43,8 @@ export const DEFAULT_REVIEW_SETTINGS: ReviewSettings = {
   audioCloze: true,
   typedLangs: [],
   production: false,
+  dictation: false,
+  guessFirst: false,
   exposureNudge: false,
 };
 
@@ -64,6 +70,8 @@ export function normalize(saved: Partial<ReviewSettings> | undefined, seed: Part
     audioCloze: typeof saved?.audioCloze === 'boolean' ? saved.audioCloze : base.audioCloze,
     typedLangs: Array.isArray(saved?.typedLangs) ? [...new Set(saved.typedLangs.filter((l): l is string => typeof l === 'string' && /^[a-z]{2,3}$/.test(l)))] : base.typedLangs,
     production: typeof saved?.production === 'boolean' ? saved.production : base.production,
+    dictation: typeof saved?.dictation === 'boolean' ? saved.dictation : base.dictation,
+    guessFirst: typeof saved?.guessFirst === 'boolean' ? saved.guessFirst : base.guessFirst,
     exposureNudge: typeof saved?.exposureNudge === 'boolean' ? saved.exposureNudge : base.exposureNudge,
   };
 }

@@ -1,10 +1,23 @@
 //! Turning subtitle lines into words the learner can look up.
 
+pub(crate) mod ar; // W62 (LANG-09, LANG-63)
+pub(crate) mod context; // W62 (LANG-68)
 pub mod de;
+pub(crate) mod deep; // W62 (LANG-68)
+pub(crate) mod es; // W62 (LANG-68)
+pub(crate) mod fr; // W62 (LANG-68)
+pub(crate) mod ko; // W62 (LANG-10)
+pub(crate) mod ru; // W62 (LANG-69)
+pub(crate) mod th; // W62 (LANG-63)
+mod de_aux; // W60 (DICT-28): haben, sein, werden as helpers or verbs of their own
+mod de_context; // W60 (KNOW-15): what the words around a German word say about it
+pub mod de_words; // W60 (LANG-26, LANG-39, DICT-22): other spellings, spoken short forms, verb-noun phrases
 pub mod deinflect;
 pub mod expressions;
 pub mod generic;
 pub mod ja;
+pub mod ja_joins; // W61 (LANG-65)
+mod ja_normal; // W61 (LANG-41)
 pub mod ja_words;
 pub mod lookup;
 pub mod normalize; // W56 (LANG-15)
@@ -13,6 +26,8 @@ pub mod tagger; // W57 (LANG-27, LANG-37, LANG-61)
 pub mod romanize; // W56 (LANG-11)
 pub mod tones;
 pub mod zh;
+pub mod zh_poly; // W61 (LANG-59)
+pub mod zh_words; // W61 (LANG-14, DICT-22)
 pub mod zhuyin;
 
 mod support;
@@ -86,6 +101,52 @@ pub struct Token {
     /// exact word. See `romanize.rs`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roman: Option<String>,
+    /// W60 (LANG-26, LANG-39): how the word is ordinarily written, when the
+    /// line writes it another way: "auf dem" for *aufm*, "dass" for *daß*.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written: Option<Written>,
+    /// W60 (KNOW-15): the dictionary has other words written like this one
+    /// (*die See*, *der See*): "clear" when the line tells which is meant,
+    /// "unsure" when it does not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub homograph: Option<String>,
+    /// W60 (DICT-22): the word this one forms a phrase with in the line
+    /// (*eine Entscheidung … treffen*).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partner: Option<Partner>,
+    /// W62 (LANG-68): what form of its word this is, likeliest first, as
+    /// codes: "impf.sbj.1s", "gen.pl" (see `mitaii-pack`, `forms.rs`). The
+    /// extension says them in the learner's language.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub form: Option<Vec<String>>,
+    /// W62 (LANG-69, LANG-63): the word as written here with the marks text
+    /// leaves out: Russian stress and ё, Arabic vowels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marked: Option<String>,
+}
+
+/// W60: the ordinary writing of a word written another way.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Written {
+    /// "short" (spoken short form), "old" (before the 1996 reform), "swiss"
+    /// (ss for ß), "umlaut" (ae, oe, ue for ä, ö, ü).
+    pub kind: String,
+    /// The word, or words, written out.
+    pub word: String,
+}
+
+/// W60: a verb and a noun that mean something together.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Partner {
+    /// Index of the other word's token.
+    pub token: u32,
+    /// "eine Entscheidung treffen".
+    pub phrase: String,
+    /// The same said with one plain verb: "entscheiden".
+    pub plain: String,
+    pub gloss: String,
 }
 
 /// A dictionary phrase found across several tokens of a line.
@@ -138,6 +199,10 @@ pub struct TokenPart {
     /// A compound part's dictionary entries, best guess first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry_ids: Option<Vec<u32>>,
+    /// W62: what this piece does, as a code the extension puts into words:
+    /// "pron.me", "past", "topic".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub form: Option<String>,
 }
 
 /// A compound is likely understandable without a lookup when the learner

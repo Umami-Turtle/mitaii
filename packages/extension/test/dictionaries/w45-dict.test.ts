@@ -34,7 +34,7 @@ describe('usage tags (DICT-21)', () => {
   it('reads JMdict codes and Wiktionary words as one set of kinds, never the raw code', () => {
     expect(usageKind('vulg')).toBe('vulgar');
     expect(usageKind('Vulgar')).toBe('vulgar');
-    expect(usageKind('net-sl')).toBe('slang');
+    expect(usageKind('net-sl')).toBe('internet'); // W61 (LANG-39): its own label
     expect(usageKind('Austria')).toBe('austria');
     expect(usageKind('n')).toBeUndefined();
     const { usage, other } = splitUsage(['n', 'arch', 'col', 'vulg', 'col', 'food']);

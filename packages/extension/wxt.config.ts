@@ -27,6 +27,8 @@ export default defineConfig({
   // has no page-world ("MAIN") content scripts, which the YouTube caption hook
   // needs. Firefox supports them in V3 from version 128.
   manifestVersion: 3,
+  // The browser checks build into a folder of their own (packages/e2e/lib/build.mjs).
+  outDir: process.env.MITAII_OUT_DIR ?? '.output',
   modules: ['@wxt-dev/module-react'],
   manifest: ({ browser }) => ({
     // Name and description come from public/_locales (written from lib/i18n by
@@ -55,7 +57,7 @@ export default defineConfig({
     host_permissions: [
       '*://*.youtube.com/*',
       ...(process.env.WXT_E2E_HOSTS
-        ? ['http://127.0.0.1/*', 'http://localhost/*', 'https://api.gestdown.info/*', 'https://*.opensubtitles.com/*', 'https://*.opensubtitles.org/*', 'https://api.subdl.com/*', 'https://dl.subdl.com/*', 'https://jimaku.cc/*', 'https://api.anthropic.com/*']
+        ? ['*://127.0.0.1/*', '*://localhost/*', 'https://api.gestdown.info/*', 'https://*.opensubtitles.com/*', 'https://*.opensubtitles.org/*', 'https://api.subdl.com/*', 'https://dl.subdl.com/*', 'https://jimaku.cc/*', 'https://api.anthropic.com/*']
         : []),
       // The built-in voices check (packages/e2e/voices.mjs): the voice hosts granted upfront.
       ...(process.env.WXT_E2E_VOICES ? ['https://huggingface.co/*', 'https://*.hf.co/*'] : []),

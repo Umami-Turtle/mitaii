@@ -9,7 +9,7 @@ import type { MangaPageText } from './types.ts';
 export type { Direction };
 
 /** Where a volume came from. */
-export type VolumeSource = 'cbz' | 'folder' | 'images' | 'epub' | 'pdf';
+export type VolumeSource = 'cbz' | 'cbr' | 'folder' | 'images' | 'epub' | 'pdf';
 
 export interface MangaSeries {
   id: string;
@@ -39,8 +39,10 @@ export interface MangaVolume {
   mokuro?: string;
   /** Restored from a backup in a browser without its pictures: the files are to be added again. */
   missing?: boolean;
-  /** W59 (READ-24): a scanned book (a PDF without text) rather than a comic: read as book pages. */
+  /** W59 (READ-24), W65 (OCR-08): pages of text rather than a comic (a scanned book, a screenshot, a sign). */
   document?: boolean;
+  /** W65 (OCR-08): the pictures pasted on one day, each a page. */
+  screenshots?: boolean;
 }
 
 export interface MangaPage {

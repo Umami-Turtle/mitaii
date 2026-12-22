@@ -325,6 +325,9 @@ fn tidy(cues: Vec<Cue>, notes: &mut Vec<String>) -> Vec<Cue> {
     cues.retain(|c| c.end_ms > c.start_ms);
     let backwards = before - cues.len();
     cues.sort_by_key(|c| c.start_ms);
+    // W61 (LANG-64): furigana drawn as lines of its own, and 漢字(かんじ), the reading in brackets.
+    super::ruby::take_furigana(&mut cues);
+    cues.iter_mut().for_each(super::ruby::take_bracketed);
 
     let mut kept: Vec<Cue> = Vec::with_capacity(cues.len());
     let mut merged = 0;

@@ -477,7 +477,7 @@ try {
     await h.evaluate(PAGE, KEY, 'ArrowLeft');
     r = await reading((s) => (s.number === 'Page 2 of 6' && s.pages[0]?.loaded ? s : null), 'ArrowLeft did not go to page 2 in a right-to-left volume');
     await h.evaluate(PAGE, KEY, 'ArrowRight');
-    await reading((s) => (s.number === 'Page 1 of 6' ? s : null), 'ArrowRight did not go back');
+    await reading((s) => (s.number === 'Page 1 of 6' && s.pages[0]?.loaded ? s : null), 'ArrowRight did not go back');
     // The wheel turns once the page cannot scroll further.
     await h.evaluate(PAGE, () => { document.querySelector('.manga-stage').dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })); return 1; });
     await reading((s) => (s.number === 'Page 2 of 6' ? s : null), 'the wheel did not turn the page');

@@ -8,6 +8,7 @@ import { t } from '../../../lib/i18n/index.ts';
 import { KBD, Rich, useT } from '../../../lib/i18n/react.tsx';
 import { displayKey, SHORTCUT_INFO, type ShortcutAction } from '../../../lib/shortcuts.ts';
 import type { WatchSettings } from '../../../lib/watching.ts';
+import { ListenFirstKinds } from './ListenFirstKinds.tsx'; // W63 (SUB-79)
 
 type Change = (change: (w: WatchSettings) => WatchSettings) => void;
 
@@ -34,12 +35,15 @@ function Row({ label, hint, checked, onChange }: { label: string; hint: React.Re
 export function ListenFirstSetting({ w, change }: { w: WatchSettings; change: Change }) {
   useT();
   return (
-    <Row
-      label={t('watchToolsPages.listenFirst')}
-      hint={<Rich text={t('watchToolsPages.listenFirstHint', { key: keyOf(w, 'revealLine'), missKey: keyOf(w, 'missedLine') })} tags={KBD} />}
-      checked={w.listenFirst}
-      onChange={(listenFirst) => change((cur) => ({ ...cur, listenFirst }))}
-    />
+    <>
+      <Row
+        label={t('watchToolsPages.listenFirst')}
+        hint={<Rich text={t('watchToolsPages.listenFirstHint', { key: keyOf(w, 'revealLine'), missKey: keyOf(w, 'missedLine') })} tags={KBD} />}
+        checked={w.listenFirst}
+        onChange={(listenFirst) => change((cur) => ({ ...cur, listenFirst }))}
+      />
+      {w.listenFirst && <ListenFirstKinds />}
+    </>
   );
 }
 
@@ -47,6 +51,12 @@ export function ListenFirstSetting({ w, change }: { w: WatchSettings; change: Ch
 export function ClickOnlySetting({ w, change }: { w: WatchSettings; change: Change }) {
   useT();
   return <Row label={t('watchToolsPages.clickOnly')} hint={t('watchToolsPages.clickOnlyHint')} checked={w.clickOnly} onChange={(clickOnly) => change((cur) => ({ ...cur, clickOnly }))} />;
+}
+
+/** W64 (DICT-13): in Study mode, words not known yet ask for their meaning first. */
+export function GuessFirstSetting({ w, change }: { w: WatchSettings; change: Change }) {
+  useT();
+  return <Row label={t('practice.settings.guessWatching')} hint={<Rich text={t('practice.settings.guessWatchingHint', { key: keyOf(w, 'pinWord') })} tags={KBD} />} checked={w.guessFirst} onChange={(guessFirst) => change((cur) => ({ ...cur, guessFirst }))} />;
 }
 
 /** UX-05: what the easy-to-read font is, under the font list while it is chosen. */

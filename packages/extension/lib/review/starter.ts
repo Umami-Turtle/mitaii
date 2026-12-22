@@ -5,9 +5,9 @@
  * through the mining path, so they are ordinary cards (lib/onboarding/starter.ts).
  *
  * Sound: a starter card has no recorded line; the review page says the word with the language's
- * downloaded voice when there is one (see `voiced` in kinds.ts). Example sentences: the packs carry
- * none yet, so a starter card's scene is the word alone until the learner meets it in a line (later
- * scenes are added by mining as usual).
+ * downloaded voice when there is one (see `voiced` in kinds.ts). Example sentences come from Tatoeba
+ * (SRS-32, examples.ts), some with a recording; a word without one shows the word alone until the
+ * learner meets it in a line (later scenes are added by mining as usual).
  */
 import { packWords } from '../onboarding/packs.ts';
 import { LEVELS } from '../onboarding/levels.ts';

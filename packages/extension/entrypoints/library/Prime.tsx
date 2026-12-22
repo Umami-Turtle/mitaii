@@ -9,16 +9,20 @@ import { useT } from '../../lib/i18n/react.tsx';
 import { library } from '../../lib/library/client.ts';
 import type { Priming } from '../../lib/library/service.ts';
 import { DifficultyChip, Marked, percent } from '../../lib/library/ui.tsx';
+import { send } from '../../lib/protocol.ts'; // W63
+import type { ReadyPayload } from '../../lib/watch/ready.ts'; // W63
 
-export function Prime({ lang, source, onDone }: { lang: string; source: string; onDone: () => void }) {
+/** `source`: a library entry; or `video` (W63): the lines of a video waiting in its tab, which `onDone` goes back to. */
+export function Prime({ lang, source, video, onDone }: { lang: string; source?: string; video?: ReadyPayload; onDone: () => void }) {
   const t = useT();
   const [priming, setPriming] = useState<Priming | null>();
   const [at, setAt] = useState(0);
   const [made, setMade] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    void library.prime(lang, { source }).then((p) => setPriming(p ?? null), () => setPriming(null));
-  }, [lang, source]);
+    if (!source && !video) return setPriming(null); // W63
+    void library.prime(lang, video ? { lines: video.lines.map((l) => l.text), title: video.title } : { source }).then((p) => setPriming(p ?? null), () => setPriming(null));
+  }, [lang, source, video]);
 
   const count = priming?.words.length ?? 0;
   const finished = priming !== undefined && (priming === null || at >= count);
@@ -42,6 +46,12 @@ export function Prime({ lang, source, onDone }: { lang: string; source: string; 
 
   const word = priming?.words[at];
   const makeCard = async () => {
+    // W63: a line of the video in its tab: the card remembers the moment, without a picture or sound yet.
+    const at = word && video?.lines[word.unit];
+    if (word && at && video?.source) {
+      await send({ type: 'mine', card: { lang, kind: 'word', itemKey: word.key, headword: word.headword, reading: word.reading, pos: word.pos, gloss: word.gloss, entryId: word.entryId, scene: { sentence: word.line, marks: word.marks, source: { ...video.source, startMs: Math.round(at.startMs), endMs: Math.round(at.endMs) } } } });
+      return setMade((m) => new Set(m).add(word.key));
+    }
     if (!word || !priming?.source) return;
     const r = await library.mine(lang, [{ key: word.key, source: priming.source, unit: word.unit }]);
     if (r.made.length || r.duplicates) setMade((m) => new Set(m).add(word.key));
@@ -76,7 +86,7 @@ export function Prime({ lang, source, onDone }: { lang: string; source: string; 
             <Button data-variant="solid" onClick={() => setAt(at + 1)}>
               {t('library.prime.next')} <kbd aria-hidden="true">→</kbd>
             </Button>
-            {priming?.source && (
+            {(priming?.source || video?.source) && (
               <Button disabled={made.has(word.key)} focusableWhenDisabled onClick={() => void makeCard()}>
                 {made.has(word.key) ? t('library.prime.cardMade') : t('library.prime.card')}
               </Button>
@@ -96,7 +106,7 @@ export function Prime({ lang, source, onDone }: { lang: string; source: string; 
                 {t('library.prime.watch')}
               </Button>
             )}
-            <Button onClick={onDone}>{t('library.prime.back')}</Button>
+            <Button onClick={onDone} data-variant={video ? 'solid' : undefined}>{t(video ? 'watchMorePages.ready.back' : 'library.prime.back')}</Button>
           </div>
         </section>
       )}

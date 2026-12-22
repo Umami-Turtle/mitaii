@@ -19,7 +19,7 @@ const backend = {
   cards: new Map<string, Card>(),
   log: [] as { id: string; before: Card; ms?: number }[],
   plan: {} as Partial<SessionPlan>,
-  reviewSettings: { retention: 0.9, minutesPerDay: 20, maxNewPerDay: 10, simpleMode: false, dayStartsAt: 4, listening: true, audioCloze: true, typedLangs: [], production: false, exposureNudge: false } as ReviewSettings,
+  reviewSettings: { retention: 0.9, minutesPerDay: 20, maxNewPerDay: 10, simpleMode: false, dayStartsAt: 4, listening: true, audioCloze: true, typedLangs: [], production: false, dictation: false, guessFirst: false, exposureNudge: false } as ReviewSettings,
   messages: [] as ModuleMessage[],
 };
 
@@ -164,7 +164,7 @@ beforeEach(() => {
   backend.log = [];
   backend.plan = {};
   backend.messages = [];
-  backend.reviewSettings = { retention: 0.9, minutesPerDay: 20, maxNewPerDay: 10, simpleMode: false, dayStartsAt: 4, listening: true, audioCloze: true, typedLangs: [], production: false, exposureNudge: false };
+  backend.reviewSettings = { retention: 0.9, minutesPerDay: 20, maxNewPerDay: 10, simpleMode: false, dayStartsAt: 4, listening: true, audioCloze: true, typedLangs: [], production: false, dictation: false, guessFirst: false, exposureNudge: false };
 });
 
 describe('review page', () => {
@@ -323,9 +323,12 @@ describe('review page', () => {
     await screen.findByText('to call');
     await act(async () => {});
     const labels = namedControls();
-    for (const label of ['Language', 'Undo last answer', 'Edit card', 'Bury until tomorrow', 'Suspend this card', 'Session progress', 'Keyboard shortcuts', 'Views']) {
+    for (const label of ['Language', 'Undo last answer', 'Edit card', 'More', 'Session progress', 'Views']) {
       expect(labels.some((l) => l.includes(label)), `${label} is missing from ${labels.join(', ')}`).toBe(true);
     }
+    // W64: the seldom used actions are in one menu.
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    for (const label of ['Bury until tomorrow', 'Suspend this card', 'Keyboard shortcuts']) expect(await screen.findByRole('menuitem', { name: new RegExp(label) })).toBeTruthy();
   });
 });
 

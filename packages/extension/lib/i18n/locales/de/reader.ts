@@ -8,7 +8,7 @@ export const reader: Translation<typeof en> = {
   'reader.intro': 'Lies deine eigenen Texte und Bücher mit mitaii. Zeig auf ein Wort, um es nachzuschlagen, klick es an für mehr, und drück E, um es als Karte zu speichern.',
   'reader.open': 'Einen Text oder ein Buch lesen',
   'reader.paste.label': 'Text einfügen',
-  'reader.paste.hint': 'Ein Artikel, eine Geschichte, eine Buchseite: alles, was du lesen möchtest.',
+  'reader.paste.hint': 'Ein Artikel, eine Geschichte, eine Buchseite: alles, was du lesen möchtest. Oder füg die Adresse einer Webseite ein.',
   'reader.paste.read': 'Diesen Text lesen',
   'reader.file.choose': 'Datei wählen',
   'reader.file.hint': 'Text (.txt), Markdown (.md), Webseiten (.html), EPUB-Bücher und PDFs mit Text. Alles bleibt in deinem Browser.',

@@ -12,10 +12,13 @@
 import { browser, type Browser } from 'wxt/browser';
 import { ensureI18n, onLocaleChange, t } from '../i18n/index.ts';
 import type { ModuleHandler } from '../modules/types.ts';
+import { askAccess } from './fetch-page.ts';
 import { putInbox, sweepInbox, type InboxItem } from './inbox.ts';
 
 export const MENU_SELECTION = 'mitaii-read-selection';
 export const MENU_PAGE = 'mitaii-read-page';
+/** W65 (READ-26): the page a link leads to, read without opening it first. */
+export const MENU_LINK = 'mitaii-read-link';
 
 /** Pages and selections larger than this many characters are cut there. */
 const MAX_HTML = 8_000_000;
@@ -33,6 +36,7 @@ async function makeItems(): Promise<void> {
   const items = [
     { id: MENU_SELECTION, title: t('readerMenu.selection'), contexts: ['selection'] },
     { id: MENU_PAGE, title: t('readerMenu.page'), contexts: ['page'], documentUrlPatterns: ['http://*/*', 'https://*/*', 'file:///*'] },
+    { id: MENU_LINK, title: t('readMore.link.menu'), contexts: ['link'], targetUrlPatterns: ['http://*/*', 'https://*/*'] },
   ];
   for (const item of items) {
     await new Promise<void>((resolve) => {
@@ -64,6 +68,13 @@ function grabPage(max: number) {
 
 /** Reads the selection or the page and opens it in a reader tab. Returns the new tab's inbox id. */
 export async function readFromTab(menuItemId: string, info: Partial<Browser.contextMenus.OnClickData>, tab: Browser.tabs.Tab | undefined): Promise<string | undefined> {
+  if (menuItemId === MENU_LINK) {
+    if (!info.linkUrl) return undefined;
+    // This very click may ask for the site (before anything is waited for); declined or not possible
+    // here, the reader page asks again with a button and says what it is for.
+    await askAccess(info.linkUrl);
+    return openInReader({ kind: 'link', url: info.linkUrl, at: Date.now() }, tab);
+  }
   if (menuItemId !== MENU_SELECTION && menuItemId !== MENU_PAGE) return undefined;
   const kind: InboxItem['kind'] = menuItemId === MENU_SELECTION ? 'selection' : 'page';
   const at = Date.now();
@@ -85,8 +96,12 @@ export async function readFromTab(menuItemId: string, info: Partial<Browser.cont
     item = { kind, text: info.selectionText, url: info.frameUrl ?? info.pageUrl ?? tab?.url, title: tab?.title, at, ...(kind === 'page' || !info.selectionText?.trim() ? { problem: 'blocked' as const } : {}) };
   }
   if (!item.problem && !(item.text?.trim() || item.html?.trim())) item.problem = 'empty';
-  const id = `${at.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  await putInbox(item, id);
+  return openInReader(item, tab);
+}
+
+/** Hands an item to a new reader tab beside this one. */
+async function openInReader(item: InboxItem, tab: Browser.tabs.Tab | undefined): Promise<string> {
+  const id = await putInbox(item);
   const url = `${(browser.runtime.getURL as (path: string) => string)('/reader.html')}?inbox=${id}`;
   await browser.tabs.create({ url, ...(tab?.index != null && { index: tab.index + 1 }), ...(tab?.id != null && { openerTabId: tab.id }) });
   return id;
@@ -115,12 +130,12 @@ const E2E = Boolean(import.meta.env.WXT_E2E_HOSTS);
  */
 export const readerMenuHandler: ModuleHandler = (message) => {
   if (!E2E || !String(message.type).startsWith('readerMenu:')) return undefined;
-  const request = message as unknown as { type: string; id?: string; url?: string; selectionText?: string };
+  const request = message as unknown as { type: string; id?: string; url?: string; selectionText?: string; linkUrl?: string };
   if (request.type === 'readerMenu:items') return (async () => (made.length ? made : (await makeItems(), made)))();
   if (request.type === 'readerMenu:click')
     return (async () => {
       const [tab] = await browser.tabs.query({ url: request.url });
-      return readFromTab(request.id ?? '', { menuItemId: request.id, pageUrl: tab?.url, selectionText: request.selectionText, frameId: 0 }, tab);
+      return readFromTab(request.id ?? '', { menuItemId: request.id, pageUrl: tab?.url, selectionText: request.selectionText, linkUrl: request.linkUrl, frameId: 0 }, tab);
     })();
   return undefined;
 };

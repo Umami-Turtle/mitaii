@@ -2,9 +2,9 @@
 export const langs = {
   'langChoice.withDownload': '{tier} once downloaded',
   'langSwitch.yours': 'Your languages',
+  'langSwitch.others': 'Other languages',
   'langSwitch.choose': 'Learn {language}',
   'langSwitch.due': '{count} due',
-  'langSwitch.shortcut': '{key} moves to the next of your languages.',
   'langSwitch.offer': 'This looks like {language}. Switch?',
   'langSwitch.switch': 'Switch to {language}',
   'langSwitch.notNow': 'Not now',

@@ -156,7 +156,7 @@ export function muxOggOpus(packets: Uint8Array[], frames: number[], options: { p
 
 // ---------------------------------------------------------------- WebCodecs
 
-interface EncoderGlobals {
+export interface EncoderGlobals {
   AudioEncoder?: {
     new (init: { output: (chunk: { byteLength: number; duration: number | null; copyTo(dest: Uint8Array): void }, meta?: { decoderConfig?: { description?: BufferSource } }) => void; error: (e: Error) => void }): {
       configure(config: object): void;

@@ -33,7 +33,14 @@ import { recordHeardWords } from '../../lib/knowledge/messages.ts'; // W54 (KNOW
 import { loadOverlayWords, OVERLAY_WORDS_DEFAULTS, type OverlayWordSettings } from '../../lib/overlay/settings.ts';
 import { DEFAULT_SETTINGS, LANGUAGES, loadSettings, send, type Settings } from '../../lib/protocol.ts';
 import { analysedKeys, analyseText, emptyAnalysis, estimate, usable, type BookAnalysis, type ListedWord } from '../../lib/reader/analysis.ts';
-import { fromArticle, fromSelection } from '../../lib/reader/article.ts';
+import { fromSelection } from '../../lib/reader/article.ts';
+import { addressIn, askAccess } from '../../lib/reader/fetch-page.ts'; // W65
+import { keepPage } from '../../lib/reader/open-address.ts'; // W65
+import { TranslationPanel } from './TranslationPanel.tsx'; // W65
+import { isParallelFile, loadParallel, type ParallelRow } from '../../lib/reader/parallel.ts'; // W65
+import { NextChapter } from './NextChapter.tsx'; // W65
+import { Feeds } from './Feeds.tsx'; // W65 (READ-15)
+import { FromAddress } from './FromAddress.tsx'; // W65
 import { fromFile, fromText, READER_ACCEPT, ReaderImportError, type Opened } from '../../lib/reader/import.ts';
 import { sweepInbox, takeInbox } from '../../lib/reader/inbox.ts';
 import { canBeVertical, LOOK_LIMITS, lookVars, normalizeLook, startingLook } from '../../lib/reader/look.ts';
@@ -42,11 +49,17 @@ import { addMark, addReadingTime, bookmarkAt, marksOf, newMarkId, quote, reading
 import { addRead, markOnce, progressOf, startPosition } from '../../lib/reader/progress.ts';
 import { ReadAloud, type AloudStatus } from '../../lib/reader/read-aloud.ts';
 import { DEFAULT_READER_SETTINGS, loadReaderSettings, saveReaderSettings, type ReaderSettings } from '../../lib/reader/settings.ts';
+import { PrepareText } from '../../lib/ai/PrepareText.tsx';
+import { PreparedSenses } from '../../lib/ai/text-senses.ts';
+import { chapterJobs } from '../../lib/reader/ai-chapter.ts';
 import { getAnalysis, getChapter, getDoc, getFiles, listDocs, loadReading, putAnalysis, removeDoc, saveDoc, updateDoc, updateReading } from '../../lib/reader/store.ts';
 import type { Look, MarkColour, Position, ReaderDoc, ReaderMark, ReadingState } from '../../lib/reader/types.ts';
 import { ReaderView, type Place, type ReaderToast, type Selected } from '../../lib/reader/view.ts';
 import { resolveKeys } from '../../lib/shortcuts.ts';
 import { DEFAULT_WATCHING, loadWatching, modeSettings, normalizeWatching, type WatchSettings } from '../../lib/watching.ts';
+import type { ScanFacts } from '../../lib/manga/scanned.ts';
+import { PictureChapter } from './PictureChapter.tsx'; // W65
+import { ScanQuestion } from './ScanQuestion.tsx'; // W65
 import { aloudProblem, AloudBar, formatReadingTime, MarksPanel, Range, SelectionBar, SettingSwitch, WordsPanel } from './tools.tsx';
 
 const url = (path: string) => (browser.runtime.getURL as (p: string) => string)(path);
@@ -69,6 +82,9 @@ function problemText(error: unknown, t: ReturnType<typeof useT>): string {
   if (error instanceof ReaderImportError) return t(`reader.problem.${error.reason}`);
   return t('reader.problem.other', { error: error instanceof Error ? error.message : String(error) });
 }
+
+/** W65 (READ-14): what the text area needs to show a translation. */
+const parallelOf = (doc: ReaderDoc, rows: ParallelRow[], settings: Pick<ReaderSettings, 'parallel' | 'parallelClear'>) => (doc.parallel && rows.length ? { rows, lang: doc.parallel.lang, mode: settings.parallel ?? 'beside', clear: settings.parallelClear === true } : undefined);
 
 /** Keeps a newly opened text in the library, with the look the last one had. */
 async function keepOpened(opened: Opened): Promise<void> {
@@ -109,9 +125,9 @@ export function Reader({ search = location.search }: { search?: string }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const open = useCallback((id: string) => {
+  const open = useCallback((id: string, chapter?: number) => {
     history.pushState(null, '', `?doc=${encodeURIComponent(id)}`);
-    setPlace({ id });
+    setPlace({ id, ...(chapter && { start: { chapter, block: 0 } }) });
   }, []);
   const back = useCallback(() => {
     history.pushState(null, '', location.pathname);
@@ -123,10 +139,10 @@ export function Reader({ search = location.search }: { search?: string }) {
     return (
       <InboxScreen
         id={inbox}
-        onOpened={(id) => {
+        onOpened={(id, chapter) => {
           history.replaceState(null, '', `?doc=${encodeURIComponent(id)}`);
           setInbox(undefined);
-          setPlace({ id });
+          setPlace({ id, ...(chapter && { start: { chapter, block: 0 } }) });
         }}
         onStart={back}
       />
@@ -136,9 +152,10 @@ export function Reader({ search = location.search }: { search?: string }) {
 
 // ------------------------------------------------------------------ READ-20: from the right-click menu
 
-function InboxScreen({ id, onOpened, onStart }: { id: string; onOpened: (doc: string) => void; onStart: () => void }) {
+function InboxScreen({ id, onOpened, onStart }: { id: string; onOpened: (doc: string, chapter?: number) => void; onStart: () => void }) {
   const t = useT();
   const [problem, setProblem] = useState<string>();
+  const [link, setLink] = useState<string>(); // W65 (READ-26)
   const started = useRef(false);
   useEffect(() => {
     document.title = t('reader.documentTitle');
@@ -151,11 +168,13 @@ function InboxScreen({ id, onOpened, onStart }: { id: string; onOpened: (doc: st
       if (!item) return setProblem(t('readerTools.inbox.gone'));
       if (item.problem === 'blocked' && !item.text?.trim()) return setProblem(t('readerTools.inbox.blocked'));
       if (item.problem === 'empty') return setProblem(t('readerTools.inbox.empty'));
+      if (item.kind === 'link') return setLink(item.url ?? '');
       const learning = (await loadSettings()).targetLang;
-      const opened =
-        item.kind === 'page' && item.html
-          ? await fromArticle({ html: item.html, url: item.url ?? '', title: item.title, lang: item.lang }, learning)
-          : fromSelection({ text: item.text, html: item.html }, learning, { url: item.url, title: item.title, lang: item.lang });
+      if (item.kind === 'page' && item.html) {
+        const kept = await keepPage({ html: item.html, url: item.url ?? '', title: item.title, lang: item.lang }, learning, keepOpened);
+        return onOpened(kept.id, kept.chapter);
+      }
+      const opened = fromSelection({ text: item.text, html: item.html }, learning, { url: item.url, title: item.title, lang: item.lang });
       await keepOpened(opened);
       onOpened(opened.doc.id);
     })().catch((error) => setProblem(problemText(error, t)));
@@ -164,7 +183,9 @@ function InboxScreen({ id, onOpened, onStart }: { id: string; onOpened: (doc: st
   return (
     <main className="reader-start">
       <h1>{t('reader.heading')}</h1>
-      {problem ? (
+      {link !== undefined ? (
+        <FromAddress url={link} keep={keepOpened} onOpened={(kept) => onOpened(kept.id, kept.chapter)} onCancel={onStart} />
+      ) : problem ? (
         <>
           <p role="alert" className="error">
             {problem}
@@ -182,13 +203,15 @@ function InboxScreen({ id, onOpened, onStart }: { id: string; onOpened: (doc: st
 
 // ------------------------------------------------------------------ the start screen
 
-function StartScreen({ learning, onOpen }: { learning: string; onOpen: (id: string) => void }) {
+function StartScreen({ learning, onOpen }: { learning: string; onOpen: (id: string, chapter?: number) => void }) {
   const t = useT();
   const [docs, setDocs] = useState<{ doc: ReaderDoc; reading: ReadingState }[]>();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [confirming, setConfirming] = useState<string>();
+  /** W65 (READ-26): a web address pasted instead of a text. */
+  const [address, setAddress] = useState<{ url: string; asked: Promise<boolean> }>();
 
   const refresh = useCallback(async () => {
     const list = await listDocs();
@@ -199,28 +222,41 @@ function StartScreen({ learning, onOpen }: { learning: string; onOpen: (id: stri
     void refresh().catch(() => setDocs([]));
   }, [refresh, t]);
 
+  /** W65 (READ-24): a book of page pictures waiting for its language. */
+  const [scan, setScan] = useState<{ file: File; facts: ScanFacts }>();
+
   const keep = async (make: () => Opened | Promise<Opened>, file?: File) => {
     setBusy(true);
     setProblem('');
+    setScan(undefined);
     try {
       const opened = await make();
       await keepOpened(opened);
       onOpen(opened.doc.id);
     } catch (error) {
-      // W59 (READ-24): a scanned PDF opens in the manga reader, which reads pages from their pictures
+      // W59, W65 (READ-24): a book of page pictures opens in the manga reader, which reads them; its
+      // language is asked for first
       if (file && error instanceof ReaderImportError && error.reason === 'noTextLayer') {
-        setProblem(t('mangaMore.scan.opening'));
-        try {
-          const { openScannedPdf } = await import('../../lib/manga/scanned.ts'); // only for a scan
-          const volume = await openScannedPdf(file, learning);
-          location.assign(`${url('/manga.html')}?v=${encodeURIComponent(volume.id)}`);
-        } catch (scanError) {
-          setProblem(t('mangaMore.scan.failed', { error: scanError instanceof Error ? scanError.message : String(scanError) }));
-        }
+        const { describeScan } = await import('../../lib/manga/scanned.ts'); // only for a scan
+        setScan({ file, facts: await describeScan(file, learning) });
         return;
       }
       setProblem(problemText(error, t));
     } finally {
+      setBusy(false);
+    }
+  };
+
+  const openScanAs = async (choice: { lang: string; comic: boolean }) => {
+    if (!scan) return;
+    setBusy(true);
+    try {
+      const { openScan } = await import('../../lib/manga/scanned.ts');
+      const volume = await openScan(scan.file, choice);
+      location.assign(`${url('/manga.html')}?v=${encodeURIComponent(volume.id)}`);
+    } catch (error) {
+      setScan(undefined);
+      setProblem(t('mangaMore.scan.failed', { error: error instanceof Error ? error.message : String(error) }));
       setBusy(false);
     }
   };
@@ -251,7 +287,10 @@ function StartScreen({ learning, onOpen }: { learning: string; onOpen: (id: stri
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (text.trim()) void keep(() => fromText(text, learning));
+            const url = addressIn(text);
+            // (the site is asked for in this very click)
+            if (url) setAddress({ url, asked: askAccess(url) });
+            else if (text.trim()) void keep(() => fromText(text, learning));
           }}
         >
           <Field>
@@ -276,7 +315,7 @@ function StartScreen({ learning, onOpen }: { learning: string; onOpen: (id: stri
             </FileInput>
           </div>
           <p className="muted">{t('reader.file.hint')}</p>
-          {busy && (
+          {busy && !scan && (
             <p role="status" className="muted">
               {t('reader.opening')}
             </p>
@@ -287,6 +326,8 @@ function StartScreen({ learning, onOpen }: { learning: string; onOpen: (id: stri
             </p>
           )}
         </form>
+        {address && <FromAddress key={address.url} url={address.url} asked={address.asked} keep={keepOpened} onOpened={(kept) => onOpen(kept.id, kept.chapter)} onCancel={() => setAddress(undefined)} />}
+        {scan && <ScanQuestion key={scan.facts.title} facts={scan.facts} busy={busy} onOpen={(choice) => void openScanAs(choice)} onCancel={() => setScan(undefined)} />}
       </section>
 
       <section className="library" aria-labelledby="library-heading">
@@ -340,11 +381,24 @@ function StartScreen({ learning, onOpen }: { learning: string; onOpen: (id: stri
           })}
         </ul>
       </section>
+
+      {/* W65 (READ-15): below the learner's own texts, closed until a feed was added. */}
+      <Feeds
+        learning={learning}
+        docs={docs?.map((d) => d.doc) ?? NO_DOCS}
+        onOpen={onOpen}
+        onRead={(url) => {
+          setAddress({ url, asked: askAccess(url) });
+          document.querySelector('.reader-start > .open')?.scrollIntoView({ block: 'nearest' });
+        }}
+      />
     </main>
   );
 }
 
 // ------------------------------------------------------------------ the reading screen
+
+const NO_DOCS: readonly ReaderDoc[] = [];
 
 /** Where to go once a chapter is drawn: a place, an anchor, or its last page. */
 interface Jump {
@@ -416,7 +470,7 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
       const state = await loadReading(id);
       const blobs = await getFiles(id);
       if (!alive) return;
-      const map = new Map([...blobs].map(([path, blob]) => [path, URL.createObjectURL(blob)]));
+      const map = new Map([...blobs].filter(([path]) => !isParallelFile(path)).map(([path, blob]) => [path, URL.createObjectURL(blob)]));
       urls = [...map.values()];
       setFiles(map);
       setReading(state);
@@ -521,6 +575,8 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
 
   // The text area: one view per text and language.
   const lang = doc?.lang;
+  // W65 (AI-17): meanings prepared with AI help for this text
+  const prepared = useMemo(() => new PreparedSenses(lang ?? ''), [lang]);
   useEffect(() => {
     const scroller = scrollerRef.current;
     const content = contentRef.current;
@@ -529,11 +585,14 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
     // The position is written 400 ms after scrolling stops, and at once when the page is left or
     // hidden, so closing the tab right after scrolling still keeps it.
     let pendingPosition: Position | undefined;
+    // Another chapter is written at once: a short one is never scrolled, and may be left right away.
+    let savedChapter = chapterRef.current;
     const savePosition = (show: boolean) => {
       clearTimeout(positionTimer);
       const position = pendingPosition;
       pendingPosition = undefined;
       if (!position) return;
+      savedChapter = position.chapter;
       const saved = updateReading(doc.id, (s) => ({ ...s, position }));
       if (show) void saved.then(setReading);
     };
@@ -568,7 +627,7 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
         clearTimeout(positionTimer);
         pendingPosition = { chapter: chapterRef.current, block, share: part, ...(offset ? { offset } : {}) };
         // A hidden page's timers are slowed to about once a second (reading aloud goes on there): at once.
-        if (document.visibilityState === 'hidden') savePosition(true);
+        if (document.visibilityState === 'hidden' || chapterRef.current !== savedChapter) savePosition(true);
         else positionTimer = window.setTimeout(() => savePosition(true), 400);
       },
       onRead: (blocks) => {
@@ -584,6 +643,7 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
         return true;
       },
       onBookmarkKey: () => latest.current.toggleBookmark(),
+      prepared,
       onEdge: (direction) => latest.current.onEdge(direction),
       onActivity: () => {
         activity.current = Date.now();
@@ -640,8 +700,10 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
     if (!view || chapter === undefined || !doc) return;
     let alive = true;
     chapterRef.current = chapter;
-    void getChapter(doc.id, chapter).then((html) => {
+    void Promise.all([getChapter(doc.id, chapter), doc.parallel ? loadParallel(doc.id, chapter).catch(() => []) : []]).then(([html, rows]) => {
       if (!alive) return;
+      setParallelRows({ chapter, rows }); // W65 (READ-14)
+      view.setParallel(parallelOf(doc, rows, readerSettings));
       const first = firstShow.current ? startPosition(start ?? readingRef.current?.position, doc.chapters.length) : undefined;
       const jump = pending.current?.chapter === chapter ? pending.current : undefined;
       pending.current = undefined;
@@ -663,6 +725,24 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
     // `reading` and `start` only matter the first time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chapter, doc?.id, files, remote, viewReady]);
+
+  // W65 (READ-14): the translation added, removed or shown another way; the same words stay on screen.
+  const [parallelRows, setParallelRows] = useState<{ chapter: number; rows: ParallelRow[] }>({ chapter: -1, rows: [] });
+  const showParallel = useCallback(
+    (next: ReaderDoc, rows: ParallelRow[], settings: Pick<ReaderSettings, 'parallel' | 'parallelClear'>) => {
+      const view = viewRef.current;
+      setParallelRows({ chapter: chapterRef.current, rows });
+      if (!view) return;
+      const place = view.exactPlace();
+      view.setParallel(parallelOf(next, rows, settings));
+      requestAnimationFrame(() => viewRef.current?.relayout(place));
+    },
+    [],
+  );
+  const changeParallel = (patch: Pick<ReaderSettings, 'parallel' | 'parallelClear'>) => {
+    void saveReaderSettings(patch);
+    if (doc) showParallel(doc, parallelRows.rows, { ...readerSettings, ...patch });
+  };
 
   // Marks drawn as they change.
   useEffect(() => {
@@ -944,6 +1024,18 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
             </Button>
           </div>
         )}
+        {/* W65 (READ-17): a web novel goes on. */}
+        {doc?.novel && chapter === chapters.length - 1 && (
+          <NextChapter
+            doc={doc}
+            onAdded={(next, added) => {
+              setDoc(next);
+              jumpTo({ chapter: added });
+            }}
+            onNext={setDoc}
+            onToast={showToast}
+          />
+        )}
         <Progress className="reader-progress" value={Math.round(done * 100)} max={100} getValueLabel={() => t('reader.progress.value', { percent: formatPercent(done) })}>
           <ProgressLabel className="visually-hidden">{t('reader.progress.label')}</ProgressLabel>
           <ProgressTrack>
@@ -1023,13 +1115,40 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
                   showToast({ text: mark.kind === 'bookmark' ? t('readerTools.bookmark.removed') : t('readerTools.highlight.removed'), undo: () => void changeReading((s) => addMark(s, mark)) });
                 }}
                 onChange={(mark, change) => void changeReading((s) => updateMark(s, mark.id, change))}
+                onToast={showToast}
               />
             </CollapsiblePanel>
           </Collapsible>
           <Collapsible className="tool" open={wordsOpen} onOpenChange={(open: boolean) => setWordsOpen(open)}>
             <CollapsibleTrigger>{t('readerTools.panel.words')}</CollapsibleTrigger>
             <CollapsiblePanel>
+              <PrepareText
+                key={`${doc.id} ${chapter}`}
+                label={t('readMore.ai.chapter')}
+                intro={t('readMore.ai.intro')}
+                jobs={(signal) => chapterJobs(prepared, doc.lang, doc.id, chapter ?? 0, signal)}
+                onPrepared={() => prepared.forget()}
+              />
               <WordsPanel doc={doc} analysis={analysis} share={analysisShare} problem={analysisProblem} states={states} chapter={chapter ?? 0} chapterTitle={chapterTitle} mined={mined} onMine={(word) => void mineWord(word)} />
+            </CollapsiblePanel>
+          </Collapsible>
+          {/* W65 (READ-14) */}
+          <Collapsible className="tool">
+            <CollapsibleTrigger>{t('readMore.parallel.panel')}</CollapsibleTrigger>
+            <CollapsiblePanel>
+              <TranslationPanel
+                doc={doc}
+                chapter={chapter ?? 0}
+                rows={parallelRows.chapter === chapter ? parallelRows.rows : []}
+                settings={readerSettings}
+                revealKey={resolveKeys(normalizeWatching(watching).shortcuts).get('revealTranslation') ?? 'W'}
+                onSettings={changeParallel}
+                onChanged={(next, rows) => {
+                  setDoc(next);
+                  if (chapterRef.current === (chapter ?? 0)) showParallel(next, rows, readerSettings);
+                }}
+                onToast={showToast}
+              />
             </CollapsiblePanel>
           </Collapsible>
           <Button aria-label={bookmarked ? t('readerTools.bookmark.remove') : t('readerTools.bookmark.addName')} onClick={toggleBookmark}>
@@ -1070,6 +1189,21 @@ function ReadingScreen({ id, start, onBack }: { id: string; start?: Position; on
           </span>
         )}
       </p>
+
+      {/* W65 (READ-24): a chapter that is only a picture. */}
+      {doc?.kind === 'epub' && chapter !== undefined && chapters[chapter]?.chars === 0 && (files?.size ?? 0) > 0 && (
+        <PictureChapter
+          key={chapter}
+          doc={doc}
+          chapter={chapter}
+          onRead={(next) => {
+            setDoc(next);
+            pending.current = { chapter };
+            setViewReady((n) => n + 1);
+            showToast({ text: t('readMore.picture.added') });
+          }}
+        />
+      )}
 
       <div className="reader-stage">
         {paged && (

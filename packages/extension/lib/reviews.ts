@@ -49,7 +49,7 @@ async function scheduler(lang?: string): Promise<Scheduler> {
 
 /** What the review page may ask of a language's cards (SRS-05, 06, 07, 18). */
 function kindOptions(settings: Awaited<ReturnType<typeof loadReviewSettings>>, lang: string, voice: boolean): KindOptions {
-  return { listening: settings.listening, audioCloze: settings.audioCloze, production: settings.production, typed: settings.typedLangs.includes(lang), voice };
+  return { listening: settings.listening, audioCloze: settings.audioCloze, production: settings.production, typed: settings.typedLangs.includes(lang), voice, dictation: settings.dictation, guess: settings.guessFirst };
 }
 
 /** A word's state follows its card: learning until the card matures, then known. */

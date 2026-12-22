@@ -29,6 +29,8 @@ const CSS = `
   background:rgba(18,20,24,.94);color:#eef1f5;box-shadow:0 6px 24px rgba(0,0,0,.45);
   font:14px/1.4 system-ui,-apple-system,'Segoe UI','Noto Sans',sans-serif}
 .coach[hidden]{display:none}
+/* Lead (wave 12): beside the docked word panel, in the middle of the room left, like the line (overlay.css). */
+.drawer-open .coach{left:calc((100% - min(360px,34%)) / 2);max-width:min(420px,58%)}
 /* Lead (wave 10): no tip over the end-of-video panels (the sweep and the end card come before it in the frame). */
 .sweep:not([hidden])~.coach,.endcard:not([hidden])~.coach{display:none}
 .coach-text{margin:0;flex:1}

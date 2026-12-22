@@ -147,6 +147,16 @@ const PRESS = ([pattern, selector = '[data-slot="button"], button, [role="checkb
   el.click();
   return el.getAttribute('aria-label') ?? el.textContent;
 };
+/** Opens an entry's “More” menu and picks an item (W64). */
+async function fromMenu(title, item) {
+  await h.evaluate(LIB, PRESS, [`^More for “${title}`]);
+  await h.until(() => h.evaluate(LIB, (text) => {
+    const el = [...document.querySelectorAll('[role="menuitem"]')].find((x) => x.textContent.trim() === text);
+    if (!el) return null;
+    el.click();
+    return 1;
+  }, item), `the menu of “${title}” has no “${item}”`, 10);
+}
 /**
  * Opens the library at an address. Firefox's driver may leave an open library tab that differs only by
  * its hash where it was, so the hash is then set from inside the page (the page follows `hashchange`).
@@ -332,7 +342,7 @@ try {
     h.step = 'library';
     await h.open(`${origin}/${LIB}`);
     await libraryReady();
-    const entries = await h.until(async () => { const e = await h.evaluate(LIB, ENTRIES); return e.some((x) => x.kind === 'video' && x.open) && e.some((x) => x.kind === 'book') ? e : { error: JSON.stringify(e) }; }, 'the library does not list the video and the book', 30);
+    const entries = await h.until(async () => { const e = await h.evaluate(LIB, ENTRIES); return e.some((x) => x.kind === 'video' && x.open && x.label) && e.some((x) => x.kind === 'book' && x.label) ? e : { error: JSON.stringify(e) }; }, 'the library does not list the video and the book with their difficulty', 30);
     const video = entries.find((e) => e.kind === 'video');
     const book = entries.find((e) => e.kind === 'book');
     assert.match(video.title, /Gartenzeit/);
@@ -361,7 +371,7 @@ try {
     }, 'Continue did not open the book at its paragraph', 30);
     await closeTabs('reader.html?doc=');
     // Remove and put back.
-    await h.evaluate(LIB, PRESS, ['^Remove “Absatz 1']);
+    await fromMenu('Absatz 1', 'Remove');
     await h.until(() => h.evaluate(LIB, () => (/out of the library/.test(document.querySelector('.lib-status')?.textContent ?? '') ? 1 : null)), 'removing said nothing');
     assert.ok(!(await h.evaluate(LIB, ENTRIES)).some((e) => e.kind === 'book'), 'the removed book is still listed');
     await h.evaluate(LIB, PRESS, ['^Undo$']);
@@ -396,7 +406,7 @@ try {
     // The show's word list, from its entry (the book's list would come first: it was opened last).
     await h.evaluate(LIB, PRESS, ['^Library$']);
     await h.until(() => h.evaluate(LIB, () => (document.querySelector('.lib-entry[data-kind="video"]') ? 1 : null)), 'the library list did not come back');
-    await h.evaluate(LIB, PRESS, ['^Word list for “Gartenzeit']);
+    await fromMenu('Gartenzeit', 'Word list');
     const list = await h.until(() => h.evaluate(LIB, () => {
       const rows = [...document.querySelectorAll('.lib-word')];
       return rows.length >= 3 ? { summary: document.querySelector('.lib-wordlist > p')?.textContent, covers: document.querySelector('.lib-wordlist > p.muted')?.textContent, words: rows.slice(0, 5).map((r) => `${r.querySelector('.lib-word-headword')?.textContent} (${r.querySelector('.lib-word-why')?.textContent})`), scene: rows[0].querySelector('.lib-scene-text')?.textContent, mark: rows[0].querySelector('mark')?.textContent, play: rows[0].querySelector('.lib-scene a')?.getAttribute('href'), first: rows[0].dataset.key } : null;
@@ -484,9 +494,14 @@ try {
   if (h.wants('time')) {
     h.step = 'time';
     await h.open(`${origin}/progress.html`);
-    await h.until(() => h.evaluate('progress.html', () => (document.querySelector('.time-form') && document.querySelector('.goal-form') ? 1 : null)), 'the progress page has no time log or goals', 30);
+    await h.until(() => h.evaluate('progress.html', () => (document.querySelector('.time') && document.querySelector('.goals') ? 1 : null)), 'the progress page has no time log or goals', 30);
+    // The forms open when they are asked for (W64).
+    await h.evaluate('progress.html', PRESS, ['^Add time done outside the app$']);
+    await h.evaluate('progress.html', PRESS, ['^Add a goal$']);
+    await h.until(() => h.evaluate('progress.html', () => (document.querySelector('.time-form') && document.querySelector('.goal-form') ? 1 : null)), 'the forms did not open', 10);
     await h.evaluate('progress.html', TYPE, ['Note (if you like)', 'Podcast']);
     await h.evaluate('progress.html', PRESS, ['^Add$', '.time-form [data-slot="button"]']);
+    await h.until(() => h.evaluate('progress.html', PRESS, ['^Added by you \\(1\\)$']), 'the time added by hand is not counted', 15);
     const entry = await h.until(() => h.evaluate('progress.html', () => document.querySelector('.manual-list li')?.textContent ?? null), 'the time added by hand is not listed', 15);
     assert.match(entry, /30 minutes.*Podcast|Listening.*30 minutes/);
     const log = await stored('immersionLog');
@@ -530,7 +545,8 @@ try {
       if (v.length) found.push(`library${hash}: ${v.join('; ')}`);
     }
     await h.open(`${origin}/progress.html`);
-    await h.until(() => h.evaluate('progress.html', () => (document.querySelector('.goal-form') ? 1 : null)), 'the progress page did not draw', 30);
+    await h.until(() => h.evaluate('progress.html', () => (document.querySelector('.goals') ? 1 : null)), 'the progress page did not draw', 30);
+    for (const name of ['^Add time done outside the app$', '^Add a goal$']) await h.evaluate('progress.html', PRESS, [name]);
     await sleep(1000);
     const v = await axe('progress.html');
     if (v.length) found.push(`progress: ${v.join('; ')}`);

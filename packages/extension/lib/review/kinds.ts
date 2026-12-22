@@ -12,6 +12,8 @@
  *   like the "find the word" question, which starts at the same point.
  * - `production` (SRS-07, opt-in) from `MATURE_DAYS`: the line's translation and picture; say or type
  *   the word.
+ * - `dictation` (SRS-33, opt-in) from `LISTEN_DAYS`: the line is heard and typed, compared word by word
+ *   (review/dictation.ts). Only lines short enough to hold in the head (`MAX_DICTATION`).
  *
  * Which of the questions open to a card is asked rotates with its repetitions, as does the scene
  * (SRS-08), so the word is met in a different scene and a different way each time. Scenes are taken
@@ -27,12 +29,19 @@ export const AUDIO_CLOZE_DAYS = MATURE_DAYS;
 /** And from which it is sometimes asked from the translation and the picture (opt-in). */
 export const PRODUCTION_DAYS = MATURE_DAYS;
 
-export type ReviewKind = CardStage | 'listen' | 'audioCloze' | 'production' | 'pattern';
+/** SRS-33: the longest line to type from hearing, in words (characters for Japanese, Chinese and Thai). **Assumed**: two breaths of speech. */
+export const MAX_DICTATION = { words: 12, characters: 26 } as const;
+
+export type ReviewKind = CardStage | 'listen' | 'audioCloze' | 'production' | 'pattern' | 'dictation';
 
 export interface KindOptions {
   listening: boolean;
   audioCloze: boolean;
   production: boolean;
+  /** SRS-33: lines are sometimes typed from hearing them. */
+  dictation?: boolean;
+  /** DICT-13: meanings to choose from before the answer (review/guess.ts); not a kind of its own. */
+  guess?: boolean;
   /** Words and readings are typed for this card's language (SRS-18). */
   typed: boolean;
   /**
@@ -70,6 +79,8 @@ type CardLike = Pick<Card, 'kind' | 'memory' | 'lang' | 'reading' | 'headword' |
 /** Where a scene came from, for taking sources in turn. */
 export function sourceGroup(scene: Pick<Scene, 'source'>): 'video' | 'book' | 'manga' | 'other' {
   const site = scene.source.site as string;
+  // SRS-32: a starter card's example sentence is no video.
+  if (scene.source.id.startsWith('starter:')) return 'other';
   if (site === 'reader') return 'book';
   if (site === 'manga') return 'manga';
   if (site === 'web' || site === 'youtube' || site === 'netflix' || site === 'bilibili' || site === 'local') return 'video';
@@ -105,6 +116,17 @@ export function isTypable(kind: ReviewKind): boolean {
   return TYPABLE.has(kind);
 }
 
+const UNSPACED = /^(ja|zh|yue|th)\b/;
+
+/** Whether a line can be typed from hearing it: more than the card's word alone, and not too long. */
+export function dictatable(scene: Pick<Scene, 'sentence'>, card: Pick<Card, 'lang' | 'headword'>): boolean {
+  const text = scene.sentence.trim();
+  if (text === card.headword) return false;
+  const letters = text.replace(/[^\p{L}\p{N}\p{M}\s]+/gu, '').trim();
+  if (UNSPACED.test(card.lang)) return [...letters.replace(/\s+/g, '')].length <= MAX_DICTATION.characters;
+  return letters.split(/\s+/).length <= MAX_DICTATION.words;
+}
+
 /** What the card asks now and with which scene. */
 export function chooseQuestion(card: CardLike, options: KindOptions = DEFAULT_KIND_OPTIONS): Question {
   const reps = card.memory?.reps ?? 0;
@@ -115,9 +137,11 @@ export function chooseQuestion(card: CardLike, options: KindOptions = DEFAULT_KI
   if (pinned) return { kind: base, scene: pinned, typed: options.typed && isTypable(base) && card.kind === 'word', voiced: !pinned.hasAudio && canHear(pinned, options) };
 
   const heard = card.scenes.filter((s) => canHear(s, options));
+  const dictated = options.dictation ? heard.filter((s) => dictatable(s, card)) : [];
   const kinds: ReviewKind[] = [base];
   if (base !== 'pattern') {
     if (options.listening && stability >= LISTEN_DAYS && heard.length) kinds.push('listen');
+    if (stability >= LISTEN_DAYS && dictated.length) kinds.push('dictation');
     if (card.kind === 'word') {
       if (options.audioCloze && stability >= AUDIO_CLOZE_DAYS && heard.some((s) => s.marks.length > 0)) kinds.push('audioCloze');
       if (options.production && stability >= PRODUCTION_DAYS && card.scenes.some((s) => s.translation && s.marks.length > 0)) kinds.push('production');
@@ -127,7 +151,7 @@ export function chooseQuestion(card: CardLike, options: KindOptions = DEFAULT_KI
   // Each question rotates through the scenes it can use; the turn advances once per question.
   const turn = Math.floor(reps / kinds.length);
   const usable =
-    kind === 'listen' ? heard : kind === 'audioCloze' ? heard.filter((s) => s.marks.length > 0) : kind === 'production' ? card.scenes.filter((s) => s.translation && s.marks.length > 0) : card.scenes;
+    kind === 'dictation' ? dictated : kind === 'listen' ? heard : kind === 'audioCloze' ? heard.filter((s) => s.marks.length > 0) : kind === 'production' ? card.scenes.filter((s) => s.translation && s.marks.length > 0) : card.scenes;
   const scene = sceneAt(usable, turn) ?? card.scenes[0]!;
   return { kind, scene, typed: options.typed && isTypable(kind) && card.kind === 'word', voiced: !scene.hasAudio && canHear(scene, options) };
 }

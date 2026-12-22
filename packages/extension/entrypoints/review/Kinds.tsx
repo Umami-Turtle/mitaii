@@ -15,7 +15,7 @@ import { sceneOpener, type SceneOpener } from '../../lib/review/opener.ts';
 import type { TypedResult } from '../../lib/review/typed.ts';
 
 /** Kinds this file shows the question of; the others are in Review.tsx. */
-export const OWN_KINDS = new Set<ReviewKind>(['listen', 'audioCloze', 'production', 'pattern']);
+export const OWN_KINDS = new Set<ReviewKind>(['listen', 'audioCloze', 'production', 'pattern', 'dictation']);
 
 function Runs({ scene, lang, blank }: { scene: Scene; lang: string; blank?: boolean }) {
   const t = useT();
@@ -32,12 +32,12 @@ function Runs({ scene, lang, blank }: { scene: Scene; lang: string; blank?: bool
 export function KindQuestion({ card, scene, kind, frame, onPlay, canPlay }: { card: Card; scene: Scene; kind: ReviewKind; frame?: string; onPlay: () => void; canPlay: boolean }) {
   const t = useT();
   const prompt =
-    kind === 'listen' ? (card.kind === 'word' ? t('scheduling.prompt.listenWord') : t('scheduling.prompt.listenSentence')) : kind === 'audioCloze' ? t('scheduling.prompt.audioCloze') : kind === 'production' ? t('scheduling.prompt.production') : t('scheduling.prompt.pattern');
+    kind === 'listen' ? (card.kind === 'word' ? t('scheduling.prompt.listenWord') : t('scheduling.prompt.listenSentence')) : kind === 'audioCloze' ? t('scheduling.prompt.audioCloze') : kind === 'production' ? t('scheduling.prompt.production') : kind === 'dictation' ? t('practice.dictation.prompt') : t('scheduling.prompt.pattern');
   return (
     <>
       <p className="prompt muted">
         <span className="stage" data-stage={kind}>
-          {t(`scheduling.stage.${kind as 'listen'}`)}
+          {kind === 'dictation' ? t('practice.dictation.stage') : t(`scheduling.stage.${kind as 'listen'}`)}
         </span>
         {prompt}
       </p>
@@ -52,7 +52,7 @@ export function KindQuestion({ card, scene, kind, frame, onPlay, canPlay }: { ca
       {kind === 'audioCloze' && <Runs scene={scene} lang={card.lang} blank />}
       {kind === 'production' && <p className="hint">{scene.translation}</p>}
       {(kind === 'listen' || kind === 'production') && frame && <img className="question-frame" src={frame} alt="" />}
-      {(kind === 'listen' || kind === 'audioCloze') && canPlay && (
+      {(kind === 'listen' || kind === 'audioCloze' || kind === 'dictation') && canPlay && (
         <div className="actions">
           <Button onClick={onPlay}>
             <span>{t('scheduling.playAgain')}</span>

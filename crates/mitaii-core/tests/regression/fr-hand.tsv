@@ -1,0 +1,103 @@
+# right: 616 of 629
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, what is right, checked by hand (see tests/regression.rs)
+@ le={le:article} la={le|la:article} les={le|les:article} l'={le|l':article} un={un:article} une={un|une:article} des={des|de|un|du:article,prep,det} du={du|de:article,prep,det} de={de:prep} d'={de|d':prep} est={être:verb} es={être:verb} pas={pas:adv} il={il} elle={elle|il} elles={elle|elles|il} ils={il|ils} je={je} j'={je|j'} tu={tu} on={on} nous={nous} vous={vous} me={me|je|moi} m'={me|m'|je|moi} te={te|tu|toi} t'={te|t'|tu|toi} se={se|soi} s'={se|s'|soi} ne={ne} n'={ne|n'} que={que:conj,pron,adv} qu'={que|qu':conj,pron,adv} qui={qui} c'={ce|c'|ça:pron,det} ce={ce:pron,det} cet={ce|cet:det} cette={ce|cette:det} ma={mon|ma} sa={son|sa:det} ses={son|ses:det} son={son:det} notre={notre} votre={votre} a={avoir:verb} as={avoir:verb} ai={avoir:verb} ont={avoir:verb} avez={avoir} avons={avoir} avait={avoir} êtes={être} sont={être} suis={être:verb} toi={toi} moi={moi} en={en} y={y:pron,adv} si={si} et={et} au={au|à} aux={aux|à|au} va={aller:verb} tout={tout} plus={plus:adv} trop={trop} bien={bien:adv} où={où}
+7609993	Micsmithel	Dois-je supplier ?	Dois{devoir:verb} je supplier
+584025	sacredceltic	Quelle langue parlez-vous dans votre pays ?	Quelle{quel} langue parlez{parler} vous dans votre pays{pays:noun}
+6891580	Rockaround	Cette offre est valable pendant cinq jours.	Cette offre{:noun} est valable pendant{:prep} cinq jours{jour}
+13783675	Rovo	Elle m'a dit qu'elle avait trop mangé.	Elle m' a dit{dire:verb} qu' elle avait trop mangé{manger}
+13945575	slahatuvelli	Elle avait échappé au péril qui la guettait.	Elle avait échappé{échapper} au péril qui la{la|le:pron} guettait{guetter}
+7415062	tras	C'est un homme juste.	C' est un homme juste
+8856612	Julien_PDC	Où est rangé le ruban adhésif ?	Où est rangé{ranger|rangé} le ruban adhésif{:adj}
+1933648	sacredceltic	Elle m'a laissé une note.	Elle m' a laissé{laisser} une note{:noun}
+1842707	sacredceltic	Veux-tu que je laisse la lumière ?	Veux{vouloir} tu que je laisse{laisser:verb} la lumière
+4805447	sacredceltic	Nous avons tous faim.	Nous avons tous{tout|tous} faim{:noun}
+1822076	Petro1	Notre nouveau centre administratif est situé à Tokyo.	Notre nouveau{:adj} centre{:noun} administratif est situé{situer|situé} à Tokyo
+2073088	Amastan	Il aura des nausées.	Il aura{avoir} des nausées{nausée}
+10678651	AutoBot	Vous êtes une putain.	Vous êtes une putain
+451368	sacredceltic	La casquette est trop petite pour moi.	La casquette est trop petite{petit:adj} pour moi
+3185522	sacredceltic	Le modèle d'exportation chinois ne fonctionne plus aussi bien.	Le modèle{:noun} d' exportation chinois{:adj} ne fonctionne{fonctionner} plus aussi bien
+5441278	Aiji	Il se passe tellement de choses.	Il se passe{passer:verb} tellement de choses{chose}
+1280954	sacredceltic	Vous tirez avantage de sa faiblesse.	Vous tirez{tirer} avantage de sa faiblesse
+6197876	felix63	Où êtes-vous donc ?	Où êtes vous donc
+9550622	Julien_PDC	Quel pleure-misère celui-ci !	Quel{quel} pleure{pleurer:verb} misère{:noun} celui-ci
+12460023	slahatuvelli	La clé n'est pas en ma possession.	La clé n' est pas en ma possession
+12205806	hustledynamo	As-tu une caméra ?	As tu une caméra
+795295	melospawn	Dis-moi exactement où il habite.	Dis{dire:verb} moi exactement où il habite{habiter}
+13844738	slahatuvelli	Il n'a pas compris notre message.	Il n' a pas compris{comprendre:verb} notre message
+3249897	sacredceltic	Nous ne le laisserons pas se reproduire.	Nous ne le{le:pron} laisserons{laisser} pas se reproduire
+9052135	Micsmithel	Ne la perturbez pas.	Ne la{la|le:pron} perturbez{perturber} pas
+13718585	slahatuvelli	Ils te l'ont fait dormir.	Ils te l'{le|l':pron} ont fait{faire:verb} dormir
+13457406	sacredceltic	Les hommes et les femmes parlent des langues différentes.	Les hommes{homme} et les femmes{femme} parlent{parler} des langues{langue} différentes{différent}
+12930427	LdjuherTaqvaylit	Il va vous chercher sur Internet.	Il va vous chercher sur{:prep} Internet{Internet|internet}
+13022609	menaud	Sami surfait sur Internet.	Sami{Sami:name} surfait{surfer} sur{:prep} Internet{Internet|internet}
+13478269	anzart	Je crains d'être abandonné par celle que j'aime.	Je crains{craindre} d' être{:verb} abandonné{abandonner|abandonné} par celle{celui|celle} que j' aime{aimer:verb}
+2285642	Rovo	Les dents de la fourchette ont été tordues.	Les dents{dent} de la fourchette ont été{être:verb} tordues{tordre|tordu}
+11033813	Amastan	Ziri est entré.	Ziri est entré{entrer}
+4069664	Amastan	Dan va te surveiller.	Dan{Dan:name} va te surveiller
+12680213	LdjuherTaqvaylit	Il y a beaucoup de villages en Asie.	Il y a beaucoup de villages{village} en Asie
+9010903	felix63	C'est triste, mais il faut que j'abandonne.	C' est triste mais il faut{falloir} que j' abandonne{abandonner}
+567811	sacredceltic	N'entre pas, je te prie !	N' entre{entrer:verb} pas je te prie{prier:verb}
+2133212	sacredceltic	Je vais partir une nuit plus tôt.	Je vais{aller} partir une nuit plus tôt
+4637894	anino	L'essayer, c'est l'adopter.	L'{le|l':pron} essayer c' est l'{le|l':pron} adopter
+9034979	Aiji	Vous aviez l'air épuisé.	Vous aviez{avoir} l' air épuisé{épuisé|épuiser}
+5096912	rmateo	Voilà comment j'ai monté la tente.	Voilà{voilà} comment j' ai monté{monter} la tente{:noun}
+13090183	DidierRaclette	C'est du vrai riz basmati.	C' est du vrai riz basmati
+11072524	carlosalberto	Si j'étais riche, je vous aiderais.	Si j' étais{être} riche je vous aiderais{aider}
+6303169	felix63	Il parle sur une autre ligne téléphonique.	Il parle{parler} sur{:prep} une autre ligne{:noun} téléphonique
+7414401	tras	Ils voulaient que je leur apprenne le français.	Ils voulaient{vouloir} que je leur{:pron} apprenne{apprendre} le français{:noun}
+13938636	slahatuvelli	Il les leur a moulus.	Il les{le|la|les:pron} leur{:pron} a moulus{moudre}
+10727108	Micsmithel	Yanni visait Skura.	Yanni visait{viser} Skura
+6192193	Rovo	Est-ce que tu étais bon élève ?	Est{être:verb} ce{ce} que tu étais{être} bon{:adj} élève{:noun}
+12066493	slahatuvelli	Tu rêves de ma grand-mère.	Tu rêves{rêver:verb} de ma grand-mère
+6488703	Micsmithel	Sami devrait porter ses lunettes tout te temps.	Sami{Sami:name} devrait{devoir} porter{:verb} ses lunettes{lunettes|lunette} tout te temps
+13087151	anzart	Il a une blessure.	Il a une blessure
+7302380	Talwit	Avec de l’argent on peut tout acheter.	Avec{avec} de l' argent on peut{pouvoir:verb} tout acheter
+974698	sacredceltic	Que se passe-t-il ici-bas ?	Que se passe{passer:verb} il ici-bas{ici-bas}
+961056	Adou_Fr	Qu’est-ce que tu veux manger ?	Qu' est{être:verb} ce{ce} que tu veux{vouloir} manger{:verb}
+12276259	Rovo	Nous parlons d'hommes.	Nous parlons{parler} d' hommes{homme}
+12801378	LdjuherTaqvaylit	Vous avez mangé du fromage.	Vous avez mangé{manger} du fromage
+1906781	sacredceltic	Merci, ma chérie.	Merci{merci} ma chérie{chéri|chérie}
+1581779	sacredceltic	Puis-je faire usage du téléphone ?	Puis{pouvoir:verb} je faire{:verb} usage du téléphone
+12480274	always	L'Algérie ne s'effondrera pas.	L' Algérie ne s' effondrera{effondrer} pas
+1060645	sacredceltic	C'était un enfant chétif et délicat.	C' était{être} un enfant{:noun} chétif et délicat
+2173436	sacredceltic	Acheter une nouvelle télé ne vous rendra pas heureuse.	Acheter{acheter} une nouvelle{nouveau|nouvelle:adj} télé ne vous rendra{rendre} pas heureuse{heureux}
+4706252	sacredceltic	Est-il toujours célibataire ?	Est il toujours{:adv} célibataire
+822415	mayliu	Je joue à la PlayStation 3.	Je joue{jouer:verb} à la PlayStation 
+12966681	anzart	Ils ont verrouillé l'entrée derrière nous.	Ils ont verrouillé{verrouiller} l' entrée{:noun} derrière nous
+3062095	Apkaloo	Et si vous étiez espérantiste sans le savoir?	Et si vous étiez{être} espérantiste sans le{le:pron} savoir{:verb}
+10343992	Julien_PDC	Elles n'aiment que toi.	Elles n' aiment{aimer} que toi
+12677635	anzart	Nous ne l'avons pas gardé en mémoire.	Nous ne l'{le|l':pron} avons pas gardé{garder} en mémoire
+4957084	sacredceltic	Ne grimpez pas encore dans le train !	Ne grimpez{grimper} pas encore dans le train{:noun}
+1970255	nimfeo	Ses études sont très étendues.	Ses études{étude|études} sont très étendues{étendu:adj}
+7771175	Aiji	Je ne pourrais pas vous prendre de l'argent.	Je ne pourrais{pouvoir} pas vous prendre de l' argent
+7871833	Rovo	Quand es-tu rentré chez toi ?	Quand{quand} es tu rentré{rentrer} chez toi
+12831956	LdjuherTaqvaylit	Je déteste cet endroit où je vis.	Je déteste{détester} cet endroit où je vis{vivre:verb}
+12704906	Igider	L'équilibre émotionnel stabilise notre bien-être psychologique.	L' équilibre{:noun} émotionnel stabilise{stabiliser} notre bien-être psychologique
+9712891	Rovo	C'est un trafiquant de drogue.	C' est un trafiquant{:noun} de drogue{:noun}
+5939127	Aiji	Puis-je emprunter ceci pour un petit moment ?	Puis{pouvoir:verb} je emprunter ceci pour un petit{:adj} moment
+10780472	lbdx	La pétition a recueilli plus de 10 000 signatures.	La pétition a recueilli{recueillir} plus de signatures{signature}
+8659171	Micsmithel	J'enseigne le maori.	J' enseigne{enseigner:verb} le maori{:noun}
+11762347	madjidoumnia	Qu'est-ce qu'ils vous ont fait pour les éviter ?	Qu' est{être:verb} ce{ce} qu' ils vous ont fait{faire:verb} pour les{le|la|les:pron} éviter
+8851632	Julien_PDC	Il doit travailler à domicile.	Il doit{devoir:verb} travailler à domicile
+9905611	felix63	Le riz ne contient pas de gluten.	Le riz ne contient{contenir} pas de gluten
+9046914	lbdx	Hier, j'ai attrapé un gros poisson à mains nues.	Hier{hier} j' ai attrapé{attraper} un gros{:adj} poisson à mains{main} nues{nu:adj}
+13570468	slahatuvelli	Je suis retourné à Ait Jlil.	Je suis retourné{retourner} à Ait{Ait} Jlil
+7980556	Micsmithel	Thomas est toujours sans emploi.	Thomas est toujours sans emploi
+1144460	sacredceltic	Ne soyez pas si dur avec vous-même.	Ne soyez{être} pas si dur{:adj,adv} avec vous-même
+12037622	Tighra_tlelli	Il n'a pas sauvegardé sa langue.	Il n' a pas sauvegardé{sauvegarder} sa langue
+8737060	Julien_PDC	Marie veut manger.	Marie{Marie:name} veut{vouloir} manger{:verb}
+13947338	Rovo	Il faut croire aux hommes malgré les hommes.	Il faut{falloir} croire aux hommes{homme} malgré les hommes{homme}
+9547384	Aiji	J'ai mis le tonneau dans la cale.	J' ai mis{mettre} le tonneau dans la cale
+10692501	carlosalberto	Donnez-moi un biscuit.	Donnez{donner} moi un biscuit
+5088493	sicerabibax	J'ai froid dans le dos.	J' ai froid dans le dos
+12700035	Igider	L'ineffable beauté du crépuscule laissa le poète pantois.	L' ineffable beauté du crépuscule laissa{laisser} le poète pantois
+1156247	alexmarcelo	Voilà une question idiote.	Voilà{voilà} une question idiote{idiot}
+10641993	nnaser_uqemmum	Immédiatement, nous devenions des amis.	Immédiatement{immédiatement} nous devenions{devenir} des amis{ami}
+11454494	lbdx	J'en ai peut-être un peu trop fait.	J' en ai peut-être un peu trop fait{faire:verb}
+12034551	Tighra_tlelli	Vous avez patienté avec eux.	Vous avez patienté{patienter} avec eux{eux|il|ils|lui}
+9433790	Rovo	Je pense que j'en ai assez fait.	Je pense{penser} que j' en ai assez fait{faire:verb}
+8771915	cheeseisdisgusting	Papa faisait toujours ce type de citronnade pour toi.	Papa{papa} faisait{faire} toujours{:adv} ce type de citronnade pour toi
+7892965	Rovo	N'êtes-vous pas encore sortis ?	N' êtes vous pas encore sortis{sortir}
+13848398	slahatuvelli	Vas-tu t'éloigner de là ?	Vas{aller} tu t' éloigner de là
+5959527	Aiji	Eh bien, qu'as-tu découvert ?	Eh{eh} bien{bien} qu' as tu découvert{découvrir:verb}
+11963909	Amastan	Son enseignant est musulman.	Son enseignant{:noun} est musulman

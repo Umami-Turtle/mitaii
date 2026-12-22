@@ -30,7 +30,13 @@ const MAX_UNSPACED_WORD: usize = 20;
 pub fn segment_words(line: &str) -> Vec<Token> {
     let mut tokens = Vec::new();
     let mut start = 0;
-    for segment in line.split_word_bounds() {
+    // W62: a narrow no-break space (French "pays\u{202F}?") counts as part of
+    // the word before it in UAX #29; it is a space.
+    let segments = line.split_word_bounds().flat_map(|s| s.split_inclusive('\u{202F}')).flat_map(|s| match s.strip_suffix('\u{202F}') {
+        Some(word) if !word.is_empty() => [Some(word), Some("\u{202F}")],
+        _ => [Some(s), None],
+    });
+    for segment in segments.flatten() {
         let token = Token::new(segment, start, has_letter(segment));
         start = token.end;
         tokens.push(token);
@@ -71,7 +77,7 @@ fn joins_run(t: &Token, run: &[Token]) -> bool {
 
 /// Thai and Lao vowels written before their consonant: a word never ends on
 /// one. Khmer's coeng and Burmese's virama join the next consonant.
-fn binds_next(grapheme: &str) -> bool {
+pub(super) fn binds_next(grapheme: &str) -> bool {
     grapheme
         .chars()
         .last()
@@ -80,7 +86,7 @@ fn binds_next(grapheme: &str) -> bool {
 
 /// Thai and Lao signs that belong to the syllable before them: a word never
 /// starts on one.
-fn binds_previous(grapheme: &str) -> bool {
+pub(super) fn binds_previous(grapheme: &str) -> bool {
     grapheme
         .chars()
         .next()
@@ -168,7 +174,7 @@ pub(crate) fn split_run(code: &str, text: &str, found: &Found) -> Option<Vec<Str
 /// Thai and Han between every character) and splits each run with
 /// [`split_run`]. A run in which the dictionary knows nothing keeps the
 /// Unicode breaks.
-fn split_unspaced(code: &str, tokens: Vec<Token>, found: &Found) -> Vec<Token> {
+pub(super) fn split_unspaced(code: &str, tokens: Vec<Token>, found: &Found) -> Vec<Token> {
     let mut out: Vec<Token> = Vec::with_capacity(tokens.len());
     let mut run: Vec<Token> = Vec::new();
     let flush = |run: &mut Vec<Token>, out: &mut Vec<Token>| {
@@ -217,7 +223,7 @@ fn split_unspaced(code: &str, tokens: Vec<Token>, found: &Found) -> Vec<Token> {
 /// frequent, then, where the frequency list cannot tell (Thai has none), the
 /// entry whose headword is the word itself before one that only lists it as a
 /// form.
-fn order_entries(code: &str, text: &str, entries: &mut [Rc<Entry>]) {
+pub(super) fn order_entries(code: &str, text: &str, entries: &mut [Rc<Entry>]) {
     let key = normalize::key(code, text);
     let has_word = entries.iter().any(|e| e.first_pos() != "name");
     entries.sort_by_cached_key(|e| {
@@ -232,7 +238,7 @@ fn order_entries(code: &str, text: &str, entries: &mut [Rc<Entry>]) {
 
 /// Entries for exactly `text`: as written, in lower case, then under the
 /// language's normalised key.
-fn entries_for(code: &str, text: &str, found: &Found) -> Vec<Rc<Entry>> {
+pub(super) fn entries_for(code: &str, text: &str, found: &Found) -> Vec<Rc<Entry>> {
     let mut entries = found.get(text).to_vec();
     if entries.is_empty() {
         let lower = text.to_lowercase();
@@ -428,7 +434,7 @@ pub(crate) fn match_word(code: &str, text: &str, found: &Found) -> Option<WordMa
 }
 
 /// A string fact of an entry ("roman").
-fn info_text<'a>(entry: &'a Entry, key: &str) -> Option<&'a str> {
+pub(super) fn info_text<'a>(entry: &'a Entry, key: &str) -> Option<&'a str> {
     match entry.info.as_ref()?.get(key)? {
         InfoValue::One(v) => Some(v.as_str()),
         InfoValue::Many(all) => all.first().map(String::as_str),
@@ -492,6 +498,9 @@ fn analyse_word(code: &str, t: &mut Token, found: &Found) {
 /// Splits each line and attaches dictionary entries, for a language whose
 /// primary subtag is `code` ("" when unknown).
 pub(crate) fn analyze_found_in(code: &str, lines: &[&str], found: &Found) -> Vec<Vec<Token>> {
+    if super::deep::covers(code) {
+        return super::deep::analyze(code, lines, found); // W62
+    }
     lines
         .iter()
         .map(|line| {
@@ -741,7 +750,9 @@ mod tests {
         ]);
         let line = &analyze_in("fr", &["Il va à l’école."], &dict)[0];
         let t = line.iter().find(|t| t.text.contains("école")).unwrap();
-        assert_eq!((t.text.as_str(), t.gloss.as_deref()), ("l’école", Some("school")));
+        // W62 (LANG-68): in French the article is a word of its own.
+        assert_eq!((t.text.as_str(), t.gloss.as_deref()), ("école", Some("school")));
+        assert!(line.iter().any(|t| t.text == "l’" && t.is_word));
         let t = &analyze_in("it", &["dell'amico"], &dict)[0][0];
         assert_eq!(t.gloss.as_deref(), Some("friend"));
     }

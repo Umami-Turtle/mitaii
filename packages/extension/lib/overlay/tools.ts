@@ -12,6 +12,10 @@
  */
 import { findCueIndex, type Cue, type Token } from '@mitaii/engine/view';
 import { browser } from 'wxt/browser';
+import { SignsLayer } from './aside.ts'; // W63 (SUB-23)
+import { SiteBar, telling } from './site-bar.ts'; // W63 (SUB-82)
+import { SpokenMark } from './spoken.ts'; // W63 (ACQ-09)
+import { ReadyOffer, START_MS } from './ready-offer.ts'; // W63 (DISC-03)
 import { h } from '../dom.ts';
 import { t } from '../i18n/core.ts';
 import type { Transcript } from '../overlay-panels.ts';
@@ -19,14 +23,14 @@ import { displayKey, SHORTCUT_INFO, siteKey, type ShortcutAction } from '../shor
 import { seekVideo } from '../site-player.ts';
 import { applyFixes, exportCues, exportName, loadFixes, refOf, saveFixes, splitTime, type FixOp } from '../subtitle-memory/fixes.ts';
 import { CoverBar, coverFor, rememberCover } from './cover-bar.ts';
-import { DifficultyMap, type LineScore } from './difficulty.ts';
+import { DifficultyMap, gradient, strip, type LineScore } from './difficulty.ts';
 import { drmNoteKey, watchProtection } from './drm.ts';
 import { OwnFullscreen } from './fullscreen.ts';
 import { LineEditor, type EditRequest } from './line-editor.ts';
 import { confidenceUseful, doubtfulTokens, machineKind, type MachineKind } from './machine.ts';
 import { AFTER_SEEK_MS, FAST_RATE, gapAt, gapLine, landing, silencesOn, type Gap } from './silences.ts';
 import { sourceOf } from './source-lines.ts';
-import { DEFAULT_TOOLBOX, loadToolbox, loadToolboxMemory, normalizeToolbox, onceFor, saveToolbox, TOOLBOX_KEY, updateToolboxMemory, type ToolboxSettings } from './toolbox.ts';
+import { DEFAULT_TOOLBOX, loadToolbox, loadToolboxMemory, normalizeToolbox, onceFor, saveToolbox, TOOLBOX_KEY, offerReadyFor, readyOffered, updateToolboxMemory, type ToolboxSettings } from './toolbox.ts';
 import { columnPlace, mayBeVertical, toggleVertical, verticalFor } from './vertical.ts';
 
 const IS_FIREFOX = Boolean(import.meta.env?.FIREFOX);
@@ -53,6 +57,8 @@ export interface ToolsHost {
   timing(): { offsetMs: number; ratio: number };
   /** The playhead on the subtitles' own clock. */
   now(): number;
+  /** The line of a moment of the subtitles' clock, or -1. */
+  at(ms: number): number;
   /** Show the track again (its fixes changed): `fix` runs over the lines as the session handed them. */
   reshow(): void;
   /** Draw the line showing again (a setting changed how its words look). */
@@ -68,6 +74,8 @@ export interface ToolsHost {
   notify(title: string, detail?: string, ms?: number): void;
   /** A note with Undo (the undo key does the same while the overlay says the toolbox changed last). */
   toast(title: string, undo: () => void): void;
+  /** W63 (DISC-03): opens the priming for this video, and the series it belongs to; without it nothing is offered. */
+  ready?: { open(): Promise<unknown>; series(): string | undefined };
   /** The toolbox made the last change the undo key takes back. */
   changed(): void;
 }
@@ -120,6 +128,18 @@ export class SubtitleTools {
   private confident = false;
   private readonly undos: Undo[] = [];
   private drawerWas = false;
+  // W63
+  private readonly signs: SignsLayer;
+  private readonly siteBar: SiteBar;
+  private siteBarAt = 0;
+  /** An advert has the player: its bar is not the video's. */
+  private away = false;
+  private readonly spoken: SpokenMark;
+  private readonly offer: ReadyOffer | undefined;
+  private offerAt = 0;
+  /** Nothing is offered until it is known that the series may be. */
+  private offerAllowed = false;
+  private resumeOnReturn = false;
 
   constructor(private readonly host: ToolsHost) {
     const { video } = host;
@@ -135,7 +155,17 @@ export class SubtitleTools {
     this.map = new DifficultyMap((ms) => this.jumpVideo(ms));
     this.transcriptMap = new DifficultyMap((ms) => this.jumpVideo(ms));
     this.map.el.classList.add('above-line');
-    host.frame.prepend(this.cover.el);
+    this.signs = new SignsLayer(video, host.lang, host.stack); // W63 (SUB-23)
+    this.spoken = new SpokenMark(host.line); // W63 (ACQ-09)
+    this.siteBar = new SiteBar(video); // W63 (SUB-82)
+    host.frame.prepend(this.cover.el, this.signs.el);
+    if (host.ready) {
+      this.offer = new ReadyOffer({ open: () => void this.getReady(), never: () => this.neverReady(), series: () => Boolean(host.ready!.series()) });
+      host.frame.append(this.offer.el);
+      const series = host.ready.series();
+      void (series ? readyOffered(series) : Promise.resolve(true)).then((yes) => (this.offerAllowed = yes));
+      document.addEventListener('visibilitychange', this.onReturn);
+    }
     host.stack.prepend(this.map.el);
     host.transcript.mapSlot.append(this.transcriptMap.el);
     this.machineTag.hidden = true;
@@ -173,11 +203,13 @@ export class SubtitleTools {
     this.endFast();
     this.stopProtection();
     this.fullscreen.destroy();
+    this.siteBar.clear(); // W63
     browser?.storage?.onChanged.removeListener(this.onStorage);
     this.host.video.removeEventListener('seeking', this.onSeeking);
     this.host.video.removeEventListener('ended', this.onEnded);
     document.removeEventListener('pointermove', this.onPointer, { capture: true });
     document.removeEventListener('fullscreenchange', this.onFullscreen);
+    document.removeEventListener('visibilitychange', this.onReturn);
   }
 
   retranslate(): void {
@@ -186,6 +218,7 @@ export class SubtitleTools {
     this.map.retranslate();
     this.transcriptMap.retranslate();
     this.tagText();
+    this.offer?.retranslate(); // W63
   }
 
   private onStorage = (changes: Record<string, { newValue?: unknown }>, area: string): void => {
@@ -195,12 +228,15 @@ export class SubtitleTools {
   private apply(settings: ToolboxSettings): void {
     if (!this.alive) return;
     const shading = settings.shadeDoubtful !== this.settings.shadeDoubtful;
+    const translation = settings.holdTranslation !== this.settings.holdTranslation; // W63 (SUB-79)
     this.settings = settings;
     this.applyVertical();
     this.host.transcript.setWritten(this.writtenLines(), settings.transcriptNotes);
     if (!this.silencesOn) this.endFast();
-    // Only the shading is drawn in the line: anything else redrawn would close a word panel just opened.
-    if (shading) this.host.redraw();
+    this.signs.setOn(settings.signs); // W63
+    this.siteBarAt = 0; // W63: the map turned on or off shows at once
+    // Only the shading (and which translation goes with it) is drawn in the line: anything else redrawn would close a word panel just opened.
+    if (shading || translation) this.host.redraw();
   }
 
   // ------------------------------------------------------------------ SUB-70: fixing lines
@@ -251,7 +287,7 @@ export class SubtitleTools {
   private fixShown(): void {
     const cues = this.host.cues();
     const now = this.host.now();
-    let index = findCueIndex(cues as Cue[], now);
+    let index = this.host.at(now);
     if (index < 0) index = Math.max(0, cues.findIndex((c) => c.startMs > now) - 1);
     if (cues[index]) this.edit(index);
   }
@@ -425,6 +461,10 @@ export class SubtitleTools {
 
   tick(): void {
     const now = performance.now();
+    const at = this.host.now(); // W63
+    this.signs.tick(at);
+    this.spoken.tick(at, this.settings.markSaying || this.karaoke);
+    if (now - this.offerAt > 700) this.updateOffer(now);
     const since = this.lastTick ? Math.min(now - this.lastTick, 1000) : 0;
     this.lastTick = now;
     const video = this.host.video;
@@ -442,6 +482,85 @@ export class SubtitleTools {
         this.placeColumn();
       }
     }
+  }
+
+  // ------------------------------------------------------------------ W63: signs and songs, the word being said
+
+  /** The line showing is a song with timed syllables (a file of nothing but songs): always marked. */
+  private karaoke = false;
+
+  /** SUB-23: the track's signs and songs, drawn at their places in the picture. */
+  setAside(cues: readonly Cue[]): void {
+    this.signs.setCues(cues);
+  }
+
+  /** ACQ-09: the line was drawn (again). */
+  lineDrawn(cue: Cue | undefined, tokens: readonly Token[] | undefined): void {
+    this.karaoke = cue?.role === 'song';
+    this.spoken.set(cue, tokens);
+  }
+
+  /** The overlay steps aside for an advert, or comes back. */
+  setAway(away: boolean): void {
+    this.away = away;
+    this.updateMap(true);
+  }
+
+  // ------------------------------------------------------------------ W63 (SUB-79): listen-first per kind of line
+
+  /** With listen-first, this line shows as it is said: a song or a sound, while the learner lets those through. */
+  atOnce = (index: number): boolean => this.settings.songsAtOnce && this.isGap(index);
+
+  /** With listen-first, the translation waits for the end of its line too. */
+  get holdTranslation(): boolean {
+    return this.settings.holdTranslation;
+  }
+
+  // ------------------------------------------------------------------ W63 (DISC-03): getting ready
+
+  private updateOffer(now: number): void {
+    const offer = this.offer;
+    if (!offer || offer.done || !this.offerAllowed || !this.settings.offerReady) return;
+    this.offerAt = now;
+    const video = this.host.video;
+    // Past the start: no need to look at the lines any more.
+    if (video.currentTime * 1000 > START_MS) return offer.close();
+    const scores = this.host.scores();
+    const { ratio, offsetMs } = this.host.timing();
+    const first = this.host.cues()[0];
+    offer.update({
+      atMs: video.currentTime * 1000,
+      durationMs: video.duration * 1000,
+      paused: video.paused,
+      firstLineMs: first && first.startMs * ratio + offsetMs,
+      unknown: scores.reduce((n, s) => n + s.unknown, 0),
+    });
+  }
+
+  /** The learner asked: the video waits while they are away, and goes on when they are back if it was playing. */
+  private async getReady(): Promise<void> {
+    const video = this.host.video;
+    const playing = !video.paused;
+    try {
+      await this.host.ready!.open();
+      this.resumeOnReturn = playing;
+      if (playing) video.pause();
+    } catch {
+      this.host.flash(t('watchMore.ready.failed'), 4000);
+    }
+  }
+
+  private onReturn = (): void => {
+    if (document.visibilityState !== 'visible' || !this.resumeOnReturn) return;
+    this.resumeOnReturn = false;
+    void this.host.video.play().catch(() => {});
+  };
+
+  private neverReady(): void {
+    const series = this.host.ready?.series();
+    if (!series) return;
+    void offerReadyFor(series, false).catch(() => {});
+    this.host.toast(t('watchMore.ready.neverDone'), () => void offerReadyFor(series, true).catch(() => {}));
   }
 
   // ------------------------------------------------------------------ SUB-24: skipping silences
@@ -561,6 +680,12 @@ export class SubtitleTools {
       const duration = this.durationMs(scores);
       this.map.update(scores, duration);
       this.transcriptMap.update(scores, duration);
+    }
+    // W63 (SUB-82): the site's own bar shows the same strip. Seldom: it changes only as the learner learns.
+    if (force || now - this.siteBarAt > 5000) {
+      this.siteBarAt = now;
+      const scores = on && !this.away ? this.host.scores() : [];
+      this.siteBar.draw(telling(scores) ? gradient(strip(scores, this.durationMs(scores), 200)) : 'none');
     }
     this.map.el.hidden = !wanted || this.map.empty;
     this.transcriptMap.el.hidden = !on || this.transcriptMap.empty;

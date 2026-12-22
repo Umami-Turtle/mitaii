@@ -66,9 +66,14 @@ const CJK = /[㐀-鿿]/;
 export function isTestWord(lang: string, w: RankedWord): boolean {
   if (w.pos.some((p) => NOT_ITEMS.has(p))) return false;
   const text = w.headword;
-  if (/[\s\d.,;:!?'"()\-–/]/.test(text)) return false;
+  if (/[\s\p{Nd}.,;:!?'"()\-–/]/u.test(text)) return false;
   if (lang === 'ja') return w.common && [...text].length >= 2 && (CJK.test(text) || KANA.test(text));
   if (lang === 'zh') return [...text].every((ch) => CJK.test(ch)) && !/^第|^[一二三四五六七八九十百千万零两]+$/.test(text);
+  // W62: Korean and Thai words are short, Thai writes vowels and tones as marks, and scripts without capitals
+  // are their own upper case.
+  if (lang === 'ko') return [...text].length >= 2 && /^\p{Script=Hangul}+$/u.test(text);
+  if (lang === 'th') return [...text].length >= 2 && /^[\p{Script=Thai}\p{M}]+$/u.test(text);
+  if (lang === 'ar') return [...text].length >= 3 && /^[\p{Script=Arabic}\p{M}]+$/u.test(text);
   // Spaced languages: a word of letters, not an abbreviation.
   return [...text].length >= 3 && /^\p{L}+$/u.test(text) && text !== text.toUpperCase();
 }

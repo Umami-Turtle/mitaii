@@ -332,6 +332,7 @@ fn join_affixes(tokens: &mut Vec<Token>, kinds: &mut Vec<Affix>, found: &Found) 
 /// for each token, whether the tokeniser took it for an affix.
 pub(crate) fn refine(mut tokens: Vec<Token>, mut kinds: Vec<Affix>, found: &Found) -> Vec<Token> {
     debug_assert_eq!(tokens.len(), kinds.len());
+    super::ja_joins::join(&mut tokens, &mut kinds, found); // W61
     find_names(&mut tokens, &mut kinds, found);
     join_affixes(&mut tokens, &mut kinds, found);
     tokens

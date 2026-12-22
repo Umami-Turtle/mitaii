@@ -1,0 +1,301 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+12693253	LdjuherTaqvaylit	Combien y a-t-il d'angles dans un triangle ?	Combien{combien/adv} y{/pron} a{avoir/verb/prs.3s} il{/pron} d'{de/article} angles{angle/noun/pl} dans{/prep} un{/article} triangle{/noun/sg}
+5458644	Whidou	On part dans une demi-heure.	On{on/pron} part{partir/verb/prs.3s} dans{/prep} une{un/article/f} demi{/adj/sg.m} heure{/noun/sg}
+1784772	sacredceltic	Ça n'a pas l'air trop difficile.	Ça{ça/pron} n'{ne/particle} a{avoir/verb/prs.3s} pas{/adv} l'{le/article} air{/noun/sg} trop{/adv} difficile{/adj/sg}
+12250715	menaud	Ils ont francisé leurs noms.	Ils{ils/pron} ont{avoir/verb/prs.3p} francisé{franciser/verb/ptcp.pst} leurs{leur/det/pl} noms{nom/noun/pl}
+13756	michelnialon	C'est Marie Curie qui a découvert la radioactivité.	C'{ce/pron} est{être/verb/prs.3s} Marie{/name/sg} Curie{/name/sg} qui{/pron} a{avoir/verb/prs.3s} découvert{découvrir/verb/ptcp.pst} la{le/article/f} radioactivité{/noun/sg}
+10463873	Julien_PDC	Il rénove le corridor.	Il{il/pron} rénove{rénover/verb/prs.3s} le{/article} corridor{/noun/sg}
+13058461	madjidoumnia	Il voulait juste me le faire connaître.	Il{il/pron} voulait{vouloir/verb/impf.3s} juste{/adv} me{/pron} le{/pron} faire{/verb/inf} connaître{/verb/inf}
+12083303	LdjuherTaqvaylit	J'ai cueilli des fèves.	J'{je/pron} ai{avoir/verb/prs.1s} cueilli{cueillir/verb/ptcp.pst} des{un/article/pl} fèves{fève/noun/pl}
+12101842	Tighra_tlelli	Elle n'a pas conduit à Taskeriout.	Elle{elle/pron/sg.f} n'{ne/particle} a{avoir/verb/prs.3s} pas{/adv} conduit{conduire/verb/ptcp.pst} à{/prep} Taskeriout{}
+7809562	Aiji	Vous êtes chanceux d'avoir un si bon travail.	Vous{vous/pron} êtes{être/verb/prs.2p} chanceux{/adj/sg.m} d'{de/prep} avoir{/verb/inf} un{/article} si{/noun/sg} bon{/adj/sg.m} travail{/noun/sg}
+6774346	Micsmithel	Cours vite !	Cours{cours/noun/sg} vite{/adv}
+8462411	felix63	Le poulain est le petit de la jument.	Le{le/article} poulain{/noun/sg} est{être/verb/prs.3s} le{/article} petit{/adj/sg.m} de{/prep} la{le/article/f} jument{/noun/sg}
+5286757	martin9	Vous copiez vos phrases.	Vous{vous/pron} copiez{copier/verb/prs.2p} vos{votre/det/pl} phrases{phrase/noun/pl}
+12081551	LdjuherTaqvaylit	L'idée ne meurt pas.	L'{le/article} idée{/noun/sg} ne{/particle} meurt{mourir/verb/prs.3s} pas{/adv}
+7360537	Micsmithel	Sami a payé son dîner.	Sami{/noun/sg} a{avoir/verb/prs.3s} payé{payer/verb/ptcp.pst} son{/det} dîner{/noun/sg}
+3167	ANH_DAO	Ce serait quelque chose qu'il faudrait que je programme.	Ce{ce/pron/pl} serait{être/verb/cond.3s} quelque{/det} chose{/noun/sg} qu'{que/conj} il{/pron} faudrait{falloir/verb/cond.3s} que{/conj} je{/pron} programme{programmer/verb/prs.1s}
+13524987	Rovo	Elles ont réparé la voiture.	Elles{elles/pron/pl.f} ont{avoir/verb/prs.3p} réparé{réparer/verb/ptcp.pst} la{le/article/f} voiture{/noun/sg}
+7204980	Micsmithel	Elles ont l'air soulagées.	Elles{elles/pron/pl.f} ont{avoir/verb/prs.3p} l'{le/article} air{/noun/sg} soulagées{}
+11787182	madjidoumnia	Ils ne connaissent pas leurs voisins.	Ils{ils/pron} ne{/particle} connaissent{connaître/verb/prs.3p} pas{/adv} leurs{leur/det/pl} voisins{voisin/noun/pl}
+10746789	felix63	Mes connaissances en allemand sont malheureusement insuffisantes.	Mes{mes/det} connaissances{connaissance/noun/pl} en{/prep} allemand{/noun/sg} sont{être/verb/prs.3p} malheureusement{/adv} insuffisantes{insuffisant/adj/pl.f}
+4533804	pfpillon	Pourquoi les gens se teignent les cheveux ?	Pourquoi{pourquoi/adv} les{le/article/pl} gens{/noun} se{/pron} teignent{teindre/verb/prs.3p} les{le/article/pl} cheveux{cheveu/noun/pl}
+336978	sysko	Allons-y et voyons autant de choses que nous pourrons.	Allons{aller/verb/prs.1p} y{/pron} et{/conj} voyons{voir/verb/prs.1p} autant{/adv} de{/prep} choses{chose/noun/pl} que{/conj} nous{/pron} pourrons{pouvoir/verb/fut.1p}
+8696475	Julien_PDC	Je t'ai fait des crêpes.	Je{je/pron} t'{te/pron} ai{avoir/verb/prs.1s} fait{faire/verb/ptcp.pst} des{un/article/pl} crêpes{crêpe/noun/pl}
+181623	queenie	Nous avons appris la nouvelle de sa mort.	Nous{nous/pron} avons{avoir/verb/prs.1p} appris{apprendre/verb/ptcp.pst} la{le/article/f} nouvelle{nouveau/adj/sg.f} de{/prep} sa{/det} mort{/noun/sg}
+9296089	Julien_PDC	Combien de suicides ce confinement engendrera-t-il ?	Combien{combien/adv} de{/prep} suicides{suicider/verb/prs.sbj.2s} ce{/det} confinement{/noun/sg} engendrera{engendrer/verb/fut.3s} il{/pron}
+12675206	anzart	J'ai envoyé mon fils à la boutique.	J'{je/pron} ai{avoir/verb/prs.1s} envoyé{envoyer/verb/ptcp.pst} mon{/det} fils{/noun/sg} à{/prep} la{le/article/f} boutique{/noun/sg}
+6548175	Blabla	Ne le prends pas comme ça.	Ne{ne/particle} le{/pron} prends{prendre/verb/prs.1s} pas{/adv} comme{/particle} ça{/pron}
+11534014	Aiji	Tout homme doit mourir.	Tout{tout/det} homme{/noun/sg} doit{devoir/verb/prs.3s} mourir{/verb/inf}
+9730580	Juba	Le village est abandonné par ses habitants.	Le{le/article} village{/noun/sg} est{être/verb/prs.3s} abandonné{abandonner/verb/ptcp.pst} par{/prep} ses{/det} habitants{habitant/noun/pl}
+10267508	felix63	Cela ne se fait pas tout seul.	Cela{cela/pron} ne{/particle} se{/pron} fait{faire/verb/ptcp.pst} pas{/adv} tout{/adv} seul{/adj/sg.m}
+13293937	LdjuherTaqvaylit	Pourquoi ont-elles posé cette question à Idir ?	Pourquoi{pourquoi/adv} ont{avoir/verb/prs.3p} elles{/pron/pl.f} posé{poser/verb/ptcp.pst} cette{ce/det/f} question{/noun/sg} à{/prep} Idir{}
+3224868	nimfeo	Le coup de semonce s’avéra efficace.	Le{le/article} coup{/noun/sg} de{/prep} semonce{/noun/sg} s’{se/pron} avéra{avérer/verb/ps.3s} efficace{/adj/sg}
+14140559	Aghanim	Il n'ont jamais été confronté à la faim.	Il{il/pron} n'{ne/particle} ont{avoir/verb/prs.3p} jamais{/adv} été{être/verb/ptcp.pst} confronté{confronter/verb/ptcp.pst} à{/prep} la{le/article/f} faim{/noun/sg}
+3271182	nimfeo	Ils se brossent les dents deux fois par jour.	Ils{ils/pron} se{/pron} brossent{brosser/verb/prs.3p} les{le/article/pl} dents{dent/noun/pl} deux{/num} fois{/noun/sg} par{/prep} jour{/noun/sg}
+9830009	Igider	Aurait-il fallu que je la prenne avec moi ?	Aurait{avoir/verb/cond.3s} il{/pron} fallu{falloir/verb/ptcp.pst} que{/conj} je{/pron} la{/pron} prenne{prendre/verb/prs.sbj.1s} avec{/prep} moi{/pron}
+9928628	felix63	Ce jour-là, quelque chose d’étrange s’est produit.	Ce{ce/det} jour{/noun/sg} là{/adv} quelque{/det} chose{/noun/sg} d’{de/prep} étrange{/adj/sg} s’{se/pron} est{être/verb/prs.3s} produit{produire/verb/ptcp.pst}
+1880150	sacredceltic	Je pense qu'il ment.	Je{je/pron} pense{penser/verb/prs.1s} qu'{que/conj} il{/pron} ment{mentir/verb/prs.3s}
+6210323	Aiji	Est-ce une nouvelle veste ?	Est{être/verb/prs.3s} ce{/pron/pl} une{un/article/f} nouvelle{nouveau/adj/sg.f} veste{/noun/sg}
+8232023	Adelpa	L'araignée n'est pas un insecte.	L'{le/article} araignée{/noun/sg} n'{ne/particle} est{être/verb/prs.3s} pas{/adv} un{/article} insecte{/noun/sg}
+7452391	Talwit	Le chameau peut boire jusqu’à cent litres d’eau.	Le{le/article} chameau{/noun/sg} peut{pouvoir/verb/prs.3s} boire{/verb/inf} jusqu’{jusque/prep} à{/prep} cent{/num} litres{litre/noun/pl} d’{de/prep} eau{/noun/sg}
+1245037	Scott	Seuls les êtres humains peuvent rire.	Seuls{seul/adj/pl.m} les{le/article/pl} êtres{être/noun/pl} humains{humain/adj/pl.m} peuvent{pouvoir/verb/prs.3p} rire{/verb/inf}
+1593642	Petrus	D'après la loi, les enfants doivent aller à l'école.	D'{de/prep} après{/prep} la{le/article/f} loi{/noun/sg} les{le/article/pl} enfants{enfant/noun/pl} doivent{devoir/verb/prs.3p} aller{/verb/inf} à{/prep} l'{le/article} école{/noun/sg}
+11216965	lbdx	J'ai juste besoin d'informations.	J'{je/pron} ai{avoir/verb/prs.1s} juste{/adv} besoin{/noun/sg} d'{de/prep} informations{information/noun/pl}
+763478	sacredceltic	Il va faire assez froid.	Il{il/pron} va{aller/verb/prs.3s} faire{/verb/inf} assez{/adv} froid{/adj/sg.m}
+1973409	sacredceltic	Touchez ça ! C'est vraiment doux.	Touchez{toucher/verb/prs.2p} ça{/pron} C'{ce/pron} est{être/verb/prs.3s} vraiment{/adv} doux{/adj/sg.m}
+9061848	carlosalberto	Ça ne pouvait pas m'étonner beaucoup.	Ça{ça/pron} ne{/particle} pouvait{pouvoir/verb/impf.3s} pas{/adv} m'{me/pron} étonner{/verb/inf} beaucoup{/adv}
+2200140	sacredceltic	Mes parents ont été fiers de moi.	Mes{mes/det} parents{parent/noun/pl} ont{avoir/verb/prs.3p} été{être/verb/ptcp.pst} fiers{fier/adj/pl.m} de{/prep} moi{/pron}
+11611123	Amastan	L'angoisse de Matthew était horrible.	L'{le/article} angoisse{/noun/sg} de{/prep} Matthew{} était{être/verb/impf.3s} horrible{/adj/sg}
+1964808	Amastan	Je ne vous équipe pas.	Je{je/pron} ne{/particle} vous{/pron} équipe{équiper/verb/prs.1s} pas{/adv}
+10334138	felix63	Elle allait vous le dire.	Elle{elle/pron/sg.f} allait{aller/verb/impf.3s} vous{/pron} le{/pron} dire{/verb/inf}
+12384139	madjidoumnia	Il aimait décrire tout ce qu’il admirait.	Il{il/pron} aimait{aimer/verb/impf.3s} décrire{/verb/inf} tout{/adv} ce{/pron/pl} qu’{que/pron} il{/pron} admirait{admirer/verb/impf.3s}
+8500507	felix63	Puis-je parler au cuisinier ?	Puis{puis/conj} je{/pron} parler{/verb/inf} au{/prep} cuisinier{/noun/sg}
+1447092	sacredceltic	Où se dirige ce train ?	Où{où/adv} se{/pron} dirige{diriger/verb/prs.3s} ce{/det} train{/noun/sg}
+2410604	sacredceltic	Je pense que tu dois te tromper.	Je{je/pron} pense{penser/verb/prs.1s} que{/conj} tu{/pron} dois{devoir/verb/prs.2s} te{/pron} tromper{/verb/inf}
+13676140	slahatuvelli	Aghdir est le nom d'un village à Béjaia ?	Aghdir{} est{être/verb/prs.3s} le{/article} nom{/noun/sg} d'{de/prep} un{/article} village{/noun/sg} à{/prep} Béjaia{}
+12547009	madjidoumnia	Quand reviendras-tu alors ?	Quand{quand/conj} reviendras{revenir/verb/fut.2s} tu{/pron} alors{/adv}
+12982008	Rovo	As-tu vraiment vu Thomas dans le parc ?	As{avoir/verb/prs.2s} tu{/pron} vraiment{/adv} vu{/prep} Thomas{/name/sg} dans{/prep} le{/article} parc{/noun/sg}
+872911	Scott	Il lui écrit une réponse pleine d'amitié.	Il{il/pron} lui{/pron} écrit{écrire/verb/prs.3s} une{un/article/f} réponse{/noun/sg} pleine{plein/adj/sg.f} d'{de/prep} amitié{/noun/sg}
+7778281	tras	Les freins sont morts.	Les{le/article/pl} freins{frein/noun/pl} sont{être/verb/prs.3p} morts{mort/adj/pl.m}
+970306	sacredceltic	Il arriva deux jours avant.	Il{il/pron} arriva{arriver/verb/ps.3s} deux{/num} jours{jour/noun/pl} avant{/prep}
+6456232	Aiji	Elle m'a dit que je devrais consulter un docteur.	Elle{elle/pron/sg.f} m'{me/pron} a{avoir/verb/prs.3s} dit{dire/verb/prs.3s} que{/conj} je{/pron} devrais{devoir/verb/cond.1s} consulter{/verb/inf} un{/article} docteur{/noun/sg}
+9962205	Rafik	Sa femme était enseignante au collège.	Sa{sa/det} femme{/noun/sg} était{être/verb/impf.3s} enseignante{enseignant/noun/f} au{/prep} collège{/noun/sg}
+11677602	LdjuherTaqvaylit	Tu sais que je n'aime pas mentir.	Tu{tu/pron} sais{savoir/verb/prs.2s} que{/conj} je{/pron} n'{ne/particle} aime{aimer/verb/prs.1s} pas{/adv} mentir{/verb/inf}
+958273	sacredceltic	Que veulent-ils que nous fassions ?	Que{que/pron} veulent{vouloir/verb/prs.3p} ils{/pron} que{/pron} nous{/pron} fassions{faire/verb/prs.sbj.1p}
+8571732	Aiji	Cette page a été laissée vide intentionnellement.	Cette{ce/det/f} page{/noun/sg} a{avoir/verb/prs.3s} été{être/verb/ptcp.pst} laissée{} vide{vider/verb/prs.3s} intentionnellement{/adv}
+7392	Bruno	Je suis américain.	Je{je/pron} suis{être/verb/prs.1s} américain{/adj/sg.m}
+8627874	Julien_PDC	Je n'arrive pas à ouvrir la porte du garage.	Je{je/pron} n'{ne/particle} arrive{arriver/verb/prs.1s} pas{/adv} à{/prep} ouvrir{/verb/inf} la{le/article/f} porte{/noun/sg} du{/article} garage{/noun/sg}
+5991426	christian63	J'ai de la chance.	J'{je/pron} ai{avoir/verb/prs.1s} de{/prep} la{le/article/f} chance{/noun/sg}
+1126419	alexmarcelo	Sur un cerisier pousse une cerise.	Sur{sur/prep} un{/article} cerisier{/noun/sg} pousse{pousser/verb/prs.3s} une{un/article/f} cerise{/noun/sg}
+9391965	Micsmithel	Elles sont calmes.	Elles{elles/pron/pl.f} sont{être/verb/prs.3p} calmes{calme/adj/pl}
+12219343	felix63	Ce sont mes outils.	Ce{ce/pron/pl} sont{être/verb/prs.3p} mes{/det} outils{outil/noun/pl}
+10484216	lbdx	Il faisait une fixation sur elle.	Il{il/pron} faisait{faire/verb/impf.3s} une{un/article/f} fixation{/noun/sg} sur{/prep} elle{/pron/sg.f}
+11549522	Fenrir	Ma bite me gratte.	Ma{mon/det/f} bite{/noun/sg} me{/pron} gratte{gratter/verb/prs.3s}
+2343444	sacredceltic	Il enfreignit les règles.	Il{il/pron} enfreignit{enfreindre/verb/ps.3s} les{le/article/pl} règles{règle/noun/pl}
+1182248	rene1596	Sa nouvelle coupe de cheveux la rajeunissait.	Sa{sa/det} nouvelle{nouveau/adj/sg.f} coupe{/noun/sg} de{/prep} cheveux{cheveu/noun/pl} la{/pron} rajeunissait{rajeunir/verb/impf.3s}
+1706425	sacredceltic	Il fut excommunié.	Il{il/pron} fut{être/verb/ps.3s} excommunié{excommunier/verb/ptcp.pst}
+5298130	martin9	Jean a regardé votre tulipe.	Jean{/name/sg} a{avoir/verb/prs.3s} regardé{regarder/verb/ptcp.pst} votre{/det} tulipe{/noun/sg}
+2890809	Amastan	Elle a réservé une place.	Elle{elle/pron/sg.f} a{avoir/verb/prs.3s} réservé{réserver/verb/ptcp.pst} une{un/article/f} place{/noun/sg}
+12749377	Igider	Comment l'anthropologie de l'alimentation révèle-t-elle les normes culturelles ?	Comment{comment/adv} l'{le/article} anthropologie{/noun/sg} de{/prep} l'{le/article} alimentation{/noun/sg} révèle{révéler/verb/prs.3s} elle{/pron/sg.f} les{le/article/pl} normes{norme/noun/pl} culturelles{culturel/adj/pl.f}
+8676175	Julien_PDC	Tu es la seule personne que je connaisse.	Tu{tu/pron} es{être/verb/prs.2s} la{le/article/f} seule{seul/adj/sg.f} personne{/noun/sg} que{/conj} je{/pron} connaisse{connaître/verb/prs.sbj.1s}
+12288449	LdjuherTaqvaylit	J'ai réservé deux billets.	J'{je/pron} ai{avoir/verb/prs.1s} réservé{réserver/verb/ptcp.pst} deux{/num} billets{billet/noun/pl}
+1978585	nimfeo	Je ne peux pas dire ce qu'il est.	Je{je/pron} ne{/particle} peux{pouvoir/verb/prs.1s} pas{/adv} dire{/verb/inf} ce{/pron/pl} qu'{que/pron} il{/pron} est{être/verb/prs.3s}
+7551646	Talwit	Les parents de Youba sont fiers de leur enfant.	Les{le/article/pl} parents{parent/noun/pl} de{/prep} Youba{} sont{être/verb/prs.3p} fiers{fier/adj/pl.m} de{/prep} leur{/det} enfant{/noun/sg}
+7969012	kikan321	Elle est venue avec son frère.	Elle{elle/pron/sg.f} est{être/verb/prs.3s} venue{/noun/sg} avec{/prep} son{/det} frère{/noun/sg}
+6156428	Dr_herr	La simplicité est la gloire de l'expression.	La{le/article/f} simplicité{/noun/sg} est{être/verb/prs.3s} la{le/article/f} gloire{/noun/sg} de{/prep} l'{le/article} expression{/noun/sg}
+13669324	slahatuvelli	Elle a ramené une robe blanche.	Elle{elle/pron/sg.f} a{avoir/verb/prs.3s} ramené{ramener/verb/ptcp.pst} une{un/article/f} robe{/noun/sg} blanche{blanc/adj/sg.f}
+11241926	LdjuherTaqvaylit	Il bosse pour elles.	Il{il/pron} bosse{bosser/verb/prs.3s} pour{/prep} elles{/pron/pl.f}
+3106236	vermillon	Son nom est connu dans le monde entier.	Son{son/det} nom{/noun/sg} est{être/verb/prs.3s} connu{connaître/verb/ptcp.pst} dans{/prep} le{/article} monde{/noun/sg} entier{/adj/sg.m}
+12972832	anzart	Nous ignorons ce qui s'est passé pour nous.	Nous{nous/pron} ignorons{ignorer/verb/prs.1p} ce{/pron/pl} qui{/pron} s'{se/pron} est{être/verb/prs.3s} passé{passer/verb/ptcp.pst} pour{/prep} nous{/pron}
+10467983	Julien_PDC	Pour combien me loues-tu ce véhicule ?	Pour{pour/prep} combien{/adv} me{/pron} loues{louer/verb/prs.2s} tu{/pron} ce{/det} véhicule{/noun/sg}
+9766165	lbdx	Je ne l'ai jamais vu aussi heureux.	Je{je/pron} ne{/particle} l'{le/pron} ai{avoir/verb/prs.1s} jamais{/adv} vu{voir/verb/ptcp.pst} aussi{/adv} heureux{/adj/sg.m}
+2524461	Aiji	Il est trop ivre.	Il{il/pron} est{être/verb/prs.3s} trop{/adv} ivre{/adj/sg}
+2842016	nimfeo	Nous sommes plutôt satisfaits.	Nous{nous/pron} sommes{être/verb/prs.1p} plutôt{/adv} satisfaits{satisfait/adj/pl.m}
+13154289	slahatuvelli	Ils ont craché le couscous.	Ils{ils/pron} ont{avoir/verb/prs.3p} craché{cracher/verb/ptcp.pst} le{/article} couscous{/noun/sg}
+130110	Sbgodin	Il n'a pas de maison où vivre.	Il{il/pron} n'{ne/particle} a{avoir/verb/prs.3s} pas{/adv} de{/prep} maison{/noun/sg} où{/adv} vivre{/verb/inf}
+3072655	Blabla	Les lapins se reproduisent très rapidement.	Les{le/article/pl} lapins{lapin/noun/pl} se{/pron} reproduisent{reproduire/verb/prs.3p} très{/adv} rapidement{/adv}
+2162146	sacredceltic	Qu'avez-vous pensé de ce film ?	Qu'{que/pron} avez{avoir/verb/prs.2p} vous{/pron} pensé{penser/verb/ptcp.pst} de{/prep} ce{/det} film{/noun/sg}
+12842791	Hakim	Je prends un moment pour prier avant le dîner.	Je{je/pron} prends{prendre/verb/prs.1s} un{/article} moment{/noun/sg} pour{/prep} prier{/verb/inf} avant{/prep} le{/article} dîner{/noun/sg}
+8384969	Micsmithel	Le tremblement de terre a également fait 150 morts.	Le{le/article} tremblement{/noun/sg} de{/prep} terre{/noun/sg} a{avoir/verb/prs.3s} également{/adv} fait{faire/verb/ptcp.pst} morts{mort/adj/pl.m}
+11591706	Aiji	Aviez-vous besoin d'autre chose ?	Aviez{avoir/verb/impf.2p} vous{/pron} besoin{/noun/sg} d'{de/prep} autre{/adj/sg} chose{/noun/sg}
+13393776	LdjuherTaqvaylit	Il doit voir un médecin.	Il{il/pron} doit{devoir/verb/prs.3s} voir{/verb/inf} un{/article} médecin{/noun/sg}
+10704872	AutoBot	Je dois aller à l’hôpital.	Je{je/pron} dois{devoir/verb/prs.1s} aller{/verb/inf} à{/prep} l’{le/article} hôpital{/noun/sg}
+12255183	lbdx	Ne fais pas l'innocent avec moi.	Ne{ne/particle} fais{faire/verb/prs.1s} pas{/adv} l'{le/article} innocent{/noun/sg} avec{/prep} moi{/pron}
+8060	sacredceltic	Pouvez-vous deviner ce que j'ai ?	Pouvez{pouvoir/verb/prs.2p} vous{/pron} deviner{/verb/inf} ce{/pron/pl} que{/pron} j'{je/pron} ai{avoir/verb/prs.1s}
+465546	mamat	Le thème principal du livre est la révolution américaine.	Le{le/article} thème{/noun/sg} principal{/adj/sg.m} du{/article} livre{/noun/sg} est{être/verb/prs.3s} la{le/article/f} révolution{/noun/sg} américaine{américain/adj/sg.f}
+6630639	marafon	Ça sautait aux yeux.	Ça{ça/pron} sautait{sauter/verb/impf.3s} aux{/prep} yeux{œil/noun/pl}
+1945669	Scott	J'ai commencé à jouer du piano à 15 ans.	J'{je/pron} ai{avoir/verb/prs.1s} commencé{commencer/verb/ptcp.pst} à{/prep} jouer{/verb/inf} du{/article} piano{/noun/sg} à{/prep} ans{an/noun/pl}
+4603321	sacredceltic	Il dispose d'argent.	Il{il/pron} dispose{disposer/verb/prs.3s} d'{de/article} argent{/noun/sg}
+1328754	sacredceltic	Elle l'a regardé danser.	Elle{elle/pron/sg.f} l'{le/pron} a{avoir/verb/prs.3s} regardé{regarder/verb/ptcp.pst} danser{/verb/inf}
+1822114	Petro1	Je compte rester là une semaine.	Je{je/pron} compte{compter/verb/prs.1s} rester{/verb/inf} là{/adv} une{un/article/f} semaine{/noun/sg}
+11256714	lbdx	Ce n'est pas notre train.	Ce{ce/pron/pl} n'{ne/particle} est{être/verb/prs.3s} pas{/adv} notre{/det} train{/noun/sg}
+3038626	sacredceltic	J'ai vécu dans cette maison alors que j'étais petit.	J'{je/pron} ai{avoir/verb/prs.1s} vécu{vivre/verb/ptcp.pst} dans{/prep} cette{ce/det/f} maison{/noun/sg} alors{/adv} que{/conj} j'{je/pron} étais{être/verb/impf.1s} petit{/adj/sg.m}
+10064424	Micsmithel	Je dois résister.	Je{je/pron} dois{devoir/verb/prs.1s} résister{/verb/inf}
+1902569	sacredceltic	Il était invité.	Il{il/pron} était{être/verb/impf.3s} invité{inviter/verb/ptcp.pst}
+1812417	sacredceltic	Les lunettes de soleil protègent nos yeux du soleil.	Les{le/article/pl} lunettes{lunette/noun/pl} de{/prep} soleil{/noun/sg} protègent{protéger/verb/prs.3p} nos{notre/det/pl} yeux{œil/noun/pl} du{/article} soleil{/noun/sg}
+8285645	Aiji	Vous et moi ne pensons pas pareil.	Vous{vous/pron} et{/conj} moi{/pron} ne{/particle} pensons{penser/verb/prs.1p} pas{/adv} pareil{/adv}
+331138	TRANG	J'ai besoin d'une explication précise.	J'{je/pron} ai{avoir/verb/prs.1s} besoin{/noun/sg} d'{de/prep} une{un/article/f} explication{/noun/sg} précise{précis/adj/sg.f}
+12695371	slahatuvelli	C'est pour cela qu'ils l'aiment.	C'{ce/pron} est{être/verb/prs.3s} pour{/prep} cela{/pron} qu'{que/pron} ils{/pron} l'{le/pron} aiment{aimer/verb/prs.3p}
+5923323	Aiji	Je ne l'aime pas plus que vous.	Je{je/pron} ne{/particle} l'{le/pron} aime{aimer/verb/prs.1s} pas{/adv} plus{/adv} que{/conj} vous{/pron}
+10488216	pkill	Est-ce que Sophie est votre petite copine ?	Est{être/verb/prs.3s} ce{/pron/pl} que{/conj} Sophie{/name/sg} est{être/verb/prs.3s} votre{/det} petite{petit/adj/sg.f} copine{copain/noun/f}
+10705545	AutoBot	On est des réfugiés.	On{on/pron} est{être/verb/prs.3s} des{un/article/pl} réfugiés{réfugié/noun/pl}
+845537	Scott	Qu'est-ce qui te mord?	Qu'{que/pron} est{être/verb/prs.3s} ce{/pron/pl} qui{/pron} te{/pron} mord{mordre/verb/prs.3s}
+12320705	slahatuvelli	Il faut les faire réveiller, il est temps maintenant.	Il{il/pron} faut{falloir/verb/prs.3s} les{la/pron/pl} faire{/verb/inf} réveiller{/verb/inf} il{/pron} est{être/verb/prs.3s} temps{/noun/sg} maintenant{/adv}
+658804	U2FS	Son école se situe sur une grande colline.	Son{son/det} école{/noun/sg} se{/pron} situe{situer/verb/prs.3s} sur{/prep} une{un/article/f} grande{grand/adj/sg.f} colline{/noun/sg}
+418616	jerom	Il a une voix agréable.	Il{il/pron} a{avoir/verb/prs.3s} une{un/article/f} voix{/noun/sg} agréable{/adj/sg}
+11157043	lbdx	Quand as-tu acheté cette mayonnaise ?	Quand{quand/conj} as{avoir/verb/prs.2s} tu{/pron} acheté{acheter/verb/ptcp.pst} cette{ce/det/f} mayonnaise{/noun/sg}
+3369069	maydoo	De nos jours, on peut accéder à Internet.	De{de/prep} nos{notre/det/pl} jours{jour/noun/pl} on{/pron} peut{pouvoir/verb/prs.3s} accéder{/verb/inf} à{/prep} Internet{/name/sg}
+12967004	Hakim	Il est cruel d’affamer des enfants innocents.	Il{il/pron} est{être/verb/prs.3s} cruel{/adj/sg.m} d’{de/prep} affamer{/verb/inf} des{un/article/pl} enfants{enfant/noun/pl} innocents{innocent/adj/pl.m}
+8354674	felix63	Pouvez-vous lire la partition ?	Pouvez{pouvoir/verb/prs.2p} vous{/pron} lire{/verb/inf} la{le/article/f} partition{/noun/sg}
+1525346	martin9	J'ai fini mes devoirs de mathématiques.	J'{je/pron} ai{avoir/verb/prs.1s} fini{finir/verb/ptcp.pst} mes{/det} devoirs{devoir/noun/pl} de{/prep} mathématiques{/noun}
+13496320	madjidoumnia	Tu avais toujours aimé la tranquillité.	Tu{tu/pron} avais{avoir/verb/impf.2s} toujours{/adv} aimé{aimer/verb/ptcp.pst} la{le/article/f} tranquillité{/noun/sg}
+10519226	Igider	Cette moustache te va à ravir.	Cette{ce/det/f} moustache{/noun/sg} te{/pron} va{aller/verb/prs.3s} à{/prep} ravir{/verb/inf}
+5058638	sacredceltic	J'avais la tête qui tournait.	J'{je/pron} avais{avoir/verb/impf.1s} la{le/article/f} tête{/noun/sg} qui{/pron} tournait{tourner/verb/impf.3s}
+7562661	tras	Ce matin, j'ai été réveillé par le téléphone.	Ce{ce/det} matin{/noun/sg} j'{je/pron} ai{avoir/verb/prs.1s} été{être/verb/ptcp.pst} réveillé{réveiller/verb/ptcp.pst} par{/prep} le{/article} téléphone{/noun/sg}
+3666027	sacredceltic	Tu as très sommeil, non ?	Tu{tu/pron} as{avoir/verb/prs.2s} très{/adv} sommeil{/noun/sg} non{/adv}
+11033832	Amastan	Ziri était dans les environs.	Ziri{} était{être/verb/impf.3s} dans{/prep} les{le/article/pl} environs{/noun}
+1523249	sacredceltic	Cette corde à diabolo, c'est de la cacaille.	Cette{ce/det/f} corde{/noun/sg} à{/prep} diabolo{/noun/sg} c'{ce/pron} est{être/verb/prs.3s} de{/prep} la{/pron} cacaille{}
+4636092	sacredceltic	Tu parles à tort et à travers.	Tu{tu/pron} parles{parler/verb/prs.2s} à{/prep} tort{/noun/sg} et{/conj} à{/prep} travers{/noun/sg}
+8030757	Aiji	Savez-vous comment faire cela ?	Savez{savoir/verb/prs.2p} vous{/pron} comment{/adv} faire{/verb/inf} cela{/pron}
+2144211	sacredceltic	Je n'ai vraiment pas aussi faim que ça.	Je{je/pron} n'{ne/particle} ai{avoir/verb/prs.1s} vraiment{/adv} pas{/adv} aussi{/adv} faim{/noun/sg} que{/conj} ça{/pron}
+12419529	sacredceltic	Le début ou la fin ?	Le{le/article} début{/noun/sg} ou{/conj} la{le/article/f} fin{/noun/sg}
+4867298	sacredceltic	Nous avons tous changé.	Nous{nous/pron} avons{avoir/verb/prs.1p} tous{tout/pron/pl} changé{changer/verb/ptcp.pst}
+7804060	Aiji	Je dois une excuse à beaucoup de gens.	Je{je/pron} dois{devoir/verb/prs.1s} une{un/article/f} excuse{/noun/sg} à{/prep} beaucoup{/adv} de{/prep} gens{/noun}
+10503015	pkill	Nous écrivons des phrases.	Nous{nous/pron} écrivons{écrire/verb/prs.1p} des{un/article/pl} phrases{phrase/noun/pl}
+1106164	sacredceltic	La conduite inconsidérée provoquera un accident.	La{le/article/f} conduite{/noun/sg} inconsidérée{inconsidéré/adj/sg.f} provoquera{provoquer/verb/fut.3s} un{/article} accident{/noun/sg}
+10786656	Fenrir	Ça me tue.	Ça{ça/pron} me{/pron} tue{tuer/verb/prs.3s}
+8696412	Julien_PDC	Elle restait là, sans bouger.	Elle{elle/pron/sg.f} restait{rester/verb/impf.3s} là{/adv} sans{/prep} bouger{/verb/inf}
+3256230	Micsmithel	Mon nom est Smith.	Mon{mon/det} nom{/noun/sg} est{être/verb/prs.3s} Smith{/name/sg}
+794363	melospawn	Nous avons amplement le temps de prendre notre train.	Nous{nous/pron} avons{avoir/verb/prs.1p} amplement{/adv} le{/article} temps{/noun/sg} de{/prep} prendre{/verb/inf} notre{/det} train{/noun/sg}
+8698780	Julien_PDC	Cette table est longue de deux mètres.	Cette{ce/det/f} table{/noun/sg} est{être/verb/prs.3s} longue{long/adj/sg.f} de{/prep} deux{/num} mètres{mètre/noun/pl}
+4578600	sacredceltic	Il y a encore quelque chose.	Il{il/pron} y{/pron} a{avoir/verb/prs.3s} encore{/adv} quelque{/det} chose{/noun/sg}
+13421337	LdjuherTaqvaylit	Ils furent ravis de leur parler.	Ils{ils/pron} furent{être/verb/ps.3p} ravis{ravi/adj/pl.m} de{/prep} leur{/pron} parler{/verb/inf}
+936867	sacredceltic	Il est encore trop tôt pour en parler.	Il{il/pron} est{être/verb/prs.3s} encore{/adv} trop{/adv} tôt{/adv} pour{/prep} en{/pron} parler{/verb/inf}
+11480689	Adelpa	C'est son boulot.	C'{ce/pron} est{être/verb/prs.3s} son{/det} boulot{/noun/sg}
+4868364	sacredceltic	Les examens sont complètement terminés.	Les{le/article/pl} examens{examen/noun/pl} sont{être/verb/prs.3p} complètement{/adv} terminés{}
+6992197	AqQoyriq_1	Allez, venez, aujourd'hui c'est moi qui régale !	Allez{allez/intj} venez{venir/verb/prs.2p} aujourd'hui{/adv} c'{ce/pron} est{être/verb/prs.3s} moi{/pron} qui{/pron} régale{régaler/verb/prs.3s}
+4592809	Amastan	Qu'a-t-elle fait cette semaine ?	Qu'{que/pron} a{avoir/verb/prs.3s} elle{/pron/sg.f} fait{faire/verb/prs.3s} cette{ce/det/f} semaine{/noun/sg}
+11910158	LdjuherTaqvaylit	Le village me manque.	Le{le/article} village{/noun/sg} me{/pron} manque{manquer/verb/prs.3s}
+3141004	KeepYourEyesPeeled	L'homme m'a accusé d'être irresponsable.	L'{le/article} homme{/noun/sg} m'{me/pron} a{avoir/verb/prs.3s} accusé{accuser/verb/ptcp.pst} d'{de/prep} être{/verb/inf} irresponsable{/adj/sg}
+1339103	sacredceltic	Cette raquette m'appartient.	Cette{ce/det/f} raquette{/noun/sg} m'{me/pron} appartient{appartenir/verb/prs.3s}
+6032277	Blabla	Thomas est carriériste.	Thomas{/name/sg} est{être/verb/prs.3s} carriériste{/noun/sg}
+1618216	sacredceltic	Les médecins sauvent des vies.	Les{le/article/pl} médecins{médecin/noun/pl} sauvent{sauver/verb/prs.3p} des{un/article/pl} vies{vie/noun/pl}
+3455172	Scorpionvenin14	Ce serait un sacré coup dur pour eux.	Ce{ce/pron/pl} serait{être/verb/cond.3s} un{/article} sacré{/adj/sg.m} coup{/noun/sg} dur{/adj/sg.m} pour{/prep} eux{ils/pron/pl.m}
+3515180	sacredceltic	Vous inventez bien, vous, jeune oisif ridicule.	Vous{vous/pron} inventez{inventer/verb/prs.2p} bien{/adv} vous{/pron} jeune{/adj/sg} oisif{/adj/sg.m} ridicule{/adj/sg}
+6774252	Micsmithel	Quand partira le prochain bus ?	Quand{quand/conj} partira{partir/verb/fut.3s} le{/article} prochain{/adj/sg.m} bus{/noun/sg}
+3119163	Rovo	Choisis-en une et écris une lettre.	Choisis{choisir/verb/prs.1s} en{/prep} une{un/num/f} et{/conj} écris{écrire/verb/prs.1s} une{un/article/f} lettre{/noun/sg}
+13359031	LdjuherTaqvaylit	Ils sont allés greffer des oliviers.	Ils{ils/pron} sont{être/verb/prs.3p} allés{} greffer{/verb/inf} des{un/article/pl} oliviers{olivier/noun/pl}
+10765366	felix63	Où vivent les peuples primitifs africains ?	Où{où/adv} vivent{vivre/verb/prs.3p} les{le/article/pl} peuples{peuple/noun/pl} primitifs{primitif/adj/pl.m} africains{africain/adj/pl.m}
+1329082	Scott	J'espère que tu as eu une belle journée.	J'{je/pron} espère{espérer/verb/prs.1s} que{/conj} tu{/pron} as{avoir/verb/prs.2s} eu{avoir/verb/ptcp.pst} une{un/article/f} belle{beau/adj/sg.f} journée{/noun/sg}
+11556471	Aiji	Je vous ai toujours fait confiance.	Je{je/pron} vous{/pron} ai{avoir/verb/prs.1s} toujours{/adv} fait{faire/verb/ptcp.pst} confiance{/noun/sg}
+13426260	madjidoumnia	Connais-tu quelqu'un qui pourrait rendre ce service ?	Connais{connaître/verb/prs.1s} tu{/pron} quelqu'un{/pron} qui{/pron} pourrait{pouvoir/verb/cond.3s} rendre{/verb/inf} ce{/det} service{/noun/sg}
+1420036	sacredceltic	Il lut la surprise sur mon visage.	Il{il/pron} lut{lire/verb/ps.3s} la{le/article/f} surprise{/noun/sg} sur{/prep} mon{/det} visage{/noun/sg}
+11142121	Fenrir	Nous avons peur de la vérité.	Nous{nous/pron} avons{avoir/verb/prs.1p} peur{/noun/sg} de{/prep} la{le/article/f} vérité{/noun/sg}
+1593720	Petrus	Y a-t-il des plantes auxquelles vous soyez allergiques ?	Y{y/pron} a{avoir/verb/prs.3s} il{/pron} des{un/article/pl} plantes{plante/noun/pl} auxquelles{auquel/pron/pl.f} vous{/pron} soyez{être/verb/imp.2p} allergiques{allergique/adj/pl}
+10921017	Aiji	Ils ne sont clairement pas au niveau.	Ils{ils/pron} ne{/particle} sont{être/verb/prs.3p} clairement{/adv} pas{/adv} au{/prep} niveau{/noun/sg}
+3039302	Rovo	Demain, je saurai qui est le nouveau président.	Demain{demain/adv} je{/pron} saurai{savoir/verb/fut.1s} qui{/pron} est{être/verb/prs.3s} le{/article} nouveau{/adj/sg.m} président{/noun/sg}
+13156759	Sifaks	Nos jeunes sont partis en exil.	Nos{notre/det/pl} jeunes{jeune/noun/pl} sont{être/verb/prs.3p} partis{partir/verb/ps.1s} en{/prep} exil{/noun/sg}
+13877569	slahatuvelli	Parles-tu toujours en français ?	Parles{parler/verb/prs.2s} tu{/pron} toujours{/adv} en{/prep} français{/noun/sg}
+13440072	madjidoumnia	Je croyais que vous étiez là.	Je{je/pron} croyais{croire/verb/impf.1s} que{/conj} vous{/pron} étiez{être/verb/impf.2p} là{/adv}
+2433761	nimfeo	Il sombra dans un sommeil éternel.	Il{il/pron} sombra{sombrer/verb/ps.3s} dans{/prep} un{/article} sommeil{/noun/sg} éternel{/adj/sg.m}
+7106345	Micsmithel	Sami a largué Layla.	Sami{/noun/sg} a{avoir/verb/prs.3s} largué{larguer/verb/ptcp.pst} Layla{}
+483936	sacredceltic	Oh, qu'est-ce que c'est que ça ?	Oh{oh/intj} qu'{que/pron} est{être/verb/prs.3s} ce{/pron/pl} que{/pron} c'{ce/pron} est{être/verb/prs.3s} que{/conj} ça{/pron}
+5569983	rmateo	Mon frère lui-même viendra.	Mon{mon/det} frère{/noun/sg} lui{/pron} même{/adv} viendra{venir/verb/fut.3s}
+13658497	madjidoumnia	J’ai beaucoup marché aujourd'hui.	J’{je/pron} ai{avoir/verb/prs.1s} beaucoup{/adv} marché{marcher/verb/ptcp.pst} aujourd'hui{/adv}
+12846749	Hakim	La voiture recule pour laisser passer le camion.	La{le/article/f} voiture{/noun/sg} recule{reculer/verb/prs.3s} pour{/prep} laisser{/verb/inf} passer{/verb/inf} le{/article} camion{/noun/sg}
+2603409	sacredceltic	Ne plaisantez même pas à ce sujet !	Ne{ne/particle} plaisantez{plaisanter/verb/prs.2p} même{/adv} pas{/adv} à{/prep} ce{/det} sujet{/noun/sg}
+6137647	Selenyt	Si j'avais su je ne serais pas venu.	Si{si/conj} j'{je/pron} avais{avoir/verb/impf.1s} su{savoir/verb/ptcp.pst} je{/pron} ne{/particle} serais{être/verb/cond.1s} pas{/adv} venu{venir/verb/ptcp.pst}
+3847128	gillux	Tu pourrais étendre le linge ?	Tu{tu/pron} pourrais{pouvoir/verb/cond.2s} étendre{/verb/inf} le{/article} linge{/noun/sg}
+1958089	sacredceltic	Nous n'avons fait que nous embrasser.	Nous{nous/pron} n'{ne/particle} avons{avoir/verb/prs.1p} fait{faire/verb/ptcp.pst} que{/conj} nous{/pron} embrasser{/verb/inf}
+13898648	Rovo	Il ne les a pas comprises.	Il{il/pron} ne{/particle} les{la/pron/pl} a{avoir/verb/prs.3s} pas{/adv} comprises{compris/adj/pl.f}
+1664223	sacredceltic	Elles ont eu un débat sur le mariage homosexuel.	Elles{elles/pron/pl.f} ont{avoir/verb/prs.3p} eu{avoir/verb/ptcp.pst} un{/article} débat{/noun/sg} sur{/prep} le{/article} mariage{/noun/sg} homosexuel{/adj/sg.m}
+5302035	martin9	Jean et Jeanne regardent ta poule.	Jean{/name/sg} et{/conj} Jeanne{/name/sg} regardent{regarder/verb/prs.3p} ta{/det} poule{/noun/sg}
+3474789	sacredceltic	Vous avez encore toute la vie devant vous.	Vous{vous/pron} avez{avoir/verb/prs.2p} encore{/adv} toute{tout/det/f} la{le/article/f} vie{/noun/sg} devant{/prep} vous{/pron}
+12459767	lbdx	On dirait que tu viens de sortir du lit.	On{on/pron} dirait{dire/verb/cond.3s} que{/conj} tu{/pron} viens{venir/verb/prs.2s} de{/prep} sortir{/verb/inf} du{/article} lit{/noun/sg}
+12116482	Rovo	Comment vous êtes-vous rencontrées l'une l'autre ?	Comment{comment/adv} vous{/pron} êtes{être/verb/prs.2p} vous{/pron} rencontrées{} l'{le/article} une{/noun/sg} l'{le/article} autre{/adj/sg}
+14023000	carlosalberto	Elle a les cheveux bruns et de charmantes fossettes.	Elle{elle/pron/sg.f} a{avoir/verb/prs.3s} les{le/article/pl} cheveux{cheveu/noun/pl} bruns{brun/adj/pl.m} et{/conj} de{/prep} charmantes{charmant/adj/pl.f} fossettes{fossette/noun/pl}
+12556096	LdjuherTaqvaylit	Je pensais que tu reconnaîtrais Saïd Ouamar.	Je{je/pron} pensais{penser/verb/impf.1s} que{/conj} tu{/pron} reconnaîtrais{reconnaître/verb/cond.2s} Saïd{/name/sg} Ouamar{}
+6575	sysko	J'ai un chien et deux chats.	J'{je/pron} ai{avoir/verb/prs.1s} un{/article} chien{/noun/sg} et{/conj} deux{/num} chats{chat/noun/pl}
+632822	qdii	Je ne douterais jamais de son honnêteté.	Je{je/pron} ne{/particle} douterais{douter/verb/cond.1s} jamais{/adv} de{/prep} son{/det} honnêteté{/noun/sg}
+3028588	MartinShadock	Ils en ont besoin.	Ils{ils/pron} en{/pron} ont{avoir/verb/prs.3p} besoin{/noun/sg}
+4189372	Scorpionvenin14	Je ne suis plus dans les vapes.	Je{je/pron} ne{/particle} suis{être/verb/prs.1s} plus{/adv} dans{/prep} les{le/article/pl} vapes{vape/noun/pl}
+12046295	Adelpa	Le Dieu-Singe Hanuman créa l'homme à sa propre image.	Le{le/article} Dieu{/name/sg} Singe{singe/noun/sg} Hanuman{} créa{créer/verb/ps.3s} l'{le/article} homme{/noun/sg} à{/prep} sa{/det} propre{/adj/sg} image{/noun/sg}
+12394715	felix63	J'ai encore du travail.	J'{je/pron} ai{avoir/verb/prs.1s} encore{/adv} du{/article} travail{/noun/sg}
+7267143	Aiji	Tu ne peux pas améliorer l'image ?	Tu{tu/pron} ne{/particle} peux{pouvoir/verb/prs.2s} pas{/adv} améliorer{/verb/inf} l'{le/article} image{/noun/sg}
+2841978	nimfeo	Il a dit qu'il rentrerait avant minuit.	Il{il/pron} a{avoir/verb/prs.3s} dit{dire/verb/prs.3s} qu'{que/conj} il{/pron} rentrerait{rentrer/verb/cond.3s} avant{/prep} minuit{/noun/sg}
+1446933	sacredceltic	Allez à la maison, maintenant.	Allez{aller/verb/prs.2p} à{/prep} la{le/article/f} maison{/noun/sg} maintenant{/adv}
+133481	sacredceltic	Il se retira dans sa chambre après dîner.	Il{il/pron} se{/pron} retira{retirer/verb/ps.3s} dans{/prep} sa{/det} chambre{/noun/sg} après{/prep} dîner{/noun/sg}
+8430521	lbdx	Ta générosité est appréciée.	Ta{ta/det} générosité{/noun/sg} est{/adj/sg} appréciée{}
+7547450	Micsmithel	Je te reconnais.	Je{je/pron} te{/pron} reconnais{reconnaître/verb/prs.1s}
+10982260	lbdx	Il n'y a rien à voir ici. Allons-nous-en.	Il{il/pron} n'{ne/particle} y{/pron} a{avoir/verb/prs.3s} rien{/pron} à{/prep} voir{/verb/inf} ici{/adv} Allons{aller/verb/prs.1p} nous{/pron} en{/pron}
+11813235	Rovo	Je ne veux pas semer le chaos.	Je{je/pron} ne{/particle} veux{vouloir/verb/prs.1s} pas{/adv} semer{/verb/inf} le{/article} chaos{/noun/sg}
+12105167	Aghanim	Nous n'avons pas soif de connaissance.	Nous{nous/pron} n'{ne/particle} avons{avoir/verb/prs.1p} pas{/adv} soif{/noun/sg} de{/prep} connaissance{/noun/sg}
+13513953	slahatuvelli	Va-t-elle te l'expliquer ?	Va{aller/verb/prs.3s} elle{/pron/sg.f} te{/pron} l'{le/pron} expliquer{/verb/inf}
+7802659	Aiji	On fera la même chose pour toi.	On{on/pron} fera{faire/verb/fut.3s} la{le/article/f} même{/adj/sg} chose{/noun/sg} pour{/prep} toi{/pron}
+4936385	martin9	Cette table mesure deux mètres de longueur.	Cette{ce/det/f} table{/noun/sg} mesure{mesurer/verb/prs.3s} deux{/num} mètres{mètre/noun/pl} de{/prep} longueur{/noun/sg}
+5158410	sacredceltic	Il n'est pas plus stupide que vous.	Il{il/pron} n'{ne/particle} est{être/verb/prs.3s} pas{/adv} plus{/adv} stupide{/adj/sg} que{/conj} vous{/pron}
+13929702	slahatuvelli	Elle se dérobe systématiquement à ses obligations.	Elle{elle/pron/sg.f} se{/pron} dérobe{dérober/verb/prs.3s} systématiquement{/adv} à{/prep} ses{/det} obligations{obligation/noun/pl}
+8393391	Adelpa	Noursoultan est la capitale du Kazakhstan.	Noursoultan{} est{être/verb/prs.3s} la{le/article/f} capitale{/noun/sg} du{/article} Kazakhstan{/name/sg}
+8984993	Talwit	Nous ne faisons que mentir.	Nous{nous/pron} ne{/particle} faisons{faire/verb/prs.1p} que{/conj} mentir{/verb/inf}
+11808581	LdjuherTaqvaylit	Dites-moi si je me trompe.	Dites{dire/verb/prs.2p} moi{/pron} si{/conj} je{/pron} me{/pron} trompe{tromper/verb/prs.1s}
+12749676	Igider	Le ruisseau chante une mélodie douce et apaisante.	Le{le/article} ruisseau{/noun/sg} chante{chanter/verb/prs.3s} une{un/article/f} mélodie{/noun/sg} douce{doux/adj/sg.f} et{/conj} apaisante{apaisant/adj/sg.f}
+1549395	sacredceltic	Je voudrais traiter deux questions.	Je{je/pron} voudrais{vouloir/verb/cond.1s} traiter{/verb/inf} deux{/num} questions{question/noun/pl}
+12442495	slahatuvelli	Vous avez travaillé pour le pays kabyle.	Vous{vous/pron} avez{avoir/verb/prs.2p} travaillé{travailler/verb/ptcp.pst} pour{/prep} le{/article} pays{/noun/sg} kabyle{/adj/sg}
+5970147	Adelpa	Combien de langues y a-t-il dans le monde ?	Combien{combien/adv} de{/prep} langues{langue/noun/pl} y{/pron} a{avoir/verb/prs.3s} il{/pron} dans{/prep} le{/article} monde{/noun/sg}
+6637388	Aiji	Je me suis senti un peu fatigué.	Je{je/pron} me{/pron} suis{être/verb/prs.1s} senti{sentir/verb/ptcp.pst} un{/article} peu{/noun/sg} fatigué{/adj/sg.m}
+13810032	slahatuvelli	Elles se dépêcheront d'aller à Souq Letnayen.	Elles{elles/pron/pl.f} se{/pron} dépêcheront{dépêcher/verb/fut.3p} d'{de/prep} aller{/verb/inf} à{/prep} Souq{} Letnayen{}
+8427354	Aiji	Ça ressemble à un mariage.	Ça{ça/pron} ressemble{ressembler/verb/prs.3s} à{/prep} un{/article} mariage{/noun/sg}
+4075485	Amastan	Elle va avoir un enfant.	Elle{elle/pron/sg.f} va{aller/verb/prs.3s} avoir{/verb/inf} un{/article} enfant{/noun/sg}
+12480463	always	Yanni a l'arthrite.	Yanni{} a{avoir/verb/prs.3s} l'{le/article} arthrite{/noun/sg}
+1780223	sacredceltic	Son conseil fut de peu d'utilité.	Son{son/det} conseil{/noun/sg} fut{être/verb/ps.3s} de{/prep} peu{/noun/sg} d'{de/prep} utilité{/noun/sg}
+336933	sysko	Tout le voisinage fut surpris par cette nouvelle.	Tout{tout/adv} le{/article} voisinage{/noun/sg} fut{être/verb/ps.3s} surpris{surprendre/verb/ptcp.pst} par{/prep} cette{ce/det/f} nouvelle{nouveau/adj/sg.f}
+7517	sacredceltic	J'habite cette maison seul.	J'{je/pron} habite{habiter/verb/prs.1s} cette{ce/det/f} maison{/noun/sg} seul{/adj/sg.m}
+10682797	AutoBot	Comme je suis content de vous revoir !	Comme{comme/conj} je{/pron} suis{être/verb/prs.1s} content{/adj/sg.m} de{/prep} vous{/pron} revoir{/verb/inf}
+13398489	LdjuherTaqvaylit	Il a une mentalité d'enfant.	Il{il/pron} a{avoir/verb/prs.3s} une{un/article/f} mentalité{/noun/sg} d'{de/prep} enfant{/noun/sg}
+13321934	LdjuherTaqvaylit	Kaci a bu l'urine de Kaysa.	Kaci{} a{avoir/verb/prs.3s} bu{boire/verb/ptcp.pst} l'{le/article} urine{/noun/sg} de{/prep} Kaysa{}
+12738472	sad15	Le thermomètre baisse lentement.	Le{le/article} thermomètre{/noun/sg} baisse{baisser/verb/prs.3s} lentement{/adv}
+11494148	madjidoumnia	Tu peux te fier à moi.	Tu{tu/pron} peux{pouvoir/verb/prs.2s} te{/pron} fier{/verb} à{/prep} moi{/pron}
+1176130	sacredceltic	Comment traduiriez-vous cette phrase ?	Comment{comment/adv} traduiriez{traduire/verb/cond.2p} vous{/pron} cette{ce/det/f} phrase{/noun/sg}
+6401156	Blabla	Le regard du jeune homme croisa le sien.	Le{le/article} regard{/noun/sg} du{/article} jeune{/adj/sg} homme{/noun/sg} croisa{croiser/verb/ps.3s} le{/article} sien{/adj/sg.m}
+1402960	sacredceltic	Elle n'a pas pu venir parce qu'il était malade.	Elle{elle/pron/sg.f} n'{ne/particle} a{avoir/verb/prs.3s} pas{/adv} pu{pouvoir/verb/ptcp.pst} venir{/verb/inf} parce{/prep} qu'{que/pron} il{/pron} était{être/verb/impf.3s} malade{/adj/sg}
+11724062	Rafik	Le fût était plein.	Le{le/article} fût{/noun/sg} était{être/verb/impf.3s} plein{/adv}
+6237	hortusdei	Je l'ai rencontré tout à fait fortuitement.	Je{je/pron} l'{le/pron} ai{avoir/verb/prs.1s} rencontré{rencontrer/verb/ptcp.pst} tout{/adv} à{/prep} fait{faire/verb/ptcp.pst} fortuitement{/adv}
+12323973	sacredceltic	Je regrette de ne pas y avoir prêté attention.	Je{je/pron} regrette{regretter/verb/prs.1s} de{/prep} ne{/particle} pas{/adv} y{/pron} avoir{/verb/inf} prêté{prêter/verb/ptcp.pst} attention{/intj}
+1640640	belgavox	Nous ne resterons plus dans cet hôtel.	Nous{nous/pron} ne{/particle} resterons{rester/verb/fut.1p} plus{/adv} dans{/prep} cet{/det} hôtel{/noun/sg}
+13941100	Aghanim	Tu devrais bien réfléchir avant de décider.	Tu{tu/pron} devrais{devoir/verb/cond.2s} bien{/adv} réfléchir{/verb/inf} avant{/adv} de{/prep} décider{/verb/inf}
+528706	Pharamp	Ce feutre est rouge.	Ce{ce/det} feutre{/noun/sg} est{être/verb/prs.3s} rouge{/adj/sg}
+1130445	sacredceltic	D'un tel sort le destin l'a doté.	D'{de/prep} un{/article} tel{/adj/sg.m} sort{sortir/verb/prs.3s} le{/article} destin{/noun/sg} l'{le/pron} a{avoir/verb/prs.3s} doté{doter/verb/ptcp.pst}
+12664411	anzart	Elle s'est mêlée, mais elle ne peut pas !	Elle{elle/pron/sg.f} s'{se/pron} est{être/verb/prs.3s} mêlée{/noun/sg} mais{/conj} elle{/pron/sg.f} ne{/particle} peut{pouvoir/verb/prs.3s} pas{/adv}
+6847681	Aiji	Je suis danseuse.	Je{je/pron} suis{être/verb/prs.1s} danseuse{danseur/noun/f}
+13475066	Rafik	Son prix a encore augmenté.	Son{son/det} prix{/noun/sg} a{avoir/verb/prs.3s} encore{/adv} augmenté{augmenter/verb/ptcp.pst}
+460542	Bruno	Sandra est devenue une jolie femme.	Sandra{/name/sg} est{/adj/sg} devenue{} une{un/article/f} jolie{joli/adj/sg.f} femme{/noun/sg}
+12243053	hustledynamo	Ils ont accepté de faire ceci.	Ils{ils/pron} ont{avoir/verb/prs.3p} accepté{accepter/verb/ptcp.pst} de{/prep} faire{/verb/inf} ceci{/pron}
+1684576	sacredceltic	Ça devrait être bon !	Ça{ça/pron} devrait{devoir/verb/cond.3s} être{/verb/inf} bon{/adj/sg.m}
+2565582	sacredceltic	Je me dois de présenter mes excuses.	Je{je/pron} me{/pron} dois{devoir/verb/prs.1s} de{/prep} présenter{/verb/inf} mes{/det} excuses{excuse/noun/pl}
+1733129	sacredceltic	Sans ton aide, il n'y serait pas parvenu.	Sans{sans/prep} ton{/det} aide{/noun/sg} il{/pron} n'{ne/particle} y{/pron} serait{être/verb/cond.3s} pas{/adv} parvenu{parvenir/verb/ptcp.pst}
+1008456	elgranjuego	Nous allons la voir deux fois par jour.	Nous{nous/pron} allons{aller/verb/prs.1p} la{/pron} voir{/verb/inf} deux{/num} fois{/noun/sg} par{/prep} jour{/noun/sg}
+12726243	Aghanim	Je me méprise.	Je{je/pron} me{/pron} méprise{mépriser/verb/prs.1s}
+8609239	Micsmithel	Marie file la laine.	Marie{/name/sg} file{filer/verb/prs.3s} la{le/article/f} laine{/noun/sg}
+5645555	narnar	J'ai dû trouver une autre solution.	J'{je/pron} ai{avoir/verb/prs.1s} dû{devoir/verb/ptcp.pst} trouver{/verb/inf} une{un/article/f} autre{/adj/sg} solution{/noun/sg}
+12738826	Igider	La doctrine de frappe préventive justifie l'action militaire anticipée.	La{le/article/f} doctrine{/noun/sg} de{/prep} frappe{/noun/sg} préventive{préventif/adj/sg.f} justifie{justifier/verb/prs.3s} l'{le/article} action{/noun/sg} militaire{/adj/sg} anticipée{}
+3272301	Micsmithel	Leurs maisons se situent près de la mer.	Leurs{leur/det/pl} maisons{maison/noun/pl} se{/pron} situent{situer/verb/prs.3p} près{/adv} de{/prep} la{le/article/f} mer{/noun/sg}
+6073391	Iriep	Les poules mangent de l'or et chient de l'argent.	Les{le/article/pl} poules{poule/noun/pl} mangent{manger/verb/prs.3p} de{/prep} l'{le/article} or{/noun/sg} et{/conj} chient{chier/verb/prs.3p} de{/prep} l'{le/article} argent{/noun/sg}
+749598	Erwan29200	Qu'est-ce qui s'est passé ? La voiture ralentit.	Qu'{que/pron} est{être/verb/prs.3s} ce{/pron/pl} qui{/pron} s'{se/pron} est{être/verb/prs.3s} passé{passer/verb/ptcp.pst} La{le/article/f} voiture{/noun/sg} ralentit{ralentir/verb/prs.3s}
+10513153	pkill	Israël est un pays de merde.	Israël{/name/sg} est{être/verb/prs.3s} un{/article} pays{/noun/sg} de{/prep} merde{/noun/sg}
+13863848	madjidoumnia	Elle ne sait pas comment lui répondre.	Elle{elle/pron/sg.f} ne{/particle} sait{savoir/verb/prs.3s} pas{/adv} comment{/adv} lui{/pron} répondre{/verb/inf}
+12750190	Igider	Qu’est-ce que tu fais de beau ce week-end ?	Qu’{que/pron} est{être/verb/prs.3s} ce{/pron/pl} que{/pron} tu{/pron} fais{faire/verb/prs.2s} de{/prep} beau{/adj/sg.m} ce{CE/noun/sg} week{} end{}
+126576	TRANG	Lorsqu'il vit le policier, il s'enfuit.	Lorsqu'{lorsque/conj} il{/pron} vit{vivre/verb/prs.3s} le{/article} policier{/noun/sg} il{/pron} s'{se/pron} enfuit{enfuir/verb/prs.3s}
+1714990	sacredceltic	Je plie ma robe.	Je{je/pron} plie{plier/verb/prs.1s} ma{mon/det/f} robe{/noun/sg}
+11460236	felix63	J'ai mieux à faire avec mon temps libre.	J'{je/pron} ai{avoir/verb/prs.1s} mieux{/adv} à{/prep} faire{/verb/inf} avec{/prep} mon{/det} temps{/noun/sg} libre{/adj/sg}
+14134427	slahatuvelli	Ils se sont rendus à Semaoun.	Ils{ils/pron} se{/pron} sont{être/verb/prs.3p} rendus{rendu/noun/pl} à{/prep} Semaoun{}
+1819334	sacredceltic	Comment peux-tu dire quelque chose d'aussi stupide ?	Comment{comment/adv} peux{pouvoir/verb/prs.1s} tu{/pron} dire{/verb/inf} quelque{/det} chose{/noun/sg} d'{de/prep} aussi{/adv} stupide{/adj/sg}
+1763110	sacredceltic	C'est trop fin.	C'{ce/pron} est{être/verb/prs.3s} trop{/adv} fin{/noun/sg}
+2328592	Micsmithel	Prenez du jambon.	Prenez{prendre/verb/prs.2p} du{/article} jambon{/noun/sg}
+11777948	LdjuherTaqvaylit	Attends encore quelques jours.	Attends{attendre/verb/prs.1s} encore{/adv} quelques{quelque/det/pl} jours{jour/noun/pl}
+7555288	Aiji	C'est une voie sans issue.	C'{ce/pron} est{être/verb/prs.3s} une{un/article/f} voie{/noun/sg} sans{/prep} issue{/noun/sg}
+486625	sacredceltic	Tu tiendras parole, n'est-ce pas ?	Tu{tu/pron} tiendras{tenir/verb/fut.2s} parole{/noun/sg} n'{ne/particle} est{être/verb/prs.3s} ce{/pron/pl} pas{/adv}
+10643137	Igider	Ils les ont devancées ?	Ils{ils/pron} les{la/pron/pl} ont{avoir/verb/prs.3p} devancées{}
+8674091	Aiji	Il reste des lentilles dans la casserole.	Il{il/pron} reste{rester/verb/prs.3s} des{un/article/pl} lentilles{lentille/noun/pl} dans{/prep} la{le/article/f} casserole{/noun/sg}
+11650225	Adrien_FR	Les sushis peuvent être accompagnés de soupe miso.	Les{le/article/pl} sushis{sushi/noun/pl} peuvent{pouvoir/verb/prs.3p} être{/verb/inf} accompagnés{} de{/prep} soupe{/noun/sg} miso{/adj/sg}
+11260743	Igider	Il y a un protocole à respecter.	Il{il/pron} y{/pron} a{avoir/verb/prs.3s} un{/article} protocole{/noun/sg} à{/prep} respecter{/verb/inf}
+4765515	sacredceltic	Son bronzage est artificiel.	Son{son/det} bronzage{/noun/sg} est{être/verb/prs.3s} artificiel{/adj/sg.m}
+8590250	Rovo	Y aura-t-il du gâteau ?	Y{y/pron} aura{avoir/verb/fut.3s} il{/pron} du{/article} gâteau{/noun/sg}
+6725436	felix63	Après le repas, je vais au lit.	Après{après/prep} le{/article} repas{/noun/sg} je{/pron} vais{aller/verb/prs.1s} au{/prep} lit{/noun/sg}
+5364518	Aiji	Restez dans cette pièce.	Restez{rester/verb/prs.2p} dans{/prep} cette{ce/det/f} pièce{/noun/sg}
+7166306	Micsmithel	Va en haut.	Va{aller/verb/prs.3s} en{/prep} haut{/noun/sg}
+6971078	Adelpa	Le linge de Bruno fourmille de vermine.	Le{le/article} linge{/noun/sg} de{/prep} Bruno{/name/sg} fourmille{fourmiller/verb/prs.3s} de{/prep} vermine{/noun/sg}
+14063846	carlosalberto	J'ouvrirai toutes les portes, mais je fermerai les fenêtres.	J'{je/pron} ouvrirai{ouvrir/verb/fut.1s} toutes{tout/det/pl.f} les{le/article/pl} portes{porte/noun/pl} mais{/conj} je{/pron} fermerai{fermer/verb/fut.1s} les{le/article/pl} fenêtres{fenêtre/noun/pl}
+1066753	sysko	Je ne me suis pas lavé les cheveux.	Je{je/pron} ne{/particle} me{/pron} suis{être/verb/prs.1s} pas{/adv} lavé{laver/verb/ptcp.pst} les{le/article/pl} cheveux{cheveu/noun/pl}
+1831148	sacredceltic	Ces ustensiles sont d'usage courant.	Ces{ce/det/pl} ustensiles{ustensile/noun/pl} sont{être/verb/prs.3p} d'{de/article} usage{/noun/sg} courant{/adj/sg.m}
+8645855	Julien_PDC	Il a le cœur qui bat la chamade.	Il{il/pron} a{avoir/verb/prs.3s} le{/article} cœur{/noun/sg} qui{/pron} bat{battre/verb/prs.3s} la{le/article/f} chamade{/noun/sg}
+12068359	slahatuvelli	Comment doit-on traduire « joie » en breton ?	Comment{comment/adv} doit{devoir/verb/prs.3s} on{/pron} traduire{/verb/inf} joie{/noun/sg} en{/prep} breton{/noun/sg}
+4707921	gillux	Qu’est-ce qu’on mange, ce soir ?	Qu’{que/pron} est{être/verb/prs.3s} ce{/pron/pl} qu’{que/pron} on{/pron} mange{manger/verb/prs.3s} ce{/det} soir{/noun/sg}
+13830609	felix63	Tout peut arriver maintenant.	Tout{tout/pron} peut{pouvoir/verb/prs.3s} arriver{/verb/inf} maintenant{/adv}
+1138288	adlerq	Oui, je suis mariée.	Oui{oui/intj} je{/pron} suis{être/verb/prs.1s} mariée{marié/adj/sg.f}
+5689449	Yemana	La douleur n'est pas partie.	La{le/article/f} douleur{/noun/sg} n'{ne/particle} est{être/verb/prs.3s} pas{/adv} partie{/noun/sg}
+3759506	Nennella	Il a une montre très coûteuse.	Il{il/pron} a{avoir/verb/prs.3s} une{un/article/f} montre{/noun/sg} très{/adv} coûteuse{coûteux/adj/sg.f}
+13310824	menaud	La voix du peuple, c'est la voix de Dieu.	La{le/article/f} voix{/noun/sg} du{/article} peuple{/noun/sg} c'{ce/pron} est{être/verb/prs.3s} la{le/article/f} voix{/noun/sg} de{/prep} Dieu{/name/sg}
+7550715	Aiji	J'ai été choisi pour ça.	J'{je/pron} ai{avoir/verb/prs.1s} été{être/verb/ptcp.pst} choisi{choisir/verb/ptcp.pst} pour{/prep} ça{/pron}
+1460529	sacredceltic	Avez-vous reçu sa lettre ?	Avez{avoir/verb/prs.2p} vous{/pron} reçu{recevoir/verb/ptcp.pst} sa{/det} lettre{/noun/sg}
+1251158	GeeZ	Qu'est-ce qu'on nous a demandé de faire ?	Qu'{que/pron} est{être/verb/prs.3s} ce{/pron/pl} qu'{que/pron} on{/pron} nous{/pron} a{avoir/verb/prs.3s} demandé{demander/verb/ptcp.pst} de{/prep} faire{/verb/inf}

@@ -61,7 +61,6 @@ export const dictPage: Translation<typeof en> = {
   'dictPage.history.clearConfirm': 'Leeren',
   'dictPage.history.cancel': 'Abbrechen',
   'dictPage.history.cleared': 'Die Liste ist leer.',
-  'dictPage.popupLink': 'Wörterbuch',
   'dictPage.settingsLink': 'Wörterbuchseite',
   'dictLinks.title': 'Anderswo nachschlagen',
   'dictLinks.note': 'Links im Wortfenster und auf der Wörterbuchseite. In einer Adresse steht {word} für das Wort und {reading} für seine Lesung.',

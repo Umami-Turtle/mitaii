@@ -17,6 +17,8 @@ export interface ReleasePack {
   /** Bytes the dictionary and tokeniser take once installed (format 2). */
   unpackedSize?: number;
   files: ReleaseFile[];
+  /** W64 (SRS-32): files beside the pack, fetched only when something asks for them (extras.ts). Not counted in the sizes. */
+  extras?: ReleaseFile[];
 }
 
 /** How a release file is compressed. Only what `DecompressionStream` reads in every supported browser. */

@@ -201,17 +201,43 @@ export async function getPage(volume: string, index: number): Promise<MangaPage 
   return result(d.transaction('pages').objectStore('pages').get([volume, index]) as IDBRequest<MangaPage | undefined>);
 }
 
-/** The pages' sizes and names without their pictures (for laying out a volume). */
-export async function pageSizes(volume: string): Promise<{ index: number; width: number; height: number; name: string }[]> {
+/** W65 (OCR-08): takes one page out of a volume (its text too); the pages after it move up. */
+export async function takeOutPage(volume: string, index: number): Promise<MangaVolume | undefined> {
   const d = await db();
-  const out: { index: number; width: number; height: number; name: string }[] = [];
+  const tx = d.transaction(['volumes', 'pages', 'texts'], 'readwrite');
+  const [volumes, pages, texts] = ['volumes', 'pages', 'texts'].map((n) => tx.objectStore(n)) as [IDBObjectStore, IDBObjectStore, IDBObjectStore];
+  const v = await result(volumes.get(volume) as IDBRequest<MangaVolume | undefined>);
+  const page = await result(pages.get([volume, index]) as IDBRequest<MangaPage | undefined>);
+  let next: MangaVolume | undefined;
+  if (v && page) {
+    for (let i = index; i < v.pages; i++) {
+      const [after, text] = await Promise.all([result(pages.get([volume, i + 1]) as IDBRequest<MangaPage | undefined>), result(texts.get([volume, i + 1]) as IDBRequest<StoredPageText | undefined>)]);
+      if (after) pages.put({ ...after, index: i });
+      else pages.delete([volume, i]);
+      if (text) texts.put({ ...text, index: i });
+      else texts.delete([volume, i]);
+    }
+    next = { ...v, pages: v.pages - 1, bytes: Math.max(0, v.bytes - (page.blob.size || 0)), textPages: await result(texts.count(volumeRange(volume))) };
+    volumes.put(next);
+  }
+  await done(tx);
+  return next;
+}
+
+/** The pages' sizes and names without their pictures (for laying out a volume). */
+export const pageSizes = async (volume: string): Promise<{ index: number; width: number; height: number; name: string }[]> => (await pageFacts(volume)).map(({ index, width, height, name }) => ({ index, width, height, name }));
+
+/** The same with each picture's kind and size in bytes (W65, for saving a volume). */
+export async function pageFacts(volume: string): Promise<{ index: number; width: number; height: number; name: string; type: string; size: number }[]> {
+  const d = await db();
+  const out: { index: number; width: number; height: number; name: string; type: string; size: number }[] = [];
   await new Promise<void>((resolve, reject) => {
     const req = d.transaction('pages').objectStore('pages').openCursor(volumeRange(volume));
     req.onsuccess = () => {
       const cursor = req.result;
       if (!cursor) return resolve();
       const p = cursor.value as MangaPage;
-      out.push({ index: p.index, width: p.width, height: p.height, name: p.name });
+      out.push({ index: p.index, width: p.width, height: p.height, name: p.name, type: p.blob.type, size: p.blob.size });
       cursor.continue();
     };
     req.onerror = () => reject(req.error);

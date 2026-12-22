@@ -75,13 +75,22 @@ export async function remember<T>(key: string, value: T, now = Date.now()): Prom
   });
 }
 
+/** Questions on their way, so the same one asked twice at once goes out once. */
+const asking = new Map<string, Promise<unknown>>();
+
 /** Looks `key` up, or asks `fetch` and remembers its answer. Failures are not remembered. */
-export async function cachedOr<T>(key: string, fetch: () => Promise<T>): Promise<T> {
-  const hit = await cached<T>(key);
-  if (hit !== undefined) return hit;
-  const value = await fetch();
-  await remember(key, value);
-  return value;
+export function cachedOr<T>(key: string, fetch: () => Promise<T>): Promise<T> {
+  const running = asking.get(key) as Promise<T> | undefined;
+  if (running) return running;
+  const answer = (async () => {
+    const hit = await cached<T>(key);
+    if (hit !== undefined) return hit;
+    const value = await fetch();
+    await remember(key, value);
+    return value;
+  })().finally(() => asking.delete(key));
+  asking.set(key, answer);
+  return answer;
 }
 
 /** For tests: forget the session's answers and close the database (so a test can delete it). */

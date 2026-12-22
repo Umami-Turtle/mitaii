@@ -1,19 +1,16 @@
 /**
  * DISC-01 in the toolbar popup: how much of the current video's subtitles the learner knows, with
- * what that means for watching, and the change since the video started. Also the way back to the
- * vocabulary check (ONB-01): the first time as an invitation, later as a plain button.
+ * what that means for watching, and the change since the video started.
  *
  * The lines come from the content script's session (`track:lines`, see `lib/session.ts`); the
  * count from the background (`onboarding:videoComprehension`), which analyses a track once and
  * then only reads knowledge records, so opening the popup again is cheap.
  */
-import { Button } from '@ui-sdk/react/button';
+import { Meter, MeterIndicator, MeterTrack } from '@ui-sdk/react/meter';
 import type { Comprehension } from '@mitaii/engine/view';
 import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { comprehensionOfVideo } from '../../lib/onboarding/messages.ts';
-import { openOnboarding } from '../../lib/onboarding/open.ts';
-import { loadOnboarding } from '../../lib/onboarding/settings.ts';
 import { formatPercent } from '../../lib/i18n/format.ts';
 import { t } from '../../lib/i18n/index.ts';
 import { useT } from '../../lib/i18n/react.tsx';
@@ -68,12 +65,19 @@ export function VideoEstimateView({ estimate }: { estimate: Estimate }) {
   else if (estimate.state === 'otherLanguage') body = <span className="muted">{t('popup.estimate.otherLanguage')}</span>;
   else if (estimate.state === 'failed') body = <span className="muted">{t('popup.estimate.failed')}</span>;
   else if (!estimate.now.total) body = <span className="muted">{t('popup.estimate.noWords')}</span>;
+  // Before the vocabulary check nothing is known yet: “0%” would say nothing about the video.
+  else if (!estimate.now.known) return null;
   else {
     const now = percentOf(estimate.now.ratio);
     const before = estimate.before.total ? percentOf(estimate.before.ratio) : now;
     body = (
       <>
         <strong>{t('popup.estimate.known', { percent: percent(now) })}</strong>
+        <Meter value={now} aria-label={t('popup.estimate.title')}>
+          <MeterTrack>
+            <MeterIndicator />
+          </MeterTrack>
+        </Meter>
         {before !== now && <span className="estimate-change">{t('popup.estimate.change', { from: percent(before), to: percent(now) })}</span>}
         {/* W55 (DISC-02): the advice names the same label as the library's chip, with the same thresholds. */}
         <span className="muted" data-difficulty={labelFor(estimate.now, 1)}>{comprehensionAdvice(estimate.now.ratio)}</span>
@@ -100,31 +104,4 @@ export function VideoEstimate({ tabId, lang, hasVideo }: { tabId: number; lang: 
     };
   }, [tabId, lang, hasVideo]);
   return <VideoEstimateView estimate={estimate} />;
-}
-
-/** The vocabulary check: invited until taken for this language, then offered again quietly. */
-export function VocabularyCheck({ lang }: { lang: string }) {
-  useT();
-  const [taken, setTaken] = useState<boolean>();
-  useEffect(() => {
-    let live = true;
-    loadOnboarding().then((s) => live && setTaken(Boolean(s.results[lang])), () => live && setTaken(false));
-    return () => {
-      live = false;
-    };
-  }, [lang]);
-  if (taken === undefined) return null;
-  const open = () => void openOnboarding('check').then(() => window.close(), () => {});
-  if (taken)
-    return (
-      <Button data-variant="ghost" onClick={open}>
-        {t('popup.vocabCheckAgain')}
-      </Button>
-    );
-  return (
-    <section className="vocab-check" aria-label={t('popup.vocabCheck')}>
-      <span className="muted">{t('popup.vocabCheckHint')}</span>
-      <Button onClick={open}>{t('popup.vocabCheck')}</Button>
-    </section>
-  );
 }

@@ -45,10 +45,7 @@ impl LanguageSupport for Japanese {
         lines
             .iter()
             .map(|line| {
-                let mut tokens = analyze_line(line, tokenizer.morphemes(line), found);
-                // W57 (LANG-37): homographs read by the words around them.
-                super::tagger::japanese(&mut tokens, found);
-                tokens
+                analyze_spelt(line, &|l| tokenizer.morphemes(l), found)
             })
             .collect()
     }
@@ -56,7 +53,7 @@ impl LanguageSupport for Japanese {
     /// Deinflects `text` and keeps the entries of the right conjugation
     /// class. Katakana is also tried as hiragana.
     fn match_word(&self, text: &str, _: bool, found: &Found) -> Option<WordMatch> {
-        match_deinflected(text, found)
+        match_deinflected(text, found).or_else(|| super::ja_normal::spellings(text, found).iter().find_map(|s| match_deinflected(s, found)))
     }
 
     fn entry_item_key(&self, entry: &Entry) -> String {
@@ -159,6 +156,13 @@ fn token_pos(head: &Morpheme) -> Option<&'static str> {
 /// What each attached ending contributes, keyed by its dictionary form.
 fn ending_label(form: &str) -> Option<&'static str> {
     Some(match form {
+        "んかった" => "past (Kansai んかった)",
+        "へん" | "ひん" => "negative (Kansai)",
+        "なきゃ" | "なけりゃ" => "must (contracted なければ)",
+        "なくちゃ" => "must (contracted なくては)",
+        "じゃん" => "isn't it (contracted じゃない)",
+        "やん" => "isn't it (Kansai)",
+        "ちゃ" | "じゃ" => "te wa (contracted)",
         "ます" | "です" => "polite",
         "た" | "だ" => "past",
         "ない" | "ぬ" | "ん" | "ず" => "negative",
@@ -186,6 +190,12 @@ fn ending_label(form: &str) -> Option<&'static str> {
     })
 }
 
+/// Contracted endings, which their dictionary form (ない) would explain only
+/// in part.
+fn spoken_label(surface: &str) -> Option<&'static str> {
+    matches!(surface, "なきゃ" | "なけりゃ" | "なくちゃ" | "じゃん" | "やん" | "へん" | "ひん").then(|| ending_label(surface)).flatten()
+}
+
 /// Conjugation classes as IPADIC names them, with the JMdict tag prefix that
 /// marks the same class: 一段 ↔ v1, 五段 ↔ v5 and so on.
 const CONJUGATION_TAGS: &[(&str, &str)] = &[
@@ -207,6 +217,12 @@ pub(crate) fn to_hiragana(s: &str) -> String {
                 c
             }
         })
+        .collect()
+}
+
+pub(super) fn to_katakana(s: &str) -> String {
+    s.chars()
+        .map(|c| if ('ぁ'..='ゖ').contains(&c) { char::from_u32(c as u32 + 0x60).unwrap_or(c) } else { c })
         .collect()
 }
 
@@ -358,7 +374,7 @@ fn build_tokens(line: &str, words: &[Vec<Morpheme>]) -> Vec<(Token, Option<usize
                         }
                     } else {
                         let label =
-                            ending_label(dictionary_form(m)).or_else(|| ending_label(&m.surface));
+                            spoken_label(&m.surface).or_else(|| ending_label(dictionary_form(m))).or_else(|| ending_label(&m.surface));
                         TokenPart {
                             text: m.surface.clone(),
                             label: label.map(str::to_owned),
@@ -379,8 +395,24 @@ fn build_tokens(line: &str, words: &[Vec<Morpheme>]) -> Vec<(Token, Option<usize
     out
 }
 
+/// Analyses one line in its ordinary spelling and puts its own text back
+/// (LANG-41).
+fn analyze_spelt(line: &str, morph: &dyn Fn(&str) -> Vec<Morpheme>, found: &Found) -> Vec<Token> {
+    let plain = super::ja_normal::plain(line, found);
+    let spelt = plain.as_ref().map(|p| p.text());
+    let text = spelt.as_deref().unwrap_or(line);
+    let mut tokens = analyze_line(text, morph(text), found);
+    // W57 (LANG-37): homographs read by the words around them.
+    super::tagger::japanese(&mut tokens, found);
+    if let Some(plain) = &plain {
+        super::ja_normal::restore(plain, line, &mut tokens, found);
+    }
+    tokens
+}
+
 /// Analyses one line from its morphemes.
-fn analyze_line(line: &str, morphemes: Vec<Morpheme>, found: &Found) -> Vec<Token> {
+fn analyze_line(line: &str, mut morphemes: Vec<Morpheme>, found: &Found) -> Vec<Token> {
+    super::ja_joins::mend(&mut morphemes, found);
     let words = group_in_line(line, morphemes);
     let built = build_tokens(line, &words);
     // Whether each token is a suffix or prefix, for names and affixes (LANG-38, LANG-43).
@@ -397,7 +429,12 @@ fn analyze_line(line: &str, morphemes: Vec<Morpheme>, found: &Found) -> Vec<Toke
             let word = &words[index];
             let head = &word[0];
             let lemma = token.lemma.clone().unwrap_or_default();
-            let ranked = rank(&lemma, head, word.len() == 1, &found.get(&lemma));
+            let mut entries = found.get(&lemma);
+            if entries.is_empty() {
+                // ＤＶＤ and DVD, old characters kept apart by the dictionary.
+                entries = super::ja_normal::spellings(&lemma, found).iter().map(|s| found.get(s)).find(|e| !e.is_empty()).unwrap_or(entries);
+            }
+            let ranked = rank(&lemma, head, word.len() == 1, &entries);
             let surface_reading = token.reading.take();
             apply_entries(&mut token, &ranked);
             // Keep the analyser's lemma and the reading of what is on screen.
@@ -407,6 +444,9 @@ fn analyze_line(line: &str, morphemes: Vec<Morpheme>, found: &Found) -> Vec<Toke
             }
             if surface_reading.is_some() {
                 token.reading = surface_reading;
+            } else if is_kana_only(&token.text) {
+                // しちゃった is read as it is written, not as する.
+                token.reading = Some(to_hiragana(&token.text));
             }
             token.item_key = Some(item_key(
                 &lemma,
@@ -428,10 +468,7 @@ pub fn analyze(
     lines
         .iter()
         .map(|line| {
-            let mut tokens = analyze_line(line, morph(line), &found);
-            // W57 (LANG-37): homographs read by the words around them.
-            super::tagger::japanese(&mut tokens, &found);
-            tokens
+            analyze_spelt(line, morph, &found)
         })
         .collect()
 }

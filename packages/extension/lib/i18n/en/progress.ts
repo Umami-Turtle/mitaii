@@ -51,6 +51,5 @@ export const progress = {
   'progress.time.underMinute': 'less than a minute',
   'progress.time.hours': '{hours} h {minutes} min',
 
-  'progress.popup.open': 'Your progress',
-  'progress.popup.sweep': { one: '{count} word looks known: check it', other: '{count} words look known: check them' },
+  'progress.popup.sweep': { one: '{count} word looks known', other: '{count} words look known' },
 } as const;

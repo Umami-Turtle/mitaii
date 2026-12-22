@@ -11,17 +11,21 @@
 import type { Cue } from '@mitaii/engine/view';
 import { browser } from 'wxt/browser';
 import { guessLanguage } from '../lib/language-guess.ts';
-import { askPage, cueText, TRACK_FOUND, type PageReply, type PageTrack } from '../lib/page-tracks.ts';
+import { askPage, TRACK_FOUND, type PageReply, type PageTrack } from '../lib/page-tracks.ts';
 import { loadSettings, send, type ParsedSubtitles, type Settings } from '../lib/protocol.ts';
 import { VideoSession } from '../lib/session.ts';
 import { Stage } from '../lib/stage.ts';
 import { guessTitle } from '../lib/title-guess.ts';
 import { vttVoices } from '../lib/overlay/lines.ts'; // W44
+import { cueLine } from '../lib/lang-details/ruby.ts'; // W61 (LANG-64)
+import { t } from '../lib/i18n/core.ts'; // W63
+import { ensureOverlayI18n } from '../lib/overlay/i18n.ts'; // W63
 import { startBilibili } from '../lib/adapters/bilibili.ts';
 import { isBilibiliHost } from '../lib/adapters/bilibili-urls.ts';
 import { isNetflixHost } from '../lib/adapters/netflix-bridge.ts';
 import { startNetflix } from '../lib/adapters/netflix.ts';
 import { takeMoment } from '../lib/adapters/moment.ts'; // W53 (PLAT-24)
+import { chosenVideo, pageKey, printOf, recognise, rememberVideo, type VideoPrint } from '../lib/adapters/video-memory.ts'; // W63 (SUB-68)
 
 const names = new Intl.DisplayNames(['en'], { type: 'language' });
 const languageName = (code: string) => names.of(code) ?? code;
@@ -61,7 +65,7 @@ function trackCues(track: TextTrack): Cue[] {
     .map((c) => {
       const raw = (c as VTTCue).text ?? '';
       const speaker = vttVoices(raw); // W44 (SUB-20): a WebVTT voice is the speaker's name
-      return { startMs: Math.round(c.startTime * 1000), endMs: Math.round(c.endTime * 1000), text: cueText(raw).trim(), ...(speaker && { speaker }) };
+      return { startMs: Math.round(c.startTime * 1000), endMs: Math.round(c.endTime * 1000), ...cueLine(raw), ...(speaker && { speaker }) };
     })
     .filter((c) => c.text && c.endMs > c.startMs)
     .sort((a, b) => a.startMs - b.startMs);
@@ -141,7 +145,7 @@ export default defineContentScript({
           if (!reply.ok) throw new Error(reply.error);
           if (reply.cues) {
             const cues = reply.cues
-              .map((c) => ({ startMs: Math.round(c.start * 1000), endMs: Math.round(c.end * 1000), text: cueText(c.text).trim() }))
+              .map((c) => ({ startMs: Math.round(c.start * 1000), endMs: Math.round(c.end * 1000), ...cueLine(c.text) }))
               .filter((c) => c.text && c.endMs > c.startMs)
               .sort((a, b) => a.startMs - b.startMs);
             return { cues, format: 'player', lang: track.lang || guessLanguage(cues.slice(0, 200).map((c) => c.text).join('\n')) };
@@ -190,7 +194,11 @@ export default defineContentScript({
           const next = all[(all.indexOf(v) + 1) % all.length];
           if (next && next !== v) {
             pinned = next;
+            wanted = undefined;
             attach(next);
+            // W63 (SUB-68): the same one again after a reload. Its length may only be known in a moment.
+            void rememberVideo(printOf(next, all)).catch(() => {});
+            if (!(next.duration > 0)) next.addEventListener('loadedmetadata', () => pinned === next && void rememberVideo(printOf(next, usableVideos())).catch(() => {}), { once: true });
           }
         },
         title: () => {
@@ -206,6 +214,7 @@ export default defineContentScript({
           return { site: 'web', id: url, title: session?.state().title ?? document.title, url };
         },
       });
+      session.watchSound(async () => { const r = await askPage<Extract<PageReply, { audio: unknown }> | Extract<PageReply, { ok: false }>>({ cmd: 'audio' }, 3000); return r.ok ? r.audio : undefined; }); // W63 (ACQ-14)
       void takeMoment(v); // W53 (PLAT-24): opened for a card's moment: go there when the video is ready
       // The page's own captions go as soon as our line has something to show (listen-first must not be given away).
       session.overlay.onCuesSet = hideNative;
@@ -245,13 +254,44 @@ export default defineContentScript({
     /** A video the learner switched to by hand: kept even while another one plays. */
     let pinned: HTMLVideoElement | undefined;
 
+    // W63 (SUB-68): the video chosen on this page before, until it is found (or the learner chooses anew).
+    let wanted: VideoPrint | undefined;
+    let wantedFor = '';
+
+    function findChosen(videos: HTMLVideoElement[]): boolean {
+      const key = pageKey();
+      if (key !== wantedFor) {
+        // A new page, also one shown without a load: what was chosen there.
+        wantedFor = key;
+        wanted = undefined;
+        void chosenVideo(key).then((print) => {
+          if (wantedFor !== key || pinned) return;
+          wanted = print;
+          if (print) scan();
+        });
+        return false;
+      }
+      if (!wanted || videos.length < 2) return false;
+      const found = recognise(wanted, videos, (v) => printOf(v, videos));
+      if (!found) return false;
+      wanted = undefined;
+      pinned = found;
+      if (found !== video) attach(found);
+      const mine = session;
+      void ensureOverlayI18n().then(() => mine?.isAlive && mine.overlay.flash(t('watchMore.video.again'), 4000));
+      return true;
+    }
+
     function scan(): void {
       if (!active || !settings?.enabled) return;
       hideNative();
       if (video && (!video.isConnected || area(video) === 0)) stop();
       if (pinned && (!pinned.isConnected || pinned !== video)) pinned = undefined;
+      if (pinned && wantedFor && wantedFor !== pageKey()) pinned = undefined; // W63: another page
       if (pinned) return;
-      const best = pickVideo(usableVideos());
+      const videos = usableVideos();
+      if (findChosen(videos)) return;
+      const best = pickVideo(videos);
       // Switch only to a video that is playing while ours is not: never in the middle of watching.
       if (best && best !== video && (!video || (video.paused && !best.paused))) attach(best);
     }

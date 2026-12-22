@@ -356,7 +356,8 @@ is consulted (the page view and word lists, `lib/manga/kana.ts`), a reading that
 entry's reading only by small kana (きよう, しよう) takes the entry's reading (きょう): readings
 right go from 83 to 85 of 151 on those pages, the two 今日 read きよう. 51 readings are still not
 found: most are furigana next to a bubble's outline, whose ink makes their run too wide to be taken
-for furigana, so they are read as a column (はなびきれい beside 花火、綺麗). (**Tested**.)
+for furigana, so they are read as a column (はなびきれい beside 花火、綺麗). (**Tested**; since solved for
+most of them, section 10.1.)
 
 ### 9.3 Sound effects and side notes on the page (MANGA-12)
 
@@ -385,7 +386,7 @@ word could not be checked. For books the layout allows lines of up to 160 charac
 is not used (it reads one bubble at a time). (**Tested**: the browser check reads a scanned German
 page.)
 
-### 9.6 CBR (MANGA-15), measured and not added
+### 9.6 CBR (MANGA-15), measured (added since, section 10.4)
 
 libarchive.js 2.0.2 (MIT; libarchive, BSD-2-Clause) would add 1.07 MB to the extension (0.51 MB
 compressed): `libarchive.wasm` 1 002 547 bytes, its worker 61 634, its loader 8 085. A 100 MB CBR
@@ -394,7 +395,7 @@ compressed): `libarchive.wasm` 1 002 547 bytes, its worker 61 634, its loader 8 
 s, with 590–690 MB of memory (the archive is copied into wasm memory) (Node 26, one run each,
 **Tested**). Not measured: compressed RAR (only WinRAR's `rar` writes it), RAR 5, the browsers.
 
-### 9.7 Pictures in a large backup (MANGA-17): not built
+### 9.7 Pictures in a large backup (MANGA-17): "Save the library" instead (built since, section 10.5)
 
 The backup design (W51's `extras`, W52's book copies) fits text well, and W52 copies each book once
 into the backup database. Pictures do not fit it: the export zip is built and read whole in memory
@@ -416,6 +417,92 @@ readings), streamed to disk, which the import already reads back.
   the page now gives two blocks.)
 - **A bubble's column taken for a sound effect's furigana** (synthetic page ja-v-00): a piece beside
   a much bigger one is furigana only if no piece of its own size lies beside it as another column.
+
+## 10. Wave 12 (W65): furigana at the outline, hand-drawn text, pages that are not comics, CBR, saving
+
+Everything here is **Tested** on the pages named unless it says otherwise. The models are the same; only
+what mitaii does before and after them changed.
+
+### 10.1 Furigana next to a bubble's outline (MANGA-22, MANGA-04)
+
+Furigana that touch the outline used to disappear with it (one patch of ink), or made the column look
+too wide to be furigana. Now the outline is found as a smooth curve along the strip beside a column and
+cut away before the strip is read (`layout.ts`), ink outside the bubble's own paper is left out, and a
+column that swallowed its furigana is cut in two at the valley between them. On the 18 synthetic pages:
+
+| | before | after |
+|---|---|---|
+| readings right (of 151) | 83 | 101 |
+| readings found by the layout | 114 | 133 |
+| wrong characters, vertical Japanese | 5.7 % | 6.4 % |
+| wrong characters, horizontal Japanese | 2.0 % | 2.0 % |
+
+The vertical text got slightly worse (0.7 points): on a few crowded pages a cut goes through a column.
+
+### 10.2 Handwritten side text and drawn effects (MANGA-12)
+
+`make-pages.py` now also makes pages with handwritten side notes and effects drawn as shapes, turned and
+outlined. How much of it is found, and how much of what is found is right to the letter:
+
+| | handwritten: found | right | wrong characters | drawn effects: found | right | wrong characters |
+|---|---|---|---|---|---|---|
+| German | 30 of 33 | 16 | 23.0 % | 9 of 11 | 0 | 64.6 % |
+| Chinese | 32 of 36 | 25 | 16.9 % | 6 of 16 | 4 | 40.0 % |
+| Japanese | 44 of 66 | 21 | 26.4 % | 2 of 9 | 1 | 57.1 % |
+
+Speech on the same pages: 5.6 % wrong characters. So handwritten notes are a help and drawn effects are
+mostly guesses: both stay off by default, dashed, titled as less certain and out of every count, and the
+switch says so in words. No model trained for drawn effects with an open licence was found (**Assumed**:
+not an exhaustive search).
+
+### 10.3 Pages that are not comics (OCR-08, READ-24)
+
+A screenshot of a chat, a game, a sign or a scanned book page went through the bubble layout, which joins
+what is near and orders right to left. `text-layout.ts` is a second layout for them: regions into lines,
+lines into paragraphs, columns one after the other, a chat's messages from the top down. It does not look
+for dark ink on white paper. On 101 paragraphs in the pictures `make-texts.py` makes (chats, games, signs, books; Japanese,
+Chinese, German):
+
+| | comic layout | page layout |
+|---|---|---|
+| wrong characters | 60.1 % | 2.5 % |
+| paragraphs found whole | 47 of 101 | 99 of 101 |
+| pairs of neighbours in the right order | 30 of 79 | 75 of 79 |
+
+By kind: chats 0.2 %, signs 0.0 %, books 2.6 %, games 7.8 % (known limit: the short lines of a German game
+menu are joined into one). Furigana in the books: 84 of 102 right, 8 wrong. The layout is chosen by where
+a picture comes from: pasted pictures and scanned books use the page layout, comics keep the bubble one,
+and "Pages of text, not a comic" in a volume's settings changes it.
+
+A pasted picture becomes a page of the day's "Screenshots" volume. When its text is plainly in another
+language than the volume's, the page says so and offers to read it again as that language.
+
+A scanned PDF or an EPUB of pictures chosen in the reader now asks for its language first, with a guess
+from its title and data, and opens on the manga page as before (section 9.5). A chapter that is only a
+picture in a book with text gets "Read the text in this picture": the text goes under the picture and
+into the book's word lists.
+
+### 10.4 CBR, CB7 and CBT (MANGA-15, MANGA-01)
+
+Read with libarchive (BSD-2-Clause) through libarchive.js 2.0.2 (MIT), 1.07 MB in the extension, loaded in
+a worker only when such a file is opened. Its own worker is not used: it opens the archive again for each
+picture. Ours reads the pictures in the archive's order, one at a time. Files made with RAR 6.24, 100 MB
+and 573 pages, imported in the browsers (RAR 4 stored and compressed, RAR 5 solid):
+
+| | time | memory added | longest frame |
+|---|---|---|---|
+| Firefox 162 | 8.7–18.1 s | 80–253 MB | 34–150 ms |
+| Chromium 159 | 11.3–17.6 s | 78–162 MB | 66–483 ms |
+
+Locked and damaged files are refused, each with its own message.
+
+### 10.5 Saving the library (MANGA-20 with MANGA-17)
+
+"Save the library as files" writes each volume as a CBZ (pictures as they are) and a `.mokuro` file with
+the text, corrections, readings, settings and place. Where the browser can write to a folder (Chromium)
+it goes there and a second save only renews the text; elsewhere (Firefox) each volume is a download with
+its text inside. The CBZ is a Blob made of small headers and the stored pictures, so nothing large is held
+in memory. A volume over 4 GB is refused. Importing the files gives everything back.
 
 ## Sources
 

@@ -64,7 +64,7 @@ export const anthropicReply = (answer: unknown, usage = { input_tokens: 100, out
 // ----- W58: fakes answering by task, with errors, rate limits and costs -----
 
 /** Which task a request body asks for: the JSON schema's name (OpenAI shape) or its properties (Anthropic shape). */
-export function taskOf(body: any): 'senses' | 'explain' | 'gloss' | 'ask' | 'translate' | 'literal' | 'unknown' {
+export function taskOf(body: any): 'senses' | 'explain' | 'gloss' | 'ask' | 'translate' | 'literal' | 'sentence' | 'unknown' {
   const name = body?.response_format?.json_schema?.name;
   if (name === 'follow_up_answer') return 'ask';
   if (name === 'line_translation') return 'translate';
@@ -72,6 +72,7 @@ export function taskOf(body: any): 'senses' | 'explain' | 'gloss' | 'ask' | 'tra
   const schema = body?.output_config?.format?.schema ?? body?.response_format?.json_schema?.schema ?? body?.format;
   const props = schema?.properties ?? {};
   if ('answer' in props) return 'ask';
+  if ('wordRight' in props) return 'sentence'; // W64
   if ('gloss' in props) return 'gloss';
   if ('meaning' in props) return 'explain';
   const item = props.lines?.items?.properties ?? {};

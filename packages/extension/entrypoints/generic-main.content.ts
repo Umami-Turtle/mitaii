@@ -115,7 +115,11 @@ export default defineContentScript({
       if (!(looksLikeSubtitles(url, contentType) || (looksLikeXml(contentType) && looksLikeTtml(text))) || segmentUrls.has(url)) return;
       // A piece of a segmented track, met before its playlist: wait for the playlist.
       if (timestampMapSeconds(text) !== undefined || looksLikeThumbnails(text)) return;
-      add({ kind: 'file', url, label: fileLabel(url), text });
+      // W63 (SUB-75): a known player that just loaded the file knows its language and name: its entry comes first.
+      pollPlayers();
+      const listed = [...tracks.values()].find((t) => t.url === url);
+      if (listed && listed.kind === 'file') listed.text ??= text;
+      else add({ kind: 'file', url, label: fileLabel(url), text });
     }
 
     const interesting = (url: string, type = '') => active !== false && (looksLikeSubtitles(url, type) || looksLikeHls(url, type) || looksLikeDash(url, type) || looksLikeXml(type));
@@ -222,6 +226,8 @@ export default defineContentScript({
         case 'playerCaptions':
           for (const player of PLAYERS) if (player.present()) player.setCaptionsHidden(request.hidden);
           return { ok: true };
+        case 'audio': // W63 (ACQ-14)
+          return { ok: true, audio: active === false ? [] : (PLAYERS.filter((p) => p.audio && p.present()).map((p) => p.audio!()).find((a) => a.length) ?? []) };
       }
       const track = tracks.get(request.id);
       if (!track) return { ok: false, error: 'that track is gone' };

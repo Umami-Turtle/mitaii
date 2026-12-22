@@ -33,7 +33,7 @@ export const aiTools: Translation<typeof en> = {
   'aiTools.batch.estimating': 'Kosten werden berechnet …',
   'aiTools.batch.lines': { one: '{count} Zeile vorzubereiten', other: '{count} Zeilen vorzubereiten' },
   'aiTools.batch.cached': { one: '{count} Zeile ist schon fertig.', other: '{count} Zeilen sind schon fertig.' },
-  'aiTools.batch.size': 'Etwa {requests} Anfragen und {tokens} Tokens mit {model}.',
+  'aiTools.batch.size': { one: 'Etwa {count} Anfrage und {tokens} Tokens mit {model}.', other: 'Etwa {count} Anfragen und {tokens} Tokens mit {model}.' },
   'aiTools.batch.cost': 'Etwa {cost}.',
   'aiTools.batch.free': 'Mit diesem Modell kostenlos.',
   'aiTools.batch.costUnknown': 'Der Preis von {model} ist unbekannt, daher lassen sich die Kosten nicht berechnen. Du kannst den Preis in den Einstellungen eintragen.',

@@ -30,8 +30,13 @@ import { subTools } from './subTools.ts'; // W53
 import { libraryPanel } from './libraryPanel.ts'; // W55 (DICT-08, DICT-11)
 import { knowing } from './knowing.ts'; // W54
 import { depth } from './depth.ts'; // W57
+import { german } from './german.ts'; // W60
+import { cjkWords } from './cjkWords.ts'; // W61
+import { grammar } from './grammar.ts'; // W62
+import { watchMore } from './watchMore.ts'; // W63
+import { practiceContent } from './practiceContent.ts'; // W64 (DICT-13)
 import { aiTools } from './aiTools.ts'; // W58 (AI-06, AI-07, AI-08, AI-14, AI-15)
 
-export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix, know, subs, mined, langDetails, watchTools, coach, seedReasons, dictPanel, miningContent, subTools, libraryPanel, depth, knowing, aiTools } as const;
+export const CONTENT_AREAS = { common, overlay, word, dictionary, ai, capture, errors, wordAudio, tts, kanji, ocr, bilibili, netflix, know, subs, mined, langDetails, watchTools, coach, seedReasons, dictPanel, miningContent, subTools, libraryPanel, depth, knowing, aiTools, watchMore, practiceContent, german, cjkWords, grammar } as const;
 
-export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix, ...know, ...subs, ...mined, ...langDetails, ...watchTools, ...coach, ...seedReasons, ...dictPanel, ...miningContent, ...subTools, ...libraryPanel, ...depth, ...knowing, ...aiTools } as const;
+export const content = { ...common, ...overlay, ...word, ...dictionary, ...ai, ...capture, ...errors, ...wordAudio, ...tts, ...kanji, ...ocr, ...bilibili, ...netflix, ...know, ...subs, ...mined, ...langDetails, ...watchTools, ...coach, ...seedReasons, ...dictPanel, ...miningContent, ...subTools, ...libraryPanel, ...depth, ...knowing, ...aiTools, ...watchMore, ...practiceContent, ...german, ...cjkWords, ...grammar } as const;

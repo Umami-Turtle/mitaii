@@ -9,6 +9,7 @@ export const GENERAL_SETTINGS = defineSettings('general', [
   { id: 'watching.hoverDelay', label: 'watching.hoverDelay', hint: 'setup.hint.hoverDelay', synonyms: 'setup.syn.hoverDelay' },
   { id: 'watchTools.clickOnly', label: 'watchToolsPages.clickOnly', hint: 'watchToolsPages.clickOnlyHint', synonyms: 'watchToolsPages.syn.clickOnly' }, // W44 (UX-05)
   { id: 'watchTools.listenFirst', label: 'watchToolsPages.listenFirst', hint: 'watchToolsPages.listenFirstShort', synonyms: 'watchToolsPages.syn.listenFirst' }, // W44 (SUB-08)
+  { id: 'practice.guessWatching', label: 'practice.settings.guessWatching', hint: 'practice.settings.guessWatchingShort', synonyms: 'practice.syn.guess' }, // W64 (DICT-13)
   { id: 'watching.rewindAfter', label: 'watching.rewindAfter', hint: 'setup.hint.rewindAfter', synonyms: 'setup.syn.rewindAfter' },
   { id: 'watching.slowRate', label: 'watching.slowRate', hint: 'setup.hint.slowRate', synonyms: 'setup.syn.slowRate' },
   { id: 'perLang.scope', label: 'setup.perLang.scope', hint: 'setup.perLang.scopeHint', synonyms: 'setup.syn.perLang' },
@@ -18,6 +19,7 @@ export const GENERAL_SETTINGS = defineSettings('general', [
   { id: 'watching.gender', label: 'watching.gender', hint: 'watching.genderHint', synonyms: 'setup.syn.gender' },
   { id: 'langDetails.toneColours', label: 'langDetails.toneColours', hint: 'langDetails.toneColoursHint', synonyms: 'setup.syn.tones' },
   { id: 'langDetails.toneChanges', label: 'langDetails.toneChanges', hint: 'langDetails.toneChangesHint', synonyms: 'setup.syn.tones' },
+  { id: 'grammar.marks', label: 'grammar.marks', hint: 'grammar.marksHint', synonyms: 'grammar.marksSyn' }, // W62 (LANG-09, LANG-69)
   { id: 'depth.spacing', label: 'depth.spacing', hint: 'depth.spacingHint', synonyms: 'depth.spacingSyn' }, // W57 (LANG-54)
   { id: 'watching.panels', label: 'watching.panels', hint: 'setup.hint.panels', synonyms: 'setup.syn.panels' },
   { id: 'watching.font', label: 'watching.font', hint: 'setup.hint.font', synonyms: 'setup.syn.font' },

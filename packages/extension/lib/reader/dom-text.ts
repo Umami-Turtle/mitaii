@@ -16,7 +16,7 @@ export const isBlock = (node: Node): node is Element => node.nodeType === 1 && B
 
 function skipped(node: Node, stop: Node): boolean {
   for (let el = node.parentElement; el && el !== stop; el = el.parentElement) {
-    if (SKIP_TAGS.has(el.tagName.toUpperCase()) || el.hasAttribute('data-missing-picture')) return true;
+    if (SKIP_TAGS.has(el.tagName.toUpperCase()) || el.hasAttribute('data-missing-picture') || el.hasAttribute('data-parallel')) return true;
   }
   return false;
 }
@@ -120,6 +120,27 @@ export interface RubySpan {
   reading: string;
 }
 
+/** A `<ruby>` that gives its readings piece by piece; undefined when they do not alternate with the text. */
+function rubyPieces(ruby: Element, inside: readonly Segment[]): RubySpan[] | undefined {
+  if (ruby.getElementsByTagName('rt').length < 2) return undefined;
+  const out: RubySpan[] = [];
+  let base: Segment[] = [];
+  for (const child of ruby.childNodes) {
+    const tag = child.nodeType === 1 ? (child as Element).tagName.toUpperCase() : '';
+    if (tag === 'RP') continue;
+    if (tag !== 'RT') {
+      base.push(...inside.filter((s) => s.node.data.trim() && (s.node === child || child.contains(s.node))));
+      continue;
+    }
+    const last = base.at(-1);
+    if (!last) return undefined;
+    const reading = (child.textContent ?? '').trim();
+    if (reading) out.push({ start: base[0]!.start, end: last.start + last.node.data.length, reading });
+    base = [];
+  }
+  return out;
+}
+
 /** Furigana in a block (READ-18): each `<ruby>`'s base text, by offset, with its reading. */
 export function rubySpans(block: Element, text: BlockText = blockText(block)): RubySpan[] {
   const out: RubySpan[] = [];
@@ -130,6 +151,12 @@ export function rubySpans(block: Element, text: BlockText = blockText(block)): R
     if (!reading) continue;
     const inside = text.segments.filter((s) => ruby.contains(s.node));
     if (!inside.length) continue;
+    // W65 (READ-23): <ruby>中<rt>zhōng</rt>国<rt>guó</rt></ruby> gives each piece its own reading.
+    const pieces = rubyPieces(ruby, inside);
+    if (pieces) {
+      out.push(...pieces);
+      continue;
+    }
     const first = inside[0]!;
     const last = inside.at(-1)!;
     out.push({ start: first.start, end: last.start + last.node.data.length, reading });

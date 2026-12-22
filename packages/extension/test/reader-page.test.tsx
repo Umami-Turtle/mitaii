@@ -55,7 +55,7 @@ vi.stubGlobal(
 );
 
 const { Reader } = await import('../entrypoints/reader/Reader.tsx');
-const { listDocs, loadReading, removeDoc } = await import('../lib/reader/store.ts');
+const { listDocs, loadReading, removeDoc, saveDoc } = await import('../lib/reader/store.ts');
 const agent = createAgent();
 
 const GERMAN = 'Der Hund läuft schnell über die Straße und ist nicht müde.\n\nDie Katze sitzt auf dem Dach, und sie ist auch nicht müde, aber sie schläft.';
@@ -112,6 +112,20 @@ describe('the reader page', () => {
     expect(everyControlNamed()).toEqual(expect.arrayContaining(['Paste a text', 'Read this text', 'Choose a file']));
     expect(await tabThrough(user)).toBeGreaterThanOrEqual(3);
     headingsInOrder();
+  });
+
+  it('another chapter is the place at once, before anything is scrolled (W65)', async () => {
+    const user = userEvent.setup();
+    const now = Date.now();
+    await saveDoc({ id: 'two', kind: 'article', title: 'Zwei Tage', lang: 'de', created: now, opened: now, toc: [], chars: 40, chapters: [{ title: 'Eins', chars: 20 }, { title: 'Zwei', chars: 20 }] }, ['<p>Der erste Tag war lang.</p>', '<p>Der zweite Tag war kurz.</p>']);
+    render(<Reader search="?doc=two" />);
+    const text = () => document.querySelector('.reader-content')?.textContent ?? '';
+    await waitFor(() => expect(text()).toContain('erste'), { timeout: 4000 });
+    await settle(500);
+    await user.click(screen.getByRole('button', { name: 'Next chapter' }));
+    await waitFor(() => expect(text()).toContain('zweite'), { timeout: 4000 });
+    await settle(40);
+    expect((await loadReading('two')).position).toMatchObject({ chapter: 1, block: 0 });
   });
 
   it('paste German, read it with its words analysed, change the look; back in the list, remove it', async () => {

@@ -21,6 +21,9 @@ import { dumpFixes, restoreFixes } from '../subtitle-memory/fixes.ts'; // W53 (S
 import { dumpLibrary, LIBRARY_PART, restoreLibrary } from '../library/backup.ts'; // W55 (DISC-13, DISC-14)
 import { AI_PART, dumpAi, restoreAi } from '../ai/backup.ts'; // W58 (AI-06, AI-10, AI-15)
 import { dumpKnowing, KNOWING_PART, restoreKnowing } from '../knowledge/backup.ts'; // W54
+import { dumpToneStats, restoreToneStats, TONE_STATS_PART } from '../library/tone-stats.ts'; // W61 (LANG-58)
+import { dumpFeeds, FEEDS_PART, restoreFeeds } from '../reader/feeds.ts'; // W65 (READ-15)
+import { dumpLookups, LOOKUPS_PART, restoreLookups } from '../dictionaries/history-out.ts'; // W65 (DICT-33)
 
 export const SNAPSHOT_FORMAT = 'mitaii-backup';
 
@@ -68,6 +71,12 @@ export const SNAPSHOT_EXTRAS: SnapshotExtra[] = [
   { name: AI_PART, dump: () => dumpAi(), restore: (data) => restoreAi(data) },
   // W54 (KNOW-08, SRS-15/16): Settings → Knowing words and the list of guesses from lines.
   { name: KNOWING_PART, dump: () => dumpKnowing(), restore: (data) => restoreKnowing(data) },
+  // W65 (DICT-33): the words looked up, with their sentences.
+  { name: LOOKUPS_PART, dump: () => dumpLookups(), restore: (data) => restoreLookups(data) },
+  // W65 (READ-15): the feeds added in the reader, without their articles.
+  { name: FEEDS_PART, dump: () => dumpFeeds(), restore: (data) => restoreFeeds(data) },
+  // W61 (LANG-58): which tones and pitch patterns the learner hears rightly.
+  { name: TONE_STATS_PART, dump: () => dumpToneStats(), restore: (data) => restoreToneStats(data) },
 ];
 
 async function dumpExtras(): Promise<Record<string, unknown>> {

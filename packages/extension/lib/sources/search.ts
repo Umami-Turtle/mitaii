@@ -9,7 +9,8 @@ import { t } from '../i18n/index.ts';
 import { searchConsented } from './consent.ts';
 import { PROVIDERS } from './providers.ts';
 import { rankResults, type RankContext, type RankedResult } from './rank.ts';
-import { USER_AGENT, type Download, type SubtitleProvider, type SubtitleQuery, type SubtitleResult } from './types.ts';
+import { endSession, loadAccount, noteLeft, signedIn } from './account.ts'; // W63 (ACQ-25)
+import { DownloadsUsedUp, SessionEnded, USER_AGENT, type Download, type ProviderContext, type SubtitleProvider, type SubtitleQuery, type SubtitleResult } from './types.ts';
 
 export type SourceKeys = Partial<Record<string, string>>;
 
@@ -58,6 +59,23 @@ function rank(results: SubtitleResult[], ctx?: RankContext, title?: string): Ran
   return rankResults(results, { title, ...ctx });
 }
 
+/**
+ * W63 (ACQ-25): runs a request with the learner's session where the source has one. When the source says the
+ * session is over, it is forgotten and the request goes out without it: a day-old sign-in is no reason to fail.
+ */
+async function withAccount<T>(provider: SubtitleProvider, key: string | undefined, run: (ctx: ProviderContext) => Promise<T>): Promise<T> {
+  const ctx: ProviderContext = { key, fetch: globalThis.fetch.bind(globalThis) };
+  const account = provider.id === 'opensubtitles' ? await loadAccount() : undefined;
+  if (!signedIn(account)) return run(ctx);
+  try {
+    return await run({ ...ctx, account });
+  } catch (error) {
+    if (!(error instanceof SessionEnded)) throw error;
+    await endSession();
+    return run(ctx);
+  }
+}
+
 export async function searchSubtitles(fullQuery: SubtitleQuery): Promise<SearchOutcome> {
   // The ranking context is not part of what the sources are asked.
   const { rank: rankContext, ...query } = fullQuery;
@@ -75,7 +93,7 @@ export async function searchSubtitles(fullQuery: SubtitleQuery): Promise<SearchO
       if (provider.key !== 'none' && !key) return outcome.skipped.push({ provider: provider.id, reason: 'key' });
       if (!(await allowed(provider))) return outcome.skipped.push({ provider: provider.id, reason: 'permission' });
       try {
-        outcome.results.push(...(await withTimeout(provider.search(query, { key, fetch: globalThis.fetch.bind(globalThis) }), SEARCH_TIMEOUT_MS, provider.name)));
+        outcome.results.push(...(await withTimeout(withAccount(provider, key, (ctx) => provider.search(query, ctx)), SEARCH_TIMEOUT_MS, provider.name)));
       } catch (error) {
         outcome.errors.push({ provider: provider.id, error: error instanceof Error ? error.message : String(error) });
       }
@@ -90,7 +108,23 @@ export async function downloadSubtitle(result: SubtitleResult): Promise<Download
   const provider = PROVIDERS.find((p) => p.id === result.provider);
   if (!provider) throw new Error(t('errors.source.unknown', { source: result.provider }));
   const keys = await sourceKeys();
-  return withTimeout(provider.download(result, { key: keys[provider.id], fetch: globalThis.fetch.bind(globalThis) }), 30000, provider.name);
+  // W63 (ACQ-25): what the source says is left of today's downloads is kept, to show.
+  let account = false;
+  const note = async (left: number, resetAt?: number) => {
+    if (provider.id === 'opensubtitles') await noteLeft({ left, resetAt, account }).catch(() => {});
+  };
+  const run = (ctx: ProviderContext) => {
+    account = Boolean(ctx.account);
+    return provider.download(result, ctx);
+  };
+  try {
+    const file = await withTimeout(withAccount(provider, keys[provider.id], run), 30000, provider.name);
+    if (file.remaining !== undefined) await note(file.remaining, file.resetAt);
+    return file;
+  } catch (error) {
+    if (error instanceof DownloadsUsedUp) await note(0, error.resetAt);
+    throw error;
+  }
 }
 
 /**

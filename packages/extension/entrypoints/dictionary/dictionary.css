@@ -39,6 +39,7 @@
 .state-chip[data-state="learning"] { border-color: var(--accent-card); }
 .state-chip[data-state="new"], .state-chip[data-state="seen"], .state-chip[data-state="lookedUp"] { border-color: var(--accent-new); }
 .more { align-self: flex-start; }
+.imported h4 { margin: 10px 0 2px; font-size: 1em; font-weight: 600; }
 .imported ul { margin: 0; padding-left: 1.1em; }
 .imported li { margin: 2px 0; }
 .detail { display: flex; flex-direction: column; gap: 10px; min-width: 0; position: sticky; top: 12px; }
@@ -48,6 +49,9 @@
 .history-view { display: flex; flex-direction: column; gap: 12px; }
 .history-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
 .history-filter { flex: 1 1 260px; }
+/* Taking lookups along (DICT-33). */
+.history-line, .history-choosing, .history-made { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; }
+.history-out { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
 .lookup-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .lookup { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
 .lookup-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }

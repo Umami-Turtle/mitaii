@@ -22,11 +22,12 @@
 //!  "chars":{"生":{"s":["M31.3,25.9c…"],"p":["丿","土"]}}}
 //! ```
 //!
-//! `s`: the strokes in order; `p`: the parts; `h`: the hint (Chinese).
+//! `s`: the strokes in order; `p`: the parts; `h`: the hint (Chinese); `l`:
+//! characters easily taken for it (`lookalikes.rs`, W61).
 
 use crate::sources::{Paths, Result, fetch};
 use flate2::read::GzDecoder;
-use mitaii_core::dict::Source;
+use mitaii_core::dict::{Entry, Source};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read};
@@ -49,6 +50,9 @@ pub struct Char {
     /// How the character came to be (Make Me a Hanzi's etymology hint).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub h: Option<String>,
+    /// Characters easily taken for this one, nearest first (DICT-23).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub l: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -278,16 +282,41 @@ fn makemeahanzi(paths: &Paths) -> Result<StrokeFile> {
 
 /// Writes `strokes.json` into a Japanese or Chinese pack folder; returns the
 /// credit for the pack's manifest, or None for other languages.
-pub fn write(lang: &str, paths: &Paths, dir: &Path) -> Result<Option<Source>> {
-    let (file, source) = match lang {
+/// `words` says which characters are common enough to be compared (DICT-23).
+pub fn write(lang: &str, paths: &Paths, dir: &Path, words: &[Entry]) -> Result<Option<Source>> {
+    let (mut file, source) = match lang {
         "ja" => (kanjivg(paths)?, crate::licenses::kanjivg(Some(KANJIVG_RELEASE.into()))),
         "zh" => (makemeahanzi(paths)?, crate::licenses::makemeahanzi()),
         _ => return Ok(None),
     };
+    let size = if lang == "ja" { 109.0 } else { 1024.0 };
+    let mut common = common_characters(words);
+    common.extend('ぁ'..='ヺ');
+    crate::lookalikes::fill(&mut file.chars, size, &common);
+    println!("  look-alikes: {} characters have some", file.chars.values().filter(|c| !c.l.is_empty()).count());
     let json = serde_json::to_string(&file)?;
     println!("  stroke order: {} characters, {:.1} MB", file.chars.len(), json.len() as f64 / 1e6);
     std::fs::write(dir.join(FILE), json + "\n")?;
     Ok(Some(source))
+}
+
+/// The words of an already built pack, for `mitaii-pack strokes`.
+pub fn packed_words(dir: &Path) -> Vec<Entry> {
+    std::fs::read(dir.join(crate::PACK_FILE))
+        .ok()
+        .and_then(|bytes| mitaii_core::pack::DictionaryPack::from_bytes(bytes).ok())
+        .map(|pack| (0..=pack.entry_count()).filter_map(|id| pack.entry(id)).collect())
+        .unwrap_or_default()
+}
+
+/// The characters of the words among the most frequent, in every spelling.
+fn common_characters(words: &[Entry]) -> std::collections::HashSet<char> {
+    const FREQUENT: u32 = 12_000;
+    words
+        .iter()
+        .filter(|e| e.freq.is_some_and(|f| f <= FREQUENT))
+        .flat_map(|e| e.headword.chars().chain(e.keys.iter().flat_map(|k| k.chars())))
+        .collect()
 }
 
 /// Adds the stroke file's credit to an already built pack's manifest

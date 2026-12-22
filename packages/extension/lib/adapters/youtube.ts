@@ -79,6 +79,11 @@ export const youtube: SiteAdapter = {
   cleanup: () => hideNative.remove(),
 
   async addTracks(session, { settings, stale }) {
+    // W63 (ACQ-14): dubbed sound, and which one plays.
+    session.watchSound(async () => {
+      const r = await askPage<Extract<BridgeReply, { audio: unknown }> | Extract<BridgeReply, { ok: false }>>({ cmd: 'audio' });
+      return r.ok ? r.audio : undefined;
+    });
     let tracks: CaptionTrack[] = [];
     let answered = false;
     for (let i = 0; i < 12 && !stale(); i++) {
@@ -102,7 +107,7 @@ export const youtube: SiteAdapter = {
     const track = pickTrack(tracks, lang);
     const rest = tracks.filter((t) => t !== track).sort((a, b) => Number(Boolean(a.kind)) - Number(Boolean(b.kind)));
     const ordered = track ? [track, ...rest] : rest;
-    const label = (t: CaptionTrack) => `YouTube: ${t.name ?? languageName(t.languageCode)}${t.kind === 'asr' ? ' (auto-generated)' : ''}`;
+    const label = (t: CaptionTrack) => `YouTube: ${t.name ?? `${languageName(t.languageCode)}${t.kind === 'asr' ? ' (auto-generated)' : ''}`}`; // YouTube's own name says so already
     const load = (t: CaptionTrack, tlang?: string) => async () => {
       const cues = await captionsWithRetry(t, tlang, inAd, stale);
       document.head.append(hideNative);

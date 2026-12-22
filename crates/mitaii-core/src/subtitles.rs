@@ -12,9 +12,11 @@ pub mod archive;
 mod ass;
 pub mod bilingual; // W34 (ACQ-29)
 pub mod cleanup; // W34 (SUB-72)
-pub mod normalise; // W53 (SUB-73)
+pub mod normalise;
+pub mod ruby; // W61 (LANG-64) // W53 (SUB-73)
 pub mod encoding;
 pub mod formats;
+pub mod heard; // W63 (ACQ-23)
 mod microdvd;
 pub mod timing;
 mod ttml;
@@ -42,6 +44,42 @@ pub struct Cue {
     /// field). Lets lines spoken over each other be found (MINE-10).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speaker: Option<String>,
+    /// What the line is when it is not speech, for styled formats (ASS/SSA):
+    /// a sign in the picture or a song. W63 (SUB-23).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<CueRole>,
+    /// Where the file puts the line, when not at the bottom in the middle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<CuePlace>,
+    /// Readings the file gives for characters of the line, in order: ruby, or
+    /// kana in brackets behind them. W61 (LANG-64).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ruby: Option<Vec<ruby::Ruby>>,
+}
+
+/// A line that is drawn rather than spoken. W63 (SUB-23).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CueRole {
+    /// Text in the picture: a shop's name, a letter, the episode's title.
+    Sign,
+    /// Sung: an opening, an ending, a song inside the episode.
+    Song,
+}
+
+/// Where a line goes in the picture. W63 (SUB-23).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CuePlace {
+    /// Which corner, edge or middle of the text sits at the place, as on a
+    /// number pad: 2 is the bottom in the middle, 8 the top in the middle.
+    pub an: u8,
+    /// The point itself, as shares of the picture's width and height; without
+    /// one, the edge of the picture `an` names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub y: Option<f32>,
 }
 
 impl Cue {
@@ -53,6 +91,9 @@ impl Cue {
             words: None,
             style: None,
             speaker: None,
+            role: None,
+            place: None,
+            ruby: None,
         }
     }
 }
@@ -134,7 +175,13 @@ pub fn parse_youtube_json3(body: &str) -> Result<Vec<Cue>, serde_json::Error> {
             words,
             style: None,
             speaker: None,
+            role: None,
+            place: None,
+            ruby: None,
         });
+        if let Some(cue) = cues.last_mut() {
+            ruby::take_bracketed(cue); // W61 (LANG-64)
+        }
     }
     Ok(clamp_overlaps(cues))
 }
@@ -216,9 +263,11 @@ pub fn parse_vtt_or_srt(body: &str) -> Vec<Cue> {
     let mut flush = |current: &mut Option<(i64, i64, Vec<&str>)>| {
         if let Some((start_ms, end_ms, lines)) = current.take() {
             let raw = lines.join("\n");
-            let text = clean_text(&raw);
+            // W61 (LANG-64): ruby readings are kept beside the line.
+            let (text, readings) = ruby::take(&clean_text(&ruby::mark_vtt(&raw)));
             if !text.is_empty() {
                 let mut cue = Cue::new(start_ms, end_ms, text);
+                cue.ruby = readings;
                 cue.speaker = vtt_voices(&raw);
                 cues.push(cue);
             }
@@ -473,10 +522,12 @@ mod tests {
     fn drops_ruby_readings_in_webvtt() {
         // Netflix's Japanese WebVTT carries readings as ruby (SUB-41).
         let vtt = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<ruby>漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby>を<RUBY>読<RT>よ</RT></RUBY>む\n\n00:00:03.000 --> 00:00:04.000\na <rt class=x>b</rt>c <rtc>d";
-        assert_eq!(
-            parse_vtt_or_srt(vtt),
-            vec![cue(1000, 2000, "漢字を読む"), cue(3000, 4000, "a c d")]
-        );
+        let mut first = cue(1000, 2000, "漢字を読む");
+        first.ruby = Some(vec![
+            ruby::Ruby { base: "漢字".into(), reading: "かんじ".into() },
+            ruby::Ruby { base: "読".into(), reading: "よ".into() },
+        ]);
+        assert_eq!(parse_vtt_or_srt(vtt), vec![first, cue(3000, 4000, "a c d")]);
     }
 
     #[test]

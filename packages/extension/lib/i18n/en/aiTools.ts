@@ -40,7 +40,7 @@ export const aiTools = {
   'aiTools.batch.estimating': 'Working out the cost…',
   'aiTools.batch.lines': { one: '{count} line to prepare', other: '{count} lines to prepare' },
   'aiTools.batch.cached': { one: '{count} line is ready already.', other: '{count} lines are ready already.' },
-  'aiTools.batch.size': 'About {requests} requests and {tokens} tokens with {model}.',
+  'aiTools.batch.size': { one: 'About {count} request and {tokens} tokens with {model}.', other: 'About {count} requests and {tokens} tokens with {model}.' },
   'aiTools.batch.cost': 'About {cost}.',
   'aiTools.batch.free': 'Free with this model.',
   'aiTools.batch.costUnknown': 'The price of {model} is unknown, so the cost cannot be worked out. You can enter its price in the settings.',

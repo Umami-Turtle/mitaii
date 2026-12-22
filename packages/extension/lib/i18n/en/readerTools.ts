@@ -65,7 +65,7 @@ export const readerTools = {
   'readerTools.marks.highlight': 'Highlight',
   'readerTools.marks.where': '{chapter}',
   'readerTools.marks.go': 'Go there',
-  'readerTools.marks.goName': 'Go to “{text}”',
+  'readerTools.marks.goName': 'Go there: “{text}”',
   'readerTools.marks.remove': 'Remove',
   'readerTools.marks.removeName': 'Remove “{text}”',
   'readerTools.marks.note': 'Note',

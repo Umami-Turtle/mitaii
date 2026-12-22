@@ -5,6 +5,8 @@
  * extension-world half can talk to the background service. They share only the DOM,
  * so they exchange JSON strings through events on `document`.
  */
+import type { AudioTrack } from './watch/dubbed.ts'; // W63
+
 export interface CaptionTrack {
   languageCode: string;
   /** `asr` for auto-generated tracks. */
@@ -14,11 +16,14 @@ export interface CaptionTrack {
 
 export type BridgeRequest =
   | { cmd: 'tracks' }
+  /** W63 (ACQ-14): the video's sound tracks (dubs), and which one plays. */
+  | { cmd: 'audio' }
   /** Get a track's captions in YouTube's json3 format; `tlang` asks for a machine translation of it. */
   | { cmd: 'captions'; track: CaptionTrack; tlang?: string };
 
 export type BridgeReply =
   | { ok: true; videoId: string; tracks: CaptionTrack[] }
+  | { ok: true; videoId: string; audio: AudioTrack[] }
   | { ok: true; videoId: string; body: string }
   | { ok: false; error: string };
 

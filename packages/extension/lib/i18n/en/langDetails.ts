@@ -14,9 +14,9 @@ export const langDetails = {
   'langDetails.name.masc': 'male given name',
   'langDetails.name.fem': 'female given name',
   'langDetails.name.place': 'place name',
-  'langDetails.toneColours': 'Colour Chinese tones',
+  'langDetails.toneColours': 'Colour Chinese and Thai tones',
   'langDetails.toneColoursHint':
-    'Each character takes its tone’s colour: coral for the first tone, yellow for the second, green for the third, blue for the fourth. The neutral tone stays white. The underline still shows how well you know the word.',
+    'Each character takes its tone’s colour: coral for the first tone, yellow for the second, green for the third, blue for the fourth. The neutral tone stays white. In Thai each syllable does: coral for high, yellow for rising, green for low, blue for falling, white for the middle tone. The underline still shows how well you know the word.',
   'langDetails.toneChanges': 'Show tones as they are said',
   'langDetails.toneChangesHint':
     'Some tones change next to others: 你好 is said ní hǎo, 不是 bú shì, 一起 yì qǐ. Readings and tone colours in the line follow what is said; the word’s panel shows both.',

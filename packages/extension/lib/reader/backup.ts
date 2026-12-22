@@ -7,7 +7,7 @@
  * - In every snapshot (backups, the export's `mitaii-backup.json`): the part `reader` of the
  *   snapshot's extras (`SNAPSHOT_EXTRAS`, lib/portability/snapshot.ts) with the list of texts and
  *   their reading states, small; the books' content joins it as `books` where a file holds it.
- * - The books themselves never change once opened, so local backups copy each one once into the
+ * - The books themselves rarely change once opened (`ReaderDoc.edited`), so local backups copy each one once into the
  *   backup database (next to captured media, as `reader-book:<id>`) and every backup refers to it:
  *   a daily backup costs nothing more for books already copied.
  * - A downloaded backup file holds the books inside it (pictures as data URLs) up to
@@ -43,7 +43,7 @@ export interface BookFile {
 /** One book's content, as kept in backups. */
 export interface BookRow {
   id: string;
-  readerBook: { doc: string; chapters: string[]; files: BookFile[] };
+  readerBook: { doc: string; chapters: string[]; files: BookFile[]; /** W65: `ReaderDoc.edited` when it was copied. */ edited?: number };
 }
 
 /** The reader's part of a snapshot. */
@@ -101,8 +101,14 @@ export async function copyReaderBooks(backups: IDBDatabase): Promise<string[]> {
   const have = new Set((await result(backups.transaction('media').objectStore('media').getAllKeys())) as string[]);
   // One book at a time, so a large library is never all in memory at once.
   for (const doc of docs) {
-    if (have.has(`${BOOK_PREFIX}${doc.id}`)) continue;
+    if (have.has(`${BOOK_PREFIX}${doc.id}`)) {
+      // W65: a web novel that got a chapter, a text that got a translation: copied again.
+      if (!doc.edited) continue;
+      const copied = (await result(backups.transaction('media').objectStore('media').get(`${BOOK_PREFIX}${doc.id}`))) as BookRow | undefined;
+      if ((copied?.readerBook.edited ?? 0) >= doc.edited) continue;
+    }
     const row = await readBook(doc.id);
+    if (doc.edited) row.readerBook.edited = doc.edited;
     const tx = backups.transaction('media', 'readwrite');
     tx.objectStore('media').put(row);
     await done(tx);

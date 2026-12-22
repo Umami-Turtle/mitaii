@@ -85,7 +85,8 @@ export interface StrokeFile {
   source: string;
   license: string;
   viewBox: string;
-  chars: Record<string, { s: string[]; p?: string[]; h?: string }>;
+  /** Strokes, parts, how it came to be, and characters easily taken for it (DICT-23; packs from wave 12 on). */
+  chars: Record<string, { s: string[]; p?: string[]; h?: string; l?: string[] }>;
 }
 
 /** One character's stroke data from the file, or undefined. */
@@ -113,10 +114,20 @@ export interface CharacterInfo {
   kanji?: { on: string[]; kun: string[]; meanings: string[]; strokes?: number; grade?: number; jlpt?: number; frequency?: number };
   /** The pack's entry for the character as a word: reading(s) and meaning. */
   word?: { reading?: string; meanings: string[] };
+  /** Characters easily taken for it (末 for 未), with what tells them apart: how each is read and what it means (DICT-23). */
+  alike: { char: string; reading?: string; meaning?: string }[];
   /** Known words written with it. */
   knownWords: KnownWord[];
   /** Common words written with it that the learner does not know yet. */
   otherWords: { word: string; reading?: string; gloss: string }[];
+}
+
+/** A character in one line, for telling look-alikes apart: a reading of each kind (or its pinyin) and the first meanings. */
+export function readingAndMeaning(info: Pick<CharacterInfo, 'kanji' | 'word'>): { reading?: string; meaning?: string } {
+  const { kanji, word } = info;
+  const readings = kanji ? [kanji.on[0], kanji.kun[0]?.replace(/\..*$/, '').replace(/-/g, '')].filter(Boolean).join('、') : '';
+  const meanings = kanji?.meanings.length ? kanji.meanings : (word?.meanings ?? []);
+  return { reading: readings || word?.reading, meaning: meanings.slice(0, 2).join(', ') || undefined };
 }
 
 /** The known-character set's size, for the progress page (`depth:knownChars`). */

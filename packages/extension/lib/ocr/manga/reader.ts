@@ -14,8 +14,9 @@ import type { RgbaImage } from '../types.ts';
 import { charCentres, ctcChars, type CtcRead } from './ctc.ts';
 import { hasFurigana, height, inkIn, inkMap, layoutPage, width, type Box, type InkMap, type LayoutBlock, type Region } from './layout.ts';
 import { mocrLimit, splitIntoLines, useMocrText, type MangaOcrRecogniser } from './mocr.ts';
-import { addRuby, glyphCells, isReading, rubySpan, smallKana, type PlacedChar } from './ruby.ts';
+import { addRuby, glyphCells, holes, isReading, LOST_MARKS, rubySpan, SMALL_KANA, smallKana, type PlacedChar } from './ruby.ts';
 
+import { cutColumn, layoutText } from './text-layout.ts';
 import { MANGA_ENGINE, MANGA_ENGINE_MOCR } from './engine.ts';
 
 export { MANGA_ENGINE, MANGA_ENGINE_MOCR };
@@ -38,14 +39,13 @@ export interface MangaReadOptions {
   /** Blocks ordered left to right (comics in Latin script); default from the language. */
   leftToRight?: boolean;
   /**
-   * W59 (READ-24): a scanned book page rather than a comic: lines as long as a page is wide are
-   * kept, and manga-ocr (made for bubbles) is not used.
+   * W59 (READ-24), W65 (OCR-08): a page of text rather than a comic (a scanned book, a screenshot, a
+   * sign): read with the layout of `text-layout.ts`, lines and paragraphs; nothing is taken for a sound
+   * effect, and manga-ocr (made for bubbles) is not used.
    */
   document?: boolean;
 }
 
-/** W59 (READ-24): the longest line kept on a scanned book page, in characters. */
-export const DOCUMENT_LINE_EMS = 160;
 /** manga-ocr reads one block at 224 × 224: blocks longer than this (in characters) keep PaddleOCR's reading. */
 export const MOCR_MAX_CHARS = 90;
 
@@ -150,6 +150,29 @@ export function stackUpright(img: RgbaImage, threshold = 170): RgbaImage {
     for (let y = a; y < b; y++) out.set(data.subarray((y * w) * 4, (y * w + w) * 4), ((top + y - a) * outW + left) * 4);
   });
   return { width: outW, height: outH, data: out };
+}
+
+/** W65 (MANGA-22): a small glyph three times in a row, for `readLoneKana`. */
+export function threeTimes(img: RgbaImage): RgbaImage {
+  const pad = Math.max(3, Math.round(img.width * 0.3));
+  const w = 3 * (img.width + pad) + pad;
+  const h = img.height + 2 * pad;
+  const data = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (let n = 0; n < 3; n++) for (let y = 0; y < img.height; y++) data.set(img.data.subarray(y * img.width * 4, (y + 1) * img.width * 4), ((pad + y) * w + pad + n * (img.width + pad)) * 4);
+  return { width: w, height: h, data };
+}
+
+/** Whether a small mark is a ring (。): light in the middle, with ink on either side of it. */
+function lightInside(img: RgbaImage, ink: { from: number; to: number; x0: number; x1: number }, mid: readonly [number, number]): boolean {
+  const y = Math.round((ink.from + ink.to) / 2);
+  const at = (x: number) => {
+    const p = (y * img.width + x) * 4;
+    return (img.data[p]! * 77 + img.data[p + 1]! * 150 + img.data[p + 2]! * 29) >> 8;
+  };
+  if (mid[1] - mid[0] < 4) return false;
+  let light = 0;
+  for (let x = mid[0] + 1; x < mid[1]; x++) light = Math.max(light, at(x));
+  return light - Math.max(at(mid[0]), at(mid[1])) > 60 && light > 150;
 }
 
 /** For `glyphCells`: the ink's extent across a crop at each position along it (rows of a column, columns of a line). */
@@ -324,6 +347,92 @@ export class MangaPageReader {
     return { read, placed: read.chars.map((c, i) => ({ char: c.char, at: start + centres[i]! })) };
   }
 
+  /**
+   * W65 (READ-24): a column turned sideways loses its 、 and 。 and its small っ and ゃ, however sure the
+   * reading: where a character's room is left between two that were read and holds ink, that glyph is
+   * read upright, three times in a row (as `readLoneKana`), and put back when it is such a mark.
+   */
+  private async withLostMarks(page: RgbaImage, column: Box, em: number, line: ReadLine): Promise<ReadLine> {
+    const lost = holes(line.placed, column.y1, em);
+    if (!lost.length) return line;
+    const chars = [...line.read.chars];
+    const placed = [...line.placed];
+    for (const hole of lost.reverse()) {
+      const cut = crop(page, clampRect({ x: column.x0 - 1, y: hole.from, width: width(column) + 2, height: hole.to - hole.from }, page.width, page.height));
+      const across = inkAcross(cut, true);
+      // what stands on its own between the two, not the ends of its neighbours
+      const runs: { from: number; to: number; x0: number; x1: number }[] = [];
+      for (let y = 0; y < cut.height; y++) {
+        const span = across(y);
+        if (!span) continue;
+        const run = runs.at(-1);
+        if (run && run.to >= y - 2) Object.assign(run, { to: y, x0: Math.min(run.x0, span[0]), x1: Math.max(run.x1, span[1]) });
+        else runs.push({ from: y, to: y, x0: span[0], x1: span[1] });
+      }
+      const ink = runs.filter((r) => runs.length === 1 || (r.from > 1 && r.to < cut.height - 2)).sort((p, q) => q.to - q.from - (p.to - p.from))[0];
+      if (!ink) continue;
+      const [tall, wide] = [ink.to - ink.from + 1, ink.x1 - ink.x0 + 1];
+      if (tall < em * 0.1) continue;
+      let mark: string | undefined;
+      let score = 0.6;
+      if (tall <= em * 0.42 && wide <= em * 0.42) {
+        // a dot of ink alone: 。 is a ring, 、 is not
+        if ((ink.x0 + ink.x1) / 2 < cut.width * 0.5) continue;
+        const mid = across(Math.round((ink.from + ink.to) / 2))!;
+        mark = lightInside(cut, ink, mid) ? '。' : '、';
+      } else {
+        const { read } = await this.readRow(threeTimes(cut));
+        const text = [...read.text.trim()];
+        const most = text.find((c) => text.filter((d) => d === c).length >= 2);
+        if (read.score < 0.6 || text.length !== 3 || !most) continue;
+        const small = tall <= em * 0.75 && wide <= em * 0.8;
+        mark = small ? (SMALL_KANA[most] ?? most) : most;
+        score = read.score;
+      }
+      if (!LOST_MARKS.test(mark)) continue;
+      const at = (hole.from + hole.to) / 2;
+      const before = chars[Math.max(0, hole.index - 1)]!;
+      chars.splice(hole.index, 0, { ...before, char: mark, p: score });
+      placed.splice(hole.index, 0, { char: mark, at });
+    }
+    return { read: { ...line.read, chars, text: chars.map((c) => c.char).join('') }, placed };
+  }
+
+  /** W65 (READ-24): a book's long column read in parts of about ten characters, as one line. */
+  private async readColumn(page: RgbaImage, line: Box, em: number): Promise<ReadLine> {
+    const value = (x: number, y: number) => {
+      const p = (Math.min(page.height - 1, y) * page.width + Math.min(page.width - 1, x)) * 4;
+      return (page.data[p]! * 77 + page.data[p + 1]! * 150 + page.data[p + 2]! * 29) >> 8;
+    };
+    const parts: ReadLine[] = [];
+    for (const part of cutColumn(line, em * 10, value)) parts.push(await this.withLostMarks(page, part, em, await this.readLine(page, part, true, em, false, em)));
+    const chars = parts.reduce((n, p) => n + p.read.chars.length, 0);
+    return {
+      read: {
+        text: parts.map((p) => p.read.text.trim()).join(''),
+        chars: parts.flatMap((p) => p.read.chars),
+        score: parts.reduce((n, p) => n + p.read.score * p.read.chars.length, 0) / Math.max(1, chars),
+        steps: parts.reduce((n, p) => n + p.read.steps, 0),
+      },
+      placed: parts.flatMap((p) => p.placed),
+    };
+  }
+
+  private readRow(row: RgbaImage): Promise<ReadLine> {
+    return this.readLine(row, { x0: 0, y0: 0, x1: row.width, y1: row.height }, false, 0);
+  }
+
+  /**
+   * W65 (MANGA-22): one kana alone (い over 行) is too little for the recogniser, which reads lines: it
+   * answers nothing, or adds a digit. The same kana three times in a row is a line it reads surely.
+   */
+  private async readLoneKana(page: RgbaImage, run: Box): Promise<string | undefined> {
+    const cut = crop(page, clampRect({ x: run.x0 - 1, y: run.y0 - 1, width: width(run) + 2, height: height(run) + 2 }, page.width, page.height));
+    const { read } = await this.readRow(threeTimes(cut));
+    const text = [...read.text.trim()];
+    return read.score >= 0.7 && text.length === 3 && text.every((c) => c === text[0]) && isReading(text[0]!) ? text[0] : undefined;
+  }
+
   async read(page: RgbaImage, options: MangaReadOptions): Promise<MangaPageText> {
     const { signal } = options;
     aborted(signal);
@@ -332,7 +441,8 @@ export class MangaPageReader {
     aborted(signal);
     const t0 = performance.now();
     const ink = inkMap(page);
-    const layout = layoutPage(regions, ink, { lang: options.lang, leftToRight: options.leftToRight, ...(options.document && { maxLineEms: DOCUMENT_LINE_EMS }) });
+    // W65 (OCR-08, READ-24): a page of text or a screenshot has a layout of its own
+    const layout = options.document ? layoutText(regions, page, { lang: options.lang }) : layoutPage(regions, ink, { lang: options.lang, leftToRight: options.leftToRight });
     this.timing.layout += performance.now() - t0;
     const blocks: { block: MangaBlock; em: number; chars: number; layout: LayoutBlock }[] = [];
     for (const lb of layout) {
@@ -341,9 +451,9 @@ export class MangaPageReader {
       const coords: MangaQuad[] = [];
       const scores: number[] = [];
       const kept: (ReadLine | undefined)[] = [];
-      const kana = hasFurigana(options.lang);
+      const kana = hasFurigana(options.lang) && !options.document;
       for (const line of lb.lines) {
-        const r = await this.readLine(page, line, lb.vertical, lb.em, false, kana ? lb.em : 0);
+        const r = options.document && lb.vertical ? await this.readColumn(page, line, lb.em) : await this.readLine(page, line, lb.vertical, lb.em, false, kana ? lb.em : 0);
         const text = r.read.text.trim();
         if (!text || r.read.score < MIN_LINE_SCORE) {
           kept.push(undefined);
@@ -368,12 +478,14 @@ export class MangaPageReader {
         // the manga page matches such readings to the dictionary's, lib/manga/kana.ts)
         let r = await this.readLine(page, run, lb.vertical, lb.em * 0.5);
         const good = (x: ReadLine) => x.read.score >= MIN_LINE_SCORE && isReading(x.read.text.trim());
-        if (lb.vertical && !good(r)) {
+        // (W65: also when the turned reading is unsure: きよう 0.69 is きょう 1.00 upright)
+        if (lb.vertical && (!good(r) || r.read.score < 0.9)) {
           const upright = await this.readLine(page, run, true, lb.em * 0.5, true);
-          if (good(upright)) r = upright;
+          if (good(upright) && (!good(r) || upright.read.score > r.read.score)) r = upright;
         }
-        const reading = r.read.text.trim();
-        if (!good(r)) continue;
+        const lone = !good(r) && width(run) <= 0.75 * lb.em && height(run) <= 0.75 * lb.em ? await this.readLoneKana(page, run) : undefined;
+        const reading = lone ?? r.read.text.trim();
+        if (!lone && !good(r)) continue;
         const span = rubySpan(target.placed, lb.vertical ? run.y0 : run.x0, lb.vertical ? run.y1 : run.x1, lb.em);
         if (!span) continue;
         // `line` counts only the lines kept
@@ -390,7 +502,7 @@ export class MangaPageReader {
         layout: lb,
       });
     }
-    const kept = markSideText(blocks, ink);
+    const kept = options.document ? blocks.map((b) => ({ ...b, side: false })) : markSideText(blocks, ink);
     const shown = kept.filter((b) => options.sideText || !b.side);
     const mocr = this.mocr && hasFurigana(options.lang) && !options.document ? this.mocr : undefined;
     // sound effects and side notes keep PaddleOCR's reading (they stay unsure; a page reads faster)

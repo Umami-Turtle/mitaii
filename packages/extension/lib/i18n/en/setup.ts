@@ -51,7 +51,7 @@ export const setup = {
   // Other words people may type, comma-separated.
   'setup.syn.mode': 'watch, study, pause, mode',
   'setup.syn.autoPause': 'stop, pause, end of line, automatic',
-  'setup.syn.hoverPause': 'stop, mouse, pointer, popup',
+  'setup.syn.hoverPause': 'stop, hover, mouse, pointer, popup',
   'setup.syn.sweep': 'end of episode, mark known, finish',
   'setup.syn.hoverDelay': 'delay, wait, popup, mouse, slow',
   'setup.syn.rewindAfter': 'back, rewind, replay, resume',

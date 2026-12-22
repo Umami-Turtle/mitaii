@@ -5,18 +5,23 @@
  * changes nothing the learner knows.
  */
 import { Button } from '@ui-sdk/react/button';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
+import { Menu, MenuContent, MenuItem, MenuTrigger } from '@ui-sdk/react/menu';
 import { Progress, ProgressIndicator, ProgressTrack } from '@ui-sdk/react/progress';
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
 import { useEffect, useMemo, useState } from 'react';
 import { formatDate } from '../../lib/i18n/format.ts';
+import { getLocale } from '../../lib/i18n/core.ts';
+import { t } from '../../lib/i18n/index.ts';
 import { useT } from '../../lib/i18n/react.tsx';
 import type { EntryKind, LibraryEntry } from '../../lib/library/catalog.ts';
 import { library } from '../../lib/library/client.ts';
 import { fold } from '../../lib/library/corpus.ts';
-import { clock, DifficultyChip, formatTime, percent } from '../../lib/library/ui.tsx';
+import type { UnitView } from '../../lib/library/service.ts';
+import { clock, DifficultyChip, formatTime, percent, rateText, roughPercent, SceneLine } from '../../lib/library/ui.tsx';
 
 type Kind = 'all' | EntryKind;
 
@@ -24,6 +29,11 @@ type Kind = 'all' | EntryKind;
 export function filterEntries(entries: readonly LibraryEntry[], text: string, kind: Kind, showRemoved: boolean): LibraryEntry[] {
   const needle = fold(text.trim());
   return entries.filter((e) => (showRemoved || !e.hidden) && (kind === 'all' || e.kind === kind) && (!needle || fold(`${e.title} ${e.seriesTitle} ${e.site ?? ''}`).includes(needle)));
+}
+
+/** DISC-15: titles not started yet with enough text to tell, fewest words missing first. */
+export function notStarted(entries: readonly LibraryEntry[]): LibraryEntry[] {
+  return entries.filter((e) => !e.hidden && e.toReady !== undefined).sort((a, b) => a.toReady! - b.toReady! || b.lastAt - a.lastAt);
 }
 
 function Where({ entry }: { entry: LibraryEntry }) {
@@ -57,51 +67,139 @@ function HowFar({ entry }: { entry: LibraryEntry }) {
   );
 }
 
+const readyText = (words: number) => (words ? t('practice.ready.words', { count: words }) : t('practice.ready.now'));
+const sentenceCase = (s: string) => s.charAt(0).toLocaleUpperCase(getLocale()) + s.slice(1);
+
+/** DISC-11 (W64): a video watched again: the lines understood now and not the first time, read when opened. */
+function Again({ lang, source, again }: { lang: string; source: string; again: NonNullable<LibraryEntry['again']> }) {
+  const t = useT();
+  const [lines, setLines] = useState<UnitView[]>();
+  const load = (open: boolean) => {
+    if (open && !lines) void library.againLines(lang, source, again.since).then(setLines, () => setLines([]));
+  };
+  return (
+    <Collapsible className="lib-again" onOpenChange={load}>
+      <CollapsibleTrigger data-variant="ghost">{t('practice.again.summary', { count: again.lines })}</CollapsibleTrigger>
+      <CollapsiblePanel>
+        <p className="muted lib-note">{t('practice.again.how')}</p>
+        {!lines && <p className="muted" role="status">{t('library.loading')}</p>}
+        <ul className="lib-hits">
+          {lines?.map((v) => (
+            <li key={v.unit}>
+              <SceneLine view={v} lang={lang} />
+            </li>
+          ))}
+        </ul>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+}
+
+/** DISC-15 (W64): what is not started yet, the nearest first. One line until it is opened. */
+function NotStarted({ entries, onWords }: { entries: readonly LibraryEntry[]; onWords: (series: string) => void }) {
+  const t = useT();
+  const waiting = notStarted(entries);
+  const first = waiting[0];
+  if (!first) return null;
+  return (
+    <Collapsible className="lib-waiting">
+      <CollapsibleTrigger data-variant="ghost">
+        <span>
+          {t('practice.ready.title', { count: waiting.length })} <span className="muted">· {t('practice.ready.nearest', { title: first.title, when: readyText(first.toReady!) })}</span>
+        </span>
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <ul className="lib-waiting-list">
+          {waiting.map((e) => (
+            <li key={e.id}>
+              <span className="lib-waiting-title" lang={e.lang}>
+                {e.title}
+              </span>
+              <span className="muted">{readyText(e.toReady!)}</span>
+              {e.toReady! > 0 && (
+                <Button data-variant="ghost" onClick={() => onWords(e.series)} aria-label={t('practice.ready.learnName', { title: e.title })}>
+                  {t('practice.ready.learn')}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="muted lib-note">{t('practice.ready.how')}</p>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+}
+
 function EntryItem({ entry, onWords, onPrime, onHide }: { entry: LibraryEntry; onWords: (series: string) => void; onPrime: (source: string) => void; onHide: (entry: LibraryEntry, hidden: boolean) => void }) {
   const t = useT();
   const figures = [
     entry.timeMs > 0 && t('library.entry.time', { time: formatTime(entry.timeMs) }),
+    entry.rate && rateText(entry.rate, entry.pace), // W64 (LISTEN-07)
     entry.wordsMet ? t('library.entry.wordsMet', { count: entry.wordsMet }) : '',
     entry.wordsLearned > 0 && t('library.entry.wordsLearned', { count: entry.wordsLearned }),
     entry.cards > 0 && t('library.entry.cards', { count: entry.cards }),
     t('library.entry.last', { date: formatDate(entry.lastAt, { dateStyle: 'medium' }) }),
   ].filter(Boolean);
   const title = entry.title;
+  const canPrime = Boolean(entry.source) && entry.kind === 'video' && (entry.upcoming || (entry.progress ?? 0) < 0.1);
+  // One thing to do next as a button; the rest behind "More" (W64).
+  const more = entry.hidden
+    ? []
+    : [
+        ...(canPrime && entry.open ? [{ value: 'prime', label: t('library.entry.prime'), run: () => onPrime(entry.source!) }] : []),
+        ...(entry.kind === 'video' && entry.open?.includes('/player.html?') ? [{ value: 'listen', label: t('practice.listen.entry'), run: () => void window.open(`${entry.open}&sound=1`, '_blank', 'noopener') }] : []), // W64 (LISTEN-08)
+        ...(entry.source ? [{ value: 'words', label: t('library.entry.wordList'), run: () => onWords(entry.series) }] : []),
+        ...(entry.episodeId ? [{ value: 'after', label: t('library.entry.afterWatching'), run: () => location.assign(`episode.html#${encodeURIComponent(entry.episodeId!)}`) }] : []),
+        { value: 'remove', label: t('library.entry.remove'), run: () => onHide(entry, true) },
+      ];
+  const known = entry.coverage?.total && entry.label ? percent(entry.coverage.known / entry.coverage.total) : undefined;
   return (
     <li className="lib-entry" data-kind={entry.kind} data-hidden={entry.hidden || undefined} data-id={entry.id}>
       <div className="lib-entry-head">
         <h3 className="lib-entry-title" lang={entry.lang}>
           {title}
         </h3>
-        <DifficultyChip coverage={entry.coverage} label={entry.label} />
+        <DifficultyChip coverage={entry.coverage} label={entry.label} pace={entry.pace} />
       </div>
       <Where entry={entry} />
       <HowFar entry={entry} />
+      {known && (
+        <p className="lib-entry-shares">
+          {entry.ear === undefined ? t('practice.ear.reading', { percent: known }) : `${t('practice.ear.reading', { percent: known })} · ${t('practice.ear.share', { percent: roughPercent(entry.ear) })}`}
+        </p>
+      )}
+      {entry.toReady !== undefined && entry.label && <p className="lib-entry-shares">{sentenceCase(readyText(entry.toReady))}</p>}
       <p className="lib-entry-figures muted">{figures.join(' · ')}</p>
+      {entry.again && entry.source && <Again lang={entry.lang} source={entry.source} again={entry.again} />}
       <div className="lib-entry-actions">
         {entry.open && !entry.hidden && (
           <Button data-variant="solid" render={<a href={entry.open} target="_blank" rel="noopener" />} aria-label={t('library.entry.continueName', { title })}>
             {t('library.entry.continue')}
           </Button>
         )}
-        {entry.source && !entry.hidden && (
-          <Button onClick={() => onWords(entry.series)} aria-label={t('library.entry.wordListName', { title: entry.seriesTitle || title })}>
-            {t('library.entry.wordList')}
-          </Button>
-        )}
-        {entry.source && entry.kind === 'video' && (entry.upcoming || (entry.progress ?? 0) < 0.1) && !entry.hidden && (
-          <Button onClick={() => onPrime(entry.source!)} aria-label={t('library.entry.primeName', { title })}>
+        {canPrime && !entry.open && !entry.hidden && (
+          <Button data-variant="solid" onClick={() => onPrime(entry.source!)} aria-label={t('library.entry.primeName', { title })}>
             {t('library.entry.prime')}
           </Button>
         )}
-        {entry.episodeId && !entry.hidden && (
-          <Button data-variant="ghost" render={<a href={`episode.html#${encodeURIComponent(entry.episodeId)}`} />}>
-            {t('library.entry.afterWatching')}
+        {entry.hidden ? (
+          <Button onClick={() => onHide(entry, false)} aria-label={t('library.entry.putBackName', { title })}>
+            {t('library.entry.putBack')}
           </Button>
+        ) : (
+          <Menu onAction={(value) => void more.find((m) => m.value === value)?.run()}>
+            <MenuTrigger data-variant="ghost" aria-label={t('practice.entry.moreName', { title })}>
+              {t('practice.entry.more')}
+            </MenuTrigger>
+            <MenuContent align="start">
+              {more.map((m) => (
+                <MenuItem key={m.value} value={m.value}>
+                  {m.label}
+                </MenuItem>
+              ))}
+            </MenuContent>
+          </Menu>
         )}
-        <Button data-variant="ghost" onClick={() => onHide(entry, !entry.hidden)} aria-label={entry.hidden ? t('library.entry.putBackName', { title }) : t('library.entry.removeName', { title })}>
-          {entry.hidden ? t('library.entry.putBack') : t('library.entry.remove')}
-        </Button>
       </div>
     </li>
   );
@@ -152,12 +250,6 @@ export function Entries({ lang, refresh, onWords, onPrime }: { lang: string; ref
             <SegmentedControlItem value="manga">{t('library.kind.manga')}</SegmentedControlItem>
           </SegmentedControl>
         </Field>
-        <Field className="setting">
-          <FieldLabel>{t('library.showRemoved')}</FieldLabel>
-          <Switch checked={showRemoved} onCheckedChange={setShowRemoved}>
-            <SwitchThumb />
-          </Switch>
-        </Field>
       </div>
       <div role="status" className="lib-status">
         {removed && (
@@ -173,13 +265,25 @@ export function Entries({ lang, refresh, onWords, onPrime }: { lang: string; ref
       {!entries && !problem && <p className="muted">{t('library.loading')}</p>}
       {entries && !entries.length && <p className="muted">{t('library.empty')}</p>}
       {entries && entries.length > 0 && !shown.length && text && <p className="muted">{t('library.noMatch', { text })}</p>}
+      {entries && !text && kind === 'all' && <NotStarted entries={entries} onWords={onWords} />}
       {shown.length > 0 && <p className="muted">{t('library.count', { count: shown.length })}</p>}
       <ul className="lib-list">
         {shown.map((e) => (
           <EntryItem key={e.id} entry={e} onWords={onWords} onPrime={onPrime} onHide={(entry, hidden) => void hide(entry, hidden)} />
         ))}
       </ul>
-      <p className="muted lib-note">{t('library.label.note')}</p>
+      {/* Only once something was removed, and below the list: it is seldom wanted (W64). */}
+      {entries?.some((e) => e.hidden) && (
+        <Field className="setting">
+          <FieldLabel>{t('library.showRemoved')}</FieldLabel>
+          <Switch checked={showRemoved} onCheckedChange={setShowRemoved}>
+            <SwitchThumb />
+          </Switch>
+        </Field>
+      )}
+      <p className="muted lib-note">
+        {t('library.label.note')} {shown.some((e) => e.ear !== undefined) && t('practice.ear.how')}
+      </p>
     </section>
   );
 }

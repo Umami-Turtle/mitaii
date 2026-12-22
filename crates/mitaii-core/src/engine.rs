@@ -48,6 +48,10 @@ impl Lookup for Remembering {
         seen.insert(key.into(), entries.clone());
         entries
     }
+
+    fn grammar(&self) -> Option<&crate::grammar::Grammar> {
+        self.pack.grammar()
+    }
 }
 
 pub struct Language {
@@ -171,6 +175,15 @@ impl Language {
             .collect()
     }
 
+    /// W60 (KNOW-15): the knowledge item of each entry with these ids, as the
+    /// analyser keys it; empty for an id that does not exist.
+    pub fn item_keys(&self, ids: &[u32]) -> Vec<String> {
+        let found = Found::new(&self.dict);
+        ids.iter()
+            .map(|id| self.dict.pack.entry(*id).map_or(String::new(), |e| self.support.entry_item_key_in(&e, &found)))
+            .collect()
+    }
+
     /// Searches the dictionary by written form, reading, romanisation,
     /// wildcard pattern or meaning (DICT-18, see `search.rs`). Meanings are
     /// looked for in `meanings` (a gloss file in the learner's language,
@@ -179,6 +192,7 @@ impl Language {
         let words = self.words.get_or_init(|| WordIndex::build(self.pack(), self.lang()));
         let source = meanings.unwrap_or(self);
         let (found, total, wildcard) = search::search(self.pack(), self.lang(), words, || Some(source.gloss_corpus()), query, limit);
+        let siblings = Found::new(&self.dict); // W60 (KNOW-15)
         let hits = found
             .into_iter()
             .filter_map(|(id, how, matched, exact, sense)| {
@@ -195,7 +209,7 @@ impl Language {
                     matched,
                     exact,
                     sense,
-                    item_key: self.support.entry_item_key(&entry),
+                    item_key: self.support.entry_item_key_in(&entry, &siblings),
                 })
             })
             .collect();

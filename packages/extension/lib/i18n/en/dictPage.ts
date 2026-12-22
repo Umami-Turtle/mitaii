@@ -59,7 +59,6 @@ export const dictPage = {
   'dictPage.history.clearConfirm': 'Clear',
   'dictPage.history.cancel': 'Cancel',
   'dictPage.history.cleared': 'The list is cleared.',
-  'dictPage.popupLink': 'Dictionary',
   'dictPage.settingsLink': 'Dictionary page',
   'dictLinks.title': 'Look up elsewhere',
   'dictLinks.note': 'Links in the word panel and on the dictionary page. In an address, {word} stands for the word and {reading} for its reading.',

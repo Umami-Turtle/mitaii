@@ -22,6 +22,9 @@ import { MAX_NOTE, sortMarks } from '../../lib/reader/marks.ts';
 import { SPEED_LIMITS, type AloudStatus } from '../../lib/reader/read-aloud.ts';
 import { MARK_COLOURS, type MarkColour, type ReaderDoc, type ReaderMark } from '../../lib/reader/types.ts';
 
+import type { ReaderToast } from '../../lib/reader/view.ts';
+import { TakeOut } from './TakeOut.tsx'; // W65
+
 type T = ReturnType<typeof useT>;
 
 // ------------------------------------------------------------------ small parts
@@ -130,6 +133,7 @@ export function MarksPanel({
   onGo,
   onRemove,
   onChange,
+  onToast,
 }: {
   doc: ReaderDoc;
   marks: readonly ReaderMark[];
@@ -140,6 +144,7 @@ export function MarksPanel({
   onGo: (mark: ReaderMark) => void;
   onRemove: (mark: ReaderMark) => void;
   onChange: (mark: ReaderMark, change: { colour?: MarkColour; note?: string }) => void;
+  onToast: (toast: ReaderToast) => void;
 }) {
   const t = useT();
   const sorted = sortMarks(marks);
@@ -147,6 +152,7 @@ export function MarksPanel({
     <section className="tool-panel" id="reader-panel-marks" aria-label={t('readerTools.panel.marks')}>
       <p className="muted stats">{stats}</p>
       {!sorted.length && <p className="muted">{t('readerTools.marks.empty')}</p>}
+      {sorted.length > 0 && <TakeOut doc={doc} marks={sorted} chapterTitle={chapterTitle} onToast={onToast} />}
       <ul className="marks-list">
         {sorted.map((mark) => (
           <li key={mark.id} className={`mark ${mark.kind}`}>

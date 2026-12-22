@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { Rich, useT } from '../i18n/react.tsx';
 import { supportTiers, type LanguageSupport } from './messages.ts';
-import { TIER_TEXT, UNTIL_TEXT } from './tiers.ts';
+import { tierHint, UNTIL_TEXT } from './tiers.ts';
 
 /** The support of one language, or undefined while unknown. */
 export function useLanguageSupport(lang: string | undefined, version: unknown = undefined): LanguageSupport | undefined {
@@ -32,7 +32,7 @@ export function TierText({ support }: { support: LanguageSupport }) {
   const upgrade = support.withPack && support.withPack !== 'basic' ? t(UNTIL_TEXT[support.withPack]) : '';
   return (
     <>
-      <Rich text={t(TIER_TEXT[support.tier].hint)} tags={STRONG} />
+      <Rich text={t(tierHint(support.lang, support.tier))} tags={STRONG} />
       {upgrade && ` ${upgrade}`}
     </>
   );

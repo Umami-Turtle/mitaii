@@ -58,6 +58,7 @@ fn expression<S: LanguageSupport + ?Sized>(
     from: usize,
     to: usize,
     entries: &[Rc<Entry>],
+    found: &Found,
 ) -> Expression {
     let best = &entries[0];
     Expression {
@@ -68,7 +69,7 @@ fn expression<S: LanguageSupport + ?Sized>(
         reading: support.display_reading(best),
         entry_ids: entries.iter().map(|e| e.id).collect(),
         gloss: short_gloss(best, SHORT_GLOSS),
-        item_key: support.entry_item_key(best),
+        item_key: support.entry_item_key_in(best, found),
     }
 }
 
@@ -96,7 +97,7 @@ pub(crate) fn mark<S: LanguageSupport + ?Sized>(support: &S, tokens: &mut [Token
                     continue;
                 }
                 sort_by_frequency(&mut entries);
-                let found_expression = expression(support, tokens, from, to, &entries);
+                let found_expression = expression(support, tokens, from, to, &entries, found);
                 for t in tokens[from..=to].iter_mut().filter(|t| t.is_word) {
                     t.expression = Some(found_expression.clone());
                 }

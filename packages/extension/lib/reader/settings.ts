@@ -13,6 +13,10 @@ export interface ReaderSettings {
   lastLook?: Partial<Look>;
   /** READ-11: the speed for reading aloud (1 is the voice's own). */
   aloudSpeed?: number;
+  /** W65 (READ-14): where a text's translation is shown. */
+  parallel?: 'beside' | 'under' | 'off';
+  /** W65 (READ-14): the translation shows at once instead of blurred until wanted. */
+  parallelClear?: boolean;
 }
 
 export const READER_SETTINGS_KEY = 'reader';
@@ -20,7 +24,7 @@ export const DEFAULT_READER_SETTINGS: ReaderSettings = { hideKnownRuby: true };
 
 export function normalizeReaderSettings(saved: Partial<ReaderSettings> | undefined): ReaderSettings {
   const speed = Number(saved?.aloudSpeed);
-  return { hideKnownRuby: saved?.hideKnownRuby !== false, ...(saved?.lastLook && { lastLook: saved.lastLook }), ...(Number.isFinite(speed) && speed >= 0.5 && speed <= 1.5 && { aloudSpeed: speed }) };
+  return { hideKnownRuby: saved?.hideKnownRuby !== false, ...(saved?.lastLook && { lastLook: saved.lastLook }), ...(Number.isFinite(speed) && speed >= 0.5 && speed <= 1.5 && { aloudSpeed: speed }), ...((saved?.parallel === 'under' || saved?.parallel === 'off') && { parallel: saved.parallel }), ...(saved?.parallelClear === true && { parallelClear: true }) };
 }
 
 export async function loadReaderSettings(): Promise<ReaderSettings> {

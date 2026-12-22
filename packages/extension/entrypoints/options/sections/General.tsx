@@ -20,7 +20,7 @@ import { GlossLanguageSetting, MonolingualSetting } from '../../../lib/gloss-lan
 import { loadCaptureSettings, saveCaptureSettings, type CaptureSettings } from '../../../lib/capture/settings.ts';
 import { loadOverlayWords, saveOverlayWords, type OverlayWordSettings } from '../../../lib/overlay/settings.ts';
 import { ChineseTonesSetting } from './ChineseTones.tsx';
-import { ClickOnlySetting, EasyReadNote, ListenFirstSetting } from './WatchTools.tsx'; // W44
+import { ClickOnlySetting, EasyReadNote, GuessFirstSetting, ListenFirstSetting } from './WatchTools.tsx'; // W44, W64
 import { PerLanguageSettings } from './PerLanguage.tsx';
 import { resetCoach } from '../../../lib/coach/state.ts';
 import { DEFAULT_COLOURS, loadWatching, MODE_DEFAULTS, modeSettings, normalizeWatching, updateWatching, type AutoPause, type ModeSettings, type WatchSettings } from '../../../lib/watching.ts';
@@ -361,6 +361,7 @@ export function GeneralSection() {
         <Range label={t('watching.hoverDelay')} description={t('setup.hint.hoverDelay')} value={w.hoverDelayMs / 1000} min={0} max={0.6} step={0.05} format={{ style: 'unit', unit: 'second', maximumFractionDigits: 2 }} onChange={(v) => change((cur) => ({ ...cur, hoverDelayMs: Math.round(v * 1000) }))} />
         <ClickOnlySetting w={w} change={change} />
         <ListenFirstSetting w={w} change={change} />
+        <GuessFirstSetting w={w} change={change} />
         <Range label={t('watching.rewindAfter')} description={t('setup.hint.rewindAfter')} value={w.rewindAfterMs / 1000} min={1} max={30} step={1} format={{ style: 'unit', unit: 'second' }} onChange={(v) => change((cur) => ({ ...cur, rewindAfterMs: v * 1000 }))} />
         <Range label={t('watching.slowRate')} description={t('setup.hint.slowRate')} value={w.slowRate} min={0.4} max={0.9} step={0.05} format={{ style: 'percent' }} onChange={(slowRate) => change((cur) => ({ ...cur, slowRate }))} />
       </div>

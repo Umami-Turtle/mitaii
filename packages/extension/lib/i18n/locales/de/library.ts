@@ -3,7 +3,6 @@ import type { Translation } from '../../types.ts';
 
 export const library: Translation<typeof en> = {
   'library.title': 'Deine Bibliothek',
-  'library.popupLink': 'Deine Bibliothek',
   'library.intro': 'Alles, was du auf {language} gesehen und gelesen hast.',
   'library.loading': 'Deine Bibliothek wird geöffnet …',
   'library.error': 'Deine Bibliothek ließ sich nicht öffnen: {error}',
@@ -45,12 +44,10 @@ export const library: Translation<typeof en> = {
   'library.entry.continue': 'Weiter',
   'library.entry.continueName': 'Weiter mit „{title}“',
   'library.entry.wordList': 'Wortliste',
-  'library.entry.wordListName': 'Wortliste zu „{title}“',
   'library.entry.prime': 'Vorbereiten',
   'library.entry.primeName': 'Vorbereiten auf „{title}“: zwei Minuten mit den wichtigsten Wörtern',
   'library.entry.afterWatching': 'Wörter aus diesem Video',
   'library.entry.remove': 'Entfernen',
-  'library.entry.removeName': 'Entfernen: „{title}“ aus der Bibliothek',
   'library.entry.putBack': 'Zurücklegen',
   'library.entry.putBackName': 'Zurücklegen: „{title}“ wieder in die Bibliothek',
   'library.entry.removed': '„{title}“ ist nicht mehr in der Bibliothek. Was du daraus gelernt hast, bleibt.',
@@ -119,7 +116,7 @@ export const library: Translation<typeof en> = {
   'library.prime.card': 'Karte anlegen',
   'library.prime.cardMade': 'Karte angelegt',
 
-  'library.drills.intro': 'Zeilen, die du schon gehört hast, noch einmal: aufschreiben, was du hörst, eine Lücke füllen oder dieselbe Zeile langsamer und schneller hören.',
+  'library.drills.intro': 'Zeilen, die du schon gehört hast, noch einmal: aufschreiben, was du hörst, eine Lücke füllen, dieselbe Zeile langsamer und schneller hören oder sie nachsprechen.',
   'library.drills.none': 'Die Übungen brauchen Zeilen mit gespeichertem Ton: Karten mit Ton und beim Ansehen gespeicherte Zeilen mit ihrer Stelle.',
   'library.drills.mode': 'Übung',
   'library.drills.mode.dictation': 'Aufschreiben, was du hörst',
@@ -183,7 +180,6 @@ export const library: Translation<typeof en> = {
   'library.time.save': 'Eintragen',
   'library.time.added': '{time} {kind} eingetragen.',
   'library.time.bad': 'Gib einen Tag und ein paar Minuten an.',
-  'library.time.manual': 'Von dir eingetragen',
   'library.time.entry': '{date} · {kind} · {time}',
   'library.time.remove': 'Entfernen',
   'library.time.removeName': 'Entfernen: {entry}',

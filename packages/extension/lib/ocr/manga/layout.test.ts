@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RgbaImage } from '../types.ts';
-import { extendAlong, walledOff, hasFurigana, inkMap, layoutPage, MAX_LINE_EMS, orderBlocks, rubyRuns, splitLines, valleys, verticalByDefault, weightedMedian, type Box, type Region } from './layout.ts';
+import { extendAlong, walledOff, hasFurigana, inkMap, layoutPage, MAX_LINE_EMS, onOwnPaper, orderBlocks, rubyRuns, rubyValley, splitLines, valleys, verticalByDefault, weightedMedian, withoutOutline, type Box, type Region } from './layout.ts';
 
 /** A white page with black rectangles (glyphs drawn as blocks of ink). */
 function page(width: number, height: number, rects: Box[]): RgbaImage {
@@ -260,5 +260,61 @@ describe('two bubbles close together (W59)', () => {
     expect(blocks).toHaveLength(2);
     expect(walledOff(inkMap(page(240, 120, [outline])), around(upper), around(lower))).toBe(true);
     expect(walledOff(inkMap(page(240, 120, [])), around(upper), around(lower))).toBe(false);
+  });
+});
+
+describe('furigana next to an outline (MANGA-22)', () => {
+  /** A stroke along a parabola: `x = at + bow·((y − mid)/half)²`, 3 px thick. */
+  const curve = (at: number, bow: number, y0: number, y1: number): Box[] => Array.from({ length: y1 - y0 }, (_, i) => {
+    const t = (i / (y1 - y0)) * 2 - 1;
+    const x = Math.round(at - bow * t * t);
+    return { x0: x, y0: y0 + i, x1: x + 3, y1: y0 + i + 1 };
+  });
+  const col = column(100, 50, 6);
+  // three kana right of the column, their right edges on the outline
+  const kana = column(120, 72, 3, 9, 2);
+
+  it('is found though its glyphs touch the outline', () => {
+    const outline = curve(128, 8, 40, 190);
+    const ink = inkMap(page(300, 240, [...col, ...kana, ...outline]));
+    const strip = { x0: 119, y0: 44, x1: 133, y1: 186 };
+    const cut = withoutOutline(ink, strip, true, 19.5)!;
+    expect(cut).toBeDefined();
+    const runs = rubyRuns(cut, strip, true, 19.5);
+    expect(runs).toHaveLength(1);
+    expect(runs[0]!.y0).toBeGreaterThan(66);
+    expect(runs[0]!.y1).toBeLessThan(110);
+    const [block] = layoutPage([region(around(col))], ink, { lang: 'ja' });
+    expect(block!.ruby).toHaveLength(1);
+  });
+
+  it('is not made up where only the outline runs beside the column', () => {
+    const ink = inkMap(page(300, 240, [...col, ...curve(130, 8, 40, 190)]));
+    const [block] = layoutPage([region(around(col))], ink, { lang: 'ja' });
+    expect(block!.ruby).toEqual([]);
+    expect(withoutOutline(inkMap(page(300, 240, [...col, ...kana])), { x0: 119, y0: 44, x1: 133, y1: 186 }, true, 19.5)).toBeUndefined();
+  });
+
+  it('is not widened by screentone outside the bubble', () => {
+    const wall: Box = { x0: 134, y0: 0, x1: 137, y1: 240 };
+    const tone = Array.from({ length: 20 }, (_, i) => ({ x0: 142, y0: 40 + i * 8, x1: 146, y1: 44 + i * 8 }));
+    const whole = inkMap(page(300, 240, [...col, ...kana, wall, ...tone]));
+    const glyphs = inkMap(page(300, 240, [...col, ...kana, ...tone]));
+    const own = onOwnPaper(glyphs, whole, { x0: 60, y0: 0, x1: 200, y1: 240 }, [region(around(col))]);
+    expect(own.dark[80 * 300 + 124]).toBe(1);
+    expect(own.dark[42 * 300 + 143]).toBe(0);
+  });
+
+  it('is cut from its column where they run together, for the size of the characters', () => {
+    const profile = [...Array(20).fill(100), 4, ...Array(9).fill(25)] as number[];
+    expect(rubyValley(profile, 0, 30, true)).toEqual([[0, 20], [21, 30]]);
+    // two columns of the same width are not a column and its furigana
+    expect(rubyValley([...Array(14).fill(100), 4, ...Array(15).fill(100)] as number[], 0, 30, true)).toBeUndefined();
+  });
+
+  it('keeps two bubbles apart when a slanted outline lies between them', () => {
+    const slant = Array.from({ length: 160 }, (_, i) => ({ x0: 20 + i, y0: 80 + Math.floor(i / 6), x1: 21 + i, y1: 84 + Math.floor(i / 6) }));
+    const ink = inkMap(page(240, 200, slant));
+    expect(walledOff(ink, { x0: 40, y0: 40, x1: 160, y1: 76 }, { x0: 40, y0: 116, x1: 160, y1: 150 })).toBe(true);
   });
 });

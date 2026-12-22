@@ -5,7 +5,7 @@
  * - the reading furigana give a word, and the dictionary entry it picks (READ-18);
  * - the words "Mark page as read" counts (READ-16).
  */
-import type { Entry, KnowledgeState, Token } from '@mitaii/engine/view';
+import { pinyinMarks, pinyinToZhuyin, type Entry, type KnowledgeState, type Token } from '@mitaii/engine/view';
 import { toHiragana } from '../dictionaries/yomitan.ts';
 import type { RubySpan } from './dom-text.ts';
 
@@ -142,6 +142,58 @@ export function withRubyReading(token: Token, reading: string, entry: Entry | un
     lemma: entry.headword,
     entryIds: [entry.id, ...others],
     itemKey: entry.reading ? `${entry.headword}|${entry.reading}` : entry.headword,
+    ...(gloss && { gloss }),
+    pos: entry.pos[0] ?? token.pos,
+  };
+}
+
+// ------------------------------------------------------------------ W65: zhuyin and pinyin (READ-23)
+
+/**
+ * A reading over several characters at once, "zhōng guó" over 中国人's first two or a whole sentence,
+ * cut to one character each when it has as many syllables as characters; words can then be read.
+ */
+export function perCharacter(rubies: readonly RubySpan[], text: string): RubySpan[] {
+  return rubies.flatMap((r) => {
+    const syllables = r.reading.split(/[\s\u3000'’·-]+/u).filter(Boolean);
+    const chars = [...text.slice(r.start, r.end)];
+    if (syllables.length < 2 || syllables.length !== chars.length || !chars.every((c) => HAN.test(c))) return [r];
+    let at = r.start;
+    return chars.map((c, i) => ({ start: at, end: (at += c.length), reading: syllables[i]! }));
+  });
+}
+
+/** Zhuyin and pinyin as they are compared: small letters, no spaces, the first tone unmarked. */
+const written = (reading: string) => reading.normalize('NFC').toLowerCase().replace(/[\s\u3000'’·ˉ-]+/gu, '').replace(/ɡ/g, 'g').replace(/[ăĕĭŏŭ]/g, (c) => 'ǎěǐǒǔ'['ăĕĭŏŭ'.indexOf(c)]!);
+/** The same without tones: a book may write the tone as it is spoken (bú duì), dictionaries as it stands alone. */
+const toneless = (reading: string) => written(reading).normalize('NFD').replace(/[\u0300\u0301\u0304\u030c]/g, '').normalize('NFC').replace(/[ˊˇˋ˙1-5]/g, '');
+
+/**
+ * Of a Chinese word's entries, the one the book's own zhuyin or pinyin gives: 行 under ㄏㄤˊ or háng is
+ * not the 行 read xíng. Undefined when the readings do not decide it.
+ */
+export function entryForChineseReading(ruby: string, entries: readonly Entry[]): Entry | undefined {
+  const forms = (e: Entry) => [pinyinMarks(e.reading ?? ''), pinyinToZhuyin(e.reading ?? ''), e.reading ?? ''];
+  const own = written(ruby);
+  if (!own) return undefined;
+  const exact = entries.find((e) => e.reading && forms(e).some((f) => written(f) === own));
+  if (exact) return exact;
+  const bare = toneless(ruby);
+  const near = entries.filter((e) => e.reading && forms(e).some((f) => toneless(f) === bare));
+  // Without the tone, only when every entry left is read the same (a name and a word, say).
+  return new Set(near.map((e) => written(pinyinMarks(e.reading!)))).size === 1 ? near[0] : undefined;
+}
+
+/** The token as the book's zhuyin or pinyin reads it: that entry first, with its meaning. */
+export function withChineseReading(token: Token, entry: Entry): Token {
+  if (entry.id === token.entryIds?.[0]) return token;
+  const gloss = entry.senses[0]?.glosses.slice(0, 3).join('; ');
+  return {
+    ...token,
+    reading: pinyinMarks(entry.reading ?? ''),
+    lemma: entry.headword,
+    entryIds: [entry.id, ...(token.entryIds ?? []).filter((id) => id !== entry.id)],
+    itemKey: entry.headword,
     ...(gloss && { gloss }),
     pos: entry.pos[0] ?? token.pos,
   };

@@ -19,6 +19,7 @@ import { callModule } from '../../lib/modules/types.ts';
 import { scoreResult, type RankContext } from '../../lib/sources/rank.ts';
 import type { RememberedTitle } from '../../lib/subtitle-memory/store.ts';
 import { rankText } from './Memory.tsx';
+import { DownloadsLeftNote, OpenSubtitlesAccount, SourceCredits } from './Account.tsx'; // W63 (ACQ-25, LEGAL-05)
 
 const formatTime = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 const providerName = (id: string) => PROVIDERS.find((p) => p.id === id)?.name ?? id;
@@ -226,6 +227,7 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
             {outcome.errors.map((e) => `${sep}${providerName(e.provider)}: ${e.error}`).join('')}
             {skipped.map((s) => `${sep}${providerName(s.provider)} ${skipReason(s.reason)}`).join('')}
           </p>
+          <SourceCredits providers={outcome.results.map((r) => r.provider)} />
           <ul aria-label={t('subtitles.search.results')}>
             {outcome.results.slice(0, 40).map((r) => {
               const key = `${r.provider}:${r.id}`;
@@ -270,6 +272,7 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
         </div>
       )}
 
+      <DownloadsLeftNote />
       <Collapsible className="sources">
         <CollapsibleTrigger>{t('subtitles.sources.title')}</CollapsibleTrigger>
         <CollapsiblePanel>
@@ -300,6 +303,7 @@ export function OnlineSearch({ tabId, state, isTopFrame, settings, languageName,
             ))}
             <p className="muted">{t('subtitles.sources.keysStay')}</p>
           </div>
+          <OpenSubtitlesAccount />
         </CollapsiblePanel>
       </Collapsible>
     </>

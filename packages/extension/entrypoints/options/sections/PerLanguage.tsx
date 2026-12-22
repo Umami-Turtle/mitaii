@@ -11,6 +11,7 @@ import { useState, type ReactNode } from 'react';
 import { formatList, languageName } from '../../../lib/i18n/format.ts';
 import { t } from '../../../lib/i18n/index.ts';
 import { useT } from '../../../lib/i18n/react.tsx';
+import { ChineseTonesSetting, WordMarksSetting } from './ChineseTones.tsx'; // W62
 import { appliesTo, clearLanguage, languagesWithOwnValues, languageValues, setLanguageValue, valueFor, type PerLanguageKey } from '../../../lib/per-language.ts';
 import { LANGUAGES } from '../../../lib/protocol.ts';
 import type { ModeSettings, WatchSettings } from '../../../lib/watching.ts';
@@ -91,6 +92,8 @@ export function PerLanguageSettings({ w, change, setMode, chineseReading, chines
       {row('blurTranslation', t('watching.blurTranslation'), t('setup.hint.blurTranslation'))}
       {row('gender', t('watching.gender'), t('watching.genderHint'))}
       {chinese && chineseTones}
+      {lang === 'th' && <ChineseTonesSetting thai />}
+      {(!lang || lang === 'ru' || lang === 'ar') && <WordMarksSetting />}
       {(!lang || writesWithoutSpaces(lang)) && <WordSpacingSetting />}
       {lang && own && (
         <div>

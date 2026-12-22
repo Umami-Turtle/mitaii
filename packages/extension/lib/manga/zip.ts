@@ -19,7 +19,7 @@ export interface ZipEntry {
 }
 
 export class ZipError extends Error {
-  constructor(readonly reason: 'notZip' | 'unsupported' | 'tooBig') {
+  constructor(readonly reason: 'notZip' | 'unsupported' | 'tooBig' | 'locked') {
     super(`zip: ${reason}`);
   }
 }
@@ -101,7 +101,8 @@ export async function readZipDirectory(file: Blob): Promise<ZipEntry[]> {
 
 /** An entry's contents. A stored entry comes back as a slice of the file (no copy). */
 export async function readZipEntry(file: Blob, entry: ZipEntry, type = ''): Promise<Blob> {
-  if (entry.encrypted || (entry.method !== 0 && entry.method !== 8)) throw new ZipError('unsupported');
+  if (entry.encrypted) throw new ZipError('locked');
+  if (entry.method !== 0 && entry.method !== 8) throw new ZipError('unsupported');
   const head = await bytes(file, entry.offset, entry.offset + 30);
   if (u32(head, 0) !== 0x04034b50) throw new ZipError('notZip');
   const start = entry.offset + 30 + u16(head, 26) + u16(head, 28);

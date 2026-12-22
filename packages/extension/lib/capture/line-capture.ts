@@ -34,6 +34,7 @@ import { CAPTURE_TEXT } from './strings.ts';
 import { errorText } from '../errors.ts';
 import { Timeline, wallNow, type PlayedPiece } from './timeline.ts';
 import { seekVideo } from '../site-player.ts'; // W33 (SUB-41)
+import { unbroken } from '../watch/unbroken.ts'; // W63 (ACQ-23)
 import type { ClipMissing } from '../cards.ts';
 import { VideoClipRecorder, type ClipOutcome } from './video-clip.ts'; // W51 (MINE-09)
 
@@ -280,6 +281,25 @@ export class LineCapture {
     if (!this.settings.audio) return { state: 'off' };
     if (isProtected(this.video)) return { state: 'tab' };
     return { state: this.tap?.state ?? 'idle', problem: this.tap?.problem };
+  }
+
+  /** W63 (ACQ-23): whether the video's sound is being read. */
+  get hears(): boolean {
+    return this.settings.audio && !isProtected(this.video) && this.tap?.state === 'running';
+  }
+
+  /**
+   * W63 (ACQ-23): the sound of a stretch just played, one entry per uninterrupted piece of it, to find the
+   * speech in it. Pieces mostly missing from the buffer are left out; a hiccup in one (a busy page loses a block
+   * now and then) is heard as silence. Undefined when nothing is there.
+   */
+  sound(from: number, to: number): { samples: Float32Array; sampleRate: number; startMs: number; playbackRate: number }[] | undefined {
+    const ring = this.hears ? this.tap?.ring : undefined;
+    if (!ring) return undefined;
+    const latency = this.options.latencyMs ?? 0;
+    const out = unbroken(this.timeline.cover(from, to).pieces).map((p) => ({ ...ring.read(p.wallFrom + latency, p.wallTo + latency), piece: p })).filter((p) => p.covered >= 0.85);
+    if (!out.length) return undefined;
+    return out.map((p) => ({ samples: p.samples, sampleRate: ring.sampleRate, startMs: p.piece.mediaFrom, playbackRate: p.piece.rate }));
   }
 
   dispose(): void {

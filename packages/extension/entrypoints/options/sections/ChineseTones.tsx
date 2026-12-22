@@ -24,7 +24,17 @@ function ToneToggle({ label, description, checked, onChange }: { label: string; 
   );
 }
 
-export function ChineseTonesSetting() {
+/** W62 (LANG-09, LANG-69): stress and vowel marks on words not known yet. */
+export function WordMarksSetting() {
+  useT();
+  const [s, setS] = useState<OverlayWordSettings>();
+  useEffect(() => void loadOverlayWords().then(setS), []);
+  if (!s) return null;
+  return <ToneToggle label={t('grammar.marks')} description={t('grammar.marksHint')} checked={s.wordMarks} onChange={(wordMarks) => void saveOverlayWords({ wordMarks }).then(setS)} />;
+}
+
+/** `thai`: only what Thai has, the colours (LANG-63). */
+export function ChineseTonesSetting({ thai = false }: { thai?: boolean } = {}) {
   useT();
   const [s, setS] = useState<OverlayWordSettings>();
   useEffect(() => void loadOverlayWords().then(setS), []);
@@ -33,7 +43,7 @@ export function ChineseTonesSetting() {
   return (
     <>
       <ToneToggle label={t('langDetails.toneColours')} description={t('langDetails.toneColoursHint')} checked={s.toneColours} onChange={(toneColours) => save({ toneColours })} />
-      <ToneToggle label={t('langDetails.toneChanges')} description={t('langDetails.toneChangesHint')} checked={s.toneChanges} onChange={(toneChanges) => save({ toneChanges })} />
+      {!thai && <ToneToggle label={t('langDetails.toneChanges')} description={t('langDetails.toneChangesHint')} checked={s.toneChanges} onChange={(toneChanges) => save({ toneChanges })} />}
     </>
   );
 }

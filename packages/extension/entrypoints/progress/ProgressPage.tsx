@@ -8,6 +8,7 @@
  */
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { useCallback, useEffect, useState } from 'react';
+import { estimateLevel } from '../../lib/library/level.ts'; // W64 (DISC-16)
 import { formatDate, formatList, formatNumber, languageName } from '../../lib/i18n/format.ts';
 import { t } from '../../lib/i18n/index.ts';
 import { useT } from '../../lib/i18n/react.tsx';
@@ -18,6 +19,7 @@ import { loadSettings } from '../../lib/protocol.ts';
 import { SweepSection } from './SweepSection.tsx';
 import { EpisodeLink } from '../../lib/mining/EpisodeLink.tsx'; // W51 (MINE-13)
 import { GoalsSection, ShowsSection, TimeSection } from './LibrarySections.tsx'; // W55
+import { EarSection } from './EarSection.tsx'; // W64 (KNOW-27)
 import { KnownCharsLine } from '../../lib/lang-details/KnownCharsLine.tsx'; // W57 (LANG-36)
 
 /** "2 h 5 min", or "25 minutes" under an hour. */
@@ -28,11 +30,33 @@ export function formatWatched(ms: number): string {
   return t('progress.time.hours', { hours: formatNumber(Math.floor(minutes / 60)), minutes: formatNumber(minutes % 60) });
 }
 
-function Totals({ progress }: { progress: Progress }) {
+/** DISC-16 (W64): about which level this many words goes with, and how that was reckoned. */
+export function LevelLine({ lang, known }: { lang: string; known: number }) {
+  const estimate = estimateLevel(lang, known);
+  if (!estimate) return null;
+  const { level, next, scale } = estimate;
+  return (
+    <div className="level-estimate">
+      <p>{level ? t('practice.level.reached', { level: level.name }) : t('practice.level.below', { level: next!.name })}</p>
+      <Collapsible>
+        <CollapsibleTrigger data-variant="ghost">{t('practice.level.how')}</CollapsibleTrigger>
+        <CollapsiblePanel>
+          <p className="muted">
+            {t('practice.level.explain', { scale: SCALE_NAMES[scale] })} {next && t('practice.level.next', { count: next.missing, level: next.name })}
+          </p>
+        </CollapsiblePanel>
+      </Collapsible>
+    </div>
+  );
+}
+const SCALE_NAMES = { cefr: 'CEFR', jlpt: 'JLPT', hsk: 'HSK', topik: 'TOPIK' } as const;
+
+function Totals({ progress, lang }: { progress: Progress; lang: string }) {
   return (
     <section className="totals" aria-labelledby="totals-title">
       <h2 id="totals-title">{t('progress.totals.title')}</h2>
       <p className="totals-known">{t('progress.totals.known', { count: progress.known })}</p>
+      <LevelLine lang={lang} known={progress.known} />
       <ul className="totals-detail muted">
         <li>{t('progress.totals.confirmed', { count: progress.confirmed })}</li>
         {progress.seenOften > 0 && <li>{t('progress.totals.seenOften', { count: progress.seenOften })}</li>}
@@ -127,19 +151,29 @@ function SessionItem({ session, open }: { session: WatchSummary; open: boolean }
   );
 }
 
+/** Sessions on the first screen. */
+const FIRST_SESSIONS = 5;
+
 function Sessions({ sessions, focus }: { sessions: WatchSummary[]; focus?: string }) {
   useEffect(() => {
     if (focus) document.getElementById(`session-${focus}`)?.scrollIntoView({ block: 'center' });
   }, [focus]);
+  const older = sessions.slice(FIRST_SESSIONS);
+  const item = (s: WatchSummary, i = -1) => <SessionItem key={s.id} session={s} open={focus ? s.id === focus : i === 0} />;
   return (
     <section className="sessions" aria-labelledby="sessions-title">
       <h2 id="sessions-title">{t('progress.sessions.title')}</h2>
       {!sessions.length && <p className="muted">{t('progress.sessions.none')}</p>}
-      <ul className="session-list">
-        {sessions.map((s, i) => (
-          <SessionItem key={s.id} session={s} open={focus ? s.id === focus : i === 0} />
-        ))}
-      </ul>
+      <ul className="session-list">{sessions.slice(0, FIRST_SESSIONS).map(item)}</ul>
+      {/* W64: older sessions are a second level; opened when the address names one of them. */}
+      {older.length > 0 && (
+        <Collapsible defaultOpen={older.some((s) => s.id === focus)}>
+          <CollapsibleTrigger>{t('practice.progress.older', { count: older.length })}</CollapsibleTrigger>
+          <CollapsiblePanel>
+            <ul className="session-list">{older.map((s) => item(s))}</ul>
+          </CollapsiblePanel>
+        </Collapsible>
+      )}
     </section>
   );
 }
@@ -178,11 +212,12 @@ export function ProgressPage() {
       {!progress && !problem && <p className="muted">{t('progress.loading')}</p>}
       {progress && (
         <>
-          <Totals progress={progress} />
+          <Totals progress={progress} lang={lang ?? ''} />
           {lang && <KnownCharsLine lang={lang} />}
           <Chart weeks={progress.weeks} />
           {/* W55: shows and books over time (DISC-10), the time log (DISC-13) and goals (DISC-14). */}
           {lang && <ShowsSection lang={lang} refresh={timeChanged} />}
+          {lang && <EarSection lang={lang} />}
           {lang && <TimeSection lang={lang} onChange={() => setTimeChanged((n) => n + 1)} />}
           {lang && <GoalsSection lang={lang} refresh={timeChanged} />}
           <Sessions sessions={progress.sessions} focus={focusedSession()} />

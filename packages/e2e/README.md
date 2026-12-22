@@ -10,7 +10,7 @@ node packages/e2e/regress.mjs --lanes 2 wave10-reader a11y
 node packages/e2e/regress.mjs --browsers firefox --no-retry wave11-ai
 ```
 
-Run from the repository root. It needs no build lock around it: it takes the lock only to build.
+Run from the repository root. It needs no build lock around it: its builds have a lock and a folder of their own.
 - **One build per variant.** Each variant (the browser plus build settings such as
   `MITAII_STORE_BUILD`) is built once per run, not once per check (`lib/build.mjs`). The build is
   kept as a hard-linked copy in `target/e2e-builds/`, so checks running side by side share it, and
@@ -28,6 +28,20 @@ Logs, screenshots and `status.json` go to `target/e2e-regress/<time>/` (or `--ou
 
 A check run by hand behaves as before: it builds into `packages/extension/.output/` and uses ports
 8765, 9333 and 6080. Run it under the build lock if anything else may build at the same time.
+
+## `slot.sh`: one check, while others work in the same checkout
+
+```sh
+packages/e2e/slot.sh wave12-popup firefox --only search --shots target/tmp/shots
+```
+
+Two checks run side by side, each with its own ports and its own copy of the build; others wait their
+turn, first come first served. `E2E_TIMEOUT` (seconds, default 1200) counts from when the check starts,
+so do not put a `timeout` around the script. Test builds are written to `target/e2e-builds/.out` under
+`target/.wxt.lock`, so they do not wait for cargo; if the engine changes meanwhile, the build is redone.
+
+On Hyprland the hidden browsers float at a fixed 1280 × 900. Tiled, their pages would get smaller with
+every other hidden browser, and checks that click by position would miss.
 
 ## `sites.mjs`: any video site
 
@@ -425,6 +439,14 @@ The `sound` step (W32, MINE-06) checks that the card keeps the reason it has no 
 (`protectedNeedsTab` or `protectedFirefox`) and raises the inbox's audio flag, that the background
 knows the tab plays a protected video, and that in Chromium the toolbar button shows ♪ with its
 tooltip (no badge in Firefox); `routes` prints which recording APIs this browser offers.
+
+`node drm.mjs chromium --record` (W63, MINE-06) records the tab while the protected film plays, mines a line
+and checks that the card's sound is not silent. It starts the recording with a switch of the test build
+(`WXT_E2E_VOICES`, `--allowlisted-extension-id`), not with the click on the toolbar button a learner makes.
+First it plays an unprotected tone and an audio file in the same tab: when the recorder does not hear those
+either, the run says nothing about the film. Chromium's `--mute-audio` causes exactly that, so this run goes
+without it and keeps the speakers quiet itself (the capture takes the tab's sound away, the recorder's
+playback is cut).
 
 Needs the network and Widevine. Neither a fresh Chromium nor a fresh Firefox profile has Widevine, so
 the launchers' `drm` option (`lib/widevine.mjs`) copies the module already on this machine (left by
@@ -1418,3 +1440,147 @@ A video per language on the local site, with its subtitle track, and a Spanish p
   Spanish. Switch?" (the browser tells a page's language a moment after loading, so the popup is
   opened again until it does); switching makes Spanish the language learned, "Your languages" lists
   Spanish and German, one click switches back, and the language list shows each language's tier.
+
+## `wave12-popup.mjs`: the toolbar popup (UX-08, UX-14)
+
+```sh
+packages/e2e/slot.sh wave12-popup <chromium|firefox> [--only states,places,search,read,a11y] [--shots <dir>]
+```
+
+The popup is opened in a background tab, so the web page beside it stays the active one it looks at.
+
+- **states**: for a new learner on a video (the vocabulary check offered, no estimate, no Review
+  button), later (words known, cards to review; English dark, German light), on an article with
+  mitaii off, and on one of mitaii's own pages. Nothing sticks out or is cut, and it stays under 460 px
+  with a video (the browsers' limit is 600).
+- **places**: three pages in front and the rest behind More; opened twice, Manga comes to the front.
+- **search**: `/` starts it; "Garten" is found in the dictionary and Enter opens it there; "hover pause"
+  opens that setting; "learn span" offers Spanish; a switch is turned from the search.
+- **read**: "Read this page" opens the article in the reader.
+- **a11y**: axe (WCAG 2.2 AA) on the popup, with More open, and while searching.
+
+## `wave12-watch.mjs`: watching: signs, speakers, sync, getting ready, sources, players (W63)
+
+```sh
+packages/e2e/slot.sh wave12-watch <chromium|firefox> [--only signs,speakers,saying,video,ready,track,sync,listen,players,stopped,account,a11y,perf] [--shots <dir>]
+packages/e2e/slot.sh wave12-watch <chromium|firefox> --only youtube   # real YouTube, never part of the whole run
+```
+
+The check makes a five-minute "episode" with German lines read by `espeak-ng` at uneven times, so that
+listening along has something to hear (needs `espeak-ng` and `ffmpeg`).
+
+- **signs** (SUB-23): signs of an ASS file are where the file puts them (measured on the picture) and off
+  the line; a song with karaoke timing lights up the syllable being sung; one setting leaves them out.
+- **speakers** (SUB-23): two lines said at once are both there, and a word of either opens.
+- **saying** (ACQ-09): the word being said is marked with the setting on, from YouTube's json3 word times.
+- **video** (SUB-68): the video chosen on a page with two is chosen again after a reload, also with an
+  advert put before them.
+- **ready** (DISC-03): the offer at a long video's start, nothing paused, the priming, back to the video;
+  "Don't offer for this series".
+- **track** (ACQ-22): a file 2.3 s late lines up with the site's own track, with Undo.
+- **sync** (ACQ-23): the same on a video with no track, by listening at double speed (about a minute).
+- **listen** (SUB-79): songs at once, speech held; the translation held or not.
+- **players** (SUB-75, SUB-82, ACQ-14): the published Video.js and ArtPlayer files, fetched once from the
+  npm registry into `target/e2e-players/` and checked against their published hashes (not dependencies of
+  the repository): every language of their lists, the map on Video.js's bar, the note about dubbed sound.
+- **stopped** (PLAT-12): a site with a history of subtitles that gives none for the second title says so.
+- **account** (ACQ-25): the form, a made-up signed-in account, what is left of the day. No real login.
+- **youtube** (ACQ-08, ACQ-09, SUB-82, ACQ-14): an automatic German track is marked in the line, the list
+  and the card; prints what the player says about its sound tracks.
+
+## `wave12-german.mjs`: German in depth (W60)
+
+```sh
+packages/e2e/slot.sh wave12-german <chromium|firefox> [--only twins,moves,spelling,phrase,friends,first,german] [--shots <dir>]
+```
+
+Needs a wave 12 German pack (with `depth.json`) in `packages/extension/public/packs/de`.
+
+- **twins** (KNOW-15): *der See* and *die See* are two items; "Die Bank ist neu" says it cannot tell, and the
+  sense key goes on to the bench, which the card key then saves as its own word.
+- **moves** (KNOW-15): a card and a history made with the old key; loading the dictionary again moves the card
+  to its word, keeps every event, once.
+- **spelling** (LANG-26, LANG-39): *daß*, *Strasse*, *aufm* say how they are ordinarily written; *Masse* does not.
+- **phrase** (DICT-22), **friends** (KNOW-21, DICT-23), **first** (DICT-28, LANG-14), **german** (the notes in
+  the German interface, light theme).
+
+## `wave12-review.mjs`: reviews, listening and progress (W64)
+
+```sh
+packages/e2e/slot.sh wave12-review <chromium|firefox> [--only produce,rotate,...] [--shots <dir>]
+```
+
+Cards and history are written into a fresh profile's database, as weeks of use would have left them. The
+microphone is the browser's own fake one. The `starter` step also checks example sentences when the files made
+by `scripts/examples.ts` are in `packages/extension/public/packs/de`.
+
+- **produce** (SRS-07), **rotate** (SRS-08), **retire** (SRS-22), **pattern** (SRS-27), **starter** (SRS-28, SRS-32),
+  **dictate** (SRS-33), **guess** and **study** (DICT-13): each kind of question and what it leaves behind.
+- **ear** (KNOW-27, LISTEN-02): words missed by ear on the progress page and their drill; shares by ear.
+- **again** (DISC-11, DISC-15, DISC-16, LISTEN-07): a second watching, words until ready, speed, level.
+- **shadow** (LISTEN-05): recorded after the line, both heard in turn, nothing stored.
+- **listen** (LISTEN-04, LISTEN-08): picture off; the condensed file is decoded again and compared with its subtitles.
+- **write** (OUT-01): a sentence at the end of a session, without AI help and with a stand-in service.
+
+## `wave12-cjk.mjs`: Japanese and Chinese in depth (W61)
+
+```sh
+packages/e2e/slot.sh wave12-cjk <chromium|firefox> [--only alike,write,words,tones,ruby,spacing,kana,drill,german] [--shots <dir>]
+```
+
+Needs wave 12 packs of `ja` and `zh` in `packages/extension/public/packs`.
+
+- **alike** (DICT-23): 末 beside 未 with reading and meaning. **write** (SRS-19): strokes drawn right, from the wrong
+  end and badly, the hint after two misses, the rest from the keyboard; axe.
+- **words** (LANG-39, LANG-41, LANG-14): the notes of 召し上がりました, すっごーい, めっちゃ, 垃圾, 哪儿, 看看.
+- **tones** (LANG-59, DICT-22): 还 twice in one line with two readings; 洗了个澡 as one expression.
+- **ruby** (LANG-64): 本気(まじ) shows まじ over the word and no bracket.
+- **spacing** (LANG-54): gaps on the video, in the reader (across, vertical, in pages; copying gives the text as
+  written) and in a manga bubble, which "Never" clears while the page is open. **kana** (LANG-40).
+- **drill** (LANG-58, LISTEN-06): both drills by key; nothing is fetched from Wikimedia before it is allowed; axe.
+- **german**: the German interface, light theme.
+
+Pointer events made by a script cannot be captured, so the check draws with capturing switched off; whether the
+strokes feel right to a hand is not something it can say.
+
+## `wave12-read.mjs`: reading, pictures and dictionary search (W65)
+
+```sh
+packages/e2e/slot.sh wave12-read <chromium|firefox> [--only cbr,scan,shot,short,out,zhuyin,link,novel,parallel,ai,save,dict,pages,feeds,lookups] [--shots <dir>]
+```
+
+`scan` and `shot` need the page reader's models in `target/w27/models/` (as `ocr.mjs`; served locally by
+`lib/models.mjs`) and the pictures `manga-ocr/make-texts.py` makes into `target/wave12/w65/bench/texts/`.
+
+- **cbr** (MANGA-15, MANGA-01): RAR 4 and 5 volumes from `test/fixtures/cbr`, a locked and a broken one. With 100 MB
+  archives in `target/wave12/w65/cbr/` also time, longest frame and memory (`lib/memory.mjs`); skipped without them.
+- **scan** (READ-24): an EPUB of page pictures and a chapter that is only a picture. **shot** (OCR-08): pasted
+  screenshots of a German and a Chinese chat.
+- **short**: the reader 420 px high with every panel open. **pages**: the start pages at 1280 and 700 px.
+- **out** (READ-25), **zhuyin** (READ-23), **parallel** (READ-14), **ai** (AI-17; the stand-in service of
+  `lib/ai-stub.mjs`), **save** (MANGA-20), **dict** (DICT-06, DICT-18, DICT-32), **lookups** (DICT-33).
+- **link** (READ-26) and **feeds** (READ-15) use pages of the local test site; **novel** (READ-17) answers the novel
+  site's markup in the page. No other site is asked, so whether a real site still looks like that is not checked here.
+
+A right-click menu cannot be opened from a test: `link` runs the click's code through a message of the test build.
+`manga-ocr/score.mjs` prints the numbers of docs/manga-ocr.md section 10.
+Every step passed in Chromium 159 and Firefox 162 on 22 December 2026.
+
+## `wave12-langs.mjs`: Spanish, French, Russian, Korean, Arabic and Thai in depth (W62)
+
+```sh
+packages/e2e/slot.sh wave12-langs <chromium|firefox> [--only spanish,french,russian,korean,arabic,thai,start,german,load] [--shots <dir>]
+```
+
+Needs wave 12 packs of the six languages (`cargo run --release -p mitaii-pack -- es fr ru ko ar th`). A video per
+language with two or three lines:
+
+- **spanish**, **french** (LANG-68): tuviera and irait are named, Dámelo is taken apart, casa and école have articles.
+- **russian** (LANG-69): stress over new words, gone once known or when the switch in Settings is off; case, partner verb.
+- **korean** (LANG-10): 먹었습니다 taken apart; marking it known makes 먹어요 known.
+- **arabic** (LANG-09, LANG-63): وكتابه taken apart, vowels, كتب leads to كتاب, a verb's root.
+- **thai** (LANG-63): tone colours per syllable, compound parts, ครับ explained.
+- **start**: vocabulary check, level presets and starter deck for each of the six, the note on the welcome page.
+- **german**: German interface, light theme. **load**: time and memory of each dictionary in a fresh engine.
+
+`wave11-langs.mjs` compares words without the stress and vowel marks these packs add.

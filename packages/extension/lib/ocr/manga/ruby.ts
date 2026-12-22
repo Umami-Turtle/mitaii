@@ -72,6 +72,25 @@ export const SMALL_KANA: Readonly<Record<string, string>> = {
   ア: 'ァ', イ: 'ィ', ウ: 'ゥ', エ: 'ェ', オ: 'ォ', ツ: 'ッ', ヤ: 'ャ', ユ: 'ュ', ヨ: 'ョ',
 };
 
+/** Marks and small kana the recogniser leaves out of a column turned sideways (W65). */
+export const LOST_MARKS = /^[、。，．・っゃゅょぁぃぅぇぉッャュョァィゥェォ]$/u;
+
+/**
+ * W65 (READ-24): the places in a column where a character is missing from the reading: two characters
+ * read lie clearly more than one character apart, or the last one ends before the column does. Each is
+ * given with the index it would have in the text and the stretch of the column to look at.
+ */
+export function holes(chars: readonly PlacedChar[], end: number, em: number): { index: number; from: number; to: number }[] {
+  const out: { index: number; from: number; to: number }[] = [];
+  for (let i = 1; i < chars.length; i++) {
+    const [a, b] = [chars[i - 1]!.at, chars[i]!.at];
+    if (b - a >= em * 1.55 && b - a <= em * 2.6) out.push({ index: i, from: a + em * 0.45, to: b - em * 0.45 });
+  }
+  const last = chars.at(-1);
+  if (last && end - last.at >= em * 0.85 && end - last.at <= em * 2.2) out.push({ index: chars.length, from: last.at + em * 0.45, to: end });
+  return out;
+}
+
 /** One glyph along a line: `[a, b)` along its axis, and its ink's extent across. */
 export interface GlyphCell {
   a: number;

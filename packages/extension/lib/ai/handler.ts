@@ -3,7 +3,7 @@ import { setGlossTranslator } from '../gloss-language.ts';
 import { recordsOf } from '../knowledge/progress.ts';
 import type { ModuleHandler } from '../modules/types.ts';
 import { cachedGlossTranslator } from './gloss-translator.ts';
-import { accuracy, clearCache, estimate, explain, followUp, literal, senses, setKnownWordCounter, spend, status, test, thread, translateGloss, translateLines } from './service.ts';
+import { accuracy, checkSentence, clearCache, estimate, explain, followUp, literal, senses, setKnownWordCounter, spend, status, test, thread, translateGloss, translateLines } from './service.ts';
 import type { AiRequest } from './types.ts';
 
 // Meanings the learner had AI translate (LANG-04) are shown translated wherever entries are read.
@@ -41,6 +41,9 @@ export const aiHandler: ModuleHandler = (message) => {
       return spend();
     case 'ai:accuracy':
       return accuracy();
+    // W64 (OUT-01)
+    case 'ai:checkSentence':
+      return checkSentence(request);
     default:
       return undefined;
   }

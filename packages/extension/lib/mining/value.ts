@@ -14,7 +14,7 @@
  * - `learnable` (how ready the learner is for it): 0.7 for a word met for the first time, 0.9 for a word
  *   met or looked up before; +0.1 when it was looked up this episode (the learner wanted it); × 0.85 for
  *   a long word (over 12 letters, or 4 characters in Japanese and Chinese), × 0.9 when its best scene is
- *   mostly unknown words.
+ *   mostly unknown words. W60 (KNOW-21): +0.15 for a clear relative of an English word (*Wasser*, *Haus*).
  *
  * Known and ignored words, and words that already have a card, are left out. A word met once here, never
  * elsewhere in the series, and rare in the language (no rank, or past 20,000) is "fine to skip".
@@ -32,6 +32,8 @@ export interface WordFacts {
   lookedUpBefore?: boolean;
   /** The word has a card already. */
   hasCard?: boolean;
+  /** W60 (KNOW-21): recognisably the same word as in English. */
+  cognate?: boolean;
 }
 
 export interface Suggestion {
@@ -71,8 +73,8 @@ export function recursOf(here: number, series: number, watched: number): number 
   return round(1 - Math.exp(-(here + 0.5 * series + 0.1 * Math.min(30, Math.max(0, watched))) / 3));
 }
 
-export function learnableOf(options: { metBefore: boolean; lookedUp: boolean; long: boolean; hardScene: boolean }): number {
-  let value = (options.metBefore ? 0.9 : 0.7) + (options.lookedUp ? 0.1 : 0);
+export function learnableOf(options: { metBefore: boolean; lookedUp: boolean; long: boolean; hardScene: boolean; cognate?: boolean }): number {
+  let value = (options.metBefore ? 0.9 : 0.7) + (options.lookedUp ? 0.1 : 0) + (options.cognate ? 0.15 : 0);
   if (options.long) value *= 0.85;
   if (options.hardScene) value *= 0.9;
   return round(Math.min(1, value));
@@ -163,7 +165,7 @@ export function suggestWords(input: SuggestInput): Suggestion[] {
     const parts = {
       common: commonOf(facts.rank),
       recurs: recursOf(count, seriesCount, Math.max(0, (facts.watched ?? 0) - count)),
-      learnable: learnableOf({ metBefore, lookedUp: Boolean(lookedLines), long: isLong(headword, input.lang), hardScene: bestEase < 0.5 }),
+      learnable: learnableOf({ metBefore, lookedUp: Boolean(lookedLines), long: isLong(headword, input.lang), hardScene: bestEase < 0.5, cognate: facts.cognate }),
     };
     const skip = count === 1 && seriesCount === 0 && (facts.rank == null || facts.rank > SKIP_RANK) && !lookedLines;
     out.push({

@@ -28,7 +28,21 @@
 .volume-title { font-weight: 600; overflow-wrap: anywhere; }
 .volume .confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .edit-volume { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; width: 100%; align-items: end; }
+.manga-start [data-slot="file-input"] { width: auto; }
+.import-options { align-self: stretch; }
+.import-options [data-slot="collapsible-panel"], .models [data-slot="collapsible-panel"] { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+.import-options [data-slot="collapsible-panel"][hidden], .models [data-slot="collapsible-panel"][hidden] { display: none; }
 .storage { font-size: 13px; }
+.save-library { margin-bottom: 8px; }
+.save-library [data-slot="collapsible-panel"] { display: flex; flex-direction: column; gap: 8px; }
+.save-library [data-slot="collapsible-panel"][hidden] { display: none; }
+.save-library p, .save-outcome p { margin: 0; }
+.save-volume { grid-column: 1 / -1; }
+/* The drop area (ui-sdk gives it no look of its own): nothing until a file is dragged over the window,
+   then the whole window. */
+[data-slot="file-input"]:has(> [data-variant="overlay"]) { display: contents; }
+[data-slot="file-input-dropzone"][data-variant="overlay"] { display: none; }
+[data-slot="file-input-dropzone"][data-variant="overlay"][data-dragging] { position: fixed; inset: 12px; z-index: 50; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--accent-new); border-radius: 12px; background: color-mix(in srgb, var(--ui-background) 88%, transparent); }
 [data-slot="file-input-dropzone"][data-variant="overlay"] p { font-size: 18px; }
 
 /* ---------------------------------------------------------------- reading screen */
@@ -45,6 +59,7 @@
 .manga-text-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 12px; font-size: 13px; border-bottom: 1px solid var(--ui-border); }
 .manga-text-tools .job-progress { display: flex; align-items: center; gap: 8px; }
 .manga-text-tools .job-progress [data-slot="progress-track"] { width: 120px; }
+.manga-text-tools .other-language { display: flex; align-items: center; gap: 8px; }
 .manga-keys { margin-inline-start: auto; font-size: 12px; }
 
 /* The pages: they scroll inside the stage; the size of each page is set by the page (fit). */
@@ -127,10 +142,15 @@
 .models { display: flex; flex-direction: column; gap: 8px; }
 .model-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .model-row .model-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 320px; }
-.import-options { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; margin: 8px 0; }
 .volume-job { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* W54: the expression bracket and the due dot (lib/knowledge/marks.css) in the manga page's colours. */
 .mblock { --expr-plain: color-mix(in srgb, currentColor 40%, transparent); --expr-unknown: var(--m-fresh); --expr-learning: var(--m-learning); }
 
 /* W57 (LANG-54): a thin space between Japanese and Chinese words, fading as the text is known. */
 .show-text .mblock.mt-spaced .w + .w { margin-inline-start: var(--mt-word-gap, 0.3em); }
+
+/* W65: preparing with AI help (lib/ai/PrepareText.tsx) */
+.ai-prepare { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ai-prepare > [role="status"] { display: flex; flex-direction: column; gap: 3px; }
+.ai-prepare > [data-slot="progress"] { width: min(100%, 360px); }
+p + .ai-prepare { margin-top: 10px; }

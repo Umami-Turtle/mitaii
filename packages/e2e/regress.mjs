@@ -20,11 +20,13 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const E2E = fileURLToPath(new URL('./', import.meta.url));
 
 export const DEFAULT_SCRIPTS = [
+  'wave12-cjk', 'wave12-german', 'wave12-langs', 'wave12-popup', 'wave12-read', 'wave12-review', 'wave12-watch',
   'wave11-ai', 'wave11-depth', 'wave11-know', 'wave11-langs', 'wave11-library', 'wave11-manga',
   'wave10-manga', 'wave10-manga-ocr', 'wave10-mining', 'wave10-reader', 'wave10-review', 'wave10-subs',
   'wave9-dict', 'wave9-read', 'wave9-setup', 'wave9-watch',
   'wave7-know', 'wave7-lang', 'wave7-review', 'wave7-subs',
   'a11y', 'learner', 'sites', 'packs', 'ocr-pause',
+  'p1', 'data', 'media', 'audio', 'local-video', 'run', 'netflix-fake', 'ui-shots',
 ];
 /** Checks bound to a fixed port: wave10-mining's fake AnkiConnect needs 8765 (and its site 8764). */
 const EXCLUSIVE = new Set(['wave10-mining']);
@@ -60,7 +62,7 @@ const secs = (ms) => `${Math.round(ms / 1000)} s`;
 
 /**
  * Ports of lane `n`: never 8765/8764 (wave10-mining), 9333 or 6080 (checks run by hand). Checks that
- * start a server of their own put it next to the site's port (wave11-ai +100, wave11-manga +20).
+ * start a server of their own put it 100 or more above the site's port, each at its own distance.
  */
 const ports = (n) => ({ E2E_CDP_PORT: String(9400 + n), E2E_RDP_PORT: String(6100 + n), E2E_SITE_PORT: String(8771 + n) });
 

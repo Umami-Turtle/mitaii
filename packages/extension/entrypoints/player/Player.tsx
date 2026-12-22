@@ -20,6 +20,9 @@ import { sortFiles, subtitlesFor, unmatchedSubtitles } from '../../lib/local-vid
 import { parseMoment, type Moment } from '../../lib/local-video/source.ts';
 import { initialState, isMomentFile, partialPlayback, playerReducer, problemFromError, type PlaybackFacts, type Problem } from '../../lib/local-video/state.ts';
 import { DEFAULT_SETTINGS, loadSettings, type SessionState, type Settings, type SourceInfo, type SubtitleRole } from '../../lib/protocol.ts';
+import { displayKey, resolveKeys, SHORTCUT_INFO } from '../../lib/shortcuts.ts'; // W64
+import { loadWatching } from '../../lib/watching.ts';
+import { Listening } from './Listening.tsx'; // W64 (LISTEN-04, LISTEN-08)
 import { OnlineSearch } from '../subtitles/OnlineSearch.tsx';
 
 const NONE = 'none';
@@ -112,10 +115,15 @@ export function Player({ search = location.search }: { search?: string }) {
   const [dragging, setDragging] = useState(false);
   /** A moment whose file name did not match the file picked: offered "anyway". */
   const [otherMoment, setOtherMoment] = useState<Moment>();
+  /** W64 (LISTEN-08): the picture off (`?sound=1` from the library), the line on request. */
+  const [soundOnly, setSoundOnly] = useState(() => new URLSearchParams(search).get('sound') === '1');
+  const [showKey, setShowKey] = useState(displayKey(SHORTCUT_INFO.revealLine.key));
+  useEffect(() => void loadWatching().then((w) => setShowKey(displayKey(resolveKeys(w.shortcuts).get('revealLine') ?? SHORTCUT_INFO.revealLine.key)), () => {}), []);
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLHeadingElement>(null);
   const playerRef = useRef<LocalPlayer | undefined>(undefined);
+  const soundOnlyRef = useRef(soundOnly);
 
   const video = loaded.videos[index];
 
@@ -242,6 +250,7 @@ export function Player({ search = location.search }: { search?: string }) {
       trackLabel: (n) => translate('player.embeddedTrack', { n }),
     });
     playerRef.current = player;
+    player.session.overlay.setSoundOnly?.(soundOnlyRef.current);
     setSession(player.session.state());
     return () => {
       player.destroy();
@@ -251,6 +260,11 @@ export function Player({ search = location.search }: { search?: string }) {
     };
     // `settings` is read when the session starts; only `restart` decides when to start again.
   }, [ready, video, loaded, restart]);
+
+  useEffect(() => {
+    soundOnlyRef.current = soundOnly;
+    playerRef.current?.session.overlay.setSoundOnly?.(soundOnly);
+  }, [soundOnly]);
 
   // Size and height of the line change live, as on sites.
   useEffect(() => {
@@ -345,9 +359,14 @@ export function Player({ search = location.search }: { search?: string }) {
       )}
 
       <div className="player-body" hidden={!playing}>
-        <div className="stage" ref={stageRef}>
+        <div className="stage" ref={stageRef} data-sound-only={soundOnly || undefined}>
           {/* Captions in the file are drawn by mitaii's line, not the browser. */}
           <video ref={videoRef} controls controlsList="nofullscreen" playsInline />
+          {soundOnly && state.kind === 'ready' && (
+            <p className="sound-only-note">
+              <Rich text={t('practice.listen.stage', { key: showKey })} tags={KBD} />
+            </p>
+          )}
           {state.kind === 'loading' && <p className="stage-note">{t('player.loading', { name: state.name })}</p>}
           {state.kind === 'error' && (
             <div className="stage-note" role="alert">
@@ -419,6 +438,24 @@ export function Player({ search = location.search }: { search?: string }) {
               <h3 id="translation-heading">{t('subtitles.translationHeading', { language: languageName(settings?.nativeLang) })}</h3>
               <TrackList role="translation" state={session} onSelect={(id) => run(playerRef.current!.select('translation', id))} onFile={(file) => loadInto('translation', file)} />
             </section>
+
+            {video && state.kind === 'ready' && (
+              <Listening
+                file={video}
+                video={() => videoRef.current}
+                lines={() => {
+                  const overlay = playerRef.current?.session.overlay;
+                  if (!overlay || !session.subtitles) return [];
+                  const { offsetMs, ratio } = overlay.currentTiming;
+                  return overlay.currentCues.map((c) => ({ ...c, startMs: c.startMs * ratio + offsetMs, endMs: c.endMs * ratio + offsetMs }));
+                }}
+                lang={settings?.targetLang}
+                soundOnly={soundOnly}
+                onSoundOnly={setSoundOnly}
+                showKey={showKey}
+                open={soundOnly}
+              />
+            )}
 
             {unmatched.length > 0 && (
               <section aria-label={t('player.unmatched')}>

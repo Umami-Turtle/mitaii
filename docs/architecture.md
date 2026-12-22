@@ -534,7 +534,7 @@ Wave 5 (W28), after the owner's hand test (2026-12-15).
 
 - **Every downloaded voice is kept** until the learner removes it. The voices database (`lib/tts/store.ts`, `mitaii-voices` version 2) stores each file once by its SHA-256 (`blobs`), one record per downloaded voice (`downloaded`) and the voice each language uses (`voices`). Downloading makes the new voice the language's voice; `tts:use {voiceId}` switches to another downloaded one without the network. Files are shared by content, so Supertonic 3 downloaded for Japanese is at once downloaded for German (its own "I accept" is still asked before Use). Removing one voice (`tts:remove {lang, voiceId}`) deletes only the files no other downloaded voice (nor a running download) uses; the language then falls back to another of its downloaded voices, recommended first. Version 1 databases (one voice per language) are upgraded in place on open, without a download. A voice is recorded only after its last checked file, so an interrupted download never counts, and the next one fetches only the missing files. **Tested** with unit tests (`store.test.ts`, fake IndexedDB); details in `docs/offline-speech.md`, "Storage (W28)".
 - **Settings → Computer voices** (`lib/tts/VoicesSettings.tsx`, `VoiceChoice.tsx`, `voices.css`): a heading per language with what the play buttons use, then its voices as one list, the same row for a language with one voice. Each row: name, "Recommended", the state (Not downloaded, Downloading n %, Downloaded, In use: filled, with the row outlined), one line (what it is like, size, licence link), and its actions on the right (Download; Use; Test for the voice in use; Remove). Terms to accept sit under their voice with the restrictions collapsed; the full credit and its links sit under "About this voice" (ui-sdk Collapsible, kept in the page while closed). After Download, Use or Remove the focus goes to the row's first action, and a status line in the row says what happened. The total space the downloaded voices take is shown at the top. Strings: `lib/i18n/{en,locales/de}/voiceRows.ts`.
-- **The toolbar popup's footer** is stacked: the dictionary sentence and its Download button, then Settings, right-aligned. Before, they shared one row and Settings was pushed out of the 300 px popup (23–79 px past its edge with Japanese or Chinese not downloaded; German interface texts worst). Buttons in the popup wrap instead of growing past it. **Tested** in Chromium 159 and Firefox 162 with `packages/e2e/ui-shots.mjs`, which also fails when anything in the popup is wider than it.
+- **The toolbar popup's footer** used to push Settings out of the popup next to a long dictionary sentence. The popup was rebuilt in wave 12 (section 68); `packages/e2e/ui-shots.mjs` still fails when anything in it is wider than it.
 
 ### 41. The overlay on real sites: cross-site and dark frames, TTML by content, notes that add up
 
@@ -1307,7 +1307,7 @@ A page of its own, `manga.html` (`entrypoints/manga/`, React and ui-sdk), reache
 - CBZ/ZIP is read entry by entry (`lib/manga/zip.ts`): the central directory first (ZIP64 and UTF-8 names handled), then each page: stored entries are slices of the file (no copy), deflated ones inflated alone with fflate's `inflateSync`. fflate's worker mode is not used: the pages' CSP forbids `blob:` workers. A 300-page, 150 MB volume never sits in memory or in one transaction: each page is written on its own, with progress after each and Stop between pages; the volume record is written last, and pages of an import that did not finish are removed (`dropOrphans`).
 - EPUB comics (`lib/manga/epub-comic.ts`): the pictures of the spine's documents in spine order (`<img>` and SVG `<image>`), else the manifest's pictures; the book's language and `page-progression-direction` are taken.
 - PDF (`lib/manga/pdf.ts`): pdf.js (`pdfjs-dist`, Apache-2.0, already a dependency of the reader for READ-04) loaded only on this page. Each page is drawn to a JPEG at the size of its scan when the page is one picture (read from the operator list), else at 1600 px on the longer side, at most 2400.
-- CBR: unrar's own code is not openly licensed, and the open way to read RAR in a browser is libarchive compiled to WebAssembly, a large new dependency in a worker; no small decoder was found, so a CBR file is refused with "convert it to CBZ" (left to the owner: add such a decoder, or keep the message). MANGA-01 stays in progress for this.
+- CBR, CB7 and CBT: read with libarchive compiled to WebAssembly, in a worker started only for such a file (since W65; docs/manga-ocr.md 10.4).
 - Picture sizes are read from the file's header (PNG, GIF, BMP, WebP, JPEG; `lib/manga/image-size.ts`) without decoding the picture.
 - Storage: the library lists the space its pictures use and the space left (`navigator.storage.estimate`), asks for persistent storage when importing, and says whether the browser granted it.
 
@@ -1458,7 +1458,7 @@ Tracks without sentence punctuation (speech recognition) are left alone, since n
 
 **Replay the moment anywhere (PLAT-24, `lib/adapters/moment.ts`, `entrypoints/moment/`).** Sites whose address takes a time get it in the link: Vimeo `#t=`, Dailymotion `?start=`, Twitch videos `?t=1h2m3s`, Niconico `?from=`, the Internet Archive `?start=`, media files `#t=`. Every other page goes through the extension's `moment.html?u=…&t=…`. It stores `{url, seconds, at}` in `storage.session` under `moment:<tabId>` and replaces itself with the page. When the any-site content script attaches to a video, it asks the background (`subs:momentTake`, which removes the entry) and seeks once the video has metadata: only within 2 minutes, on the same page, and not when already there. Used by the review page's Replay the moment, bookmarked lines and the dictionary history.
 
-**Machine-made lines (ACQ-08, `machine.ts`).** Lines from speech recognition (`kind: 'asr'`) and from the picture carry a small tag before the line ("Auto", "Read"; the long form for screen readers) and a badge in the manager. The engine turns YouTube json3's `acAsrConf` (0–255) into a per-word `conf`. Where it is usable (10 or more words with one, at least 2 distinct values, fewer than 60% low) words under 0.5 are shaded. A card mined from a machine-made line gets `scene.machine`, and `scene.doubtful` when the line has a shaded word (W51 shows it on the card).
+**Machine-made lines (ACQ-08, `machine.ts`).** Lines from speech recognition (`kind: 'asr'`) and from the picture carry a small tag before the line ("Auto", "Read"; the long form for screen readers) and a badge in the manager. The engine turns YouTube json3's `acAsrConf` (0–255) into a per-word `conf`. Where it is usable (10 or more words with one, at least 2 distinct values, fewer than 60% low) words under 0.5 are shaded. A card mined from a machine-made line gets `scene.machine`, and `scene.doubtful` when the line has a shaded word (W51 shows it on the card). On the real automatic German track looked at in wave 12 (1,403 words, **Tested**) YouTube gave every word the value 0, so nothing was shaded there: the shading depends on what YouTube chooses to send.
 
 **Settings.** `subtitleTools` (`toolbox.ts`): silences, the map, vertical languages, shading, the notes view. They are set in the subtitle manager's Tools section (`entrypoints/subtitles/Toolbox.tsx`), with the number of fixes, Undo the last fix, Remove all fixes and Save the lines. Five keys joined the shortcut list (Shift+L, G, Shift+C, Shift+V, Shift+Enter), remappable like the others.
 
@@ -1774,20 +1774,20 @@ cover.
     it does not count reviews already done today.
 - Reading ahead of playback (section 51, W39): only the video's tab in front was measured for timing; in a background tab or picture-in-picture the copy slows to what the page's timers allow (lines were still exact in a background tab in the hidden test window, picture-in-picture not checked). Lines can show up to about 0.17 s before they appear (a change is put halfway between two frames 0.2 s apart, and Chromium's drawn frame runs up to 2 frames ahead of its clock at 8×). On MSE sites it can only read as far as the site has buffered (YouTube kept 27–75 s). MSE in a worker and protected video are left to live reading. A page can see and fake the page-world bridge events (as with the Bilibili adapter's bridge): at worst it stops reading ahead or hands in wrong times for pictures the extension reads itself. The tee keeps up to 24 MB per video buffer for 30 s on every MSE page before the content script answers, 96 MB while reading ahead. Not checked: a whole real episode, seeking far on YouTube, an advert being read, several videos in one page.
 - Watching tools (section 53, W44): a bookmark keeps no picture or sound (made into a card on the cards page, it has the line only); bookmarks are not in backups or the export yet. Listening misses are counted but nothing shows them yet. The easier-to-read font depends on what the system has installed. Shift-drag needs a mouse or pen with Shift (no touch way yet). A line read from the picture that changes its text while the panel is open still closes the panel (it is a different line then).
-- The dictionary page (section 55, W45): imported dictionaries are searched by headword and reading only, not by meaning, and a pattern starting with a wildcard skips them; a leading wildcard on the Japanese pack takes about 110–150 ms. Lookups made before version 0.2.2 are not in the history (their events hold no sentence). Firefox did not open the link-out tab from a scripted click in the test (a click with no user gesture); the address and the video's playing were checked, and Chromium opened the tab. The Esc order in the overlay and in page lookup (nested lookup first) is in the code but was run in a browser only on the dictionary page.
+- The dictionary page (section 55, W45): (meaning search and leading wildcards in imported dictionaries: since W65, last sections.) Lookups made before version 0.2.2 are not in the history (their events hold no sentence). Firefox did not open the link-out tab from a scripted click in the test (a click with no user gesture); the address and the video's playing were checked, and Chromium opened the tab. The Esc order in the overlay and in page lookup (nested lookup first) is in the code but was run in a browser only on the dictionary page.
 - The reader (section 56, W46): books and texts live in their own database `mitaii-reader` and are not in backups or the export yet. Cards from the reader keep the paragraph as `Scene.context`, but the review page does not show it yet, and a card's source address is the reader page of this browser profile (it opens nothing after a restore elsewhere). Vertical text scrolls only; there is no paged view. Furigana a book gives are used only for Japanese. HTML and Markdown files were read in unit tests; in the browsers only pasted text, a `.txt` file and EPUB books were opened. The 300 KB timing is from a hidden window on one machine.
 - The reader, wave 10 (section 57, W52): since wave 10 the books are in backups and the export, and there is a paged view; the review page still does not show a card's paragraph (READ-22). The analysis of a whole text runs on the reader page while it is open (it goes on where it stopped the next time the text is opened), not in the background script. Readability can still pick the wrong part of an unusual page; the learner then gets the page's whole text. PDFs: scans are refused (no text recognition), multi-column pages come out in the order the file stores their text, and only generated horizontal PDFs were opened (no vertical Japanese PDF was tried). Reading aloud was checked in the browsers with a stand-in device voice, not a real one, and a built-in voice's word timing is an estimate. A downloaded backup file carries at most 300 MB of books (the export carries all). That Firefox keeps the right-click items when its event page is restarted is **Assumed** (they are made again at every browser start).
-- Manga (section 58, W48): CBR files are refused (convert to CBZ); pictures are not in backups; the page is read from pictures only through W49's module (Japanese only); sound effects and side text are treated like bubbles when a source gives them; the strip view loads text for the pages near the screen only, so bubble keys there move through those pages.
+- Manga (section 58, W48): pictures are not in backups (“Save the library” writes them as files, docs/manga-ocr.md 10.5); the page is read from pictures only through W49's module (Japanese only); sound effects and side text are treated like bubbles when a source gives them; the strip view loads text for the pages near the screen only, so bubble keys there move through those pages.
 - Reviews, wave 10 (section 59, W50): the optimiser's thresholds (400 reviews, monthly) and every threshold for listening (14 days), gaps by ear and production (21 days) and retiring (180 days, 12 meetings in 3 sessions) are **Assumed**. Typed answers are browser-checked in German only. The voice fallback for book and manga cards is not browser-checked (no voice in the test profile). Pattern cards depend on the engine's words: 他把门关了 reads 把门 as one word, so 把 is not found there. Retiring, pattern cards and the level starter deck are unit-tested but not yet browser-checked. Starter cards have no example sentences (SRS-32). The silent exposure nudge (SRS-17) is not built; its setting is reserved in `ReviewSettings` but not shown.
 - Reading manga pages (section 61, W49): Japanese text comes out at 6.2 % character errors on the synthetic vertical pages; manga-ocr read the same bubbles at 0.1 % given their boxes but is 117 MB more and is not used (owner decision, docs/manga-ocr.md). About half of the furigana readings are found, small kana in them are often read as large ones. On real lettering (Pepper&Carrot) hand-drawn sound effects, signs and notes are mostly not found, and two bubbles side by side can be joined into one block. One thread only (extension pages are not cross-origin isolated); WebGPU not tried; the worker's memory was not measured.
 - The subtitle toolbox (section 62, W53): a fix is found again by its line's start time and text, so it does not carry to another file of the same episode whose times differ by more than 20 ms (the manager counts it as missing). A split falls at the playhead only when the video is paused inside the line; otherwise the time is shared by characters. The difficulty map counts the words the overlay shows as unknown, so it is empty until the lines are analysed and changes as words are learned. Skipping silences goes by the subtitle lines: speech without subtitles is skipped as quiet. In mitaii's fullscreen of a bare video, a site's own controls drawn outside the video are left behind. The protected-video note was tried with ClearKey on a local page, not on a real Widevine site; the address time formats of Vimeo, Dailymotion, Twitch, Niconico and the Internet Archive were not tried on those sites; the machine-made tag and shading were not checked in a browser on a real automatic YouTube track.
-- Manga, wave 11 (section 65, W59): manga-ocr reads one block at a time on one thread, about 1.2 s a bubble on top of the page reader; its decoder has no key-value cache (MANGA-21). Furigana right next to a bubble's outline are read as a column (MANGA-22). A scanned PDF takes the learned language. Pictures are still not in backups (MANGA-17, MANGA-20).
+- Manga, wave 11 (section 65, W59): manga-ocr reads one block at a time on one thread, about 1.2 s a bubble on top of the page reader; its decoder has no key-value cache (MANGA-21). Furigana right next to a bubble's outline: a third of the readings are still not right (docs/manga-ocr.md 10.1). A scanned PDF takes the learned language. Pictures are still not in backups (MANGA-17, MANGA-20).
 - German, Japanese and Chinese in depth (section 66, W57): pitch accent covers 15 % of the Japanese
   pack and 59 % of the 5,000 most frequent words (what Wiktionary has; reading it again needs
   `mitaii-pack fetch-pitch`, about 40 minutes). The tagger is rules, measured on lines written with
   them (not a held-out set); it cannot split what the tokeniser joins (一日中, 四月一日) and covers
-  only the homographs and polyphonic characters it names. Furigana decide a reading in the reader;
-  the engine's `analyzeWithReadings` is not used by any subtitle source yet (LANG-64). Chinese stroke
+  only the homographs and polyphonic characters it names. Furigana decide a reading in the reader
+  and, since W61 (section 71), in subtitles (LANG-64). Chinese stroke
   order is under the Arphic Public License (owner decision pending, docs/data-licences.md). Word
   spacing is measured per line, so two lines next to each other can have different gaps; its 60 % and
   90 % thresholds are Assumed. `learnability` is exported but not yet used by W51's value score or
@@ -1816,7 +1816,8 @@ kaikki.org file is read while it downloads, straight from `curl`, so nothing is 
   as the reading, Wiktionary's romanisation (Arabic, Thai, Persian, Hebrew) as the `roman` fact,
   and the Commons recordings;
 - a frequency rank from wordfreq: the large list for Spanish, French, Russian, Arabic; only the
-  small list exists for Korean (fewer words ranked); none for Thai, whose entries have no rank.
+  small list exists for Korean (fewer words ranked); none for Thai (W62: ranked by the
+  Thai National Corpus since wave 12, section 73).
 
 Every key is stored under the language's normalised form (`normalize::key`), which is what the
 analyser looks text up under. The tier these packs give is **Good**: the engine's single source of
@@ -1880,7 +1881,7 @@ works (`splitWordsIn`).
 
 **Several languages (LANG-12).** Knowledge, cards and stats were already per language. New:
 `lib/language-switch.ts` keeps "your languages" (switched to before, or with cards due), most
-recent first. The toolbar popup shows them as one-click buttons with what is due in each, and
+recent first. The toolbar popup lists them in its header with what is due in each (section 68), and
 `Alt+Shift+L` (`switch-language` command) moves to the next. The popup also looks at what is on
 screen (the shown subtitle track's language, or its lines guessed, else the browser's
 `tabs.detectLanguage` of the page) and, when it is another language mitaii offers and not the
@@ -1915,3 +1916,383 @@ the tiers in the list; the same Arabic in the reader page, right to left with it
 romanisation, its title in the right order). **Documented**: the romanisation standards
 (docs/data-licences.md), the kaikki.org and wordfreq licences. **Assumed**: the CEFR and TOPIK level
 sizes; Hebrew, Persian and Urdu behave like Arabic (same `dir`, no packs built to try them).
+
+### 68. The toolbar popup: the page first, tiles by use, one search (UX-08, UX-14)
+
+**Why.** Every wave added a full-width button to the popup, used or not. It had become a tall list in
+which the thing the learner came for was rarely first. The popup now answers, in this order: what can
+I do on this page, what is due, and where do I want to go.
+
+- **Parts** (`entrypoints/popup/`): the header (language, settings), `PageCard` (the page in the tab),
+  the two switches people change while watching, reviews (a button only when cards are due), at most
+  one suggestion (`Notices.tsx`), the search (`Palette.tsx`) and the page tiles (`Places.tsx`).
+- **One action per page.** `site.ts` looks at the tab's frames and decides what the card offers: turn
+  mitaii on here, the subtitles of this video, or “Read this page”. Rare actions are in the card's
+  “…” menu and in the search.
+- **Order by use** (`lib/places.ts`). Each time a page is opened from the popup its score grows by
+  one; scores halve every 14 days. Three tiles are in front, the rest behind More. The order is
+  stable: a page comes to the front only with 1.3 times the score of the least used front tile (and
+  not for a single opening), and takes exactly that tile's place; the others do not move. The scores are kept in `storage.local` (`popup:usage`), never sent, and the
+  default order is used when storage fails. The half-life and the margin are **Assumed** values.
+- **Search.** The popup searches pages and actions at once and asks the background for dictionary
+  words (`dict:search`). Settings come from `entrypoints/options/search/sections.ts`, the index the
+  settings page uses itself; it holds no components, so the popup does not load the settings page.
+- **Links to a setting**: `options.html#<section>/<setting>` opens the tab and marks the row.
+
+### 69. Watching, wave 12: signs, speakers, sync by listening, dubbed sound, getting ready, accounts, players (W63)
+
+**Lines that are not the spoken line (SUB-23).** The engine gives a cue of a styled file a `role` (`sign`,
+`song`) and a `place` (alignment, or the point `\pos` names, as shares of the picture), from the style's
+alignment, its name and the override tags; karaoke times become `words`. `lib/overlay/aside.ts` splits
+them off before anything else sees the lines, so they are never analysed as speech, counted or skipped to.
+`SignsLayer` draws them inside the picture (not the video's box: bars at the sides are left out) and moves
+one that would cover the line. A file of nothing but songs keeps them as its lines. `LineTimes` finds every
+line playing at a moment; lines sharing 400 ms or more are shown together, the one that started last as
+the main line and up to two others above or below it in the file's order. Pointing at a word of another
+line makes that line the main one while it plays.
+
+**Times inside a line (ACQ-09).** `lib/overlay/spoken.ts` maps the track's timed words onto the text. The
+word being said is marked when asked for (off by default), always in a song that is the line. Card sound
+and clips end with the last word, since an automatic caption stays up until the next one comes.
+
+**Do these subtitles fit? (ACQ-22, ACQ-23)** Two ways, the first that applies:
+
+1. *The site has a track of its own, in any language*: compared at once with `align` (section 62 and
+   before), fixed only when convincing.
+2. *It has none*: `lib/watch/sync.ts` listens while the video plays. It takes the sound of the last
+   seconds from the buffer card sound comes from, the engine's small voice detector finds the speech, and
+   `checkHeard` (`crates/mitaii-core/src/subtitles/heard.rs`) asks at which single offset, and at which of
+   three frame-rate ratios, the lines fall on the speech and the gaps on the silence. The measure is the
+   correlation of "a line is up" and "someone speaks" over the time heard; it acts only with 30 s of
+   speech, 12 lines, a correlation of 0.5 and no other offset within 0.2 of it.
+
+A fix is announced ("2.3 s late; fixed") with Undo, remembered with the file, and undoing it stops the
+listening. After a first good answer only the last minutes are compared, so a file for another cut is
+noticed at the cut and only the lines from there on move. A gap of up to 15 % in a stretch of sound (a busy
+computer) counts as silence; a stretch with more missing is left out. Firefox reports the video's position
+unevenly, which cuts the sound into bits of a tenth of a second at double speed; `lib/watch/unbroken.ts` joins
+them again before the detector hears them. `session:state` says how much was heard. After about eight minutes without any fit it says
+once that the file seems to be for something else. Nothing is recorded or sent, and playback is not touched.
+Protected video, and cross-site video without CORS, cannot be heard.
+
+*Measured on made-up tracks* (speech and lines with uneven gaps; 1,000 files for something else, 200 right
+ones for each of four shifts, and the PAL ratio):
+
+| Heard | Right files fixed | Off by more than 400 ms | Wrong files "fixed" |
+|---|---|---|---|
+| 1 min | 8 of 200 | 0 | 0 of 1,000 |
+| 1.5 min | about 147 of 200 | 0 (worst 153 ms) | 2 of 1,000 |
+| 2 min | 197 of 200 | 0 | 0 of 1,000 |
+| 3 min and more | 200 of 200 | 0 | 0 of 1,000 |
+
+After eight minutes 191 of 200 files for something else were called that, and none of 200 right ones. The
+numbers are for made-up timing, not for films: music and noise under speech make the detector worse, which
+delays an answer. In the browsers the check hears real (synthesised) speech.
+
+**Dubbed sound (ACQ-14).** A dub is spoken at the times of the original, so listening cannot tell it from
+the original; the names of the sound tracks can. `lib/watch/dubbed.ts` knows two cases, each noted once per
+title: the video plays in another language although it has sound in the one being learned, and the sound is
+a dub while the subtitles are a separate translation (closed captions and automatic captions are written
+from the sound, so they are fine, and offered). Sound tracks are read from YouTube's player response and
+from Video.js; other sites get no note.
+
+**The map on the site's bar (SUB-82).** `lib/overlay/site-bar.ts` puts the strip of section 62 inside the
+progress bar of YouTube, Video.js or Plyr: three pixels, no clicks, gone with the setting and in adverts.
+It is drawn only when it says something (`telling`): at least a sixth of the lines have to be clearly easier
+than the hardest, since to a beginner nearly every line is hard and the bar would only show where people talk. The strip
+above the line stays, for the players whose bar is not known.
+
+**Listen-first by kind (SUB-79).** Songs (by role, style name or ♪) and sounds show at once while speech is
+held back; the translation is held with its line, or not ("hold the translation too"). A song shown at once
+does not count as heard before it was read.
+
+**Getting ready (DISC-03).** `lib/overlay/ready-offer.ts`: at the start of a video of four minutes or more
+with five or more new words, in the first half minute, while it waits or until its first line. It never pauses and never takes the
+keyboard. Accepting pauses the video (asked for), opens the priming of section 64 on this video's lines and
+goes on at the return if it was playing. Declining for a series is kept per title.
+
+**The video chosen (SUB-68).** `lib/adapters/video-memory.ts` keeps a description of the video chosen on a
+page with several (file, id, poster, length, surrounding elements, heading, place) and takes the best match
+on the next visit only when it clearly beats the second; otherwise the usual choice applies.
+
+**A site that stopped (PLAT-12).** `lib/watch/site-health.ts` keeps, per site, whether its last twelve titles
+came with subtitles (no titles, only a short hash to recognise a reload). After two misses in a row on a site
+where at least four fifths had them, one note a day at most: "Probably our fault, not yours", with what to
+try. A YouTube video without captions does not count; only listed ones that fail to load do.
+
+**Players with their own lists (SUB-75).** `lib/players.ts` asks Video.js (which takes the page's `<track>`s
+away) and ArtPlayer (one file at a time; the other languages are in the page's menu,
+which gives names and no codes: `namedLanguage` knows a language's name in its own words, English and German).
+Plyr leaves its captions
+in the browser's own tracks, and hls.js and Shaka read theirs from a manifest mitaii reads as well, so they need
+no adapter. Bitmovin is commercial and its instances cannot be found from a page: not built.
+
+**The OpenSubtitles account (ACQ-25)** and what is left of the day: docs/subtitle-sources.md, "Policy".
+
+### 70. Reviews, listening and progress, wave 12 (W64)
+
+**Example sentences for starter cards (SRS-32).** `scripts/examples.ts` picks short Tatoeba sentences for the
+common words of a pack, marks the word with the engine's own analysis, and writes `examples.json` (sentences
+and English), `examples-<language>.json` (other meaning languages) and `examples.audio` (recordings that may be
+passed on). The release step lists them as *extras* of a pack, so older versions of mitaii neither download nor
+count them. `lib/packs/extras.ts` fetches them when a starter deck is made and keeps them with the pack; when
+there are none, the cards hold the word alone as before. The author is on the card (`Scene.credit`). The files
+name words by their item keys: **make them again whenever a pack is rebuilt.**
+
+**Questions.** *Dictation* (SRS-33, opt-in) is a kind of question from the day the ear questions start; the
+suggested answer follows the card's own word, and the line's other words count as caught or missed by ear once.
+*Guess first* (DICT-13, opt-in) takes its wrong choices from words of the same part of speech and frequency
+whose meanings share no word with the right one; it is offered in reviews and in Study mode, never in Watch mode.
+
+**By ear (KNOW-27, LISTEN-02).** A title's by-ear share is the rule of the engine's `title_scores` on the
+corpus index's counts (`lib/library/by-ear.ts`), always worded as an estimate. Words missed at least twice are
+on the progress page; their lines are practised in the library's drills (`#drills=missed`), those with their own
+sound first, then lines a computer voice reads.
+
+**Measures of a title**, all from the corpus index, which now keeps the lines' times:
+
+| What | Rule | Status |
+|---|---|---|
+| Speed (LISTEN-07, `pace.ts`) | median words (characters for ja, zh, th) a minute over 20 lines or more; fast or slow is 15 % off the learner's own other titles, three at least; a comfortable but fast title is labelled a stretch | thresholds **Assumed** |
+| Ready (DISC-15, `nearness.ts`) | unknown words, most frequent in the title first, until 95 % of its running words are known | 95 % **Documented** (Webb & Rodgers 2009) |
+| Understood now (DISC-11) | lines of a video watched again whose words are all known now and were not at the first watching | needs the two watchings in the log |
+| Level (DISC-16, `level.ts`) | known words against the usual size of each CEFR, JLPT, HSK or TOPIK level | sizes mostly **Assumed**, said on the page |
+
+There is no table of "normal" speeds: subtitle times include pauses, so every title would look slow.
+
+**Listening.** *Condensed audio* (LISTEN-04, `lib/local-video/condense*.ts`): for a video file opened in the
+player, the subtitle lines with a little room around them, neighbours joined and pauses of 0.4 s between; the
+sound is read in the browser (up to 90 minutes and 1.5 GB), encoded as Ogg Opus where the browser can and WAV
+otherwise, and saved with its lines as subtitles. Streaming sites are left out, as their sound cannot be read. *Picture off* (LISTEN-08) hides the picture and the line; the reveal key shows the line being said. *Say it after*
+(LISTEN-05, `lib/library/recorder.ts`): the recording lives in the page's memory only and goes with the next
+one; saving it is the only way to keep it.
+
+**A sentence of one's own (OUT-01).** At the end of a session one closed line offers up to three words
+remembered in it, shaky ones first. With AI help on, `ai:checkSentence` sends the word, its short meaning and the
+sentence through the same limits as every request (`lib/ai/sentence.ts`); the answer is labelled AI. When it says
+the word was used well, that counts as one plain meeting with the word (`exposure`), once per word and session.
+It is not a review answer and never makes a word known by itself. Without AI help only the word's presence is
+checked, and nothing is counted.
+
+**Calm pages.** The review page's footer keeps Undo and Edit; the rest is under "More" with its keys unchanged,
+and trimming the sound is behind "Adjust the sound". The library's filters, forms and per-title actions, and the
+progress page's forms, are one step away.
+
+### 71. Japanese and Chinese in depth, wave 12 (W61)
+
+**Which reading (LANG-59).** `lang/zh_poly.rs` holds a small table for each of 317 characters with several
+readings: log-linear weights for the characters and words beside it, learned when the pack is built
+(`mitaii-pack/src/polyphones.rs`) from CPP's training part, Wiktionary's examples with pinyin and Tatoeba's checked
+pinyin, always in the same order, so the same sources give the same pack. The table travels in the pack; an engine
+without it, or an older pack, falls back to the rules of section 66. The hand-written rules come first only where
+grammar decides (得, 地, 了, 着, 还, 长, 只 …). Measured on 167 marked characters written down **before** the work and
+not changed since (`tests/tagger/zh-polyphones.txt`): 80 % with the old rules, 87 % with the tables.
+
+**Written another way (LANG-41, LANG-39).** `lang/ja_normal.rs` finds the plain word behind half-width kana, old
+kana and characters, repeat marks (々, ゝ), drawn-out speech (すっごーい), rough speech (うるせえ, やべえ) and stammering
+(だ、だめ). The line's text and the token's offsets never change; the token carries `written { kind, word }`, its
+item is the plain word's, and the popup says so. A spelling the dictionary lists itself wins. For Chinese the same
+field says "said twice" (看看, 高高兴兴), "or not" (能不能) and "with 儿" (哪儿), each counted as the plain word:
+**their item keys moved from the doubled form to the plain word.**
+
+**Joined words.** `lang/zh_words.rs` joins verb and object that stand apart (洗了个澡 is 洗澡) as one expression;
+`lang/ja_joins.rs` joins what the tokenizer cut (おにいちゃん, 二人, set phrases). Numbers with a counter are joined
+only when the reading is not that of the pieces.
+
+**Register and region (LANG-39, LANG-14).** The tag sits on the meaning it belongs to: JMdict's own marks and
+dialects, and CC-CEDICT's bracketed labels ("(coll.)", "(Tw)", "(literary)"), which `register.rs` moves out of the
+meaning's text; "Taiwan pr." becomes the fact `twReading`. `lib/lang-details/cjk.ts` draws the notes and holds the
+plain verbs behind keigo (召し上がる: 食べる・飲む), which JMdict does not name. mitaii 0.2.1 shows an unknown tag as its
+short code and ignores the fact, so new packs work there.
+
+**Readings from the file (LANG-64).** `subtitles/ruby.rs`: ruby in WebVTT and TTML, furigana lines of ASS, and
+`漢字(かんじ)`. The cue keeps the characters and a list `ruby` of base and reading, as text rather than places, because
+lines are still cleaned, split and joined; `lib/lang-details/ruby.ts` finds them again in order and passes them to
+`analyzeWithReadings`. In brackets only hiragana behind kanji counts, never a noise or a name. ASS furigana are used
+when there are as many as groups of kanji in the line; otherwise they are dropped, not guessed. Cues the browser
+parsed itself (a page's own `<track>`, a local video) go through `cueLine()` in the same TypeScript file.
+
+**Look-alikes (DICT-23)** are computed from the stroke data when the pack is built (`lookalikes.rs`): strokes in
+writing order running nearly the same way, at most one more or less. They are in the stroke files (`l`).
+
+**Writing (SRS-19).** `lib/lang-details/writing.ts` compares a drawn line with the printed stroke: ends, direction,
+bends and place, forgiving about size and position; its tolerances are **Assumed**. Two misses show the stroke.
+`WritingPractice` calls `onDone({ strokes, misses, shown })`, all a review card would need. "Show this stroke" steps
+through with the keyboard and says where each stroke starts and goes.
+
+**Tones and pitch (LANG-58, LISTEN-06).** `lib/library/tone-words.ts` lists words with recordings of people on
+Wikimedia Commons (Lingua Libre; CC0, CC BY, CC BY-SA). They are not bundled: they play from Commons, only when word
+recordings are allowed online, with the speaker and licence shown. Otherwise an installed voice speaks and the page
+says so. Words with devoiced vowels, several accents, or no accent of their own (particles) are left out. Patterns
+the learner gets wrong come up more often; the counts are in `toneDrill` in the browser's storage.
+
+**Spacing (LANG-54, LANG-40).** `followWordSpacing` keeps an open reader or manga page in step with the setting;
+before, bubbles drawn before the setting was read kept gaps although "Never" was chosen. Japanese in kana alone (8
+kana or more, no kanji) keeps the full gap on "Fade as you learn" however much is known.
+
+### 72. Reading, pictures and dictionary search, wave 12 (W65)
+
+Manga, scans, screenshots, CBR and "Save the library" are in docs/manga-ocr.md, section 10.
+
+**Searching imported dictionaries (DICT-18, DICT-32).** An import now also writes one index record per dictionary
+(`lib/dictionaries/word-index.ts`): the words of its meanings, sorted, with the rows they are in, and every
+headword with its reading as one text. Meaning search and patterns that start with a wildcard read that record
+instead of every row; a dictionary imported before gets its index at its first search. A made-up dictionary of
+400,000 rows has an 18 MB index and answers a meaning in 1–67 ms. The language pack answers leading wildcards by
+scanning its word list as one text instead of walking the automaton: on the Japanese pack, native, `*食べる`
+358 → 7.9 ms, `*語` 284 → 5.7 ms, `*たべ*` 297 → 11.7 ms.
+
+**AI help for a chapter or a volume (AI-17).** `lib/ai/text-senses.ts` cuts paragraphs and bubbles into sentences
+and hands them to the same batch as a video's lines (estimate, spending limit, Stop, cache). While someone reads,
+nothing is asked: a word takes its meaning from the answers kept on the device (`cachedOnly`) or shows the
+dictionary alone.
+
+**A translation beside the text (READ-14).** `lib/reader/parallel.ts` matches the learner's own copy of a
+translation chapter by chapter, then paragraph by paragraph, by length (Gale & Church 1993) and by what stays the
+same in both: numbers, names, headings, questions, quoted speech. 2,000 paragraphs take under 2 s. Or each
+paragraph is translated by the AI service, after the same estimate. It stands blurred beside or under each
+paragraph and shows when pointed at or with W. It is kept as files of the book, so backups carry it, and it is
+marked `data-parallel`, which the word analysis and the paragraph numbering pass over.
+
+**A Chinese book's own readings (READ-23).** `<ruby>` with pinyin or zhuyin is read character by character and
+chooses the entry with that reading, as furigana does. The word's item stays its written form: 行 is one item
+however it is read.
+
+**Web addresses (READ-26, READ-17, READ-15).** Everything goes through `lib/reader/fetch-page.ts`: one page per
+thing asked for, with the browser's permission for that one site asked in the click that needs it, never at
+install. A link's right-click menu and the paste box open the article an address leads to. A chapter page of
+Syosetu, Kakuyomu or Chinese Wikisource becomes a chapter of its novel (`lib/reader/novel.ts`); the next one is
+fetched only by "Get the next chapter". Feeds (`lib/reader/feeds.ts`: RSS 2.0, RSS 1.0, Atom, or the feed a site's
+page names) are fetched only when added or by "Look for new articles". Articles are ordered by the share of known
+words in their title and preview, by the same count as a book's; under 12 words nothing is claimed, and the page
+says that the share comes from the preview.
+
+**Taking things along (READ-25, DICT-33).** Highlights and notes go out as Markdown or CSV, or as sentence cards:
+one card per sentence, its highlights marked, its notes on the back. The lookup history goes out as CSV, into
+backups, and into word cards for several chosen lookups at once: one card per word, with the sentence and moment
+of its newest lookup. Every such group of cards has one Undo.
+
+### 73. Spanish, French, Russian, Korean, Arabic and Thai in depth, wave 12 (W62)
+
+**Where the knowledge lives.** The packs of the six languages have a sixth part after the five old sections: the
+grammar (`crates/mitaii-core/src/grammar.rs`; written by `mitaii-pack/src/{forms,word_facts,usage}.rs`). It holds
+inflection tables shared by all words that inflect alike, facts per word (gender, aspect and partner, root, hanja,
+classifier, compound parts) and usage counts. Its length stands in a header field that was reserved before, so
+engine 0.2.1 reads a new pack and passes over the grammar, and the new engine reads an old pack as one without.
+Both were run on the hand-checked sentences: old packs with the new engine score higher than before (table below),
+new packs with the old engine score the same or slightly higher (Korean 72.5 % for 70.6 %).
+
+**Choosing a reading.** `lang/deep.rs` asks the language's module (`lang/{es,fr,ru,ko,ar,th}.rs`) for every way to
+read each word, with a cost; `lang/context.rs` picks the cheapest path through the line (Viterbi) from the usage
+shares and the table of parts of speech. Each reading carries what form it is as a code ("impf.sbj.1s",
+"gen.sg", "past+formal"), never as text: the extension says it in the learner's language
+(`packages/extension/lib/lang-details/grammar.ts`, strings in `lib/i18n/*/grammar.ts`).
+
+- **Spanish, French:** pronouns split off verbs (dámelo, donne-le-moi), elided words on their own (l’ + école),
+  phrases whose verb is inflected (je m’en vais: s’en aller).
+- **Russian:** cases that look alike are all listed; stress and ё from the tables.
+- **Korean:** endings and particles are undone by rule, irregular stems included. The item is the dictionary form.
+- **Arabic:** و ف ب ل ك س ال أ before a word and pronouns after it are cut off when the rest is in the dictionary;
+  vowels come from the tables, and the romanisation is made from the vowelled form.
+- **Thai:** the cut with the most likely words (counts of the Thai National Corpus) wins. Syllables and tones come
+  from Wiktionary's Paiboon spelling; for words without one a speller speaks only where its rules are certain.
+
+**In the line.** `Token.marked` is the word with stress or vowels, shown while the word is not known
+(`overlayWords.wordMarks`, on by default); `Token.tones` of Thai has one number per syllable and uses the four Chinese
+tone colours: high as the first tone, rising as the second, low as the third, falling as the fourth. The marks are not in the
+line's own text, so the pointer's place is counted without them (`plainOffset`).
+
+**Meanings.** Wiktionary nests narrow meanings under general ones. The builder used to keep the narrow ones only, so
+كتب began with "to draw (figures)"; for these six languages the general meaning is now a sense of its own in front, unless
+it is a heading or a note (`general_meaning` in `wiktionary.rs`). A meaning too long for the quick popup loses what stands
+in brackets before it is cut.
+
+**Measured (Tested, 2026-12-22).** 100 Tatoeba sentences per language, checked by hand by W62; right means the right
+word and part of speech, for Thai the right cuts. The key was written before the rules, but with the old engine's
+output in view, and the errors were read while the rules were improved: this is not a held-out measure.
+
+| | wave 11 | old pack, new engine | wave 12 | pack before | now |
+|---|---|---|---|---|---|
+| es | 86.6 % | 89.0 % | 97.2 % | 8.6 MB | 12.6 MB |
+| fr | 77.6 % | 87.4 % | 97.9 % | 10.3 MB | 14.1 MB |
+| ru | 89.9 % | 96.0 % | 98.6 % | 9.5 MB | 12.8 MB |
+| ko | 70.6 % | 84.9 % | 92.7 % | 3.6 MB | 4.1 MB |
+| ar | 80.5 % | 88.2 % | 94.3 % | 4.4 MB | 8.0 MB |
+| th | 96.8 % | 96.8 % | 97.7 % | 2.7 MB | 3.4 MB |
+
+The Arabic romanisation equals Wiktionary's for 39,376 of 40,000 table forms (98.4 %). The Thai speller speaks for
+7,030 of 20,926 words and agrees for 6,786 (96.5 %).
+
+**Load (Tested, 2026-12-22, busy machine).** From a stopped engine to the first line read: 37–186 ms in Firefox, 41–90 ms
+in Chromium (Spanish 71/81, French 130/86, Russian 103/68, Korean 37/42, Arabic 186/90, Thai 62/41). The browser's
+memory grew by 2–25 MB per dictionary; two of the twelve readings fell instead, because the browser freed other memory at
+that moment, so take it as a rough size. In Node, old and new packs differ by 1–4 MB.
+
+**Korean analyser.** lindera's ko-dic is Apache-2.0 but 19.9 MB zipped and 85.6 MB unpacked, against a 4.1 MB pack, so
+own rules were chosen on size. Its accuracy was not measured.
+
+**Regression set (ENG-12).** `crates/mitaii-core/tests/regression.rs` runs 300 Tatoeba sentences for each of the nine
+languages through the packs and compares them with the analysis recorded last; more than 2 % changed words fail the
+test. The hand-checked sentences are run too, and their score may not fall. A third test asks that
+the words of Russian, Korean, Arabic and Thai keep their romanisation, marks and tones. Rebuilding a pack or changing a rule on
+purpose: read the printed differences, then record again (the command is at the top of the file).
+
+**No line may stop the engine.** Captions are cut anywhere, and a line that ended in a preposition ("Кто за?") once
+crashed the Russian rules. 152,846 Tatoeba sentences of the six languages were run whole and in three cut-off
+versions each (571,384 lines) without a crash. The regression test cuts every
+third of its sentences at each word and runs the pieces, for all nine languages.
+
+**Still missing.** Spoken Arabic dialects; which case a Russian form is where several look alike; Korean words with
+several meanings (들어: 듣다 or 들다); names in Thai; stress and vowel marks in the reader.
+
+### 74. German in depth, wave 12 (W60)
+
+**Words written alike (KNOW-15).** The pack builder keeps two Wiktionary blocks apart when they are two words
+for a learner: nouns with another gender or plural and no meaning in common, verbs with another past
+(`german_words.rs`, `Signature::same_word`). The commoner one keeps the plain key, so nothing changes for most
+words; the others carry what sets them apart: `See|noun|f`, `Bank|noun|f:Bänke`, `umfahren|verb|fuhr um`. Which
+is the main one is counted from Tatoeba and written down for the common ones in
+`data/german-homographs.tsv`, so that a key never changes hands between two builds.
+
+`lang/de_context.rs` says which is meant in a line: the article, the adjective's ending, the preposition's case,
+the number, the verb's form, and whether a prefix stands apart. What they cannot tell is said
+(`homograph: 'unsure'` on the token), the panel shows it, and the sense key steps from one word's meanings to the other's.
+
+*Moving what was saved.* When a new German pack is loaded, `lib/knowledge/homographs.ts` goes once through the
+records whose key may have changed (`wordMoves` keeps which pack was done). A card goes to the word whose meanings
+hold the card's, else to the word its sentence means when the line tells; `splitItem` moves the card, its events, notes and ear
+reviews and replays both items. Meetings and lookups without a card stay with the main word: nothing says which
+one was met.
+
+**First meanings (DICT-28).** For each word, the words of each gloss are looked for in the English translations of
+the Tatoeba sentences the word is in. A meaning moves to the front when it is found at least five times and three
+times as often as the one before it. Where that cannot tell, `data/german-senses.tsv` names the meaning. On 100
+common words checked by hand: 89 right before, 100 now (4 of these named in the list by hand).
+
+*haben*, *sein* and *werden* are helpers in one line and verbs of their own in the next. `lang/de_aux.rs` looks for the
+participle or infinitive that goes with them: after them, right before them at the end of a clause, or after an
+inserted clause. The token's `gloss` becomes the meaning used (perfect, future, *would*, passive, or *to have*, *to be*,
+*to become*), and the panel and new cards find the meaning by it. On 225 uses in 460 sentences not used for the
+rules, 222 were right at the first run; two of the other three are fixed. A line that stops before the participle
+reads as the full verb. Meanings in another language than English come from files with other lists of
+meanings, so there the first one is still marked.
+
+**Spellings (LANG-26, LANG-39).** `lang/de_words.rs` reads *daß*, *Schiffahrt*, *Strasse*, *fuer*, *nix*, *aufm*,
+*gibt's*, *willste*. A word the dictionary has as written is never read as another spelling: *Masse* stays
+*Masse*. The token carries the ordinary word and the kind of spelling (`written`), and is counted as that word.
+
+**Used together (DICT-22).** Verb–noun, adjective–noun and noun–preposition pairs in the same clause, counted
+with the engine's own analysis over Tatoeba's German sentences, five sentences at least,
+ranked by how exclusive the pair is (logDice). Phrases with a verb that means little by itself (*eine Entscheidung treffen* =
+*entscheiden*) come from a list of our own (`lang/data/german-phrases.txt`) and are marked in the line when both
+parts are in the clause.
+
+**English relatives and mix-ups (KNOW-21, DICT-23).** Cognates are pairs of a German word and its first English
+meaning that are nearly alike after the regular sound changes; they count a little easier in the value of a line
+(`lib/mining/value.ts`). False friends and most easily confused pairs are lists checked by hand
+(`data/german-false-friends.tsv`, `german-confusables.tsv`).
+
+**Two files.** Versions up to 0.2.1 print facts they do not know as they are, so the new ones are not in the pack:
+they are in `depth.json` beside it, which `german:facts` reads. Older versions neither download nor miss it.
+
+**Measured** on 203 subtitle-style lines read by hand (now in `tests/corpus/de.txt`): 92 % of the words right before, all now, but the rules were made with them; on 80 random sentences not seen before, about 95 % before and 98 % now.

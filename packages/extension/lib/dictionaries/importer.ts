@@ -7,7 +7,8 @@
  * cancelled import removes what it had written.
  */
 import { extractArchive, listArchive, type ArchiveEntry } from '@mitaii/engine';
-import { addRows, deleteDictionary, listDictionaries, putDictionary } from './store.ts';
+import { addRows, deleteDictionary, listDictionaries, putDictionary, putWordIndex } from './store.ts';
+import { WordIndexBuilder } from './word-index.ts';
 import type { DictionaryInfo, Rows } from './types.ts';
 import { bankOf, convertKanji, convertKanjiMeta, convertTermMeta, convertTerms, guessLanguage, IMPORT_ERRORS, parseBank, parseIndex, type BankKind } from './yomitan.ts';
 
@@ -94,6 +95,8 @@ export async function importDictionary(archive: Archive, options: ImportOptions)
     importedAt: Date.now(),
     size: options.size,
   };
+  // W65 (DICT-18, DICT-32): the search index grows with the rows
+  const words = new WordIndexBuilder();
   const guessFromWords = !options.lang && !index.sourceLanguage;
   await putDictionary(info);
 
@@ -121,6 +124,7 @@ export async function importDictionary(archive: Archive, options: ImportOptions)
         if (bank.kind === 'term') {
           converted = { store: 'terms', rows: convertTerms(slice, index.format, info.id, info.counts.terms) };
           if (guessFromWords && info.counts.terms === 0) info.lang = guessLanguage(converted.rows.slice(0, 500).map((r) => r.term)) ?? info.lang;
+          words.add(converted.rows);
           info.counts.terms += converted.rows.length;
         } else if (bank.kind === 'termMeta') {
           converted = { store: 'termMeta', rows: convertTermMeta(slice, info.id, info.counts.termMeta) };
@@ -146,6 +150,7 @@ export async function importDictionary(archive: Archive, options: ImportOptions)
     }
     const { terms, termMeta, kanji, kanjiMeta } = info.counts;
     if (!terms && !termMeta && !kanji && !kanjiMeta) throw new Error(IMPORT_ERRORS.empty);
+    if (terms) await putWordIndex(await words.finish(info.id, yieldToPage));
     info.status = 'ready';
     await putDictionary(info);
     return info;
@@ -155,9 +160,23 @@ export async function importDictionary(archive: Archive, options: ImportOptions)
   }
 }
 
-/** Imports a zip the learner picked, in the settings page: loads the engine's zip reader first. */
-export async function importZipFile(file: Blob, options: Omit<ImportOptions, 'size'>): Promise<DictionaryInfo> {
+/**
+ * Imports what the learner picked, in the settings page: a Yomitan zip, or (W65, DICT-06) a StarDict or
+ * DSL dictionary, as its loose files or in a zip. Loads the engine's zip reader first.
+ */
+export async function importFiles(files: readonly File[], options: Omit<ImportOptions, 'size'>): Promise<DictionaryInfo> {
+  const size = files.reduce((sum, f) => sum + f.size, 0);
+  const { otherArchive } = await import('./other-formats.ts');
+  const zip = files.find((f) => /\.zip$/i.test(f.name)) ?? (files.length === 1 && !/\.(ifo|idx|dict|syn|dsl|dz|gz|mdx|mdd)$/i.test(files[0]!.name) ? files[0] : undefined);
+  if (!zip) {
+    const other = await otherArchive(files.map((f) => ({ name: f.name, read: async () => new Uint8Array(await f.arrayBuffer()) })));
+    if (!other) throw new Error(IMPORT_ERRORS.noIndex);
+    return importDictionary(other, { ...options, size });
+  }
   const { engineReady } = await import('../languages.ts');
-  const [bytes] = await Promise.all([file.arrayBuffer().then((b) => new Uint8Array(b)), engineReady()]);
-  return importDictionary(engineArchive(bytes), { ...options, size: file.size });
+  const [bytes] = await Promise.all([zip.arrayBuffer().then((b) => new Uint8Array(b)), engineReady()]);
+  const archive = engineArchive(bytes);
+  const inside = archive.list();
+  const other = inside.some((e) => /(^|\/)index\.json$/.test(e.name)) ? undefined : await otherArchive(inside.map((e) => ({ name: e.name, read: () => archive.read(e.name) })));
+  return importDictionary(other ?? archive, { ...options, size: zip.size });
 }

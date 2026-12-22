@@ -170,10 +170,10 @@ describe('the language list', () => {
     expect(new Set(codes).size).toBe(codes.length);
   });
 
-  it('gives Wiktionary languages with frequency ranks levels, and Thai none', () => {
+  it('gives Wiktionary languages with frequency ranks levels, and others none', () => {
     expect(levelsFor('es').map((l) => l.name)).toEqual(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
     expect(levelsFor('ko')[0]?.name).toBe('TOPIK 1');
-    expect(levelsFor('th')).toEqual([]);
+    expect(levelsFor('lo')).toEqual([]);
     expect(levelsFor('ja')[0]?.name).toBe('N5');
   });
 });

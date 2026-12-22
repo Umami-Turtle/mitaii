@@ -97,7 +97,6 @@ export const scheduling: Translation<typeof en> = {
   'scheduling.starter.added': { one: '{count} Karte hinzugefügt ({skipped} ausgelassen).', other: '{count} Karten hinzugefügt ({skipped} ausgelassen).' },
   'scheduling.starter.voice': 'Die heruntergeladene Stimme spricht jedes Wort.',
   'scheduling.starter.noVoice': 'Für diese Sprache ist keine Stimme heruntergeladen, darum haben die Wörter keinen Ton. Unter Einstellungen → Stimmen gibt es eine.',
-  'scheduling.starter.noExamples': 'Die Karten haben noch keinen Beispielsatz; eine Zeile kommt dazu, sobald du das Wort beim Schauen oder Lesen triffst.',
   'scheduling.starter.noPack': 'Die Wortliste für diese Sprache ist noch nicht heruntergeladen (Einstellungen → Wörterbücher).',
   'scheduling.settings.heading': 'Fragearten und Wiederholungstag',
   'scheduling.settings.dayStartsAt': 'Ein neuer Wiederholungstag beginnt um',

@@ -19,6 +19,21 @@ export interface Cue {
   style?: string;
   /** Who says the line, for formats that name one (the ASS/SSA `Name` field). */
   speaker?: string;
+  /** W63 (SUB-23): what the line is when it is not speech, for styled files (ASS/SSA). */
+  role?: 'sign' | 'song';
+  /** W63 (SUB-23): where the file puts the line, when not at the bottom in the middle. */
+  place?: CuePlace;
+  /** W61 (LANG-64): readings the file gives for characters of the line, in order (ruby, or kana in brackets). */
+  ruby?: { base: string; reading: string }[];
+}
+
+/** Where a line goes in the picture (W63, SUB-23). */
+export interface CuePlace {
+  /** Which corner, edge or middle of the text sits at the place, as on a number pad (2: bottom middle, 8: top middle). */
+  an: number;
+  /** The point, as shares of the picture's width and height; without one, the edge of the picture `an` names. */
+  x?: number;
+  y?: number;
 }
 
 // ---------------------------------------------------------- subtitle files
@@ -86,6 +101,27 @@ export interface Alignment {
   ratio: number;
   /** 0 to 1: how much better than chance the lines fall on the reference. Around 0.6 and up is a convincing match. */
   confidence: number;
+}
+
+/** W63 (ACQ-23): subtitles against the speech heard so far (`checkHeard`). */
+export interface HeardCheck {
+  /** Lines belong at `time × ratio + offsetMs`. */
+  offsetMs: number;
+  ratio: number;
+  /** How far the lines around the part heard move. */
+  shiftMs: number;
+  /** Agreement (−1 to 1) as the lines are, at the best place, and at the best place that is a different answer. */
+  now: number;
+  fit: number;
+  next: number;
+  heardMs: number;
+  speechMs: number;
+  /** Lines in the part heard, once moved. */
+  lines: number;
+  /** Clear enough to move the lines without asking. */
+  sure: boolean;
+  /** Enough was heard to say that no offset fits: the lines are not what is said. */
+  unrelated: boolean;
 }
 
 export interface AlignOptions {
@@ -206,6 +242,7 @@ export interface Token {
    * Chinese: each character's tone as said in this line (1–4, 5 for the neutral tone), after the
    * tone-change rules: third tone before third tone, 不 and 一 (LANG-53). Absent when the reading does
    * not line up with the characters, and from engines before wave 7.
+   * Thai (W62): one per syllable of `marked`: 1 high, 2 rising, 3 low, 4 falling, 5 middle.
    */
   tones?: number[];
   /** Chinese: the reading as said, when a tone change makes it differ from `reading` (你好: "ní hǎo"). */
@@ -215,12 +252,60 @@ export interface Token {
    * "hangugeo", Thai "paa-sǎa"), by the script's standard scheme or the dictionary's romanisation of the exact word.
    */
   roman?: string;
+  /**
+   * W62: what form of its word this is, as codes, likeliest first ("impf.sbj.1s", "gen.sg"; Korean endings joined
+   * by "+"). Spanish, French, Russian, Korean, Arabic and Thai, with a pack from wave 12.
+   */
+  form?: string[];
+  /** W62: the word with its marks: Russian stress (замо́к), Arabic vowels (كِتَاب); for Thai its syllables cut by "·". */
+  marked?: string;
+  /** W60 (LANG-26, LANG-39): how the word is ordinarily written, when the line writes it another way. */
+  written?: Written;
+  /** W60 (KNOW-15): other words are written the same: 'clear' when the line tells which is meant, else 'unsure'. */
+  homograph?: 'clear' | 'unsure';
+  /** W60 (DICT-22): the word of this line it forms a phrase with ("eine Entscheidung … treffen"). */
+  partner?: Partner;
+}
+
+/** The ordinary writing of a word the line writes another way (W60). */
+export interface Written {
+  /** A spoken short form (*aufm*), the spelling before 1996 (*daß*), Swiss *ss*, or *ae* for *ä*. */
+  kind:
+    | 'short'
+    | 'old'
+    | 'swiss'
+    | 'umlaut'
+    /** W61, Chinese: 看看 and 看一看, 能不能, 哪儿. */
+    | 'twice'
+    | 'choice'
+    | 'erhua'
+    /** W61, Japanese: 人〻, 言ふ and 國, すっごーい, わかんねえ, だ、だめ (LANG-41). */
+    | 'repeat'
+    | 'oldSpelling'
+    | 'drawn'
+    | 'casual'
+    | 'stammer';
+  /** "auf dem", "dass". */
+  word: string;
+}
+
+/** A verb and a noun that mean something of their own together (W60). */
+export interface Partner {
+  /** Index of the other word's token. */
+  token: number;
+  /** "eine Entscheidung treffen" */
+  phrase: string;
+  /** The same in one plain verb ("entscheiden"). */
+  plain: string;
+  gloss: string;
 }
 
 export interface TokenPart {
   text: string;
   /** What this piece contributes, e.g. "past", "causative", or a compound part's meaning. */
   label?: string;
+  /** W62: what the piece does, as a code ("the", "obj.3sm", "past+formal"), for the pages to say in the learner's language. */
+  form?: string;
   lemma?: string;
   /** A compound part's own knowledge item (absent for conjugation endings): colour each part by what the learner knows. */
   itemKey?: string;

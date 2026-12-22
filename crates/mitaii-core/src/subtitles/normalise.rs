@@ -137,7 +137,8 @@ fn strip_ellipsis_start(text: &str) -> &str {
 
 /// Whether `next` carries on the sentence `prev` broke off, and how to join them.
 fn continues(prev: &Cue, next: &Cue) -> Option<Join> {
-    if prev.speaker != next.speaker || prev.style != next.style {
+    // Signs and songs are laid out by the file, not broken sentences (W63, SUB-23).
+    if prev.speaker != next.speaker || prev.style != next.style || prev.role.is_some() || next.role.is_some() {
         return None;
     }
     let gap = next.start_ms - prev.end_ms;
@@ -217,6 +218,10 @@ fn join_broken(cues: Vec<Cue>, report: &mut NormaliseReport) -> Vec<Cue> {
                 if length(&text) <= max_len(&text) && end - prev.start_ms <= MAX_JOINED_MS {
                     prev.text = text;
                     prev.end_ms = end;
+                    if let Some(more) = &cue.ruby {
+                        // W61 (LANG-64): the readings of both halves.
+                        prev.ruby.get_or_insert_default().extend(more.iter().cloned());
+                    }
                     if let (Some(a), Some(b)) = (prev.words.as_mut(), cue.words.as_ref()) {
                         a.extend(b.iter().cloned());
                     } else if prev.words.is_some() || cue.words.is_some() {
@@ -298,7 +303,7 @@ fn split_point(text: &str) -> Option<usize> {
 }
 
 fn split_cue(cue: Cue, report: &mut NormaliseReport, out: &mut Vec<Cue>) {
-    if no_speech(&cue.text) || has_dialogue_dash(&cue.text) || length(&cue.text) <= max_len(&cue.text) {
+    if cue.role.is_some() || no_speech(&cue.text) || has_dialogue_dash(&cue.text) || length(&cue.text) <= max_len(&cue.text) {
         out.push(cue);
         return;
     }

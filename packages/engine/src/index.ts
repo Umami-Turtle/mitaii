@@ -33,6 +33,7 @@ import type {
   SweepItem, // W35
   Token,
 } from './view.ts';
+import type { HeardCheck } from './view.ts'; // W63
 import type { Compaction, EarChannels, FamilyRelative, MissedWord, TitleScores } from './view.ts'; // W54
 import { needsHistory } from './view.ts';
 
@@ -280,6 +281,11 @@ export interface Language {
   analyzeWithReadings?(lines: string[], readings: ReadingHint[][]): Token[][];
   /** The entries with these ids; unknown ids are skipped. */
   entries(ids: number[]): Entry[];
+  /**
+   * W60 (KNOW-15): the knowledge item of each entry ("" for an unknown id). Words written alike have one each: the
+   * main one the plain key ("See|noun"), the others with what tells them apart ("See|noun|f").
+   */
+  itemKeys(ids: number[]): string[];
   /** Entries listed under each written form; forms with no entry are absent. */
   lookup(keys: string[]): Map<string, Entry[]>;
   /** True when the dictionary lists this written form. */
@@ -353,6 +359,7 @@ export function loadLanguage(pack: Uint8Array, tokenizer?: Record<string, Uint8A
     },
     analyzeWithReadings: (lines, readings) => JSON.parse(guarded(() => inner().analyzeWithReadings(JSON.stringify(lines), JSON.stringify(readings)))) as Token[][], // W57
     entries: (ids) => JSON.parse(guarded(() => inner().entries(new Uint32Array(ids)))) as Entry[],
+    itemKeys: (ids) => JSON.parse(guarded(() => inner().itemKeys(new Uint32Array(ids)))) as string[], // W60
     lookup: (keys) => new Map(Object.entries(JSON.parse(guarded(() => inner().lookup(JSON.stringify(keys)))) as Record<string, Entry[]>)),
     has: (key) => guarded(() => inner().has(key)),
     info: () => JSON.parse(guarded(() => inner().info())) as LanguageInfo,
@@ -522,6 +529,11 @@ export function alignToSpeech(cues: Cue[], spans: SpeechSpan[], options?: AlignO
   return JSON.parse(
     guarded(() => wasm.alignToSpeech(JSON.stringify(cues), JSON.stringify(spans), options && JSON.stringify(options))),
   ) as Alignment;
+}
+
+/** W63 (ACQ-23): how well `cues` fit the `speech` found in the stretches `heard` so far, and where they would fit. */
+export function checkHeard(cues: Cue[], heard: SpeechSpan[], speech: SpeechSpan[]): HeardCheck {
+  return JSON.parse(guarded(() => wasm.checkHeard(JSON.stringify(cues), JSON.stringify(heard), JSON.stringify(speech)))) as HeardCheck;
 }
 
 /** The cues moved as an alignment says; each line moves as a whole, by the segment it starts in. */

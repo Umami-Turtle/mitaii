@@ -149,9 +149,12 @@ pub fn apply_alignment(cues: &[Cue], alignment: &Alignment) -> Vec<Cue> {
         .collect()
 }
 
-/// Lines that are speech, as spans.
+/// Lines that are speech, as spans. Signs and songs are left out (W63,
+/// SUB-23), unless the file has nothing else.
 fn speech(cues: &[Cue]) -> impl Iterator<Item = Span> + '_ {
+    let spoken = cues.iter().any(|c| c.role.is_none());
     cues.iter()
+        .filter(move |c| !spoken || c.role.is_none())
         .filter(|c| !is_non_speech(&c.text))
         .map(|c| Span {
             start_ms: c.start_ms,
@@ -538,7 +541,7 @@ fn candidate_ratios() -> Vec<f64> {
 }
 
 /// Merged, sorted, non-empty spans.
-fn union(spans: &[Span]) -> Vec<Span> {
+pub(super) fn union(spans: &[Span]) -> Vec<Span> {
     let mut sorted: Vec<Span> = spans
         .iter()
         .copied()

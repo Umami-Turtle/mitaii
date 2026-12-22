@@ -5,7 +5,7 @@
  * each record. Listening evidence is:
  * - `heard`: a line heard before its text appeared (listen-first, SUB-08), or a sentence read aloud;
  * - `listenMiss`: "Didn't catch that" (SUB-16, the H key), already recorded by the overlay;
- * - `earReview`: a review asked by ear (SRS-05 audio-first, SRS-06 audio cloze), passed or "again".
+ * - `earReview`: a review asked by ear (SRS-05 audio-first, SRS-06 audio cloze, SRS-33 dictation), passed or "again".
  *
  * The state shown stays one colour; the word panel shows both kinds ("You read it well; by ear, not
  * yet."). The ear figure is a bet (`ear_estimate` in `knowledge/listening.rs`): it starts from the
@@ -19,7 +19,7 @@ import { analyzeLines, engineReady } from '../languages.ts';
 import { chooseQuestion, type KindOptions } from '../review/kinds.ts';
 
 /** Questions asked by ear. */
-const BY_EAR = new Set(['listen', 'audioCloze']);
+const BY_EAR = new Set(['listen', 'audioCloze', 'dictation']);
 
 /** The words of a line heard before its text was shown (or read aloud): a listening exposure each. */
 export async function recordHeard(lang: string, keys: readonly string[], at = Date.now()): Promise<number> {
@@ -51,6 +51,21 @@ export async function channelsOf(lang: string, key: string): Promise<EarChannels
   const [records] = await Promise.all([knowledgeFor(lang, [key]), engineReady()]);
   const record = records.get(key);
   return record ? earChannels(record) : null;
+}
+
+/** By-ear estimates already worked out, by the five figures they rest on: a library has thousands of words and few different figures. */
+const estimates = new Map<string, number>();
+
+/** The by-ear estimate of a record, 0–1 (LISTEN-02). The engine must be ready (`engineReady`). */
+export function earEstimate(r: KnowledgeRecord): number {
+  const key = `${r.pKnown}|${r.heard}|${r.listenMisses}|${r.earPasses}|${r.earFails}`;
+  let ear = estimates.get(key);
+  if (ear === undefined) {
+    ear = earChannels(r).ear;
+    if (estimates.size > 5000) estimates.clear();
+    estimates.set(key, ear);
+  }
+  return ear;
 }
 
 /** Every record of a language with some listening miss, read in one pass. */

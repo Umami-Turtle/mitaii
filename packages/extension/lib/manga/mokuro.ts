@@ -16,12 +16,14 @@
  *
  * Mokuro itself is GPL-3.0; nothing of its code is used here, only its file formats.
  */
-import type { MangaBlock, MangaPageText, MangaPoint, MangaQuad } from './types.ts';
+import type { MangaBlock, MangaPageText, MangaPoint, MangaQuad, MangaRuby } from './types.ts';
 
 export interface MokuroPage {
   /** The picture's path as Mokuro wrote it (relative to the volume folder); empty when unknown. */
   path: string;
   text: MangaPageText;
+  /** W65: the page was not read yet when mitaii saved it. */
+  unread?: boolean;
 }
 
 export interface MokuroVolume {
@@ -32,6 +34,8 @@ export interface MokuroVolume {
   /** The Mokuro version that wrote it. */
   version?: string;
   pages: MokuroPage[];
+  /** W65 (MANGA-20): what mitaii wrote beside Mokuro's own fields (save.ts), as it was in the file. */
+  mitaii?: unknown;
 }
 
 export class MokuroError extends Error {
@@ -81,7 +85,21 @@ function block(v: unknown): MangaBlock | undefined {
   const vertical = b.vertical === true || b.vertical === 1 || b.vertical === 'true';
   let coords = Array.isArray(b.lines_coords) ? b.lines_coords.map(quad) : [];
   if (coords.length !== lines.length || coords.some((c) => !c)) coords = evenLines(box, lines.length, vertical);
-  return { box, vertical, fontSize: num(b.font_size), linesCoords: coords as MangaQuad[], lines };
+  return { box, vertical, fontSize: num(b.font_size), linesCoords: coords as MangaQuad[], lines, ...ownFields(b, lines) };
+}
+
+/** W65 (MANGA-20): a block's fields that Mokuro does not have: furigana, a correction, doubt, side text. */
+function ownFields(b: Record<string, unknown>, lines: readonly string[]): Pick<MangaBlock, 'ruby' | 'corrected' | 'confidence' | 'side'> {
+  const texts = (v: unknown) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'string');
+  const ruby = Array.isArray(b.ruby)
+    ? (b.ruby as Partial<MangaRuby>[]).filter((r): r is MangaRuby => typeof r?.reading === 'string' && Number.isInteger(r.line) && lines[r.line!] !== undefined && Number.isInteger(r.start) && Number.isInteger(r.end) && r.start! >= 0 && r.end! > r.start! && r.end! <= lines[r.line!]!.length)
+    : [];
+  return {
+    ...(ruby.length > 0 && { ruby: ruby.map(({ line, start, end, reading }) => ({ line, start, end, reading })) }),
+    ...(texts(b.corrected) && { corrected: b.corrected as string[] }),
+    ...(typeof b.confidence === 'number' && b.confidence >= 0 && b.confidence <= 1 && { confidence: b.confidence }),
+    ...(b.side === true && { side: true }),
+  };
 }
 
 /** One page object of a `.mokuro` file or an `_ocr` cache file. */
@@ -93,7 +111,16 @@ export function mokuroPage(v: unknown, engine?: string): MokuroPage | undefined 
   const version = typeof p.version === 'string' ? p.version : undefined;
   return {
     path: typeof p.img_path === 'string' ? p.img_path : '',
-    text: { width: num(p.img_width), height: num(p.img_height), blocks, source: 'mokuro', engine: engine ?? (version ? `mokuro ${version}` : 'mokuro') },
+    ...(p.unread === true && { unread: true }),
+    text: {
+      width: num(p.img_width),
+      height: num(p.img_height),
+      blocks,
+      source: p.source === 'ocr' ? 'ocr' : 'mokuro',
+      engine: (typeof p.engine === 'string' && p.engine.slice(0, 80)) || engine || (version ? `mokuro ${version}` : 'mokuro'),
+      ...(typeof p.at === 'number' && { at: p.at }),
+      ...(p.sideText === true && { sideText: true }),
+    },
   };
 }
 
@@ -119,6 +146,7 @@ export function parseMokuro(text: string): MokuroVolume {
     title: typeof o.title === 'string' ? o.title : undefined,
     volume: typeof o.volume === 'string' ? o.volume : undefined,
     version,
+    ...(o.mitaii !== undefined && { mitaii: o.mitaii }),
     pages: o.pages.map((p) => mokuroPage(p, engine)).filter((p): p is MokuroPage => Boolean(p)),
   };
 }

@@ -77,6 +77,8 @@
 /* Listening practice: the line is hidden until hovered or shown again. */
 .line.masked { filter: blur(9px); transition: filter 120ms; }
 .line.masked:hover { filter: none; }
+/* W64 (LISTEN-08): the picture is off, and the translation is hidden with the line. */
+:host([data-sound-only]) .translation:not(.revealed, :hover) { filter: blur(9px); }
 
 /* Drag handle at the left of the line. */
 .grip {
@@ -511,3 +513,41 @@ rt.roman { font-size: 0.42em; font-family: system-ui, sans-serif; letter-spacing
 
 /* W57 (LANG-54): a thin space between Japanese and Chinese words, fading as the line is known. */
 .mt-spaced .word + .word { margin-inline-start: var(--mt-word-gap, 0.3em); }
+
+/* ---------------------------------------------------------------- W63: signs, songs, several lines at once */
+
+/* SUB-23: signs and songs of a styled file, at their places in the picture; they never take the pointer. */
+.signs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sign {
+  position: absolute;
+  max-width: 46%;
+  width: max-content;
+  padding: 0 0.4em;
+  border-radius: 4px;
+  background: rgba(8, 8, 8, 0.6);
+  color: var(--ink);
+  font-family: var(--mitaii-font, inherit);
+  font-size: calc(clamp(12px, 1.6cqw, 26px) * var(--mitaii-scale, 1));
+  line-height: 1.35;
+  text-align: center;
+  white-space: pre-line;
+}
+.sign.song { max-width: 80%; font-style: italic; }
+.sign.song:is(:lang(ja), :lang(zh), :lang(ko)) { font-style: normal; }
+/* The syllable being sung, and the word being said (ACQ-09): brighter, with a bar under it, so not by colour alone. */
+.syllable { opacity: 0.6; }
+.syllable.sung { opacity: 0.85; }
+.syllable.singing { opacity: 1; box-shadow: inset 0 -0.14em 0 var(--b); }
+.word.saying { background: rgba(255, 255, 255, 0.22); box-shadow: inset 0 0.12em 0 var(--b); }
+/* Lines other people say at the same time: the same words, a little smaller, in the order they started. */
+.others { display: contents; }
+.line.other { font-size: calc(clamp(14px, 2.1cqw, 34px) * var(--mitaii-scale, 1)); line-height: 1.4; }
+.line.other:lang(ja), .line.other:lang(zh) { line-height: 1.75; }
+.other-speaker { opacity: 0.72; font-size: 0.75em; }
+
+/* DISC-03: the quiet offer to get ready, in the corner while the video waits at its start. */
+.ready { top: 4%; right: 2%; width: min(280px, 38%); padding: 8px 10px; opacity: 0.92; }
+.ready:hover, .ready:focus-within { opacity: 1; }
+.ready-text { margin: 0; font-size: 13px; }
+.ready-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.panel button.ready-never { border-color: transparent; background: transparent; color: var(--panel-muted); padding-left: 2px; }

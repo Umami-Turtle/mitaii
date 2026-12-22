@@ -20,14 +20,14 @@ export type LanguageValues = { [K in PerLanguageKey]?: boolean };
 
 /**
  * Languages a setting does something for, where that is only some: readings exist for Japanese and
- * Chinese, gender colours for languages whose dictionary knows noun genders. A language missing from
+ * Chinese (and Latin letters over Russian, Korean, Arabic and Thai), gender colours for languages whose dictionary knows noun genders. A language missing from
  * this list (a new one) is offered every setting.
  */
 export const APPLIES_TO: Partial<Record<PerLanguageKey, readonly string[]>> = {
-  readings: ['ja', 'zh'],
-  gender: ['de'],
+  readings: ['ja', 'zh', 'ru', 'ko', 'ar', 'th'],
+  gender: ['de', 'es', 'fr', 'ru', 'ar'],
 };
-const KNOWN_LANGUAGES = ['de', 'ja', 'zh'];
+const KNOWN_LANGUAGES = ['de', 'ja', 'zh', 'es', 'fr', 'ru', 'ko', 'ar', 'th'];
 
 /** Whether a setting is worth showing for a language (`undefined`: all languages). */
 export function appliesTo(key: PerLanguageKey, lang: string | undefined): boolean {

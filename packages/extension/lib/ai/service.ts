@@ -30,6 +30,7 @@ import {
 import { AiError, complete, openrouterModels, testProvider, type Provider } from './providers.ts';
 import { Queue, Skipped } from './queue.ts';
 import { activeProvider, loadAiSettings, loadUsage, providerPermitted, recordUsage, settingsProblem, underLimit } from './settings.ts';
+import { MAX_SENTENCE, readSentenceCheck, sentencePrompt, type CheckSentenceRequest, type CheckSentenceResponse } from './sentence.ts'; // W64 (OUT-01)
 import { capReached, loadSpend, recordSpend } from './spend.ts';
 import { AI_TEXT } from './strings.ts';
 import type {
@@ -261,7 +262,7 @@ export async function senses(request: SensesRequest): Promise<SensesResponse> {
       }
     }
     results.set(target.line, { line: target.line, choices });
-    if (missing.length) toAsk.push({ target: { line: target.line, words: missing }, text });
+    if (missing.length && !request.cachedOnly) toAsk.push({ target: { line: target.line, words: missing }, text });
   }
 
   // A line already being asked about (by an earlier precompute, or twice in this request) is
@@ -401,6 +402,24 @@ export async function translateGloss(request: TranslateGlossRequest): Promise<Tr
   }
 }
 
+// ----- W64 (OUT-01): a sentence the learner wrote, corrected -----
+
+export async function checkSentence(request: CheckSentenceRequest): Promise<CheckSentenceResponse> {
+  const r = await ready();
+  if (!isReady(r)) return r;
+  const sentence = typeof request.sentence === 'string' ? request.sentence.trim().slice(0, MAX_SENTENCE) : '';
+  if (!sentence || typeof request.word !== 'string') throw new Error('no sentence to check');
+  const learnerLang = await learnerLanguage(request.learnerLang);
+  try {
+    return await shared(`sentence:${request.lang}|${learnerLang}|${request.word}|${sentence}`, async () => {
+      const prompt = sentencePrompt({ lang: request.lang, learnerLang, word: request.word, meaning: request.meaning, sentence });
+      return { state: 'ok' as const, ...readSentenceCheck(await ask(r, r.provider.explainModel, prompt, true), sentence) };
+    });
+  } catch (error) {
+    return unavailable(error);
+  }
+}
+
 // ----- ai:status, ai:test, ai:clearCache -----
 
 export async function status(): Promise<AiStatus> {
@@ -504,7 +523,7 @@ function runs(indexes: number[], size: number): number[][] {
 export async function translateLines(request: TranslateLinesRequest): Promise<TranslateLinesResponse> {
   const r = await ready();
   if (!isReady(r)) return r;
-  if (!r.settings.lineTranslationAi) return { state: 'off' };
+  if (!r.settings.lineTranslationAi && !request.asked) return { state: 'off' };
   const learnerLang = await learnerLanguage(request.learnerLang);
   if (learnerLang === request.lang) return { state: 'ok', lines: [] };
   const { texts, asked } = linesAndTargets(request.lines, request.targets);
@@ -638,7 +657,7 @@ export async function estimate(request: EstimateRequest): Promise<EstimateRespon
       }
     } else if (job.type === 'ai:translateLines' || job.type === 'ai:literal') {
       const isLiteral = job.type === 'ai:literal';
-      if (isLiteral ? r.settings.literal === 'off' : !r.settings.lineTranslationAi) continue;
+      if (isLiteral ? r.settings.literal === 'off' : !r.settings.lineTranslationAi && !(job.type === 'ai:translateLines' && job.asked)) continue;
       const official = new Map(isLiteral ? job.targets.map((t) => [t.line, t.official ?? '']) : []);
       const { texts, asked } = linesAndTargets(job.lines, isLiteral ? job.targets.map((t) => t.line) : job.targets);
       const title = !isLiteral && typeof job.title === 'string' ? job.title.trim().slice(0, 300) : '';

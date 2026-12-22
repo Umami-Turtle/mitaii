@@ -81,3 +81,15 @@
 .goal-days li[data-time] { background: color-mix(in srgb, var(--accent-new) 35%, transparent); }
 .goal-days li[data-future] { opacity: 0.5; }
 .goal-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+
+/* W64: words often missed by ear, and second levels. */
+.ear-words { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
+.ear-word { font-size: 16px; font-weight: 600; }
+.ear p { margin: 0; }
+.show-ear { font-size: 13px; }
+.progress-page .lib-note { font-size: 12px; margin: 0; }
+.progress-page [data-slot="collapsible-trigger"] { align-self: flex-start; }
+.progress-page [data-slot="collapsible-panel"] > .show-list, .progress-page [data-slot="collapsible-panel"] > .session-list, .progress-page [data-slot="collapsible-panel"] > .ear-words { padding-top: 10px; }
+
+/* W64 (DISC-16) */
+.level-estimate p { margin: 0; }

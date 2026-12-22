@@ -6,6 +6,11 @@
  * - fill the gap: the least known word of the line blanked;
  * - the speed ladder: the same line at 0.75×, 1× and 1.25×, the text hidden until asked for.
  *
+ * W64 (LISTEN-05): say the line after it and hear both in turn (Shadow.tsx).
+ *
+ * W64 (KNOW-27): the same drills on lines with the words the learner often misses by ear
+ * (`#drills=missed`): the gap is that word, and a line whose sound is not kept is read by a computer voice.
+ *
  * Words caught feed W54's listening knowledge (`heard`), words missed its `listenMiss` (as "Didn't catch
  * that"), through `library:drillResult`.
  */
@@ -14,16 +19,18 @@ import { Field, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
 import type { KnowledgeState, Token } from '@mitaii/engine/view';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { formatList, formatNumber } from '../../lib/i18n/format.ts';
+import { useEffect, useRef, useState } from 'react';
+import { formatNumber } from '../../lib/i18n/format.ts';
 import { useT } from '../../lib/i18n/react.tsx';
 import { library } from '../../lib/library/client.ts';
+import { DictationResult } from '../../lib/library/DictationResult.tsx';
 import { compareDictation, compareGap, gapWord, LADDER, type Dictation } from '../../lib/library/dictation.ts';
-import { drillClip, playAt, type Playing } from '../../lib/library/drill-audio.ts';
+import { drillClip, lineSaid, playAt, sayLine, stopVoice, type Playing } from '../../lib/library/drill-audio.ts';
 import type { DrillLine } from '../../lib/library/service.ts';
 import { send } from '../../lib/protocol.ts';
+import { Shadow } from './Shadow.tsx'; // W64 (LISTEN-05)
 
-type Mode = 'dictation' | 'gap' | 'ladder';
+type Mode = 'dictation' | 'gap' | 'ladder' | 'shadow';
 /** Lines in one round. */
 export const ROUND = 10;
 
@@ -32,33 +39,6 @@ const speedText = (rate: number) => `${formatNumber(rate)}×`;
 interface Analysed {
   tokens: Token[];
   states: Record<string, KnowledgeState>;
-}
-
-function DictationResult({ line, result, lang }: { line: string; result: Dictation; lang: string }) {
-  const t = useT();
-  const caught = result.words.filter((w) => w.verdict === 'right').length;
-  const parts: ReactNode[] = [];
-  let at = 0;
-  for (const [i, w] of result.words.entries()) {
-    if (w.start > at) parts.push(line.slice(at, w.start));
-    parts.push(
-      <span key={i} className="drill-word" data-verdict={w.verdict} title={t(`library.drills.word.${w.verdict}`)}>
-        {line.slice(w.start, w.end)}
-        <span className="visually-hidden"> ({t(`library.drills.word.${w.verdict}`)})</span>
-      </span>,
-    );
-    at = w.end;
-  }
-  parts.push(line.slice(at));
-  return (
-    <div className="drill-result">
-      <p className="drill-line" lang={lang}>
-        {parts}
-      </p>
-      <p>{result.verdict === 'right' ? t('library.drills.right') : t('library.drills.caught', { caught, count: result.words.length })}</p>
-      {result.extra.length > 0 && <p className="muted">{t('library.drills.extra', { words: formatList(result.extra) })}</p>}
-    </div>
-  );
 }
 
 function Drill({ line, mode, lang, onNext }: { line: DrillLine; mode: Mode; lang: string; onNext: () => void }) {
@@ -70,21 +50,36 @@ function Drill({ line, mode, lang, onNext }: { line: DrillLine; mode: Mode; lang
   const [step, setStep] = useState(0);
   const [ladder, setLadder] = useState<'caught' | 'shown'>();
   const [problem, setProblem] = useState('');
+  const [voice, setVoice] = useState('');
   const playing = useRef<Playing | undefined>(undefined);
   const clip = useRef<Awaited<ReturnType<typeof drillClip>> | null | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
+  /** Counts what was asked to play or stop: a sound still loading then never starts late, over a recording. */
+  const asked = useRef(0);
+  const stop = () => {
+    asked.current++;
+    playing.current?.stop();
+    stopVoice();
+  };
 
   useEffect(() => {
     void send({ type: 'analyze', lang, lines: [line.text] }).then(
       (r) => setAnalysed({ tokens: r.lines[0] ?? [], states: r.states }),
       () => setAnalysed({ tokens: [], states: {} }),
     );
-    return () => playing.current?.stop();
+    return stop;
   }, [line, lang]);
 
   const play = async (rate = 1) => {
+    const mine = ++asked.current;
     playing.current?.stop();
+    if (line.kind === 'voice') {
+      const read = await sayLine(lang, line.text, rate).catch(() => undefined);
+      setVoice(read ?? '');
+      return setProblem(read ? '' : t('practice.ear.noVoice'));
+    }
     if (clip.current === undefined) clip.current = (await drillClip(line).catch(() => undefined)) ?? null;
+    if (mine !== asked.current) return;
     if (!clip.current) return setProblem(t('library.drills.noSound'));
     setProblem('');
     playing.current = playAt(clip.current, rate);
@@ -96,7 +91,8 @@ function Drill({ line, mode, lang, onNext }: { line: DrillLine; mode: Mode; lang
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [line, mode]);
 
-  const gapAt = analysed ? gapWord(line.text, analysed.tokens, (k) => analysed.states[k]) : undefined;
+  const missedAt = analysed && line.focus ? analysed.tokens.findIndex((x) => x.isWord && x.itemKey === line.focus) : -1;
+  const gapAt = missedAt >= 0 ? missedAt : analysed ? gapWord(line.text, analysed.tokens, (k) => analysed.states[k]) : undefined;
   const gapToken = gapAt !== undefined ? analysed!.tokens[gapAt] : undefined;
   const answered = Boolean(result || gapVerdict || ladder);
 
@@ -129,7 +125,10 @@ function Drill({ line, mode, lang, onNext }: { line: DrillLine; mode: Mode; lang
 
   return (
     <div className="drill">
-      <p className="muted">{t('library.drills.from', { title: line.title })}</p>
+      <p className="muted">
+        {t('library.drills.from', { title: line.title })}
+        {voice && ` · ${t('practice.ear.voice', { voice })}`}
+      </p>
       <div className="drill-play">
         {mode === 'ladder' ? (
           <>
@@ -150,7 +149,20 @@ function Drill({ line, mode, lang, onNext }: { line: DrillLine; mode: Mode; lang
       {problem && <p role="alert">{problem}</p>}
 
       {mode === 'gap' && gapLine}
-      {mode !== 'ladder' && !answered && (
+      {mode === 'shadow' && (
+        <Shadow
+          text={line.text}
+          lang={lang}
+          lineMs={clip.current ? clip.current.clipEndMs - clip.current.clipStartMs : line.text.length * 70}
+          playLine={async () => {
+            await play(1);
+            await (line.kind === 'voice' ? lineSaid() : playing.current?.done);
+          }}
+          stopLine={stop}
+          onNext={onNext}
+        />
+      )}
+      {(mode === 'dictation' || mode === 'gap') && !answered && (
         <form
           className="drill-form"
           onSubmit={(e) => {
@@ -209,22 +221,48 @@ function Drill({ line, mode, lang, onNext }: { line: DrillLine; mode: Mode; lang
   );
 }
 
-export function Drills({ lang }: { lang: string }) {
+export function Drills({ lang, missed = false, onMissed }: { lang: string; missed?: boolean; onMissed?: (missed: boolean) => void }) {
   const t = useT();
-  const [lines, setLines] = useState<DrillLine[]>();
-  const [mode, setMode] = useState<Mode>('dictation');
+  const [all, setAll] = useState<DrillLine[]>();
+  const [missedLines, setMissedLines] = useState<DrillLine[]>();
+  const [mode, setMode] = useState<Mode>(missed ? 'gap' : 'dictation');
   const [at, setAt] = useState(0);
   const [round, setRound] = useState(0);
   useEffect(() => {
-    void library.drillLines(lang).then(setLines, () => setLines([]));
+    setAll(undefined);
+    setMissedLines(undefined);
+    void library.drillLines(lang).then(setAll, () => setAll([]));
+    void library.missedLines(lang).then((l) => setMissedLines(l ?? []), () => setMissedLines([]));
   }, [lang]);
+  useEffect(() => {
+    setAt(0);
+    setRound(0);
+  }, [missed, lang]);
+  const lines = missed ? missedLines : all;
+  const choice = Boolean(missedLines?.length) && (
+    <Field>
+      <FieldLabel>{t('practice.ear.lines')}</FieldLabel>
+      <SegmentedControl value={missed ? 'missed' : 'all'} onValueChange={(v) => v && onMissed?.(v === 'missed')} aria-label={t('practice.ear.lines')}>
+        <SegmentedControlIndicator />
+        <SegmentedControlItem value="all">{t('practice.ear.lines.all')}</SegmentedControlItem>
+        <SegmentedControlItem value="missed">{t('practice.ear.lines.missed')}</SegmentedControlItem>
+      </SegmentedControl>
+    </Field>
+  );
   if (!lines) return <p className="muted" role="status">{t('library.loading')}</p>;
-  if (!lines.length) return <p className="muted">{t('library.drills.none')}</p>;
+  if (!lines.length)
+    return (
+      <section className="lib-drills" aria-label={t('library.tab.drills')}>
+        <p className="muted">{missed ? t('practice.ear.noLines') : t('library.drills.none')}</p>
+        {choice}
+      </section>
+    );
   const set = lines.slice(round * ROUND, round * ROUND + ROUND);
   const line = set[at];
   return (
     <section className="lib-drills" aria-label={t('library.tab.drills')}>
-      <p className="muted">{t('library.drills.intro')}</p>
+      <p className="muted">{missed ? t('practice.ear.drillIntro') : t('library.drills.intro')}</p>
+      {choice}
       <Field>
         <FieldLabel>{t('library.drills.mode')}</FieldLabel>
         <SegmentedControl value={mode} onValueChange={(v) => v && setMode(v as Mode)} aria-label={t('library.drills.mode')}>
@@ -232,6 +270,7 @@ export function Drills({ lang }: { lang: string }) {
           <SegmentedControlItem value="dictation">{t('library.drills.mode.dictation')}</SegmentedControlItem>
           <SegmentedControlItem value="gap">{t('library.drills.mode.gap')}</SegmentedControlItem>
           <SegmentedControlItem value="ladder">{t('library.drills.mode.ladder')}</SegmentedControlItem>
+          <SegmentedControlItem value="shadow">{t('practice.shadow.mode')}</SegmentedControlItem>
         </SegmentedControl>
       </Field>
       {line ? (

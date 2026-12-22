@@ -1,0 +1,301 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+8675747	pastelite	ตอนนี้ฉันว่าง	ตอนนี้{/adv} ฉัน{/pron} ว่าง{/adj}
+8719736	pastelite	เขาบ่ได้พูดภาษาของหมู่เฮา	เขา{/pron} บ่{/adv} ได้{/verb} พูด{/verb} ภาษา{/noun} ของ{/prep} หมู่{/noun} เฮา{}
+8688274	pastelite	ไต้หวันไม่ใช่ประเทศไทย	ไต้หวัน{/name} ไม่{/adv} ใช่{/verb} ประเทศ{/noun} ไทย{/name}
+8692055	pastelite	โยเกิร์ตนี้รสชาติแปลก ๆ	โยเกิร์ต{/noun} นี้{/det} รสชาติ{/noun} แปลก{/adj} ๆ{}
+12715734	superteenkai	เมื่อวานอาการร้อนอบอ้าว	เมื่อวาน{/noun} อาการ{/noun} ร้อน{/adj} อบอ้าว{/adj}
+10700963	Somsak	คุณไม่มีสิทธิ์ไปที่นั่น	คุณ{/pron} ไม่{/adv} มี{/verb} สิทธิ์{สิทธิ/noun} ไป{/verb} ที่{/pron} นั่น{/pron}
+8717321	pastelite	ฉันเชื่อคุณไม่ได้	ฉัน{/pron} เชื่อ{/verb} คุณ{/noun} ไม่{/adv} ได้{/verb}
+8675679	pastelite	มันจะพัง	มัน{/pron} จะ{/verb} พัง{/verb}
+11068582	Somsak	โรงงานน่าจะปิดในสัปดาห์หน้า	โรงงาน{/noun} น่า{/particle} จะ{/verb} ปิด{/verb} ใน{/prep} สัปดาห์{/noun} หน้า{/noun}
+8669081	pastelite	ฉันเกลียดทราย	ฉัน{/pron} เกลียด{/verb} ทราย{/noun}
+12579194	superteenkai	เสียงนั่นมันคือเสียงอะไร	เสียง{/noun} นั่น{/pron} มัน{/pron} คือ{/verb} เสียง{/noun} อะไร{/pron}
+8692065	pastelite	มันเริ่มเมื่อไหร่?	มัน{/pron} เริ่ม{/verb} เมื่อไหร่{เมื่อไร/pron}
+8850933	pastelite	ฉันรักงานแต่งงาน	ฉัน{/pron} รัก{/verb} งานแต่งงาน{/noun}
+8679118	pastelite	เวลาว่างคุณทำอะไร?	เวลา{/noun} ว่าง{/adj} คุณ{/pron} ทำ{/verb} อะไร{/pron}
+8671182	pastelite	เมื่อคืนคุณอยู่บ้านไหม?	เมื่อ{/conj} คืน{/noun} คุณ{/pron} อยู่{/verb} บ้าน{/noun} ไหม{/particle/part.q}
+12627315	superteenkai	ฉันจะช่วยหล่อนไม่ว่าจะด้วยวิธีใด	ฉัน{/pron} จะ{/verb} ช่วย{/verb} หล่อน{/pron} ไม่ว่า{/conj} จะ{/verb} ด้วย{/prep} วิธี{/noun} ใด{/pron}
+12745503	superteenkai	เซมิโคลอนเป็นเครื่องหมายวรรคตอน	เซ{/verb} มิ{/adv} โค{/noun} ลอน{} เป็น{/verb} เครื่องหมายวรรคตอน{/noun}
+12728216	superteenkai	งานนั้นฉันจะเป็นคนทำ	งาน{/noun} นั้น{/det} ฉัน{/pron} จะ{/verb} เป็น{/verb} คน{/noun} ทำ{/verb}
+12729450	superteenkai	ฉันชอบกวางโจว	ฉัน{/pron} ชอบ{/verb} กวาง{/noun} โจว{}
+10567519	Somsak	ผมเกษียณเมื่อสามปีที่แล้ว	ผม{/pron} เกษียณ{/verb} เมื่อ{/conj} สาม{/num} ปี{/noun} ที่{/pron} แล้ว{/adv/part.already}
+11480907	superteenkai	เด็ก ๆ ไม่ค่อยชอบกินถั่ว	เด็ก{/noun} ๆ{} ไม่ค่อย{/adv} ชอบ{/verb} กิน{/verb} ถั่ว{/noun}
+8743309	pastelite	ฉันจนมาก	ฉัน{/pron} จน{/conj} มาก{/adv}
+12540994	superteenkai	รถคันโน้นเป็นรถยนต์ของเขา	รถ{/noun} คัน{/noun} โน้น{/det} เป็น{/verb} รถยนต์{/noun} ของ{/prep} เขา{/pron}
+11466568	superteenkai	ฉันไม่กินถั่ว	ฉัน{/pron} ไม่{/adv} กิน{/verb} ถั่ว{/noun}
+11491717	janTuki	เธอตัดสินใจย้ายไปเบลเยียม	เธอ{/pron} ตัดสินใจ{/verb} ย้าย{/verb} ไป{/verb} เบลเยียม{/name}
+8675702	pastelite	เธอไม่ได้แต่งงาน	เธอ{/pron} ไม่{/adv} ได้{/verb} แต่งงาน{/verb}
+2865867	ojiisan	อย่าทำเป็น " หมาหวงก้าง "	อย่า{/adv} ทำ{/verb} เป็น{/verb} หมาหวงก้าง{/noun}
+8850958	pastelite	คุณรักเธอไหม?	คุณ{/pron} รัก{/verb} เธอ{/pron} ไหม{/particle/part.q}
+12569571	superteenkai	ฉันจะช่วยคุณ	ฉัน{/pron} จะ{/verb} ช่วย{/verb} คุณ{/noun}
+7878437	pastelite	เงียบ!	เงียบ{/verb}
+8669078	pastelite	พวกเราคือประเทศที่รักสันติภาพ	พวกเรา{/pron} คือ{/verb} ประเทศ{/noun} ที่รัก{/adj} สันติภาพ{/noun}
+8715686	pastelite	เขาสามารถมาได้	เขา{/pron} สามารถ{/verb} มา{/verb} ได้{/verb}
+8695472	pastelite	ใครทำเค้กนี้?	ใคร{/pron} ทำ{/verb} เค้ก{/noun} นี้{/det}
+8703194	pastelite	นั่นเป็นเหตุผลที่ฉันมาที่นี่	นั่น{/pron} เป็น{/verb} เหตุผล{/noun} ที่{/pron} ฉัน{/pron} มา{/verb} ที่{/pron} นี่{/pron}
+8728870	pastelite	ขอโทษค่ะ	ขอโทษ{/verb} ค่ะ{/particle/part.polite.f}
+12589116	superteenkai	คืนนี้อากาศหนาวมากเลยนะ	คืน{/noun} นี้{/det} อากาศ{/noun} หนาว{/adj} มาก{/adv} เลย{/adv/part.atall} นะ{/particle/part.soften}
+10613116	Somsak	ค่าครองชีพที่นี่สูงมาก	ค่า{/noun} ครอง{/verb} ชีพ{/noun} ที่{/pron} นี่{/pron} สูง{/adj} มาก{/adv}
+11464396	superteenkai	ข่าวลือแพร่ไปทั่วเมือง	ข่าวลือ{/noun} แพร่{/verb} ไป{/adv} ทั่ว{/adj} เมือง{/noun}
+12517722	superteenkai	กาแฟอันนั้นรสชาติเหมือนน้ำล้าง	กาแฟ{/noun} อัน{/pron} นั้น{/det} รสชาติ{/noun} เหมือน{/adj} น้ำ{/noun} ล้าง{/verb}
+8718064	pastelite	ฉันโมโห	ฉัน{/pron} โมโห{/verb}
+8675740	pastelite	สนุกกับวันหยุดของคุณ	สนุก{/adj} กับ{/prep} วันหยุด{/noun} ของ{/prep} คุณ{/noun}
+8669449	pastelite	เธอกลัวที่จะเดินทางคนเดียว	เธอ{/pron} กลัว{/verb} ที่{/pron} จะ{/verb} เดินทาง{/verb} คน{/noun} เดียว{/adj}
+8669088	pastelite	ฉันเห็นหนู!	ฉัน{/pron} เห็น{/verb} หนู{/noun}
+7878656	pastelite	ตอบคำถาม	ตอบ{/verb} คำถาม{/noun}
+11471514	superteenkai	ขึ้นรถไปกันเถอะ	ขึ้น{/adv} รถ{/noun} ไป{/verb} กัน{/pron} เถอะ{เถิด/particle/part.lets}
+10613098	Somsak	ผมเกือบลืมเอาอาหารกลางวันมา	ผม{/pron} เกือบ{/adv} ลืม{/verb} เอา{/verb} อาหารกลางวัน{/noun} มา{/verb}
+10624673	Somsak	เราไม่ได้คาดหวังมัน	เรา{/pron} ไม่{/adv} ได้{/verb} คาดหวัง{/verb} มัน{/pron}
+12579075	superteenkai	พรุ่งนี้เขาจะมาได้ไหม	พรุ่งนี้{/noun} เขา{/pron} จะ{/verb} มา{/verb} ได้{/verb} ไหม{/particle/part.q}
+12581863	superteenkai	เขาจะมาหรือปล่าวนะ	เขา{/pron} จะ{/verb} มา{/adv} หรือ{/conj} ป{} ล่า{/verb} ว{} นะ{/particle/part.soften}
+8675915	pastelite	มันเป็นอย่างนั้นเสมอ	มัน{/pron} เป็น{/verb} อย่าง{/noun} นั้น{/det} เสมอ{/adv}
+8728848	pastelite	ฉันต้องเดินกลับบ้าน	ฉัน{/pron} ต้อง{/verb} เดิน{/verb} กลับบ้าน{/verb}
+8679130	pastelite	เธอร้องไห้	เธอ{/pron} ร้องไห้{/verb}
+14121395	ninefi	ผมปวดหัว	ผม{/pron} ปวดหัว{/verb}
+4293643	Spanger	ฉันไม่เคยนั่งเครื่องบินมาก่อนเลย	ฉัน{/pron} ไม่{/adv} เคย{/verb} นั่ง{/verb} เครื่องบิน{/noun} มา{/verb} ก่อน{/adv} เลย{/adv/part.atall}
+8703070	pastelite	ฉันไม่มีอะไรดีกว่าที่จะทำ	ฉัน{/pron} ไม่{/adv} มี{/verb} อะไร{/pron} ดี{สวัสดี/verb} กว่า{/adv} ที่{/pron} จะ{/verb} ทำ{/verb}
+8679097	pastelite	คุณต้องไม่ทำมันตอนนี้	คุณ{/pron} ต้อง{/verb} ไม่{/adv} ทำ{/verb} มัน{/pron} ตอนนี้{/adv}
+10556543	Somsak	คุณหมายถึงอย่างนั้นจริงหรือ	คุณ{/noun} หมาย{/noun} ถึงอย่างนั้น{/conj} จริง{/adv} หรือ{/conj}
+8675898	pastelite	พวกเขาอาศัยอยู่ใกล้โรงเรียน	พวกเขา{/pron} อาศัย{/verb} อยู่{/verb} ใกล้{/prep} โรงเรียน{/noun}
+10455729	Somsak	คุณต้องแก้ไขมัน	คุณ{/pron} ต้อง{/verb} แก้ไข{/verb} มัน{/pron}
+10351149	Somsak	คุณพูดภาษาของผมได้ไหม	คุณ{/pron} พูด{/verb} ภาษา{/noun} ของ{/prep} ผม{/pron} ได้{/verb} ไหม{/particle/part.q}
+8673145	pastelite	ครอบครัวของฉันภูมิใจในตัวฉันมาก	ครอบครัว{/noun} ของ{/prep} ฉัน{/pron} ภูมิใจ{/verb} ใน{/prep} ตัว{/noun} ฉัน{/pron} มาก{/adv}
+10078067	tatoebashrek	ให้เด็กได้หยุดพัก	ให้{/prep} เด็ก{/noun} ได้{/verb} หยุดพัก{/verb}
+8669255	pastelite	อย่างชัดเจน	อย่าง{/noun} ชัดเจน{/adj}
+10660460	Somsak	คุณจะได้ทุกอย่างที่คุณต้องการ	คุณ{/pron} จะ{/verb} ได้{/verb} ทุก{/adj} อย่าง{/noun} ที่{/pron} คุณ{/pron} ต้องการ{/verb}
+11084462	Somsak	ขาขวาของฉันเจ็บ	ขา{/noun} ขวา{/noun} ของ{/prep} ฉัน{/pron} เจ็บ{/verb}
+12621399	superteenkai	แมงมุมทอรัง	แมงมุม{/noun} ทอ{/verb} รัง{/noun}
+8743291	pastelite	ฉันคิดว่าเขาพูดถูก	ฉัน{/pron} คิด{/verb} ว่า{/conj} เขา{/pron} พูด{/verb} ถูก{/verb}
+2824319	Vortarulo	ไม่เข้าใจ	ไม่{/adv} เข้าใจ{/verb}
+8717410	pastelite	เริ่มร้องเพลง	เริ่ม{/verb} ร้องเพลง{/verb}
+10078045	tatoebashrek	ผมแน่ใจว่าเราจะได้เจอกันอีก	ผม{/pron} แน่ใจ{/verb} ว่า{/conj} เรา{/pron} จะ{/verb} ได้{/verb} เจอ{/verb} กัน{/adv} อีก{/adv}
+8715672	pastelite	โทรหาฉันพรุ่งนี้	โทรหา{/verb} ฉัน{/pron} พรุ่งนี้{/noun}
+12494818	superteenkai	อย่าให้ฉันต้องรอ	อย่า{/adv} ให้{/prep} ฉัน{/pron} ต้อง{/verb} รอ{/verb}
+8717336	pastelite	ฉันรักษาสัญญาเสมอ	ฉัน{/pron} รักษา{/verb} สัญญา{/noun} เสมอ{/adv}
+10101439	Somsak	ผมไม่เข้าใจคำตอบของคุณ	ผม{/pron} ไม่{/adv} เข้าใจ{/verb} คำตอบ{/noun} ของ{/prep} คุณ{/noun}
+12715698	superteenkai	อากาศดีจังเลย	อากาศ{/noun} ดี{/adj} จัง{/adv} เลย{/adv/part.atall}
+13148738	atitarev	ขอเบอร์หน่อย	ขอ{/verb} เบอร์{/noun} หน่อย{/adv/part.please}
+8722727	pastelite	ทุกอย่างราคาถูก	ทุก{/adj} อย่าง{/noun} ราคา{/noun} ถูก{/verb}
+12756259	superteenkai	อันนี้ปากกาแดงของฉัน เอาคืนมา	อัน{/pron} นี้{/det} ปากกา{/noun} แดง{/adj} ของ{/prep} ฉัน{/pron} เอา{/verb} คืน{/verb} มา{/verb}
+10680301	Somsak	ผมสอบตกใบขับขี่	ผม{/pron} สอบตก{/verb} ใบขับขี่{ใบอนุญาตขับขี่/noun}
+8714382	pastelite	ไม่มีอาหารเหลือ	ไม่{/adv} มี{/verb} อาหาร{/noun} เหลือ{/verb}
+10189750	Somsak	ผมรู้ว่าคุณจะไม่ชนะ	ผม{/pron} รู้{/verb} ว่า{/conj} คุณ{/noun} จะ{/verb} ไม่{/adv} ชนะ{/verb}
+8695433	pastelite	เราสามารถทำเช่นนั้นได้	เรา{/pron} สามารถ{/verb} ทำ{/verb} เช่น{/noun} นั้น{/det} ได้{/verb}
+8673139	pastelite	มันถูกกฎหมายหรือไม่?	มัน{/pron} ถูก{/verb} กฎหมาย{/noun} หรือ{/conj} ไม่{/adv}
+697601	Vortarulo	รถเมล์มาแล้ว	รถเมล์{/noun} มา{/verb} แล้ว{/adv/part.already}
+12745520	superteenkai	ญี่ปุ่นเป็นสังคมผู้สูงอายุ	ญี่ปุ่น{/name} เป็น{/verb} สังคม{/noun} ผู้สูงอายุ{/noun}
+11466458	superteenkai	ฉันหัวเราะเยอะจนปวดท้อง	ฉัน{/pron} หัวเราะ{/verb} เยอะ{/adv} จน{/conj} ปวด{/verb} ท้อง{/noun}
+8718080	pastelite	เขามีความสุขมาก	เขา{/pron} มี{/verb} ความ{/noun} สุข{/noun} มาก{/adv}
+10986707	Somsak	คุณควรมาหลังเลิกงาน	คุณ{/pron} ควร{/verb} มา{/adv} หลัง{/adv} เลิก{/verb} งาน{/noun}
+12745481	superteenkai	ฉันไม่ได้ตั้งใจ	ฉัน{/pron} ไม่{/adv} ได้{/verb} ตั้งใจ{/verb}
+8722699	pastelite	ไม่มีอะไรเหลืออยู่ในตู้เย็น	ไม่{/adv} มี{/verb} อะไร{/pron} เหลือ{/verb} อยู่{/verb} ใน{/prep} ตู้เย็น{/noun}
+4558394	reminiz	พวกเราควรฉลองกัน	พวกเรา{/pron} ควร{/verb} ฉลอง{/verb} กัน{/pron}
+10736686	Somsak	ไม่มีอะไรให้ฉันทำ	ไม่{/adv} มี{/verb} อะไร{/pron} ให้{/verb} ฉัน{/pron} ทำ{/verb}
+10873715	pkdome	หิมะทำให้ฉันออกไปไม่ได้	หิมะ{/noun} ทำให้{/verb} ฉัน{/pron} ออก{/verb} ไป{/adv} ไม่{/adv} ได้{/verb}
+12708197	superteenkai	ฉันคิดว่ามันใหญ่เกินไป	ฉัน{/pron} คิด{/verb} ว่า{/conj} มัน{/pron} ใหญ่{/adj} เกินไป{/adv}
+12742445	superteenkai	บุหรี่มีแต่โทษไม่มีคุณ	บุหรี่{/noun} มี{/verb} แต่{/conj} โทษ{/noun} ไม่{/adv} มี{/verb} คุณ{/noun}
+7141998	6vvvvvv	คุณต้องล้อเล่นแน่ๆเลย	คุณ{/pron} ต้อง{/verb} ล้อเล่น{/verb} แน่{/adj} ๆ{} เลย{/adv/part.atall}
+7879005	pastelite	ฉันชอบคุณ	ฉัน{/pron} ชอบ{/verb} คุณ{/noun}
+744808	Vortarulo	เขาอยู่ที่โตเกียว	เขา{/pron} อยู่{/verb} ที่{/prep} โตเกียว{ขนมโตเกียว/noun}
+12572665	superteenkai	ฉันไปดูภาพยนตร์กับน้องชาย	ฉัน{/pron} ไป{/verb} ดู{/verb} ภาพยนตร์{/noun} กับ{/prep} น้องชาย{/noun}
+10908974	janTuki	คุณมาจากที่ไหน	คุณ{/pron} มา{/verb} จาก{/prep} ที่ไหน{/pron}
+12849713	superteenkai	พ่อแม่รู้หรือปล่าว	พ่อแม่{/noun} รู้{/verb} หรือ{/conj} ป{} ล่า{/verb} ว{}
+10613111	Somsak	ผมไม่สามารถขายสิ่งนั้นให้คุณได้	ผม{/pron} ไม่{/adv} สามารถ{/verb} ขาย{/verb} สิ่ง{/noun} นั้น{/det} ให้{/verb} คุณ{/noun} ได้{/verb}
+8703245	pastelite	รถคันนี้เหมือนใหม่	รถ{/noun} คัน{/noun} นี้{/det} เหมือน{/adj} ใหม่{/adj}
+8669425	pastelite	เราทุกคนต่างกัน	เรา{/pron} ทุก{/adj} คน{/noun} ต่าง{/pron} กัน{/pron}
+11471550	superteenkai	หัวหน้าแผนกเปลี่ยนแปลงแผนการ	หัวหน้า{/noun} แผนก{/noun} เปลี่ยนแปลง{/verb} แผนการ{/noun}
+10087135	tatoebashrek	เราอยากได้คนงานเพิ่ม	เรา{/pron} อยาก{/verb} ได้{/verb} คนงาน{/noun} เพิ่ม{/verb}
+12569570	superteenkai	ฉันโทรหาเขาเมื่อเช้านี้	ฉัน{/pron} โทรหา{/verb} เขา{/pron} เมื่อ{/conj} เช้า{/noun} นี้{/det}
+11471532	superteenkai	หมดเวลา กรุณาส่งกระดาษคำตอบ	หมด{/verb} เวลา{/noun} กรุณา{/noun} ส่ง{/verb} กระดาษ{/noun} คำตอบ{/noun}
+8665794	Mediabat	เล่นเฟสบุ๊คไหม	เล่น{/verb} เฟสบุ๊ค{เฟซบุ๊ก/name} ไหม{/particle/part.q}
+12542880	superteenkai	อย่ามาเล่นที่นี่โดยเด็ดขาด	อย่า{/adv} มา{/adv} เล่น{/verb} ที่{/pron} นี่{/pron} โดย{/prep} เด็ดขาด{/adj}
+10577308	Somsak	ถ้าคุณมีความสุขผมก็ยินดีกับคุณ	ถ้า{/conj} คุณ{/noun} มี{/verb} ความ{/noun} สุข{/noun} ผม{/pron} ก็{/particle} ยินดี{/adj} กับ{/prep} คุณ{/noun}
+10669231	Somsak	ผมอยู่ที่นี่ไม่ได้	ผม{/pron} อยู่{/verb} ที่{/pron} นี่{/pron} ไม่{/adv} ได้{/verb}
+11051346	Somsak	คุณจะลงคะแนนให้ใคร	คุณ{/pron} จะ{/verb} ลง{/verb} คะแนน{/noun} ให้{/prep} ใคร{/pron}
+8703078	pastelite	หยุดเคลื่อนที่!	หยุด{/verb} เคลื่อนที่{/adj}
+8692159	pastelite	ฉันอยากไป	ฉัน{/pron} อยาก{/verb} ไป{/adv}
+8994557	pastelite	ฉันรู้จักเธอเป็นอย่างดี	ฉัน{/pron} รู้จัก{/verb} เธอ{/pron} เป็น{/verb} อย่าง{/noun} ดี{สวัสดี/verb}
+10277337	Somsak	มันเป็นสถานการณ์ที่สำคัญ	มัน{/pron} เป็น{/verb} สถานการณ์{/noun} ที่{/pron} สำคัญ{/adj}
+11470515	superteenkai	งานของเธอยุ่ง	งาน{/noun} ของ{/prep} เธอ{/pron} ยุ่ง{/verb}
+8671207	pastelite	รอที่นี่สักครู่	รอ{/verb} ที่{/pron} นี่{/pron} สักครู่{/adv}
+10335854	Somsak	ทุกอย่างทำให้ผมปวดหัว	ทุก{/adj} อย่าง{/noun} ทำให้{/verb} ผม{/pron} ปวดหัว{/verb}
+8817758	pastelite	โปรดอาบน้ำ	โปรด{/verb} อาบน้ำ{/verb}
+12708442	superteenkai	ห้ามมองไปในกล่อง	ห้าม{/verb} มอง{/verb} ไป{/adv} ใน{/prep} กล่อง{/noun}
+8692177	pastelite	เว็บไซต์นี้มีประโยชน์มาก	เว็บไซต์{/noun} นี้{/det} มี{/verb} ประโยชน์{/noun} มาก{/adv}
+8675959	pastelite	ฉันกลับบ้าน	ฉัน{/pron} กลับบ้าน{/verb}
+10176473	Somsak	คุณถูกทำร้ายเหรอ	คุณ{/pron} ถูก{/verb} ทำร้าย{/verb} เหรอ{หรือ/particle/part.q.sure}
+12589473	superteenkai	รถญี่ปุ่นพวงมาลัยอยู่ทางขวา	รถ{/noun} ญี่ปุ่น{/name} พวงมาลัย{/noun} อยู่{/verb} ทางขวา{/adv}
+8675834	pastelite	ฉันไม่ว่าง	ฉัน{/pron} ไม่{/adv} ว่าง{/adj}
+1127674	Vortarulo	เราเป็นลูกเขา	เรา{/pron} เป็น{/verb} ลูก{/noun} เขา{/pron}
+12627102	superteenkai	ฉันฉลาดกว่าเธอ	ฉัน{/pron} ฉลาด{/adj} กว่า{/adv} เธอ{/pron}
+12517730	superteenkai	พอถึงบ้านฉันก็นอนทันที	พอ{/conj} ถึง{/prep} บ้าน{/noun} ฉัน{/pron} ก็{/particle} นอน{/verb} ทันที{/adv}
+10143928	Somsak	ผมหากระเป๋าตังค์ไม่เจอ	ผม{/pron} หา{/verb} กระเป๋าตังค์{/noun} ไม่{/adv} เจอ{/verb}
+12756255	superteenkai	ตกกระไดพลอยโจน	ตก{/verb} กระได{/noun} พลอย{/noun} โจน{/verb}
+12727061	superteenkai	ทำไมเธอถึงใจดีจัง	ทำไม{/pron} เธอ{/pron} ถึง{/verb} ใจดี{/adj} จัง{/adv}
+12858422	superteenkai	เธอพูดใช่ไหมว่ายังไงฉันก็ไม่ชนะ	เธอ{/pron} พูด{/verb} ใช่{/verb} ไหม{/particle/part.q} ว่า{/conj} ยังไง{อย่างไร/pron} ฉัน{/pron} ก็{/particle} ไม่{/adv} ชนะ{/verb}
+8669421	pastelite	ฉันตกหลุมรักคุณแล้ว	ฉัน{/pron} ตกหลุมรัก{/verb} คุณ{/noun} แล้ว{/adv/part.already}
+8669235	pastelite	เธอขายดอกไม้	เธอ{/pron} ขาย{/verb} ดอกไม้{/noun}
+10162192	Somsak	ชามนี้เล็กเกินไป	ชาม{/noun} นี้{/det} เล็ก{/adj} เกินไป{/adv}
+11862583	superteenkai	วันนี้ค่อนข้างหนาว	วันนี้{/noun} ค่อนข้าง{/adv} หนาว{/adj}
+8692128	pastelite	เมืองหลวงของเฮติคืออะไร?	เมืองหลวง{/noun} ของ{/prep} เฮติ{/name} คือ{/verb} อะไร{/pron}
+8669108	pastelite	กรุณาให้หนังสือเล่มนี้แก่ฉัน	กรุณา{/noun} ให้{/prep} หนังสือ{/noun} เล่ม{/counter} นี้{/det} แก่{/prep} ฉัน{/pron}
+12728208	superteenkai	เวลาเกิดไต้ฝุ่นจะต้องทำอย่างไรดี	เวลา{/noun} เกิด{/verb} ไต้ฝุ่น{/noun} จะ{/verb} ต้อง{/verb} ทำ{/verb} อย่างไร{/pron} ดี{สวัสดี/verb}
+12621111	superteenkai	ฉันเอาพจนานุกรมให้กับน้องสาว	ฉัน{/pron} เอา{/verb} พจนานุกรม{/noun} ให้{/verb} กับ{/prep} น้องสาว{/noun}
+8728866	pastelite	ขออนุญาต	ขอ{/verb} อนุญาต{/verb}
+10597700	Somsak	ผมมีความสุขในตอนเด็ก	ผม{/pron} มี{/verb} ความ{/noun} สุข{/noun} ใน{/prep} ตอน{/noun} เด็ก{/noun}
+7784352	pastelite	คุณไปเที่ยวที่ไหนในออสเตรเลีย	คุณ{/pron} ไป{/verb} เที่ยว{/verb} ที่ไหน{/pron} ใน{/prep} ออสเตรเลีย{/name}
+8994554	pastelite	ฉันรู้ว่านี่เป็นเรื่องยาก	ฉัน{/pron} รู้{/verb} ว่า{/conj} นี่{/pron} เป็น{/verb} เรื่อง{/noun} ยาก{/adj}
+8728779	pastelite	ฉันเหนื่อยและอยากไปนอน	ฉัน{/pron} เหนื่อย{/adj} และ{/conj} อยาก{/verb} ไป{/adv} นอน{/verb}
+10660477	Somsak	เราต้องการห้องพักสำหรับสี่คืน	เรา{/pron} ต้องการ{/verb} ห้องพัก{/noun} สำหรับ{/prep} สี่{/num} คืน{/noun}
+12715654	superteenkai	น่ารำคาญ	น่ารำคาญ{/adj}
+11100365	Somsak	คุณซื้อนาฬิกาเรือนนั้นเมื่อไหร่	คุณ{/pron} ซื้อ{/verb} นาฬิกา{/noun} เรือน{/noun} นั้น{/det} เมื่อไหร่{เมื่อไร/pron}
+12493349	superteenkai	เขาตกงาน	เขา{/pron} ตก{/verb} งาน{/noun}
+1131077	Vortarulo	ผมหิวมาก	ผม{/pron} หิว{/verb} มาก{/adv}
+3257856	biber	ฉันไม่สามารถกินนี้	ฉัน{/pron} ไม่{/adv} สามารถ{/verb} กิน{/verb} นี้{/det}
+8850983	pastelite	เด็ก ๆ ควรเชื่อฟังพ่อแม่	เด็ก{/noun} ๆ{} ควร{/verb} เชื่อฟัง{/verb} พ่อแม่{/noun}
+8675726	pastelite	นี่ไม่ใช่ตั๋วของฉัน	นี่{/pron} ไม่{/adv} ใช่{/verb} ตั๋ว{/noun} ของ{/prep} ฉัน{/pron}
+7878725	pastelite	คุณยุ่งอยู่ใช่ไหม?	คุณ{/pron} ยุ่ง{/verb} อยู่{/verb} ใช่{/verb} ไหม{/particle/part.q}
+8692166	pastelite	ฉันหิว	ฉัน{/pron} หิว{/verb}
+8668997	pastelite	นั่นดูน่าอร่อย ฉันจะลองชิมดู	นั่น{/pron} ดู{/verb} น่า{/particle} อร่อย{/adj} ฉัน{/pron} จะ{/verb} ลอง{/verb} ชิม{/verb} ดู{/verb}
+10545880	Somsak	ผมอยากรู้ว่าคุณจะไปไหน	ผม{/pron} อยาก{/verb} รู้{/verb} ว่า{/conj} คุณ{/noun} จะ{/verb} ไป{/adv} ไหน{/particle}
+12729469	superteenkai	ขนมของฉันอร่อยทุกอย่าง	ขนม{/noun} ของ{/prep} ฉัน{/pron} อร่อย{/adj} ทุก{/adj} อย่าง{/noun}
+10176444	Somsak	มันเล็กกว่าที่ผมคาดไว้	มัน{/pron} เล็ก{/adj} กว่า{/adv} ที่{/particle} ผม{/pron} คาด{/verb} ไว้{/verb}
+12494798	superteenkai	เธอเป็นคนอเมริกันเหรอ	เธอ{/pron} เป็น{/verb} คน{/noun} อเมริกัน{/noun} เหรอ{หรือ/particle/part.q.sure}
+10202260	Somsak	ผมไม่เก่งเรื่องนี้	ผม{/pron} ไม่{/adv} เก่ง{/adj} เรื่อง{/noun} นี้{/det}
+8675842	pastelite	ฉันขอขอบคุณสำหรับสิ่งนั้น	ฉัน{/pron} ขอ{/verb} ขอบคุณ{/verb} สำหรับ{/prep} สิ่ง{/noun} นั้น{/det}
+8719813	pastelite	น้องชายของฉันไปเป็นพ่อครัว	น้องชาย{/noun} ของ{/prep} ฉัน{/pron} ไป{/verb} เป็น{/verb} พ่อครัว{/noun}
+12729628	superteenkai	ฉันเอาอะไรให้เธออ่านดีนะ	ฉัน{/pron} เอา{/verb} อะไร{/pron} ให้{/verb} เธอ{/pron} อ่าน{/verb} ดี{/adv} นะ{/particle/part.soften}
+10777088	thas	ถึงเวลาเริ่มพิธีการแล้ว	ถึง{/prep} เวลา{/noun} เริ่ม{/verb} พิธีการ{/noun} แล้ว{/adv/part.already}
+8737967	ojiisan	ขอกอดได้ไหม?	ขอ{/verb} กอด{/verb} ได้{/verb} ไหม{/particle/part.q}
+8675889	pastelite	ฉันทำร่มหาย	ฉัน{/pron} ทำ{/verb} ร่ม{/noun} หาย{/verb}
+10469196	Somsak	คุณไม่ควรดื่มในขณะท้องว่าง	คุณ{/pron} ไม่{/adv} ควร{/verb} ดื่ม{/verb} ในขณะ{ในขณะที่/conj} ท้อง{/noun} ว่าง{/adj}
+8717353	pastelite	มากับพวกเราถ้าคุณชอบ	มา{/verb} กับ{/prep} พวกเรา{/pron} ถ้า{/conj} คุณ{/noun} ชอบ{/verb}
+8728787	pastelite	คุณต้องสุภาพมากกว่านี้	คุณ{/pron} ต้อง{/verb} สุภาพ{/adj} มาก{/adv} กว่า{/adv} นี้{/det}
+12849621	superteenkai	ปกติดเธอเข้านอนกี่โมง	ปก{/verb} ติด{/verb} เธอ{/pron} เข้า{/verb} นอน{/verb} กี่{/noun} โมง{/noun}
+8703064	pastelite	เขายังมาไม่ถึง	เขา{/pron} ยัง{/adv} มา{/adv} ไม่{/adv} ถึง{/prep}
+12858398	superteenkai	ฉันขอถามหนึ่งคำถามได้ไหม	ฉัน{/pron} ขอ{/verb} ถาม{/verb} หนึ่ง{/num} คำถาม{/noun} ได้{/verb} ไหม{/particle/part.q}
+8817706	pastelite	เธอเลิกสูบบุหรี่	เธอ{/pron} เลิก{/verb} สูบบุหรี่{/verb}
+12621297	superteenkai	นี่มันเรื่องอะไรกันเนี่ย	นี่{/pron} มัน{/pron} เรื่อง{/noun} อะไร{/pron} กัน{/pron} เนี่ย{/particle/part.stress}
+12563936	superteenkai	ฉันชอบประเทศจีน	ฉัน{/pron} ชอบ{/verb} ประเทศ{/noun} จีน{/name}
+12621737	superteenkai	ไข่นี้เป็นไข่สด	ไข่{/noun} นี้{/det} เป็น{/verb} ไข่{/noun} สด{/adj}
+4287160	Spanger	ฉันคิดถึงคุณ	ฉัน{/pron} คิดถึง{/verb} คุณ{/noun}
+8673128	pastelite	เราชอบว่ายน้ำในมหาสมุทร	เรา{/pron} ชอบ{/verb} ว่ายน้ำ{/verb} ใน{/prep} มหาสมุทร{/noun}
+10568781	Somsak	เช้านี้ผมลืมกินยา	เช้า{/noun} นี้{/det} ผม{/pron} ลืม{/verb} กิน{/verb} ยา{/noun}
+12503728	superteenkai	ฉันอยากเรียนภาษาฝรั่งเศสมาก ๆ	ฉัน{/pron} อยาก{/verb} เรียน{/verb} ภาษา{/noun} ฝรั่งเศส{/name} มาก{/adv} ๆ{}
+12532579	superteenkai	เด็ก ๆ ไม่ชอบน้ำมันตับปลา	เด็ก{/noun} ๆ{} ไม่{/adv} ชอบ{/verb} น้ำมัน{/noun} ตับ{/noun} ปลา{/noun}
+10469227	Somsak	วันนี้ร้อนเกินกว่าจะทำอะไร	วันนี้{/noun} ร้อน{/adj} เกิน{/adv} กว่า{/adv} จะ{/verb} ทำ{/verb} อะไร{/pron}
+14121396	ninefi	ผมปวดหัวครับ	ผม{/pron} ปวดหัว{/verb} ครับ{/particle/part.polite.m}
+8718048	pastelite	พวกเขาโกหกคุณ	พวกเขา{/pron} โกหก{/verb} คุณ{/noun}
+7920762	pastelite	หนังสือเล่มนั้นเป็นของฉัน	หนังสือ{/noun} เล่ม{/counter} นั้น{/det} เป็น{/verb} ของ{/prep} ฉัน{/pron}
+10365837	Somsak	นามสกุลของคุณเขียนอย่างไร	นามสกุล{/noun} ของ{/prep} คุณ{/noun} เขียน{/verb} อย่างไร{/pron}
+8671231	pastelite	พวกเขาดื่มไวน์สองขวด	พวกเขา{/pron} ดื่ม{/verb} ไวน์{/noun} สอง{/num} ขวด{/noun}
+8728809	pastelite	เขาพยายามหลบหนี	เขา{/pron} พยายาม{/verb} หลบหนี{/verb}
+13228522	atitarev	นี่คือเพื่อนของผม	นี่{/pron} คือ{/verb} เพื่อน{/noun} ของ{/prep} ผม{/pron}
+7878450	pastelite	เหมือนพ่อ เหมือนลูกชาย	เหมือน{/conj} พ่อ{/noun} เหมือน{/adj} ลูกชาย{/noun}
+10908948	janTuki	ผมรู้อะไร	ผม{/pron} รู้{/verb} อะไร{/pron}
+12579252	superteenkai	เค้กอันนั้นอร่อยนะ	เค้ก{/noun} อัน{/pron} นั้น{/det} อร่อย{/adj} นะ{/particle/part.soften}
+8743311	pastelite	ฉันกินเบอร์เกอร์จากนั้นก็เข้านอน	ฉัน{/pron} กิน{/verb} เบอร์เกอร์{/noun} จากนั้น{/conj} ก็{/particle} เข้า{/verb} นอน{/verb}
+8714380	pastelite	บางสิ่งบางอย่างไม่ถูกต้อง	บาง{/adj} สิ่ง{/noun} บาง{/adj} อย่าง{/noun} ไม่{/adv} ถูกต้อง{/verb}
+12540965	superteenkai	เมื่อก่อนฉันเคยไปโบสถ์วันอาทิตย์	เมื่อ{/conj} ก่อน{/conj} ฉัน{/pron} เคย{/verb} ไป{/verb} โบสถ์{/noun} วัน{/noun} อาทิตย์{/name}
+8669190	pastelite	แค่เท่านั้นหรือ?	แค่{/adv} เท่านั้น{/adv} หรือ{/conj}
+7920735	pastelite	มันเป็นของฉัน	มัน{/pron} เป็น{/verb} ของ{/prep} ฉัน{/pron}
+8720134	pastelite	เขามีปิกัสโซ	เขา{/pron} มี{/verb} ปิกัสโซ{}
+8692165	pastelite	คุณหมายถึงอะไร?	คุณ{/noun} หมาย{/noun} ถึง{/prep} อะไร{/pron}
+4558382	reminiz	ฉันมีเวลา	ฉัน{/pron} มี{/verb} เวลา{/noun}
+8720103	pastelite	ไม่มีใครเห็นฉัน	ไม่มีใคร{/pron} เห็น{/verb} ฉัน{/pron}
+8675779	pastelite	ฉันรู้ว่าคุณรักฉัน	ฉัน{/pron} รู้{/verb} ว่า{/conj} คุณ{/noun} รัก{/verb} ฉัน{/pron}
+2978349	melsk125	นี่คือสุนัข	นี่{/pron} คือ{/verb} สุนัข{/noun}
+12729452	superteenkai	นี่คือเหตุทำให้เกิดอุบัติเหตุ	นี่{/pron} คือ{/verb} เหตุ{/noun} ทำให้{/verb} เกิด{/verb} อุบัติเหตุ{/noun}
+7878352	pastelite	คุณไม่ควรผิดสัญญา	คุณ{/pron} ไม่{/adv} ควร{/verb} ผิด{/adj} สัญญา{/noun}
+10519299	Somsak	ผมมีเวลาเหลือน้อยมาก	ผม{/pron} มี{/verb} เวลา{/noun} เหลือ{/verb} น้อย{/adv} มาก{/adv}
+8675858	pastelite	เอาแว่นฉันมาให้ฉัน	เอา{/verb} แว่น{/noun} ฉัน{/pron} มา{/verb} ให้{/prep} ฉัน{/pron}
+4558484	reminiz	เราไม่อยากคุยเกี่ยวกับเรื่องนี้	เรา{/pron} ไม่{/adv} อยาก{/verb} คุย{/verb} เกี่ยวกับ{/prep} เรื่อง{/noun} นี้{/det}
+8709462	pastelite	แขกของคุณกำลังรอ	แขก{/noun} ของ{/prep} คุณ{/noun} กำลัง{/verb} รอ{/verb}
+7878406	pastelite	คุณอายุเท่าไหร่?	คุณ{/noun} อายุ{/noun} เท่าไหร่{เท่าไร/pron}
+8673161	pastelite	ฉันไม่มีเวลาสำหรับคุณ	ฉัน{/pron} ไม่{/adv} มี{/verb} เวลา{/noun} สำหรับ{/prep} คุณ{/noun}
+10300721	Somsak	ผมสงสัยว่ามันจะแย่กว่านี้	ผม{/pron} สงสัย{/verb} ว่า{/conj} มัน{/pron} จะ{/verb} แย่{/verb} กว่า{/adv} นี้{/det}
+9671067	TurkishReform	โคโรนาไวรัสคืออะไร	โค{/noun} โร{} นา{/noun} ไวรัส{/noun} คือ{/verb} อะไร{/pron}
+12567097	superteenkai	เขาถูกกล่าวหาว่าฆาตกรรม	เขา{/pron} ถูก{/verb} กล่าวหา{/verb} ว่า{/conj} ฆาตกรรม{/noun}
+8675817	pastelite	มีดอกไม้สีแดงมากมายในสวน	มี{/verb} ดอกไม้{/noun} สี{/noun} แดง{/adj} มากมาย{/adj} ใน{/prep} สวน{/noun}
+11100327	Somsak	ขอบคุณสำหรับการแปลของคุณ	ขอบคุณ{/verb} สำหรับ{/prep} การ{/noun} แปล{/verb} ของ{/prep} คุณ{/noun}
+9671135	TurkishReform	อย่าหยุด	อย่า{/adv} หยุด{/verb}
+12742438	superteenkai	พวกเราคุยกันในหลาย ๆ เรื่อง	พวกเรา{/pron} คุย{/verb} กัน{/adv} ใน{/prep} หลาย{/adj} ๆ{} เรื่อง{/noun}
+10517735	Somsak	ผมต้องการของบางอย่าง	ผม{/pron} ต้องการ{/verb} ของ{/prep} บาง{/adj} อย่าง{/noun}
+8743332	pastelite	บ้านของคุณน่าอัศจรรย์มาก	บ้าน{/noun} ของ{/prep} คุณ{/noun} น่า{/particle} อัศจรรย์{/adj} มาก{/adv}
+12627101	superteenkai	เขาพูดแก้ตัวเรื่องที่เขาขาดเรียน	เขา{/pron} พูด{/verb} แก้ตัว{/verb} เรื่อง{/noun} ที่{/pron} เขา{/pron} ขาด{/verb} เรียน{/verb}
+10736655	Somsak	ลูกบอลบางลูกเป็นสีเหลือง	ลูก{/noun} บอล{/noun} บาง{/adj} ลูก{/noun} เป็น{/verb} สี{/noun} เหลือง{/adj}
+8850953	pastelite	คุณชอบมันไหม?	คุณ{/pron} ชอบ{/verb} มัน{/pron} ไหม{/particle/part.q}
+7784323	pastelite	ทำลายมัน	ทำลาย{/verb} มัน{/pron}
+8720092	pastelite	ฉันอยู่ที่สนามบิน	ฉัน{/pron} อยู่{/verb} ที่{/prep} สนามบิน{/noun}
+12584122	superteenkai	เธอจะต้องมาด้วยตัวของเธอเอง	เธอ{/pron} จะ{/verb} ต้อง{/verb} มา{/verb} ด้วย{/prep} ตัว{/noun} ของ{/prep} เธอ{/pron} เอง{/adv}
+10624626	Somsak	ผมเคยพูดไปแล้ว	ผม{/pron} เคย{/verb} พูด{/verb} ไป{/adv} แล้ว{/adv/part.already}
+12729443	superteenkai	ถ้าคุณหิวก็เชิญรับประทานได้	ถ้า{/conj} คุณ{/noun} หิว{/verb} ก็{/particle} เชิญ{/verb} รับประทาน{/verb} ได้{/verb}
+2874201	ojiisan	เธอไม่ค่อยมีเพื่อนที่เกียวโต	เธอ{/pron} ไม่ค่อย{/adv} มี{/verb} เพื่อน{/noun} ที่{/prep} เกียวโต{/name}
+10266424	Somsak	ผมไม่รู้สึกอยากซื้อรถ	ผม{/pron} ไม่{/adv} รู้สึก{/verb} อยาก{/verb} ซื้อ{/verb} รถ{/noun}
+726931	Vortarulo	ผมกำลังอยู่ที่คุนหมิง	ผม{/pron} กำลัง{/verb} อยู่{/verb} ที่{/pron} คุ{/adj} น{} หมิ{มิ/adv} ง{}
+8670813	pastelite	เธอปฏิเสธข้อเสนอของเขา	เธอ{/pron} ปฏิเสธ{/verb} ข้อเสนอ{/noun} ของ{/prep} เขา{/pron}
+8720251	pastelite	นับฉันด้วย	นับ{/verb} ฉัน{/pron} ด้วย{/adv/part.too}
+12532550	superteenkai	นั่นมันจำเป็นจริง ๆ เหรอ	นั่น{/pron} มัน{/pron} จำเป็น{/adj} จริง{/adj} ๆ{} เหรอ{หรือ/particle/part.q.sure}
+12569901	superteenkai	พรุ่งนี้เธอจะมาใช่ไหม	พรุ่งนี้{/noun} เธอ{/pron} จะ{/verb} มา{/verb} ใช่{/verb} ไหม{/particle/part.q}
+8720208	pastelite	สิ่งนั้นมันซับซ้อนเกินไป	สิ่ง{/noun} นั้น{/det} มัน{/pron} ซับซ้อน{/verb} เกินไป{/adv}
+9671123	TurkishReform	เขาชื่ออะไร	เขา{/pron} ชื่อ{/noun} อะไร{/pron}
+12543161	superteenkai	เด็กผู้ชายส่วนใหญ่ชอบวิดีโอเกม	เด็กผู้ชาย{/noun} ส่วน{/noun} ใหญ่{/adj} ชอบ{/verb} วิดีโอเกม{/noun}
+4293649	Spanger	มันก็แค่ภาพจินตานาการ	มัน{/pron} ก็{/particle} แค่{/adv} ภาพ{/noun} จิน{} ตา{/noun} นา{/noun} การ{/noun}
+8692135	pastelite	วันนี้เป็นวันเสาร์	วันนี้{/noun} เป็น{/verb} วัน{/noun} เสาร์{/name}
+10089798	tatoebashrek	เบียร์นี่ไม่เย็นเลย	เบียร์{/noun} นี่{/pron} ไม่{/adv} เย็น{/adj} เลย{/adv/part.atall}
+10147003	Somsak	ตอนนั้นเรามีความสุข	ตอนนั้น{/adv} เรา{/pron} มี{/verb} ความ{/noun} สุข{/noun}
+8670326	pastelite	ฉันอยากไปที่คอนเสิร์ตกับคุณ	ฉัน{/pron} อยาก{/verb} ไป{/adv} ที่{/prep} คอนเสิร์ต{/noun} กับ{/prep} คุณ{/noun}
+10189726	Somsak	คุณจะไม่โดนไล่ออกใช่ไหม	คุณ{/pron} จะ{/verb} ไม่{/adv} โดน{/verb} ไล่ออก{/noun} ใช่{/verb} ไหม{/particle/part.q}
+8692049	pastelite	ได้เวลานอน	ได้{/verb} เวลา{/noun} นอน{/verb}
+12532560	superteenkai	ลงมาจากตรงนั้น	ลง{/adv} มา{/adv} จาก{/prep} ตรง{/adj} นั้น{/det}
+10202279	Somsak	ผมไม่สามารถตอบคำถามนั้นได้	ผม{/pron} ไม่{/adv} สามารถ{/verb} ตอบ{/verb} คำถาม{/noun} นั้น{/det} ได้{/verb}
+7784182	pastelite	แม่ของฉันเป็นอาจารย์ด้านจิตวิทยา	แม่{/noun} ของ{/prep} ฉัน{/pron} เป็น{/verb} อาจารย์{/noun} ด้าน{/noun} จิตวิทยา{/noun}
+8669201	pastelite	ฉันต้องการมัน	ฉัน{/pron} ต้องการ{/verb} มัน{/pron}
+7878709	pastelite	เธอเดิน	เธอ{/pron} เดิน{/verb}
+8703148	pastelite	เรารับลูกบุญธรรม	เรา{/pron} รับ{/verb} ลูก{/noun} บุญธรรม{/adj}
+12715641	superteenkai	เชือกนี้มีความแข็งแรง	เชือก{/counter} นี้{/det} มี{/verb} ความ{/noun} แข็งแรง{/adj}
+12728329	superteenkai	พื้นที่เปียดทำให้ลื่นได้ง่าย	พื้นที่{/noun} เปีย{/noun} ด{} ทำให้{/verb} ลื่น{/verb} ได้{/verb} ง่าย{/adv}
+10176486	Somsak	ผมถามเขาว่าเขาจะไปไหน	ผม{/pron} ถาม{/verb} เขา{/pron} ว่า{/conj} เขา{/pron} จะ{/verb} ไป{/adv} ไหน{/particle}
+8669233	pastelite	ดอกไม้ดึงดูดผึ้ง	ดอกไม้{/noun} ดึงดูด{/verb} ผึ้ง{/noun}
+3962017	Vortarulo	หนังสือไม่ใหม่	หนังสือ{/noun} ไม่{/adv} ใหม่{/adj}
+12708469	superteenkai	รูปที่เธอวาดสวยดีนะ	รูป{/noun} ที่{/pron} เธอ{/pron} วาด{/verb} สวย{/verb} ดี{/adv} นะ{/particle/part.soften}
+10724111	Somsak	มันเป็นทางเลือกที่ไม่ดี	มัน{/pron} เป็น{/verb} ทางเลือก{/noun} ที่{/pron} ไม่{/adv} ดี{สวัสดี/verb}
+12540991	superteenkai	เธอลืมลงแว๊กที่พื้นอีกแล้วเหรอ	เธอ{/pron} ลืม{/verb} ลง{/verb} แว๊ก{} ที่{/prep} พื้น{/noun} อีก{/adv} แล้ว{/adv/part.already} เหรอ{หรือ/particle/part.q.sure}
+12715885	superteenkai	ฉันกำลังหาบ้านอยู่	ฉัน{/pron} กำลัง{/verb} หา{/verb} บ้าน{/noun} อยู่{/verb}
+7879028	pastelite	คุณไปโรงเรียนไหม?	คุณ{/pron} ไป{/verb} โรงเรียน{/noun} ไหม{/particle/part.q}
+4558279	reminiz	เมื่อวานเขาเจอผู้ชายตัวใหญ่	เมื่อวาน{/noun} เขา{/pron} เจอ{/verb} ผู้ชาย{/noun} ตัว{/noun} ใหญ่{/adj}
+12728197	superteenkai	เราจะต้องในดีต่อผู้คน	เรา{/pron} จะ{/verb} ต้อง{/verb} ใน{/prep} ดี{/adj} ต่อ{/prep} ผู้คน{/noun}
+8692111	pastelite	เขากำลังศึกษาการเกษตร	เขา{/pron} กำลัง{/verb} ศึกษา{/verb} การ{/noun} เกษตร{/noun}
+4287204	Spanger	อนุญาตให้นักเรียนขาดเรียนได้	อนุญาต{/verb} ให้{/prep} นักเรียน{/noun} ขาด{/verb} เรียน{/verb} ได้{/verb}
+8673154	pastelite	คุณควรเริ่มต้นทันที	คุณ{/pron} ควร{/verb} เริ่มต้น{/verb} ทันที{/adv}
+10504841	Somsak	ห้องสมุดของเราอยู่ชั้นสาม	ห้องสมุด{/noun} ของ{/prep} เรา{/pron} อยู่{/verb} ชั้น{/noun} สาม{/num}
+8719733	pastelite	คุณเกิดที่นี่ไหม?	คุณ{/pron} เกิด{/verb} ที่{/pron} นี่{/pron} ไหม{/particle/part.q}
+10078058	tatoebashrek	เราควรทำให้ดีที่สุด	เรา{/pron} ควร{/verb} ทำให้{/verb} ดี{/adv} ที่สุด{/adv}
+12589679	superteenkai	คุณมีการกินอะไรเป็นประจำไหม	คุณ{/pron} มี{/verb} การ{/noun} กิน{/verb} อะไร{/pron} เป็น{/verb} ประจำ{/verb} ไหม{/particle/part.q}
+8675775	pastelite	มันอยู่ในห้องครัว	มัน{/pron} อยู่{/verb} ใน{/prep} ห้องครัว{/noun}
+12589343	superteenkai	ไม่ว่าที่ไหนก็มีคนนอกคอก	ไม่ว่า{/conj} ที่ไหน{/pron} ก็{/particle} มี{/verb} คน{/noun} นอก{/adv} คอก{/noun}
+10101412	Somsak	นี่คือสิ่งที่น่าสนใจ	นี่{/pron} คือ{/verb} สิ่ง{/noun} ที่{/pron} น่าสนใจ{/adj}
+12670311	superteenkai	เขากำลังนั่งรออยู่ในห้องรับรอง	เขา{/pron} กำลัง{/verb} นั่ง{/verb} รอ{/verb} อยู่{/verb} ใน{/prep} ห้อง{/noun} รับรอง{/verb}
+7784282	pastelite	จับได้แล้ว!	จับ{/verb} ได้{/verb} แล้ว{/adv/part.already}
+12728226	superteenkai	วันนี้ไม่ค่อยมีลม	วันนี้{/noun} ไม่ค่อย{/adv} มี{/verb} ลม{/noun}
+12529609	superteenkai	มันไม่ดีต่อร่างกายของคุณ	มัน{/pron} ไม่{/adv} ดี{/adv} ต่อ{/prep} ร่างกาย{/noun} ของ{/prep} คุณ{/noun}
+8743347	pastelite	ทะเลสาบมีความลึกแค่ไหน?	ทะเลสาบ{/noun} มี{/verb} ความ{/noun} ลึก{/adj} แค่{/adv} ไหน{/particle}
+10300585	Somsak	เวลาที่แน่นอนคืออะไร	เวลา{/noun} ที่{/pron} แน่นอน{/adv} คือ{/verb} อะไร{/pron}
+8692053	pastelite	เธอแต่งงานกับชายชราที่ร่ำรวย	เธอ{/pron} แต่งงาน{/verb} กับ{/prep} ชาย{/noun} ชรา{/adj} ที่{/prep} ร่ำ{} รวย{/adj}
+10064278	tatoebashrek	ผมทำอะไรผิดหรือเปล่า	ผม{/pron} ทำ{/verb} อะไร{/pron} ผิด{/adj} หรือ{/conj} เปล่า{/adj}
+8669070	pastelite	คุณคือทุกสิ่งทุกอย่างของฉัน	คุณ{/pron} คือ{/verb} ทุกสิ่งทุกอย่าง{/pron} ของ{/prep} ฉัน{/pron}
+8673112	pastelite	นี่คือที่ที่พ่อฉันทำงาน	นี่{/pron} คือ{/verb} ที่{/pron} ที่{/particle} พ่อ{/noun} ฉัน{/pron} ทำงาน{/verb}
+12858383	superteenkai	อันนี้มันมีรูอยู่	อัน{/pron} นี้{/det} มัน{/pron} มี{/verb} รู{/noun} อยู่{/verb}
+8675672	pastelite	ฉันทำงานในโรงงาน	ฉัน{/pron} ทำงาน{/verb} ใน{/prep} โรงงาน{/noun}
+8692085	pastelite	เธออายุแปดปี	เธอ{/pron} อายุ{/noun} แปด{/num} ปี{/noun}
+11051309	Somsak	มันเกิดขึ้นที่นี่	มัน{/pron} เกิด{/verb} ขึ้น{/adv} ที่{/particle} นี่{/pron}
+10365720	Somsak	ทำไมมันนานจัง	ทำไม{/pron} มัน{/pron} นาน{/adv} จัง{/adv}
+12849558	superteenkai	พาหล่อนไปโรงพยาบาลซะ	พา{/verb} หล่อน{/pron} ไป{/verb} โรงพยาบาล{/noun} ซะ{เสีย/particle}
+4846815	l2ambutan	พร้อมรึยัง	พร้อม{/adv} รึ{หรือ/particle} ยัง{/adv}
+9670958	TurkishReform	ห้องน้ำอยู่ที่ไหน	ห้องน้ำ{/noun} อยู่{/verb} ที่ไหน{/pron}
+4558475	reminiz	ความรักของฉันสำหรับเขาลดลงแล้ว	ความ{/noun} รัก{/verb} ของ{/prep} ฉัน{/pron} สำหรับ{/prep} เขา{/pron} ลด{/verb} ลง{/adv} แล้ว{/adv/part.already}
+10554178	Somsak	สิ่งที่คุณสงสัยเป็นความจริง	สิ่ง{/noun} ที่{/pron} คุณ{/pron} สงสัย{/verb} เป็น{/verb} ความจริง{/noun}
+12589299	superteenkai	เมื่อคืนผมแวะมาหา แต่คุณไม่อยู่	เมื่อ{/conj} คืน{/noun} ผม{/pron} แวะ{/verb} มา{/verb} หา{/verb} แต่{/conj} คุณ{/noun} ไม่{/adv} อยู่{/verb}
+12572709	superteenkai	คุณไม่ชอบสตรอเบอรี่จริงเหรอ	คุณ{/pron} ไม่{/adv} ชอบ{/verb} สต{} รอ{/verb} เบอรี่{} จริง{/adv} เหรอ{หรือ/particle/part.q.sure}
+9165532	pastelite	อะไรคือความสุข?	อะไร{/pron} คือ{/verb} ความ{/noun} สุข{/noun}
+8714367	pastelite	อาหารอร่อยมากจนฉันกินมากเกินไป	อาหาร{/noun} อร่อย{/adj} มาก{/adv} จน{/conj} ฉัน{/pron} กิน{/verb} มาก{/adv} เกินไป{/adv}

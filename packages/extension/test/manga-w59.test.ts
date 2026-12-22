@@ -248,10 +248,10 @@ describe('importing with a chosen language, scanned books, each volume as it is 
   });
 
   it('opens a scanned PDF as a book volume whose pages wait to be read', async () => {
-    const { openScannedPdf } = await import('../lib/manga/scanned.ts');
+    const { openScan } = await import('../lib/manga/scanned.ts');
     const pdf = await import('../lib/manga/import.ts');
     // pdf.js is not run here: a PDF that cannot be opened says so
-    await expect(openScannedPdf(new File([strToU8('not a pdf') as Uint8Array<ArrayBuffer>], 'scan.pdf'), 'de')).rejects.toThrow();
+    await expect(openScan(new File([strToU8('not a pdf') as Uint8Array<ArrayBuffer>], 'scan.pdf'), { lang: 'de' })).rejects.toThrow();
     expect(typeof pdf.importManga).toBe('function');
   });
 });

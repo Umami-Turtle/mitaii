@@ -213,7 +213,8 @@ print(json.dumps({t: c.execute('select count(*) from ' + t).fetchone()[0] for t 
     await h.evaluate('/options.html', PUT_FILE, ['.dictionaries input[type="file"]', `${site.origin}/small.zip`, 'small.zip']);
     await h.until(() => h.evaluate('/options.html', (t) => document.querySelector('.dictionaries').innerText.includes(`Added “${t}”`) || null, SMALL_TITLE), 'the small dictionary was not added');
     // The large one, with a timer in the page measuring how long the page is ever held up.
-    const imported = await h.evaluate('/options.html', async ([url, title]) => {
+    // Up to two minutes: longer than Firefox's debugging port waits for an answer by default.
+    const imported = await h.b.evaluate('/options.html', async ([url, title]) => {
       const pause = (ms) => new Promise((r) => setTimeout(r, ms));
       let ticks = 0, worst = 0, last = performance.now();
       const timer = setInterval(() => { const now = performance.now(); worst = Math.max(worst, now - last); last = now; ticks++; }, 50);
@@ -235,7 +236,7 @@ print(json.dumps({t: c.execute('select count(*) from ' + t).fetchone()[0] for t 
       }
       clearInterval(timer);
       return { seconds: (performance.now() - t0) / 1000, ticks, worst: Math.round(worst), progress: [...progress], bar, added: text.includes(`Added “${title}”`), tail: text.slice(-300) };
-    }, [`${site.origin}/big.zip`, BIG_TITLE]);
+    }, [`${site.origin}/big.zip`, BIG_TITLE], { timeout: 150_000 });
     assert.ok(imported.added, `the large dictionary was not added: ${JSON.stringify(imported)}`);
     assert.ok(imported.worst < 500, `the page was held up for ${imported.worst} ms during the import`);
     assert.ok(imported.progress.length >= 3, `the progress hardly moved: ${imported.progress.join(', ')}`);

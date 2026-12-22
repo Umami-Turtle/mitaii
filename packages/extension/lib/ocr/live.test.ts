@@ -109,7 +109,8 @@ const script = (t: number) => (t >= 1 && t < 3 ? 'Guten Morgen' : t >= 4 && t < 
 /** Start and end of each cue, in frames. */
 const inFrames = (cues: Cue[]) => cues.map((c) => [frames(c.startMs / 1000), frames(c.endMs / 1000), c.text]);
 
-describe('reading a playing video, frame by frame', () => {
+// (real pictures are compared frame by frame: seconds of work each, more on a busy computer)
+describe('reading a playing video, frame by frame', { timeout: 60_000 }, () => {
   it('times each line to the frame it appeared and shows it as soon as it is read', async () => {
     const w = world(script);
     await w.reading.start();

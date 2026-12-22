@@ -7,6 +7,48 @@ from when a video has no subtitles in the learner's language. Each fact is marke
 - **Documented**: stated in the source's own docs or by its staff; link given.
 - **Unverified**: from secondary sources or inference only.
 
+## Policy (LEGAL-05, ACQ-25; 2026-12-21)
+
+What mitaii does with other people's subtitle services, and what it does not do. A new source has to
+fit this before it is added.
+
+1. **Nothing goes through us and nothing is stored centrally.** mitaii has no server for subtitles. The
+   learner's browser talks to the source directly; a file that was chosen is kept only in that browser.
+   Download links are never kept (OpenSubtitles and Assrt both let them expire).
+2. **Only sources with a public API meant for programs.** No scraping and no way around captchas or logins.
+3. **Nothing is searched before the learner allowed it** (the sources' host permissions, and Firefox's own
+   data consent, `consent.ts`). After that mitaii searches when the learner opens the search, and by itself
+   when a video has no subtitles in the language being learned; that automatic search downloads nothing. The
+   next episode's file is fetched ahead only for a title whose subtitles came from a search. Requests stay
+   under each source's published rate.
+4. **Whose key.**
+
+   | Source | Key | Counted for |
+   |---|---|---|
+   | OpenSubtitles | One application key shipped with mitaii, as they require. The learner may sign in with an account of their own | The internet address without an account, the account with one |
+   | SubDL, Jimaku | The learner's own free key | The learner |
+   | Assrt | The learner's own token | The learner, and the internet address |
+   | Gestdown | None | — |
+
+5. **What is kept, and where.** Keys (`sourceKeys`) and the OpenSubtitles session (`openSubtitlesAccount`:
+   name, token, allowance) are in this browser's extension storage. The OpenSubtitles password is sent to
+   them once and never kept. The token goes only to `*.opensubtitles.com`, and ends after about a day, when
+   the learner signs in again. None of this is in a backup or the export, and there is no option to put it there.
+6. **Limits are said plainly.** After a download, the search shows how many OpenSubtitles downloads are left
+   that day and when new ones come (`remaining` and `reset_time_utc` in their answer). When they are used up,
+   mitaii says so with the time and does not keep asking. It never switches address or key to get more.
+7. **Credit.** Assrt asks for “字幕服务由 assrt.net 提供” with a link: shown under the results whenever one of them
+   comes from Assrt. Every result names its source.
+8. **If a source asks us to stop**, or its terms change, its provider is taken out of `providers.ts`; files
+   already loaded stay the learner's.
+
+**How this was checked.** *Tested* against recorded and made-up answers (`test/w63-sources.test.ts`,
+`test/subtitle-sources.test.ts`) and in both browsers with a made-up account (`packages/e2e/wave12-watch.mjs`,
+step `account`). *Documented*: login, `remaining`, `reset_time_utc`, status 406 when used up and 401 for an
+ended session, from OpenSubtitles' OpenAPI description; search, detail, `filelist` and the credit from
+assrt.net/api/doc. *Not tried*: a real OpenSubtitles login and a real Assrt token (no accounts for tests).
+How many downloads a free account has is read from the login's answer, since their pages disagree (10 or 20).
+
 ## Comparison
 
 | Source | API | Auth | Free limits | Formats served | de / ja / zh coverage | Alive 2026-12 | Verdict |
@@ -17,7 +59,7 @@ from when a video has no subtitles in the learner's language. Each fact is marke
 | Subsource | Yes, JSON | Per-user key | Free key: 60/min, 1,800/h, 7,200/day | ZIP | Unverified | Yes | Phase 2 (user key) |
 | Jimaku | Yes, JSON (OpenAPI) | Per-user key (free account) | IP rate limit, 25 per window | SRT, ASS, ZIP, 7z, SUB/IDX, SUP | Japanese only (anime, some live action) | Yes | **Implement first** (user key) |
 | Gestdown (Addic7ed proxy) | Yes, JSON | None | Unverified | Raw SRT | German TV verified; TV only | Yes | **Implement first** |
-| Assrt 射手网(伪) | Yes, JSON | Per-user token | 20 req/min shared by token **and** IP | SRT/ASS/SSA/VobSub, often RAR/ZIP | Chinese (Simplified, Traditional, bilingual) incl. anime | Yes | Phase 2 (user token) |
+| Assrt 射手网(伪) | Yes, JSON | Per-user token | 20 req/min shared by token **and** IP | SRT/ASS/SSA/VobSub, often RAR/ZIP | Chinese (Simplified, Traditional, bilingual) incl. anime | Yes | **Implemented** (user token, 2026-12-21) |
 | Kitsunekko | No (directory listing) | None | — | SRT, ASS, RAR, ZIP | Japanese anime | Yes | Skip (Jimaku covers it) |
 | Addic7ed (direct) | No | Login for more | Unverified | SRT | German TV | Yes | Use through Gestdown |
 | SubHD | No (internal JS endpoints) | — | — | Archives | Chinese | Yes | Skip |
@@ -190,7 +232,7 @@ from when a video has no subtitles in the learner's language. Each fact is marke
 3. **SubDL.** Broadest catch-all, including the Subscene archive, Chinese and anime. The **user's own free key** (2,000 searches and 50 downloads a day each).
 4. **Gestdown (Addic7ed).** German and other TV subtitles. **No key**, raw SRT, open-source proxy. Cache results and identify the app.
 
-**Phase 2:** **Assrt** for Chinese: the user's own token, 20 requests/min, and the required "字幕服务由 assrt.net 提供" credit. **Subsource**: the user's own key. Both need RAR support to be really useful (Assrt), or add little over SubDL (Subsource).
+**Phase 2:** **Assrt** for Chinese (implemented 2026-12-21, see the policy below): the user's own token, 20 requests/min, and the required "字幕服务由 assrt.net 提供" credit. **Subsource**: the user's own key. Both need RAR support to be really useful (Assrt), or add little over SubDL (Subsource).
 
 **Skip:** OpenSubtitles.org XML-RPC (VIP-gated, no new user agents), Podnapisi (offline), Subscene (closed), Zimuku (captcha wall), SubHD and Kitsunekko (no API; scraping), Subtitle Cat (machine translations), YIFY, SubCentral.de, Shooter.cn.
 

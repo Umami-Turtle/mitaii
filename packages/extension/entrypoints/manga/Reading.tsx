@@ -25,6 +25,11 @@ import { addReadPages, clampPage, markPagesOnce, pageChars, spreadOf, spreadsOf,
 import { volumeJobs } from '../../lib/manga/jobs.ts';
 import { jobFor, ocrAvailability, pagesFor, readPageText, type OcrAvailability } from '../../lib/manga/reading.ts';
 import { getPage, getSeries, getVolume, loadMangaReading, loadPrefs, pageSizes, savePrefs, textsOf, updateMangaReading, updateText, updateVolume } from '../../lib/manga/store.ts';
+import { PrepareText } from '../../lib/ai/PrepareText.tsx';
+import { PreparedSenses } from '../../lib/ai/text-senses.ts';
+import { volumeAiJobs } from '../../lib/manga/ai-volume.ts';
+import { otherLanguage } from '../../lib/manga/languages.ts';
+import { moveScreenshot } from '../../lib/manga/screenshot.ts';
 import { joinBlock } from '../../lib/manga/text.ts';
 import { blockLines, type MangaPageText } from '../../lib/manga/types.ts';
 import { MangaView } from '../../lib/manga/view.ts';
@@ -66,7 +71,7 @@ interface Editing {
   value: string;
 }
 
-export function Reading({ volumeId, start, highlight, onBack, onWords }: { volumeId: string; start?: number; highlight?: number; onBack: () => void; onWords: (id: string) => void }) {
+export function Reading({ volumeId, start, highlight, onBack, onWords, onMoved }: { volumeId: string; start?: number; highlight?: number; onBack: () => void; onWords: (id: string) => void; onMoved: (id: string, page: number) => void }) {
   const t = useT();
   const watching = useStored<WatchSettings>('watching', loadWatching, DEFAULT_WATCHING);
   const [volume, setVolume] = useState<MangaVolume | null>();
@@ -218,6 +223,8 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
     return { prevLine: k('prevLine'), nextLine: k('nextLine'), prevWord: k('prevWord'), nextWord: k('nextWord') };
   }, [watching.shortcuts]);
   const lang = volume?.lang;
+  // W65 (AI-17): meanings prepared with AI help for this volume
+  const prepared = useMemo(() => new PreparedSenses(lang ?? ''), [lang]);
   const title = volume ? (volume.number !== undefined && series ? t('manga.library.volumeName', { series: series.title, n: volume.number }) : volume.title) : '';
   useEffect(() => {
     const root = stageRef.current;
@@ -229,6 +236,7 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
       title,
       direction: volume.direction,
       hoverDelayMs: watching.hoverDelayMs,
+      prepared,
       popupTheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
       keys: resolveKeys(watching.shortcuts),
       pages: volume.pages,
@@ -491,6 +499,27 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
     void startJob('better');
   };
 
+  // W65 (READ-24): the text read shows that the volume's language was chosen wrong: offer the right one.
+  // (each screenshot of a day has a language of its own: only the one shown is looked at)
+  const textHere = texts.get(page);
+  const other = useMemo(() => (volume ? otherLanguage(volume, volume.screenshots ? (textHere ? [textHere] : []) : texts.values()) : undefined), [volume, texts, textHere]);
+  const readAs = async (language: string) => {
+    if (!volume) return;
+    await volumeJobs.pause(volume.id);
+    const moved = await moveScreenshot(volume, page, language);
+    if (moved) {
+      void volumeJobs.start(moved.volume.id);
+      return onMoved(moved.volume.id, moved.page);
+    }
+    const changed = await updateVolume(volume.id, (v) => ({ ...v, lang: language }));
+    if (!changed) return;
+    setVolume(changed);
+    setOcr(await ocrAvailability(language));
+    setJobRunning(true);
+    await volumeJobs.start(volume.id, 'all');
+    setJobRunning(volumeJobs.has(volume.id));
+  };
+
   // A volume left reading when the page was closed goes on where it stopped.
   const resumed = useRef(false);
   useEffect(() => {
@@ -700,6 +729,9 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
               )}
             </div>
             <p className="muted">{t('manga.unknownMark')}</p>
+            {volume.textPages > 0 && (
+              <PrepareText label={t('readMore.ai.volume')} intro={t('readMore.ai.intro')} jobs={(signal) => volumeAiJobs(prepared, volume, signal)} onPrepared={() => prepared.forget()} />
+            )}
           </CollapsiblePanel>
         </Collapsible>
       )}
@@ -741,6 +773,12 @@ export function Reading({ volumeId, start, highlight, onBack, onWords }: { volum
         {ocr?.kind === 'download' && noTextHere && !download && <span className="muted">{t('manga.ocr.needsDownload', { size: formatBytes(ocr.status.downloadBytes, getLocale()), licence: ocr.status.licence })}</span>}
         {download && <span className="muted" role="status">{t('manga.ocr.downloading', { done: formatBytes(download.done, getLocale()), total: formatBytes(download.total, getLocale()) })}</span>}
         {ocr?.kind === 'unavailable' && noTextHere && <span className="muted">{t('manga.ocr.unavailable', { language: languageName(volume?.lang ?? '') })}</span>}
+        {other && volume && (
+          <span className="other-language" role="status">
+            {t('readMore.otherLanguage', { language: languageName(other) })}
+            <Button onClick={() => void readAs(other)}>{t('readMore.otherLanguage.switch', { language: languageName(other) })}</Button>
+          </span>
+        )}
         <span className="manga-keys muted">
           <Rich text={t('manga.keys', keyHints)} tags={KBD} />
           {reading && reading.readChars > 0 && (

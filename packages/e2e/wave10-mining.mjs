@@ -224,8 +224,9 @@ try {
     // Played from before line 2 (the line before line 3), so the sound of the lines around and the clip
     // can hold them from their start; the word is opened and saved while line 3 plays, and line 4 (the
     // line after) plays to its end.
-    await seek(start(1) / 1000 - 0.6, true);
-    await until((s) => s.line === LINES[2] && s.t > start(2) / 1000 + 0.3, 'line 3 is not playing', 10);
+    // Two seconds of lead: on a busy machine the recorders need a moment to start.
+    await seek(Math.max(0, start(1) / 1000 - 2), true);
+    await until((s) => s.line === LINES[2] && s.t > start(2) / 1000 + 0.3, 'line 3 is not playing', 15);
     await clickWord('Garten');
     await until((s) => s.popup, 'the word did not open', 5);
     await key('e');

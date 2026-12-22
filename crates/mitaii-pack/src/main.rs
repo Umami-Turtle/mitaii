@@ -55,7 +55,7 @@ fn main() -> ExitCode {
                     if !dir.exists() {
                         continue;
                     }
-                    match mitaii_pack::strokes::write(lang, &paths, &dir).and_then(|source| mitaii_pack::strokes::credit(&dir, source)) {
+                    match mitaii_pack::strokes::write(lang, &paths, &dir, &mitaii_pack::strokes::packed_words(&dir)).and_then(|source| mitaii_pack::strokes::credit(&dir, source)) {
                         Ok(()) => println!("{lang}: {} written", mitaii_pack::strokes::FILE),
                         Err(error) => {
                             eprintln!("strokes {lang}: {error}");
@@ -64,6 +64,19 @@ fn main() -> ExitCode {
                     }
                 }
                 return ExitCode::SUCCESS;
+            }
+            // W61 (LANG-59): only train and measure the tables of Chinese readings.
+            "polyphones" => {
+                return match mitaii_pack::chinese::readings_only(&paths) {
+                    Ok(entries) => {
+                        println!("{} tables, {:.0} KB", entries.len(), mitaii_pack::polyphones::size(&entries) as f64 / 1e3);
+                        ExitCode::SUCCESS
+                    }
+                    Err(error) => {
+                        eprintln!("polyphones: {error}");
+                        ExitCode::FAILURE
+                    }
+                };
             }
             // W57 (LANG-34): only read the pitch accents from Wiktionary into the raw folder.
             "fetch-pitch" => {

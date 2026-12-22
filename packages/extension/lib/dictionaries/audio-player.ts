@@ -159,7 +159,10 @@ export class WordAudio {
       .then((found) => {
         this.found = found;
         // While recordings are off the answer holds only the learner's own sources; the pack's names stay for later.
-        this.clips = found.status === 'ok' ? found.clips : [...this.clips.filter((c) => c.source === 'wiktionary'), ...found.clips];
+        const clips = found.status === 'ok' ? found.clips : [...this.clips.filter((c) => c.source === 'wiktionary'), ...found.clips];
+        // A credit already read stays, should the search have come back without it.
+        const known = new Map(this.clips.filter((c) => c.file && c.license).map((c) => [c.file, c]));
+        this.clips = clips.map((c) => (c.license ? c : (known.get(c.file) ?? c)));
         return found;
       })
       .catch(() => {
@@ -246,7 +249,8 @@ export class WordAudio {
     }
     this.line = { kind: 'clip', clip };
     this.onChange();
-    if (clip.file && !clip.license && !this.searching) void this.credit(clip);
+    // Asked for on its own: the licences want the name shown, and the search waits for its slowest site.
+    if (clip.file && !clip.license) void this.credit(clip);
     return true;
   }
 
@@ -273,7 +277,7 @@ export class WordAudio {
   }
 
   private async credit(clip: AudioClip): Promise<void> {
-    if (this.found) return this.refreshLine(clip);
+    if (this.clips.some((c) => c.file === clip.file && c.license)) return this.refreshLine(clip);
     const credits = await this.deps.credits([clip.file!]).catch(() => []);
     const c = credits.find((x) => x.file === clip.file);
     if (!c) return;

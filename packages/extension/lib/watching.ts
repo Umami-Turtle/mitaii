@@ -91,6 +91,8 @@ export interface WatchSettings {
   listenFirst: boolean;
   /** W44 (UX-05): hovering a word does nothing; a click opens it. The keys are unchanged. */
   clickOnly: boolean;
+  /** W64 (DICT-13): in Study mode, a word not known yet asks for its meaning before showing it. */
+  guessFirst: boolean;
 }
 
 export const DEFAULT_WATCHING: WatchSettings = {
@@ -108,6 +110,7 @@ export const DEFAULT_WATCHING: WatchSettings = {
   sweep: true,
   listenFirst: false,
   clickOnly: false,
+  guessFirst: false,
 };
 
 /** The mode settings in effect: the mode's defaults with the learner's overrides on top. */

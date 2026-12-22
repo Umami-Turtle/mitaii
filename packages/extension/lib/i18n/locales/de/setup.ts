@@ -46,7 +46,7 @@ export const setup: Translation<typeof en> = {
 
   'setup.syn.mode': 'anschauen, lernen, Pause, Modus',
   'setup.syn.autoPause': 'anhalten, Pause, Zeilenende, automatisch',
-  'setup.syn.hoverPause': 'anhalten, Maus, Zeiger, Fenster',
+  'setup.syn.hoverPause': 'anhalten, Pause, zeigen, Hover, Maus, Zeiger, Fenster',
   'setup.syn.sweep': 'Folgenende, als bekannt markieren, Ende',
   'setup.syn.hoverDelay': 'Verzögerung, warten, Fenster, Maus, langsam',
   'setup.syn.rewindAfter': 'zurück, zurückspulen, wiederholen, fortsetzen',

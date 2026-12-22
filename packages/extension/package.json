@@ -22,6 +22,7 @@
     "@ui-sdk/react": "^0.1.0-beta.25",
     "fflate": "^0.8.4",
     "fzstd": "^0.1.1",
+    "libarchive.js": "2.0.2",
     "onnxruntime-web": "1.31.1",
     "pdfjs-dist": "6.5.438",
     "react": "^19.3.1",

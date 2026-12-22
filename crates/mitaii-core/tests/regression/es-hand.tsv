@@ -1,0 +1,103 @@
+# right: 559 of 575
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, what is right, checked by hand (see tests/regression.rs)
+@ la={el|la:article} los={el|los:article} las={el|la|las:article} el={el:article} un={un|uno:article} una={un|una|uno:article} unos={un|unos|uno:article} a={a:prep} de={de:prep} me={yo|me:pron} te={tú|te:pron} se={se:pron} nos={nosotros|nos:pron} os={vosotros|os:pron} le={él|le:pron} lo={lo|él|el:pron,article} ellos={él|ellos} ella={ella|él:pron} él={él:pron} tu={tu|tuyo:det} su={su|suyo:det} sus={su|suyo:det} mi={mi|mío:det} mis={mi|mío:det} nuestra={nuestro} nuestras={nuestro} no={no:adv} que={que:conj,pron} es={ser:verb} son={ser:verb} está={estar} al={al|a} del={del|de} esta={este|esta} este={este} por={por} si={si} como={como:adv,conj,prep} y={y} hoy={hoy} he={haber} has={haber} ha={haber} hay={haber} más={más} mucho={mucho} todo={todo} toda={todo} todos={todo} dos={dos} para={para:prep} ustedes={usted|ustedes} mí={mí|yo} qué={qué} siempre={siempre}
+1632568	alexmarcelo	¡Moriría por ustedes!	Moriría{morir} por ustedes
+4413098	mervert1	Esperé un rato.	Esperé{esperar} un rato
+10659447	JSKabylie	No voy a permanecer aquí contigo.	No voy{ir} a permanecer aquí contigo
+1338717	marcelostockle	No debes nadar en la laguna.	No debes{deber} nadar en la laguna
+2711537	Shishir	Llovió ayer por la tarde.	Llovió{llover} ayer por la tarde{:noun}
+4620354	saverius	Achacaron el accidente al mal tiempo.	Achacaron{achacar} el accidente al mal{malo|mal:adj} tiempo
+2000047	marcelostockle	Solo se tenían el uno al otro.	Solo{solo|sólo:adv} se tenían{tener} el uno al otro
+3797224	Seael	No sabría decirte quién de ellos es más embustero.	No sabría{saber} decirte{decir} quién de ellos es más embustero
+2114254	Shishir	Ella se disculpó por llegar tarde.	Ella se disculpó{disculpar|disculparse} por llegar tarde{:adv}
+1116220	alexmarcelo	Estas cajas son del mismo tamaño.	Estas{este|esta} cajas{caja} son del mismo tamaño{:noun}
+917673	Shishir	Ella le compró una cámara a su hijo.	Ella le compró{comprar} una cámara a su hijo
+12374801	Seael	El italiano es un idioma difícil.	El italiano{:noun} es un idioma difícil
+10363339	DJ_Saidez	¿Quién es tu madre?	Quién{quién} es tu madre
+1110405	alexmarcelo	Matías es de Uruguay. Es uruguayo.	Matías es de Uruguay Es uruguayo
+6810756	arh	Siempre he cumplido las normas.	Siempre he cumplido{cumplir} las normas{norma}
+13052893	samir_t	No estás embarazada.	No estás{estar} embarazada{embarazado|embarazar|embarazada}
+857047	Makoto	Os ayudaré en nombre de nuestra amistad.	Os ayudaré{ayudar} en nombre de nuestra amistad
+5711679	arh	Niño, ponte a la cola como todos.	Niño{niño} ponte{poner} a la cola como todos
+1893592	marcelostockle	Obviamente, él habla otros idiomas extranjeros aparte de esperanto.	Obviamente{obviamente} él habla{hablar:verb} otros{otro} idiomas{idioma} extranjeros{extranjero:adj} aparte{:adv} de esperanto
+1777029	marcelostockle	No es tan sencilla la cosa.	No es tan sencilla{sencillo} la cosa
+12060985	JSKabylie15	Irán a Akfadu.	Irán{ir:verb} a Akfadu
+8786622	Shishir	Sami no cree en Dios.	Sami{Sami:name} no cree{creer} en Dios
+6369451	Adelpa	Al final, todo va a salir bien.	Al final{:noun} todo va{ir} a salir bien
+1826545	Shishir	Tengo una amiga vietnamita que se llama Tiên.	Tengo{tener} una amiga{amigo|amiga} vietnamita que se llama{llamar:verb} Tiên
+622397	arashi_29	Él tiene dos perros.	Él tiene{tener} dos perros{perro}
+7220261	arh	Maquillaba la verdad.	Maquillaba{maquillar} la verdad
+7742392	arh	Soy tan curioso como vosotros.	Soy{ser} tan curioso como vosotros
+11850210	Amastan	Estaremos aquí hasta medianoche.	Estaremos{estar} aquí hasta medianoche
+1031897	jayefes65	No quiero comer aquí.	No quiero{querer} comer aquí
+1221942	darinmex	¿Quieres ir de viaje conmigo?	Quieres{querer} ir{ir:verb} de viaje{:noun} conmigo
+9737681	Eremon	Hizo su trabajo lo mejor que pudo.	Hizo{hacer} su trabajo{:noun} lo mejor{bien|mejor} que pudo{poder}
+9687943	BilalBouy	La sinusitis ha hecho de mi vida un infierno.	La sinusitis ha hecho{hacer:verb} de mi vida un infierno
+1640864	teskmon	No cuelgues, te paso.	No cuelgues{colgar} te paso{pasar:verb}
+2132152	Shishir	No quiero hablar del tiempo.	No quiero{querer} hablar del tiempo
+4610937	DarkHollow	Puedo ver la coca en tu nariz.	Puedo{poder} ver la coca en tu nariz
+3410091	Plusquamperfekt	Tatoeba necesita más frases de política.	Tatoeba necesita{necesitar} más frases{frase} de política{:noun}
+1265031	hayastan	Nosotros siempre nos llevamos bien, independientemente de nuestras discusiones.	Nosotros{nosotros} siempre nos llevamos{llevar} bien independientemente de nuestras discusiones{discusión}
+1120670	hayastan	Te extrañamos mucho.	Te extrañamos{extrañar} mucho{:adv}
+1666842	marcelostockle	Dame un poco más.	Dame{dar} un poco más
+5864190	arh	Me fui a la playa.	Me fui{ir:verb} a la playa
+10009333	swyter	Pruébalo, no te arrepentirás.	Pruébalo{probar} no te arrepentirás{arrepentir|arrepentirse}
+1658919	hayastan	Este filtro deja las fotos en blanco y negro.	Este filtro{:noun} deja{dejar} las fotos{foto} en blanco{:noun} y negro{:noun}
+10141741	baudelaire	Tengo algunos amigos que viven en Boston.	Tengo{tener} algunos{alguno|algún} amigos{amigo} que viven{vivir} en Boston
+12996907	araneo	Me gusta el libro.	Me gusta{gustar} el libro{:noun}
+1522741	marcelostockle	Ella abraza un árbol.	Ella abraza{abrazar} un árbol
+11790638	Seael	¿Los plomeros son lo mismo que los fontaneros?	Los plomeros{plomero} son lo mismo que los fontaneros{fontanero}
+4508610	cueyayotl	Donde fueres, haz lo que vieres.	Donde{donde} fueres{ir:verb} haz{hacer:verb} lo que vieres{ver}
+1253563	marcelostockle	¡Dímelo a mí!	Dímelo{decir} a mí
+8887734	escudo119	Últimamente la delincuencia juvenil está aumentando.	Últimamente{últimamente} la delincuencia juvenil está aumentando{aumentar}
+342436	tatoerique	No hay prisa. Cuando pueda, por favor.	No hay prisa Cuando{cuando} pueda{poder} por favor
+9739185	JSKabylie	No quiere soltarla.	No quiere{querer} soltarla{soltar}
+13218139	frpzzd	Hay que evaluar la situación y actuar en consecuencia.	Hay que evaluar la situación y actuar en consecuencia
+2223560	Dejo	Por favor haga cinco copias de este documento.	Por favor haga{hacer} cinco copias{copia:noun} de este documento{:noun}
+2781044	marcelostockle	Él salvó a un niñito de ahogarse.	Él salvó{salvar} a un niñito{niñito|niño} de ahogarse{ahogar|ahogarse}
+5081933	albrusgher	¡Para de golpear la puerta!	Para{parar:verb} de golpear la puerta
+1247951	marcelostockle	Soy demasiado egocéntrico para llevar una relación amorosa.	Soy{ser} demasiado{:adv} egocéntrico para llevar una relación amorosa{amoroso}
+1832150	Shishir	Admitimos que estábamos equivocadas.	Admitimos{admitir} que estábamos{estar} equivocadas{equivocado|equivocar}
+7666568	arh	Estoy aquí arriba.	Estoy{estar} aquí arriba{:adv}
+4878021	zvzuibqx	Ellos almorzaron sándwiches y café.	Ellos almorzaron{almorzar} sándwiches{sándwich} y café{:noun}
+10993977	DJ_Saidez	Se puede descartar la compra de otra computadora.	Se puede{poder:verb} descartar la compra{:noun} de otra{otro} computadora
+9767551	JSKabylie	Aquella pelota roja está bonita.	Aquella{aquel} pelota{:noun} roja{rojo:adj} está bonita{bonito}
+2860684	marcelostockle	Taro retiró diez mil yenes del banco.	Taro{Taro:name} retiró{retirar} diez mil yenes{yen} del banco{:noun}
+11527044	adaycito	Quiero unos zapatos ligeros.	Quiero{querer} unos zapatos{zapato} ligeros{ligero}
+8814135	arh	Si no hubiese sido por tu ayuda, habría fracasado.	Si no hubiese{haber} sido{ser:verb} por tu ayuda{:noun} habría{haber} fracasado{fracasar:verb}
+670972	gorkaazk	A Tatoeba le falta el botón de cerrar sesión.	A Tatoeba le falta{faltar:verb} el botón de cerrar sesión
+6683869	arh	¿A qué hora has llegado esta mañana?	A qué hora has llegado{llegar:verb} esta mañana{:noun}
+8893195	arh	Debes mantener tu lealtad a la familia.	Debes{deber} mantener tu lealtad a la familia
+11433945	Eremon	Su estupidez es supina.	Su estupidez es supina{supino}
+6813369	arh	Yo estaba contento.	Yo{yo} estaba{estar} contento{:adj}
+7480834	arh	Sé que he de estar mejor.	Sé{saber:verb} que he de estar mejor{bien|mejor}
+5752596	arh	Me gusta estar en Boston.	Me gusta{gustar} estar en Boston
+5118124	helpa	¿A qué hora termina tu trabajo hoy?	A qué hora termina{terminar} tu trabajo{:noun} hoy
+871534	Kokoo	Tuvimos que suspender el juego por la lluvia.	Tuvimos{tener} que suspender el juego{:noun} por la lluvia
+2503205	marcelostockle	La noticia podría ser cierta.	La noticia podría{poder} ser{ser:verb} cierta{cierto}
+9667786	Shishir	Me desafió a un duelo y le derroté.	Me desafió{desafiar} a un duelo{:noun} y le derroté{derrotar}
+11851818	Seael	Ojalá piquen hoy.	Ojalá{ojalá} piquen{picar} hoy
+687897	lukaszpp	Tú eres la luz de mis ojos.	Tú{tú} eres{ser} la luz de mis ojos{ojo}
+1959284	marcelostockle	Tanto su padre como su madre están muertos.	Tanto{tanto} su padre como su madre están{estar} muertos{muerto|morir}
+10715852	DJ_Saidez	No permitimos no permitir los insultos.	No permitimos{permitir} no permitir los insultos{insulto}
+4456335	cueyayotl	Le hace falta el dinero.	Le hace{hacer} falta{:noun} el dinero
+1264863	marcelostockle	¿Te gustaría algo de café?	Te gustaría{gustar} algo{:pron} de café{:noun}
+10295513	Seael	La decisión nos infligió un daño irreparable.	La decisión nos infligió{infligir} un daño{:noun} irreparable
+9816960	Shishir	Podemos pedir una pizza.	Podemos{poder} pedir una pizza
+1769223	marcelostockle	Ella detesta bañarse sola.	Ella detesta{detestar} bañarse{bañar|bañarse} sola{solo}
+1242691	marcelostockle	¿Piensas que comer con tu familia es importante?	Piensas{pensar} que comer con tu familia es importante
+2620142	teskmon	¿Podrías esperar un segundo?	Podrías{poder} esperar un segundo{:noun}
+1116216	alexmarcelo	Estas computadoras son de diferentes tipos.	Estas{este|esta} computadoras{computadora} son de diferentes{diferente} tipos{tipo}
+1937818	hayastan	La verdad es que ella es lesbiana.	La verdad es que ella es lesbiana{lesbiana|lesbiano}
+13682505	Stuhr	¡Feliz Navidad! - le dijo él entregándola el regalo.	Feliz{feliz} Navidad{Navidad|navidad} le dijo{decir} él entregándola{entregar} el regalo{:noun}
+589511	darinmex	Quizá tengas razón.	Quizá{quizá|quizás} tengas{tener} razón
+6911627	arh	Me pregunto a quién invitar.	Me pregunto{preguntar:verb} a quién invitar
+1678520	termito2nd	"¡Val!", gritó él cuando la reconoció.	Val{Val:name} gritó{gritar} él cuando la{la|ella|él|lo:pron} reconoció{reconocer}
+1415579	marcelostockle	Sus esfuerzos dieron frutos.	Sus esfuerzos{esfuerzo} dieron{dar} frutos{fruto}
+10106137	arh	Si no te gusta, te aguantas.	Si no te gusta{gustar} te aguantas{aguantar|aguantarse}
+865330	SalsaVioleta	Pagaré la cuenta.	Pagaré{pagar:verb} la cuenta{:noun}
+1191441	Shishir	No todo el mundo quiere ser artista.	No todo el mundo quiere{querer} ser{ser:verb} artista
+687667	lukaszpp	¿Dónde hay un restaurante?	Dónde{dónde} hay un restaurante
+9433195	ignacio	Es un recién llegado.	Es un recién llegado{llegar|llegado}
+1715667	marcelostockle	Toda la semana pasada estuvo abarrotado aquí.	Toda la semana pasada{pasado:adj} estuvo{estar} abarrotado{abarrotado|abarrotar} aquí
+9361768	ignacio	¿Has hecho lo que te he pedido?	Has hecho{hacer:verb} lo que te he pedido{pedir:verb}

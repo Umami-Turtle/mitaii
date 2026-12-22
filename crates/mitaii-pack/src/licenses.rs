@@ -292,3 +292,54 @@ pub fn makemeahanzi() -> Source {
         "Stroke data derived from Arphic PL KaitiM GB and Arphic PL UKai, (c) Arphic Technology Co., Ltd., under the Arphic Public License; decompositions and hints derived from Unihan and CJKlib under the GNU LGPL 3.0 or later. Make Me a Hanzi, https://github.com/skishore/makemeahanzi. Kept in its own file, strokes.json; only the stroke centre lines are used.",
     )
 }
+
+// ------------------------------------------------------------------- W61
+
+/// CPP, the dataset behind g2pM: which reading a Chinese character has among
+/// which neighbours (LANG-59, `polyphones.rs`).
+pub fn cpp() -> Source {
+    with(
+        source(
+            "CPP (Chinese Polyphones with Pinyin), published with g2pM by Kyubyong Park and Seanie Lee (Kakao Brain)",
+            "Apache License 2.0; the sentences are from the Chinese Wikipedia (CC BY-SA)",
+            "https://github.com/kakaobrain/g2pM/blob/master/LICENSE",
+            "https://github.com/kakaobrain/g2pM",
+            "Chinese: choosing the reading of a character with several from the words around it",
+        ),
+        None,
+        "Learned from the CPP dataset, Copyright 2020 Kakao Brain, with sentences by the contributors of the Chinese Wikipedia, https://zh.wikipedia.org/, and from example sentences with pinyin by the contributors of the English Wiktionary, https://en.wiktionary.org/ (CC BY-SA 4.0, through https://kaikki.org/). Only how often characters stand together is kept, no sentence.",
+    )
+}
+
+/// W61 (LANG-59): Mandarin sentences whose pinyin members checked.
+pub fn tatoeba_pinyin() -> Source {
+    with(
+        source(
+            "Tatoeba (Mandarin sentences with checked pinyin)",
+            "CC BY 2.0 FR",
+            "https://creativecommons.org/licenses/by/2.0/fr/",
+            "https://tatoeba.org",
+            "Chinese: choosing the reading of a character with several from the words around it",
+        ),
+        None,
+        "Learned from Mandarin sentences and pinyin by the members of Tatoeba, https://tatoeba.org. Only how often characters and words stand together is kept, no sentence.",
+    )
+}
+
+// ------------------------------------------------------------------- W60
+
+/// Tatoeba's German sentences and their English translations: which meaning
+/// of a word is usual and which words go together (`german_depth.rs`).
+pub fn tatoeba_pairs(version: Option<String>) -> Source {
+    with(
+        source(
+            "Tatoeba, German sentences with English translations",
+            "CC BY 2.0 FR",
+            "https://creativecommons.org/licenses/by/2.0/fr/",
+            "https://tatoeba.org/",
+            "German words: which meaning comes first, and which words are often used together",
+        ),
+        version,
+        "Tatoeba contributors, https://tatoeba.org/. Counted from the weekly export; short word pairs and their counts are kept, no sentence.",
+    )
+}

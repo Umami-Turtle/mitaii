@@ -168,6 +168,14 @@ describe('background handler', () => {
     expect(captureHandler({} as never, {})).toBeUndefined();
   });
 
+  it('asks the recorder, in its own words, for the clip the overlay wants (W63)', async () => {
+    const clip = { data: 'x', mime: 'audio/ogg' };
+    sendMessage.mockImplementation(async (m: { type: string }) => (m.type === 'captureOffscreen:clip' ? clip : undefined));
+    const pieces = [{ mediaFrom: 0, mediaTo: 1, wallFrom: 5, wallTo: 6, rate: 1 }];
+    expect(await captureHandler({ type: 'capture:tabClip', pieces, startMs: 0, endMs: 1 }, { tab: { id: 7 } } as never)).toEqual(clip);
+    expect(sendMessage).toHaveBeenCalledWith({ type: 'captureOffscreen:clip', tabId: 7, pieces, startMs: 0, endMs: 1 });
+  });
+
   it('only builds tab clips for the tab that asks', async () => {
     expect(await captureHandler({ type: 'capture:tabClip', pieces: [], startMs: 0, endMs: 1 }, {})).toBeNull();
   });

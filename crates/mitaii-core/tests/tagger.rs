@@ -27,8 +27,14 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
+/// Where the packs are; `MITAII_PACKS` names another folder (W61), to test a
+/// pack before it replaces the one in use.
+fn packs() -> PathBuf {
+    std::env::var_os("MITAII_PACKS").map_or_else(|| root().join("../../packages/extension/public/packs"), PathBuf::from)
+}
+
 fn open(lang: &str) -> Option<Language> {
-    let dir = root().join("../../packages/extension/public/packs").join(lang);
+    let dir = packs().join(lang);
     let pack = DictionaryPack::from_bytes(std::fs::read(dir.join("dictionary.pack")).ok()?).unwrap();
     let tokenizer = if lang == "de" {
         None
@@ -161,4 +167,49 @@ fn the_tagger_makes_no_language_worse() {
             eprintln!("{r}");
         }
     }
+}
+
+/// W61 (LANG-59): the held-out lines for Chinese characters with several
+/// readings (`tests/tagger/zh-polyphones.txt`). `字@n` is the n-th 字 of the
+/// line, whether it stands alone or inside a word, and the syllable shown for
+/// it is compared, so nothing is lost to where the words are cut.
+#[test]
+fn chinese_characters_with_several_readings() {
+    let Some(engine) = open("zh") else {
+        eprintln!("skipped: no zh pack");
+        return;
+    };
+    let cases = cases("zh-polyphones");
+    let lines: Vec<&str> = cases.iter().map(|c| c.line.as_str()).collect();
+    let syllable = |tokens: &[Token], line: &str, word: &str, n: usize| -> Option<String> {
+        let at = line.char_indices().filter(|(i, _)| line[*i..].starts_with(word)).nth(n)?.0;
+        let at16 = line[..at].encode_utf16().count() as u32;
+        let t = tokens.iter().find(|t| t.start <= at16 && at16 < t.end)?;
+        let syllables: Vec<&str> = t.reading.as_deref()?.split_whitespace().collect();
+        (syllables.len() == t.text.chars().count()).then(|| syllables[(at16 - t.start) as usize].to_lowercase())
+    };
+    let measure = |analysed: &[Vec<Token>]| {
+        let (mut right, mut total, mut misses) = (0, 0, Vec::new());
+        for (case, tokens) in cases.iter().zip(analysed) {
+            for (word, n, want) in &case.targets {
+                total += 1;
+                let want = pinyin_marks(want).to_lowercase();
+                let got = syllable(tokens, &case.line, word, *n);
+                if got.as_deref() == Some(want.as_str()) {
+                    right += 1;
+                } else {
+                    misses.push(format!("{}: {word} = {}, not {want}", case.line, got.unwrap_or_default()));
+                }
+            }
+        }
+        (right, total, misses)
+    };
+    let (off, total, _) = measure(&without_tagger(|| engine.analyze(&lines)));
+    let (on, _, misses) = measure(&engine.analyze(&lines));
+    for m in &misses {
+        eprintln!("zh polyphone miss: {m}");
+    }
+    let percent = |n: usize| 100.0 * n as f64 / total as f64;
+    eprintln!("zh polyphones, held out: {total} characters, {off} right without context ({:.0} %), {on} with it ({:.0} %)", percent(off), percent(on));
+    assert!(on >= off, "context made the readings worse: {on} against {off}");
 }

@@ -17,14 +17,15 @@ const has = (cmd) => { try { execFileSync('sh', ['-c', `command -v ${cmd}`], { s
 /**
  * Runs a command line. With `hidden`, on Hyprland, the window opens on a
  * special workspace that is never shown, so a test does not take over the
- * screen. Elsewhere the window is simply visible.
+ * screen. It floats at a fixed size there: tiled, the page would get smaller
+ * with every other hidden browser. Elsewhere the window is simply visible.
  */
 function start(dir, command, { hidden, env = {} }) {
   if (hidden && has('hyprctl')) {
     const script = path.join(dir, 'launch.sh');
     const exports = Object.entries(env).map(([k, v]) => `export ${k}=${v}`).join('\n');
     fs.writeFileSync(script, `#!/bin/sh\n${exports}\nexec ${command}\n`, { mode: 0o755 });
-    execFileSync('hyprctl', ['dispatch', `hl.dsp.exec_cmd("${script}", { workspace = "special:mitaiitest silent" })`], { stdio: 'ignore' });
+    execFileSync('hyprctl', ['dispatch', `hl.dsp.exec_cmd("${script}", { workspace = "special:mitaiitest silent", float = true, size = {1280, 900} })`], { stdio: 'ignore' });
   } else {
     spawn('sh', ['-c', command], { detached: true, stdio: 'ignore', env: { ...process.env, ...env } }).unref();
   }
@@ -71,13 +72,16 @@ export async function launchChromium({ hidden = true, port = Number(process.env.
   start(profile, `${bin} --user-data-dir=${profile} --remote-debugging-port=${port} --no-first-run --no-default-browser-check ${process.env.E2E_SPEAKERS ? '' : '--mute-audio '}${process.env.E2E_NO_GPU ? '--disable-gpu ' : ''}--autoplay-policy=no-user-gesture-required --lang=en-US --window-size=1280,800 --load-extension=${load} --disable-features=DisableLoadExtensionCommandLineSwitch ${args.join(' ')} about:blank`, { hidden });
   const browser = await until(() => puppeteer.connect({ browserURL: `http://127.0.0.1:${port}`, defaultViewport: null }), 'Chromium');
   const prepared = new WeakSet();
+  const focused = new WeakMap(); // W63: the session that told the page it has focus, to take it back
   const find = async (urlPart) => {
     const page = (await browser.pages()).find((p) => p.url().includes(urlPart));
     if (!page) throw new Error(`no tab matching ${urlPart}`);
     if (!prepared.has(page)) {
       prepared.add(page);
       // A window that is not on screen gets no animation frames unless told it has focus.
-      await (await page.createCDPSession()).send('Emulation.setFocusEmulationEnabled', { enabled: true });
+      const session = await page.createCDPSession();
+      await session.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+      focused.set(page, session);
     }
     return page;
   };
@@ -103,6 +107,8 @@ export async function launchChromium({ hidden = true, port = Number(process.env.
     goto,
     evaluate: async (urlPart, fn, arg) => (await find(urlPart)).evaluate(body(fn, arg)),
     tabs: async () => (await browser.pages()).map((p) => p.url()),
+    /** W63: false: the page learns for real whether its tab is in front (told it has focus, it never counts as hidden). */
+    async pretendFocus(urlPart, enabled) { const page = await find(urlPart); await focused.get(page).send('Emulation.setFocusEmulationEnabled', { enabled }); },
     /** A real mouse click at page coordinates: unlike a click from script it counts as the user's (user activation). */
     async clickAt(urlPart, x, y) { const page = await find(urlPart); await page.bringToFront(); await page.mouse.click(x, y); },
     async screenshot(urlPart, file) {
@@ -137,6 +143,8 @@ const FIREFOX_PREFS = {
   // Element fullscreen inside the window, without asking the window manager, which never answers for
   // a window kept out of sight.
   'full-screen-api.ignore-widgets': true,
+  // Short of memory, Firefox unloads background tabs: the checks' helper page would vanish.
+  'browser.tabs.unloadOnLowMemory': false,
 };
 
 /**

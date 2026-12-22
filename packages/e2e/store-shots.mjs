@@ -300,7 +300,7 @@ function popupHtml(slide, image) {
   li::before { content: ''; width: 10px; height: 10px; border-radius: 5px; background: #6cb6ff; margin-top: 10px; }
   li b { display: block; font-size: 23px; font-weight: 650; letter-spacing: -0.01em; }
   li span { grid-column: 2; display: block; margin-top: 6px; font-size: 18px; line-height: 1.45; color: #b8bcc6; }
-  .popup { position: absolute; left: 790px; top: 148px; width: 340px; height: 580px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 24px 60px rgba(0,0,0,0.6); background: #0b0b0b; }
+  .popup { position: absolute; left: 790px; top: 148px; width: 340px; max-height: 580px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,0.1), 0 24px 60px rgba(0,0,0,0.6); background: #0b0b0b; }
   .popup img { width: 340px; display: block; }
   </style></head><body>${HEAD(slide)}
   <ul>${slide.points.map(([b, t]) => `<li><b>${b}</b><span>${t}</span></li>`).join('')}</ul>
@@ -360,6 +360,10 @@ try {
   await h.open(`${origin}/popup.html`);
   await (await tabOf('popup.html')).setViewport({ width: 340, height: 700, deviceScaleFactor: 2 });
   await sleep(2000);
+  // The popup is as tall as what it shows.
+  const tall = await h.evaluate('popup.html', () => Math.ceil(document.querySelector('.popup').getBoundingClientRect().height));
+  await (await tabOf('popup.html')).setViewport({ width: 340, height: tall, deviceScaleFactor: 2 });
+  await sleep(300);
   await capture('popup.html', 'popup');
   h.say('popup', 'captured');
 

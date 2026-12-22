@@ -25,6 +25,16 @@ export interface ToolboxSettings {
   vertical: string[];
   /** ACQ-08: shade words speech recognition was unsure of. */
   shadeDoubtful: boolean;
+  /** W63 (SUB-23): signs and songs of styled files shown where the file puts them; off: left out. */
+  signs: boolean;
+  /** W63 (ACQ-09): the word being said is marked, where the track times its words. */
+  markSaying: boolean;
+  /** W63 (SUB-79): with listen-first, songs show at once: only speech is held back. */
+  songsAtOnce: boolean;
+  /** W63 (SUB-79): with listen-first, the translation waits for the line's end too; off: it shows while the line is heard. */
+  holdTranslation: boolean;
+  /** W63 (DISC-03): offer to get ready before a video. */
+  offerReady: boolean;
   /** SUB-72: the transcript shows the sound notes and speaker names the line leaves out. */
   transcriptNotes: boolean;
 }
@@ -34,6 +44,11 @@ export const DEFAULT_TOOLBOX: ToolboxSettings = {
   difficultyMap: true,
   vertical: [],
   shadeDoubtful: true,
+  signs: true,
+  markSaying: false,
+  songsAtOnce: true,
+  holdTranslation: true,
+  offerReady: true,
   transcriptNotes: true,
 };
 
@@ -50,6 +65,11 @@ export function normalizeToolbox(raw: unknown): ToolboxSettings {
     difficultyMap: v.difficultyMap !== false,
     vertical: Array.isArray(v.vertical) ? v.vertical.filter((l): l is string => typeof l === 'string') : [],
     shadeDoubtful: v.shadeDoubtful !== false,
+    signs: v.signs !== false,
+    markSaying: v.markSaying === true,
+    songsAtOnce: v.songsAtOnce !== false,
+    holdTranslation: v.holdTranslation !== false,
+    offerReady: v.offerReady !== false,
     transcriptNotes: v.transcriptNotes !== false,
   };
 }
@@ -125,4 +145,16 @@ export async function onceFor(name: string, at = Date.now()): Promise<boolean> {
     m.noted[name] = at;
   });
   return true;
+}
+
+/** W63 (DISC-03): whether getting ready is offered for a series, and turning that off or on again. */
+export async function readyOffered(series: string): Promise<boolean> {
+  return !(await loadToolboxMemory()).noted[`ready-off:${series}`];
+}
+
+export async function offerReadyFor(series: string, on: boolean): Promise<void> {
+  await updateToolboxMemory((m) => {
+    if (on) delete m.noted[`ready-off:${series}`];
+    else m.noted[`ready-off:${series}`] = Date.now();
+  });
 }

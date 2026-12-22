@@ -248,7 +248,41 @@ export function walledOff(ink: InkMap, a: Box, b: Box): boolean {
     : { y0: Math.max(a.y0, b.y0), y1: Math.min(a.y1, b.y1), x0: Math.min(a.x1, b.x1), x1: Math.max(a.x0, b.x0) };
   const across = stacked ? width(gap) : height(gap);
   if (across < 8) return false;
-  return inkProfile(ink, gap, stacked ? 'y' : 'x').some((n) => n >= 0.6 * across);
+  return inkProfile(ink, gap, stacked ? 'y' : 'x').some((n) => n >= 0.6 * across) || !paperAcross(ink, gap, stacked);
+}
+
+/**
+ * W65: whether paper alone leads across a gap from one side to the other. A curved or slanted outline
+ * between two bubbles (or a bubble and a sound effect) fills no straight line, but nothing gets past it.
+ */
+function paperAcross(ink: InkMap, gap: Box, down: boolean): boolean {
+  const x0 = Math.max(0, Math.floor(gap.x0));
+  const y0 = Math.max(0, Math.floor(gap.y0));
+  const w = Math.min(ink.width, Math.ceil(gap.x1)) - x0;
+  const h = Math.min(ink.height, Math.ceil(gap.y1)) - y0;
+  if (w <= 0 || h <= 0) return true;
+  const seen = new Uint8Array(w * h);
+  const stack: number[] = [];
+  const visit = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    const i = y * w + x;
+    if (seen[i] || ink.dark[(y0 + y) * ink.width + x0 + x]) return;
+    seen[i] = 1;
+    stack.push(i);
+  };
+  for (let i = 0; i < (down ? w : h); i++) visit(down ? i : 0, down ? 0 : i);
+  while (stack.length) {
+    const i = stack.pop()!;
+    const x = i % w;
+    const y = (i / w) | 0;
+    if (down ? y === h - 1 : x === w - 1) return true;
+    // (four neighbours: a line drawn at an angle holds)
+    visit(x + 1, y);
+    visit(x - 1, y);
+    visit(x, y + 1);
+    visit(x, y - 1);
+  }
+  return false;
 }
 
 /** Two columns beside each other (or two lines above each other), overlapping along most of the shorter. */
@@ -372,6 +406,80 @@ export function glyphInk(ink: InkMap, window: Box, maxSize: number): InkMap {
   return { width: ink.width, height: ink.height, dark };
 }
 
+/**
+ * W65 (MANGA-22): the glyph-sized ink of a block that lies on the block's own paper. Screentone just
+ * outside a bubble's outline is glyph-sized too, and it widened the furigana next to the outline into
+ * a column of their own. Each detected region's paper is the connected white area it holds most of (an
+ * outline, even one that runs out of the window, ends it); ink that touches none of these is left out.
+ */
+export function onOwnPaper(glyphs: InkMap, page: InkMap, window: Box, regions: readonly Box[]): InkMap {
+  const w0 = clampBox(window, page);
+  const x0 = Math.floor(w0.x0);
+  const y0 = Math.floor(w0.y0);
+  const w = Math.ceil(w0.x1) - x0;
+  const h = Math.ceil(w0.y1) - y0;
+  if (w <= 0 || h <= 0) return glyphs;
+  const paper = new Int32Array(w * h);
+  const dark = (i: number) => page.dark[(y0 + ((i / w) | 0)) * page.width + x0 + (i % w)] === 1;
+  let count = 0;
+  const stack: number[] = [];
+  for (let start = 0; start < w * h; start++) {
+    if (paper[start] || dark(start)) continue;
+    paper[start] = ++count;
+    stack.push(start);
+    while (stack.length) {
+      const i = stack.pop()!;
+      const x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+        if (j < 0 || j >= w * h || paper[j] || dark(j)) continue;
+        paper[j] = count;
+        stack.push(j);
+      }
+    }
+  }
+  const own = new Set<number>();
+  for (const region of regions) {
+    const sizes = new Map<number, number>();
+    for (let y = Math.max(0, Math.floor(region.y0) - y0); y < Math.min(h, Math.ceil(region.y1) - y0); y++)
+      for (let x = Math.max(0, Math.floor(region.x0) - x0); x < Math.min(w, Math.ceil(region.x1) - x0); x++) {
+        const id = paper[y * w + x]!;
+        if (id) sizes.set(id, (sizes.get(id) ?? 0) + 1);
+      }
+    let best = 0;
+    for (const [id, n] of sizes) if (n > (sizes.get(best) ?? 0)) best = id;
+    if (best) own.add(best);
+  }
+  if (!own.size) return glyphs;
+  const out = new Uint8Array(glyphs.dark.length);
+  const seen = new Uint8Array(w * h);
+  const patch: number[] = [];
+  const ink = (i: number) => glyphs.dark[(y0 + ((i / w) | 0)) * glyphs.width + x0 + (i % w)] === 1;
+  for (let start = 0; start < w * h; start++) {
+    if (seen[start] || !ink(start)) continue;
+    patch.length = 0;
+    seen[start] = 1;
+    stack.push(start);
+    let touches = false;
+    while (stack.length) {
+      const i = stack.pop()!;
+      patch.push(i);
+      const x = i % w;
+      const y = (i / w) | 0;
+      for (let yy = Math.max(0, y - 1); yy <= Math.min(h - 1, y + 1); yy++)
+        for (let xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) {
+          const j = yy * w + xx;
+          if (own.has(paper[j]!)) touches = true;
+          else if (!seen[j] && ink(j)) {
+            seen[j] = 1;
+            stack.push(j);
+          }
+        }
+    }
+    if (touches) for (const i of patch) out[(y0 + ((i / w) | 0)) * glyphs.width + x0 + (i % w)] = 1;
+  }
+  return { width: glyphs.width, height: glyphs.height, dark: out };
+}
+
 const inside = (b: Box, outer: Box, slack = 0) => b.x0 >= outer.x0 - slack && b.y0 >= outer.y0 - slack && b.x1 <= outer.x1 + slack && b.y1 <= outer.y1 + slack;
 
 /**
@@ -445,6 +553,78 @@ export function rubyRuns(ink: InkMap, strip: Box, vertical: boolean, em: number)
   });
 }
 
+/**
+ * W65 (MANGA-22): the ink of the strip beside a line with a bubble's outline or a caption's border cut
+ * away. Furigana set close to it touches it, so its glyphs belong to one large patch with the outline
+ * and `glyphInk` leaves them out. The outline is found as a smooth curve along the strip: at each step
+ * along the line, where the large patch's outermost stroke begins; the curve (a parabola) that most
+ * steps agree on is the outline's inner side, the steps where a glyph touches it being the exceptions.
+ * What lies on the line's side of the curve is kept. Undefined when no such curve runs along the strip.
+ */
+export function withoutOutline(ink: InkMap, strip: Box, vertical: boolean, em: number): InkMap | undefined {
+  const reach = em * 0.6;
+  // the strip and what is just outside it, `u` along the line, `v` away from it
+  const u0 = Math.floor(vertical ? strip.y0 : strip.x0);
+  const u1 = Math.ceil(vertical ? strip.y1 : strip.x1);
+  const depth = Math.ceil((vertical ? width(strip) : height(strip)) + reach);
+  const at = (u: number, v: number): boolean => {
+    const x = vertical ? Math.floor(strip.x0) + v : u;
+    const y = vertical ? u : Math.ceil(strip.y1) - 1 - v;
+    return x >= 0 && y >= 0 && x < ink.width && y < ink.height && ink.dark[y * ink.width + x] === 1;
+  };
+  const window: Box = vertical ? { x0: strip.x0, x1: strip.x0 + depth, y0: u0 - em, y1: u1 + em } : { y1: strip.y1, y0: strip.y1 - depth, x0: u0 - em, x1: u1 + em };
+  const long = blobs(ink, clampBox(window, ink)).filter((b) => (vertical ? height(b) : width(b)) >= em * 1.6);
+  if (!long.length) return undefined;
+  // where each step's strokes begin, those no thicker than an outline is drawn
+  const thickest = Math.max(4, em * 0.3);
+  const starts: { u: number; vs: number[] }[] = [];
+  for (let u = u0; u < u1; u++) {
+    const vs: number[] = [];
+    for (let v = 0; v < depth; v++) {
+      if (!at(u, v) || (v > 0 && at(u, v - 1))) continue;
+      let end = v;
+      while (end < depth && at(u, end)) end++;
+      if (end - v <= thickest || end === depth) vs.push(v);
+    }
+    if (vs.length) starts.push({ u, vs });
+  }
+  const steps = u1 - u0;
+  if (starts.length < steps * 0.6) return undefined;
+  // the parabola through three steps that most steps agree with (within a pixel and a half)
+  let best: { fits: number; v: (u: number) => number } | undefined;
+  const third = Math.max(1, Math.floor(starts.length / 3));
+  const pick = (from: number, k: number) => starts[Math.min(starts.length - 1, from + Math.floor(((k + 0.5) * third) / 6))]!;
+  for (let i = 0; i < 6; i++)
+    for (let j = 0; j < 6; j++)
+      for (let k = 0; k < 6; k++) {
+        const [a, b, c] = [pick(0, i), pick(third, j), pick(2 * third, k)];
+        if (a.u === b.u || b.u === c.u || a.u === c.u) continue;
+        for (const va of a.vs.slice(-2))
+          for (const vb of b.vs.slice(-2))
+            for (const vc of c.vs.slice(-2)) {
+              const v = (u: number) => (va * (u - b.u) * (u - c.u)) / ((a.u - b.u) * (a.u - c.u)) + (vb * (u - a.u) * (u - c.u)) / ((b.u - a.u) * (b.u - c.u)) + (vc * (u - a.u) * (u - b.u)) / ((c.u - a.u) * (c.u - b.u));
+              let fits = 0;
+              for (const s of starts) if (s.vs.some((x) => Math.abs(x - v(s.u)) <= 1.5)) fits++;
+              if (!best || fits > best.fits) best = { fits, v };
+            }
+      }
+  // most of the strip, and far enough from the line to leave room for furigana
+  if (!best || best.fits < steps * 0.55) return undefined;
+  const middle = best.v((u0 + u1) / 2);
+  if (middle < em * 0.25) return undefined;
+  const dark = new Uint8Array(ink.width * ink.height);
+  for (let u = u0; u < u1; u++) {
+    const edge = Math.min(depth, best.v(u) - 1);
+    for (let v = 0; v < edge; v++) {
+      if (!at(u, v)) continue;
+      const x = vertical ? Math.floor(strip.x0) + v : u;
+      const y = vertical ? u : Math.ceil(strip.y1) - 1 - v;
+      dark[y * ink.width + x] = 1;
+    }
+  }
+  return { width: ink.width, height: ink.height, dark };
+}
+
 /** The smallest character size read, in pixels. */
 export const MIN_EM = 7;
 /** The longest line read, in characters (its length over its character size). */
@@ -504,12 +684,13 @@ function buildBlock(members: Piece[], pageInk: InkMap, options: LayoutOptions): 
   // hold two columns at once, or a column with its furigana, or half a column.
   const boxes = [members.reduce<Box>((a, b) => union(a, b), members[0]!)];
   const page = ink;
-  ink = glyphInk(page, { x0: boxes[0]!.x0 - 2 * guess, y0: boxes[0]!.y0 - 2 * guess, x1: boxes[0]!.x1 + 2 * guess, y1: boxes[0]!.y1 + 2 * guess }, guess * 1.8);
+  const around: Box = { x0: boxes[0]!.x0 - 2 * guess, y0: boxes[0]!.y0 - 2 * guess, x1: boxes[0]!.x1 + 2 * guess, y1: boxes[0]!.y1 + 2 * guess };
+  ink = onOwnPaper(glyphInk(page, around, guess * 1.8), page, around, members);
   // The character size from the ink: the widths of the dense runs of ink across the lines (glyphs
   // fill about 92 % of a character), not the detector's boxes, which furigana beside a line or two
   // columns read as one widen.
   // Weighted by their ink, so the furigana's thin runs do not pull it down.
-  const widths = boxes.flatMap((b) => profileRuns(ink, b, vertical, guess).filter((r) => r.e - r.s >= 4 && r.mass >= 0.06 * (r.e - r.s) * (vertical ? height(b) : width(b))));
+  const widths = boxes.flatMap((b) => profileRuns(ink, b, vertical, guess, ruby).filter((r) => r.e - r.s >= 4 && r.mass >= 0.06 * (r.e - r.s) * (vertical ? height(b) : width(b))));
   if (widths.length) em = Math.max(6, guess * 0.6, Math.min(guess * 1.25, weightedMedian(widths.map((r) => [r.e - r.s, r.mass])) / 0.92));
   let lines: Box[] = boxes.flatMap((box) => splitLines(ink, box, vertical, em, ruby));
   // growing along the axis looks at the page's own ink: an outline there must stop it
@@ -530,7 +711,15 @@ function buildBlock(members: Piece[], pageInk: InkMap, options: LayoutOptions): 
         ? { x0: line.x1 + 1, x1: Math.min(line.x1 + em * 0.75, next ? next.x0 - 1 : Infinity), y0: line.y0 - em * 0.3, y1: line.y1 + em * 0.3 }
         : { y1: line.y0 - 1, y0: Math.max(line.y0 - em * 0.75, next ? next.y1 + 1 : -Infinity), x0: line.x0 - em * 0.3, x1: line.x1 + em * 0.3 };
       if ((vertical ? width(strip) : height(strip)) < em * 0.2) continue;
-      for (const r of rubyRuns(ink, clampBox(strip, ink), vertical, em)) found.push({ ...r, of: i });
+      let beside = rubyRuns(ink, clampBox(strip, ink), vertical, em);
+      // W65: with an outline close by, its furigana may touch it: look again with the outline cut away
+      if (!next || (vertical ? next.x0 - line.x1 : line.y0 - next.y1) > em * 0.75) {
+        const cut = withoutOutline(page, clampBox(strip, page), vertical, em);
+        const again = cut ? rubyRuns(cut, clampBox(strip, page), vertical, em) : [];
+        const along = (list: Box[]) => list.reduce((n, r) => n + (vertical ? height(r) : width(r)), 0);
+        if (along(again) > along(beside)) beside = again;
+      }
+      for (const r of beside) found.push({ ...r, of: i });
     }
   }
   const box = [...lines, ...found].reduce<Box>((a, b) => union(a, b), lines[0]!);
@@ -546,14 +735,14 @@ interface Run {
 }
 
 /** Runs of ink across a line's axis (x for a column, y for a line) inside its box, a little widened. */
-export function profileRuns(ink: InkMap, box: Box, vertical: boolean, em: number): Run[] {
+export function profileRuns(ink: InkMap, box: Box, vertical: boolean, em: number, ruby = false): Run[] {
   const window: Box = vertical ? { ...box, x0: box.x0 - em * 0.15, x1: box.x1 + em * 0.15 } : { ...box, y0: box.y0 - em * 0.15, y1: box.y1 + em * 0.15 };
   const clamped = clampBox(window, ink);
   const profile = inkProfile(ink, clamped, vertical ? 'x' : 'y');
   const start = vertical ? clamped.x0 : clamped.y0;
   const length = vertical ? height(box) : width(box);
   const out: Run[] = [];
-  for (const [s, e] of runs(profile, Math.max(1, Math.round(length * 0.01)), 0)) for (const [a, b] of valleys(profile, s, e, em)) out.push({ s: start + a, e: start + b, mass: profile.slice(a, b).reduce((x, y) => x + y, 0), cut: a === 0 || b === profile.length });
+  for (const [s, e] of runs(profile, Math.max(1, Math.round(length * 0.01)), 0)) for (const [a, b] of (ruby && rubyValley(profile, s, e, vertical)) || valleys(profile, s, e, em)) out.push({ s: start + a, e: start + b, mass: profile.slice(a, b).reduce((x, y) => x + y, 0), cut: a === 0 || b === profile.length });
   return out;
 }
 
@@ -581,6 +770,27 @@ export function valleys(profile: readonly number[], s: number, e: number, em: nu
 }
 
 /**
+ * W65 (MANGA-22): a run of ink that is a line together with its furigana, without a clear gap between
+ * them, cut in two: a deep valley with a part of about half the other's width and much less ink on the
+ * furigana side (right of a column, above a line). Without the cut the character size came out about
+ * one and a half times too big where every line has furigana.
+ */
+export function rubyValley(profile: readonly number[], s: number, e: number, vertical: boolean): [number, number][] | undefined {
+  const size = e - s;
+  if (size < 12) return undefined;
+  const peak = Math.max(...profile.slice(s, e));
+  const mass = (a: number, b: number) => profile.slice(a, b).reduce((x, y) => x + y, 0);
+  let best: { at: number; ink: number } | undefined;
+  // the line's share of the whole: 1 of 1.4 to 1.7
+  const [lo, hi] = vertical ? [s + size * 0.56, s + size * 0.74] : [s + size * 0.26, s + size * 0.44];
+  for (let i = Math.ceil(lo); i <= hi; i++) if (!best || profile[i]! < best.ink) best = { at: i, ink: profile[i]! };
+  if (!best || best.ink > peak * 0.12) return undefined;
+  const [line, over]: [[number, number], [number, number]] = vertical ? [[s, best.at], [best.at + 1, e]] : [[best.at + 1, e], [s, best.at]];
+  if (mass(...over) > mass(...line) * 0.45 || mass(...over) < mass(...line) * 0.03) return undefined;
+  return vertical ? [line, over] : [over, line];
+}
+
+/**
  * The columns (or lines) inside one detector box, from the runs of ink across it: the run holding most
  * ink is joined with the runs beside it while together they stay within a character and a bit, then
  * the next unused run, and so on. Thin runs on the furigana side (right of a column, above a line)
@@ -604,7 +814,7 @@ export function splitLines(ink: InkMap, box: Box, vertical: boolean, em: number,
       const before = parts[lo - 1];
       const after = parts[hi + 1];
       const ok = (p: Run | undefined, i: number, side: 'before' | 'after') =>
-        p && !used.has(i) && !p.cut && (side === 'before' ? parts[lo]!.s - p.e : p.s - parts[hi]!.e) <= em * 0.22 && (side === 'before' ? parts[hi]!.e - p.s : p.e - parts[lo]!.s) <= em * 1.15 && !(thin(p) && rubySide(side));
+        p && !used.has(i) && !p.cut && (side === 'before' ? parts[lo]!.s - p.e : p.s - parts[hi]!.e) <= em * 0.22 && (side === 'before' ? parts[hi]!.e - p.s : p.e - parts[lo]!.s) <= em * (ruby && thin(p) ? 1.05 : 1.15) && !(thin(p) && rubySide(side));
       const canBefore = ok(before, lo - 1, 'before');
       const canAfter = ok(after, hi + 1, 'after');
       if (canBefore && (!canAfter || before!.mass >= after!.mass)) used.add(--lo);

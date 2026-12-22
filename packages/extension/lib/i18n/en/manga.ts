@@ -17,7 +17,7 @@ export const manga = {
   'manga.import.files': 'Choose files',
   'manga.import.drop': 'Drop files or folders anywhere on this page',
   'manga.import.folder': 'Choose a folder',
-  'manga.import.hint': 'CBZ and ZIP files, EPUB comics, PDF files, a folder of pictures, or the pictures themselves. Each file or folder becomes a volume; series and volume numbers are guessed from the names, and you can change them. Everything stays in your browser.',
+  'manga.import.hint': 'CBZ, CBR and ZIP files, EPUB comics, PDF files, a folder of pictures, or the pictures themselves. Each file or folder becomes a volume; series and volume numbers are guessed from the names, and you can change them. Everything stays in your browser.',
   'manga.import.mokuro': 'With Mokuro output (a .mokuro file, or the older .html), the text of every bubble comes along: add it with the pictures, or on its own for a volume already here.',
   'manga.import.progressLabel': 'Adding volumes',
   'manga.import.progress': 'Page {page} of {pages}, volume {volume} of {volumes}',
@@ -30,8 +30,10 @@ export const manga = {
   'manga.import.nothing': 'There were no pictures in what you chose.',
   'manga.import.failed': 'The files could not be added: {error}',
 
-  'manga.problem.cbr': '{name}: CBR (RAR) files cannot be opened here yet. Convert it to CBZ (any comic tool or archive program can) and add it again.',
-  'manga.problem.archive': '{name}: this kind of archive cannot be opened here. CBZ and ZIP can.',
+  'manga.problem.cbrLocked': '{name}: this file is locked with a password. Unpack it with its password, then add the folder with the pictures.',
+  'manga.problem.cbrParts': '{name}: this is one part of a volume split over several files. Unpack all the parts together, then add the folder with the pictures.',
+  'manga.problem.cbrBig': '{name}: this file is too big to open here (the limit is about 1.9 GB). Unpack it, then add the folder with the pictures.',
+  'manga.problem.cbrBroken': '{name}: this file is damaged or not a comic archive, so it could not be opened.',
   'manga.problem.notZip': '{name}: this file is not a readable ZIP file.{detail}',
   'manga.problem.noPictures': '{name}: there are no pictures in it.',
   'manga.problem.mokuroAlone': '{name}: no volume with this name is in your library. Add the pictures together with the Mokuro file.',
@@ -198,7 +200,6 @@ export const manga = {
   'manga.words.saveName': 'Save {word} as a card',
 
   // Links from elsewhere
-  'manga.popupLink': 'Read manga and comics',
   'manga.readerLink': 'Read manga and comics',
   'manga.backupNote': 'Manga: the text, reading places, corrections and word lists are in the backup; the pictures are not. Keep your files to add them again.',
 } as const;

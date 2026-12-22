@@ -5,6 +5,7 @@
 import type { Card, Scene } from '../cards.ts';
 import { markedRuns } from '../cards.ts';
 import { shownPart } from '../mining/trim.ts';
+import { articleFor } from '../lang-details/article.ts'; // W62
 
 /** What a field can hold. `answer` is the word, its reading, meaning, picture, sound and source together (for "Basic"). */
 export const FIELD_SOURCES = ['none', 'sentence', 'word', 'reading', 'meaning', 'picture', 'sound', 'source', 'translation', 'notes', 'answer'] as const;
@@ -56,11 +57,9 @@ export function defaultMapping(fieldNames: string[], lang: string): FieldMapping
 
 const escapeHtml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** German nouns go to Anki with their article ("der Hund"), as learners of German learn them. */
-const ARTICLE: Record<string, string> = { m: 'der', f: 'die', n: 'das' };
-
+/** German, Spanish and French nouns go to Anki with their article ("der Hund", "la casa"), as learners learn them. */
 export function wordWithArticle(card: Pick<Card, 'lang' | 'headword' | 'entry' | 'pos'>): string {
-  const article = card.lang.startsWith('de') && card.entry?.gender ? ARTICLE[card.entry.gender] : undefined;
+  const article = articleFor(card.lang, card.entry?.gender, card.headword); // W62
   return article ? `${article} ${card.headword}` : card.headword;
 }
 

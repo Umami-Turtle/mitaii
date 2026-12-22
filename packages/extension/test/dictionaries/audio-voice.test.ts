@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { WordAudio } from '../../lib/dictionaries/audio-player.ts';
 import { DEFAULT_WORD_AUDIO, type WordAudioSettings } from '../../lib/dictionaries/audio-settings.ts';
 import { audioLine } from '../../lib/dictionaries/audio-view.ts';
+import { commonsClip } from '../../lib/dictionaries/audio.ts';
+import type { AudioFound } from '../../lib/dictionaries/audio-types.ts';
 import type { PlayResult } from '../../lib/dictionaries/speak.ts';
 
 vi.mock('wxt/browser', () => ({ browser: { runtime: { sendMessage: vi.fn() }, storage: { local: { get: vi.fn(async () => ({})) } } } }));
@@ -76,5 +78,34 @@ describe('word panel and the built-in voice', () => {
     const online = make('de', 'Hund', undefined, { online: true }, { kind: 'none', label: pointer });
     await online.audio.play();
     expect(audioLine(online.audio)!.textContent).toBe(`No recording found for this word. ${pointer}`);
+  });
+});
+
+describe('who made the recording that plays', () => {
+  const clip = commonsClip('De-Stiefel.ogg', 'wiktionary');
+  const credit = { file: 'De-Stiefel.ogg', page: clip.page!, author: 'Jeuwre', license: 'CC BY-SA 4.0' };
+  const player = (find: () => Promise<AudioFound>) =>
+    new WordAudio('de', 'Stiefel', undefined, ['De-Stiefel.ogg'], () => {}, {
+      settings: async () => ({ ...DEFAULT_WORD_AUDIO, online: true }),
+      find,
+      credits: async () => [credit],
+      playUrl: async () => {},
+    });
+
+  it('is shown while a slow site still holds up the search', async () => {
+    const audio = player(() => new Promise(() => {}));
+    await audio.play();
+    await vi.waitFor(() => expect(audio.line).toMatchObject({ kind: 'clip', clip: { author: 'Jeuwre', license: 'CC BY-SA 4.0' } }));
+  });
+
+  it('stays when the search comes back without it', async () => {
+    let answer = (_: AudioFound) => {};
+    const audio = player(() => new Promise((resolve) => (answer = resolve)));
+    await audio.play();
+    await vi.waitFor(() => expect(audio.line).toMatchObject({ clip: { license: 'CC BY-SA 4.0' } }));
+    answer({ status: 'ok', clips: [clip] });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(audio.line).toMatchObject({ clip: { license: 'CC BY-SA 4.0' } });
+    expect(audio.clips[0]).toMatchObject({ license: 'CC BY-SA 4.0' });
   });
 });

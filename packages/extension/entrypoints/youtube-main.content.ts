@@ -7,11 +7,21 @@
  * included) for other languages of the same video.
  */
 import { FROM_PAGE, TO_PAGE, type BridgeReply, type BridgeRequest, type CaptionTrack } from '../lib/youtube-bridge.ts';
+import type { AudioTrack } from '../lib/watch/dubbed.ts'; // W63
 import { installAheadPage } from '../lib/ocr/ahead/page.ts'; // W39
 
+/** W63 (ACQ-14): a sound track as YouTube's player response lists it ("en.4", "English original"). */
+interface YtAudio {
+  id?: string;
+  displayName?: string;
+  audioIsDefault?: boolean;
+  isAutoDubbed?: boolean;
+}
+
 interface Player extends HTMLElement {
+  getAudioTrack?: () => unknown;
   getVideoData?: () => { video_id?: string };
-  getPlayerResponse?: () => { captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: { languageCode: string; kind?: string; name?: { simpleText?: string } }[] } } };
+  getPlayerResponse?: () => { streamingData?: { adaptiveFormats?: { audioTrack?: YtAudio }[] }; captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: { languageCode: string; kind?: string; name?: { simpleText?: string } }[] } } };
   getOption?: (module: string, option: string) => unknown;
   setOption?: (module: string, option: string, value: unknown) => void;
   loadModule?: (module: string) => void;
@@ -61,6 +71,31 @@ export default defineContentScript({
       return tracks.map((t) => ({ languageCode: t.languageCode, kind: t.kind, name: t.name?.simpleText }));
     }
 
+    /** W63 (ACQ-14): the video's sound tracks. The one playing is an object with short names: its id is looked for in it. */
+    function listAudio(p: Player): AudioTrack[] {
+      const found = new Map<string, YtAudio>();
+      for (const f of p.getPlayerResponse?.()?.streamingData?.adaptiveFormats ?? []) if (f.audioTrack?.id) found.set(f.audioTrack.id, f.audioTrack);
+      if (found.size < 2) return [];
+      const ids = (value: unknown, depth = 0): string | undefined => {
+        if (typeof value === 'string') return found.has(value) ? value : undefined;
+        if (!value || typeof value !== 'object' || depth > 2) return undefined;
+        for (const v of Object.values(value)) {
+          const id = ids(v, depth + 1);
+          if (id) return id;
+        }
+        return undefined;
+      };
+      let playing: string | undefined;
+      try {
+        playing = ids(p.getAudioTrack?.());
+      } catch {
+        // Not known: the default one, then.
+      }
+      playing ??= [...found.values()].find((a) => a.audioIsDefault)?.id;
+      const originals = [...found.values()].filter((a) => /\.4$/.test(a.id!));
+      return [...found.values()].map((a) => ({ name: a.displayName ?? a.id!, lang: a.id!.split('.')[0], on: a.id === playing, ...(originals.length === 1 && { original: a === originals[0] }), ...(a.isAutoDubbed && { dubbed: true }) }));
+    }
+
     /** Get a caption URL for this video, making the player request one if it has not yet. */
     async function template(p: Player, videoId: string, track: CaptionTrack): Promise<string> {
       const known = templates.get(videoId);
@@ -78,6 +113,7 @@ export default defineContentScript({
       const p = player();
       const videoId = p?.getVideoData?.().video_id;
       if (!p || !videoId) return { ok: false, error: 'no video player on this page' };
+      if (request.cmd === 'audio') return { ok: true, videoId, audio: listAudio(p) };
       if (request.cmd === 'tracks') return { ok: true, videoId, tracks: listTracks(p) };
 
       const url = new URL(await template(p, videoId, request.track));

@@ -45,6 +45,9 @@ export function isHard(s: Pick<LineScore, 'unknown' | 'words'>): boolean {
   return s.unknown >= HARD_ALWAYS || (s.unknown >= HARD_UNKNOWN && densityOf(s) >= HARD_SHARE);
 }
 
+/** How strongly a line colours the strip, 0–1. */
+export const hardness = (s: LineScore): number => Math.min(1, densityOf(s) * (isHard(s) ? 1.5 : 0.8));
+
 /**
  * How hard each part of the video is, in `count` equal parts of `durationMs`: the densest line in each
  * part, 0–1 (0 where nothing is unknown). Lines without words count as nothing.
@@ -54,7 +57,7 @@ export function strip(scores: readonly LineScore[], durationMs: number, count: n
   if (!(durationMs > 0)) return out;
   for (const s of scores) {
     if (!s.unknown) continue;
-    const d = Math.min(1, densityOf(s) * (isHard(s) ? 1.5 : 0.8));
+    const d = hardness(s);
     const from = Math.max(0, Math.floor((s.startMs / durationMs) * count));
     const to = Math.min(count - 1, Math.floor((Math.max(s.startMs, s.endMs - 1) / durationMs) * count));
     for (let i = from; i <= to; i++) out[i] = Math.max(out[i]!, d);

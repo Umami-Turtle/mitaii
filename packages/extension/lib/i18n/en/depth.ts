@@ -22,7 +22,7 @@ export const depth = {
   'depth.allCharsKnown': 'you know all its characters',
   'depth.spacing': 'Spaces between words',
   'depth.spacingHint':
-    'Thin gaps between Japanese or Chinese words make lines easier to read at first. On “Fade as you learn”, they get thinner as you know more of the words in what you watch or read, and go once you know nine words in ten.',
+    'Thin gaps between Japanese or Chinese words make lines easier to read at first. On “Fade as you learn”, they get thinner as you know more of the words in what you watch or read, and go once you know nine words in ten. Japanese written only in kana keeps them.',
   'depth.spacing.auto': 'Fade as you learn',
   'depth.spacing.on': 'Always',
   'depth.spacing.off': 'Never',

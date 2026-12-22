@@ -45,11 +45,28 @@ export interface Download {
   base64: string;
   /** W34 (ACQ-21): downloads the source still allows today, when it says. */
   remaining?: number;
+  /** W63 (ACQ-25): when the source starts counting again. */
+  resetAt?: number;
 }
+
+/** W63 (ACQ-25): the day's downloads are used up. */
+export class DownloadsUsedUp extends Error {
+  constructor(
+    message: string,
+    readonly resetAt?: number,
+  ) {
+    super(message);
+  }
+}
+
+/** W63 (ACQ-25): the learner's session with the source was refused. */
+export class SessionEnded extends Error {}
 
 export interface ProviderContext {
   /** The learner's key for this source, if it needs one. */
   key?: string;
+  /** W63 (ACQ-25): the learner's session with the source, and the server it belongs to. */
+  account?: { token: string; host: string };
   fetch: typeof fetch;
 }
 
@@ -60,6 +77,8 @@ export interface SubtitleProvider {
   hosts: string[];
   /** `user`: works only with the learner's own key. `app`: needs mitaii's key (or the learner's, until mitaii has one). */
   key: 'none' | 'app' | 'user';
+  /** W63 (LEGAL-05): the credit the source asks for, in its own words and language, shown with its results. */
+  credit?: { text: string; lang: string; url: string };
   /** Where to get a key, shown next to the key field. */
   keyUrl?: string;
   /** Languages it is worth asking for; undefined means any. */

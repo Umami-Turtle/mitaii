@@ -54,6 +54,8 @@ export function ReviewKinds({ settings, save }: { settings: ReviewSettings; save
       <Toggle label={t('scheduling.settings.listening')} hint={t('scheduling.settings.listeningHint')} checked={settings.listening} onChange={(listening) => save({ listening })} />
       <Toggle label={t('scheduling.settings.audioCloze')} hint={t('scheduling.settings.audioClozeHint')} checked={settings.audioCloze} onChange={(audioCloze) => save({ audioCloze })} />
       <Toggle label={t('scheduling.settings.production')} hint={t('scheduling.settings.productionHint')} checked={settings.production} onChange={(production) => save({ production })} />
+      <Toggle label={t('practice.settings.dictation')} hint={t('practice.settings.dictationHint')} checked={settings.dictation} onChange={(dictation) => save({ dictation })} />
+      <Toggle label={t('practice.settings.guess')} hint={t('practice.settings.guessHint')} checked={settings.guessFirst} onChange={(guessFirst) => save({ guessFirst })} />
       <Field className="setting-row typed-langs">
         <div className="setting-text">
           <FieldLabel>{t('scheduling.settings.typed')}</FieldLabel>

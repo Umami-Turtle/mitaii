@@ -440,10 +440,11 @@ fn header_date(text: &str, marker: &str) -> Option<String> {
     }
 }
 
-pub fn build(paths: &Paths) -> Result<Built> {
+/// CC-CEDICT's text, downloaded if needed.
+fn cedict(paths: &Paths) -> Result<String> {
     let path = paths.raw.join("cedict.txt");
-    let text = if path.exists() {
-        std::fs::read_to_string(&path)?
+    if path.exists() {
+        Ok(std::fs::read_to_string(&path)?)
     } else {
         let gz = fetch(
             paths,
@@ -453,8 +454,18 @@ pub fn build(paths: &Paths) -> Result<Built> {
         let mut text = String::new();
         gunzip(&gz)?.read_to_string(&mut text)?;
         std::fs::write(&path, &text)?;
-        text
-    };
+        Ok(text)
+    }
+}
+
+/// W61 (LANG-59): only the tables of readings by context, for measuring them.
+pub fn readings_only(paths: &Paths) -> Result<Vec<Entry>> {
+    let entries: Vec<Entry> = cedict(paths)?.split('\n').filter_map(parse_line).collect();
+    crate::polyphones::entries(paths, &entries)
+}
+
+pub fn build(paths: &Paths) -> Result<Built> {
+    let text = cedict(paths)?;
     let mut version = String::new();
     let mut entries = Vec::new();
     for line in text.split('\n') {
@@ -466,6 +477,7 @@ pub fn build(paths: &Paths) -> Result<Built> {
     drop(text);
     for e in &mut entries {
         refine(e);
+        crate::register::label_chinese(e);
     }
     let with_measure = |entries: &[Entry]| {
         entries
@@ -522,6 +534,11 @@ pub fn build(paths: &Paths) -> Result<Built> {
     );
     align(&cfdict, &matcher, &mut french, |g| g);
 
+    // W61 (LANG-59): the tables of readings by context, after the words so the
+    // gloss files stay lined up with them.
+    let tables = crate::polyphones::entries(paths, &entries)?;
+    entries.extend(tables);
+
     let manifest = PackManifest {
         lang: "zh".into(),
         version: version.clone(),
@@ -532,6 +549,7 @@ pub fn build(paths: &Paths) -> Result<Built> {
             licenses::chinese_wiktionary_audio(crate::glosses::file_date(
                 &paths.raw.join(crate::audio::CHINESE_WIKTIONARY_FILE),
             )),
+            licenses::cpp(), licenses::tatoeba_pinyin(),
             licenses::jieba(),
             frequency::source(),
         ],
@@ -541,6 +559,8 @@ pub fn build(paths: &Paths) -> Result<Built> {
         manifest,
         entries,
         glosses: vec![german, french],
+        grammar: Default::default(),
+        extra: Vec::new(), // W60
     })
 }
 

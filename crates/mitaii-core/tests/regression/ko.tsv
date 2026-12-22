@@ -1,0 +1,301 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+13755233	qlTmalffk	그들은 나에게 완전히 들떠 있었다고 말했다.	그들은{그/pron/plural+topic} 나에게{나/pron/to} 완전히{/adv} 들떠{들뜨다/verb/casual} 있었다고{있다/verb/past+quote} 말했다{말하다/verb/past+plain}
+11107431	Eunhee	아무도 미래를 모른다.	아무도{아무/pron/also} 미래를{미래/noun/object} 모른다{모르다/verb/plain}
+3655513	rbbrbb	또한 프랑스의 분위기를 느끼고 싶다.	또한{/adv} 프랑스의{프랑스/name/of} 분위기를{분위기/noun/object} 느끼고{느끼다/verb/and} 싶다{/adj}
+13250521	qiwiwi	공부는 매일 하고 있어?	공부는{공부/noun/topic} 매일{/adv} 하고{하다/verb/and} 있어{있다/verb/casual}
+2110851	JanAson	난 내 집이 좋아.	난{나/pron/topic} 내{/pron} 집이{집/noun/subject} 좋아{좋다/adj/casual}
+8533874	Eunhee	기차는 두 시간마다 운행돼.	기차는{기차/noun/topic} 두{/num} 시간마다{시간/counter/every} 운행돼{운행/noun/become+casual}
+913812	futureboy	너 어떻게 알게 됐어?	너{/pron} 어떻게{/adv} 알게{알다/verb/sothat} 됐어{되다/verb/past+casual}
+13587217	LeviHighway	이 개는 흰색이에요.	이{/det} 개는{개/counter/topic} 흰색이에요{흰색/noun/be+polite}
+3675042	Uwe	처칠은 연설에서 사원을 짓는다는 은유를 들었다.	처칠은{처칠/name/topic} 연설에서{연설/noun/from} 사원을{사원/noun/object} 짓는다는{짓다/verb/quote} 은유를{은유/noun/object} 들었다{들다/verb/past+plain}
+11105600	intertime	그들은 당신을 지켜보고 있다.	그들은{그/pron/plural+topic} 당신을{당신/pron/object} 지켜보고{지켜보다/verb/and} 있다{/verb}
+13535199	LeviHighway	나는 사과가 몇 개 있어요.	나는{나/pron/topic} 사과가{사과/noun/subject} 몇{/det} 개{/noun} 있어요{있다/verb/polite}
+911957	Sudajaengi	참 귀여운 아기구나!	참{/adv} 귀여운{귀엽다/adj/mod.pst} 아기구나{}
+11124427	Eunhee	남자와 여자는 똑같이 운전을 잘 못한다.	남자와{남자/noun/with} 여자는{여자/noun/topic} 똑같이{/adv} 운전을{운전/noun/object} 잘{/adv} 못한다{못하다/verb/plain}
+13561174	LeviHighway	너의 방은 어디야?	너의{너/pron/of} 방은{방/noun/topic} 어디야{어디/pron/calling}
+11105695	intertime	그가 침대에 누워있는 것을 알았다.	그가{그/pron/subject} 침대에{침대/noun/at} 누워있는{눕다/verb/aux.state+mod.prs} 것을{것/noun/object} 알았다{알다/verb/past+plain}
+13545932	LeviHighway	나는 거의 항상 방과 후에 야구를 한다.	나는{나/pron/topic} 거의{/adv} 항상{/adv} 방과{방/noun/with} 후에{후/noun/at} 야구를{야구/noun/object} 한다{하다/verb/plain}
+11104664	intertime	찬스를 잡자!	찬스를{찬스/noun/object} 잡자{잡다/verb/lets}
+13177669	atitarev	질문 있습니다.	질문{/noun} 있습니다{있다/verb/formal}
+3681017	JangSungHyuk	그는 항상 자기 자신이 집중 받기를 원했다.	그는{그/pron/topic} 항상{/adv} 자기{자다/verb/noun} 자신이{자신/noun/subject} 집중{/noun} 받기를{받다/verb/noun+object} 원했다{원하다/verb/past+plain}
+13094704	Uwe	더 괜찮은 의견 있어?	더{/adv} 괜찮은{괜찮다/adj/mod.pst} 의견{/noun} 있어{있다/verb/casual}
+8367815	Eunhee	케이트는 케잌 만드는 법을 알아.	케이트는{케이트/noun/topic} 케잌{케이크/noun} 만드는{만들다/verb/mod.prs} 법을{법/noun/object} 알아{알다/verb/casual}
+5951773	alvations	무엇을 원하십니까?	무엇을{무엇/pron/object} 원하십니까{원하다/verb/hon.formal.q}
+2658171	KoreanBeaver	이제는 일이 손에 어느 정도 익었어요.	이제는{이제/noun/topic} 일이{일/noun/subject} 손에{손/noun/at} 어느{/det} 정도{/noun} 익었어요{익다/verb/past+polite}
+13762087	qlTmalffk	걔 자전거 있어?	걔{/pron} 자전거{/noun} 있어{있다/verb/casual}
+13339956	yigzo	봄이 빨리 왔으면 좋겠어?	봄이{봄/noun/subject} 빨리{/adv} 왔으면{오다/verb/past+if} 좋겠어{좋다/adj/will+casual}
+13762101	qlTmalffk	예전의 내가 아니야.	예전의{예전/noun/of} 내가{내/pron/subject} 아니야{아니/adv/be+casual}
+8363667	Eunhee	언제 망상증상이 처음으로 생겼어?	언제{/adv} 망상증상이{망상증상//subject} 처음으로{처음/noun/by} 생겼어{생기다/verb/past+casual}
+8370326	baehyunsol	너는 어떤 기분이니?	너는{너/pron/topic} 어떤{/det} 기분이니{기분/noun/be+q.casual}
+13190220	atitarev	일본과 한국은 이웃나라입니다.	일본과{일본/name/with} 한국은{한국/name/topic} 이웃나라입니다{이웃나라/noun/be+formal}
+13161729	atitarev	너한테 관심 없어.	너한테{너/pron/to} 관심{/noun} 없어{없다/verb/casual}
+7802060	HappyMidnight	샌드위치가 아직 몇 개나 남아 있지요?	샌드위치가{샌드위치/noun/subject} 아직{/adv} 몇{/det} 개나{개/noun/or} 남아{남다/verb/casual} 있지요{있다/verb/right.polite}
+10605402	ssuss32	그걸 기억해.	그걸{그것/pron/object} 기억해{기억하다/verb/casual}
+8365273	Eunhee	근육은 수백 개의 얇은 섬유로 만들어져 있어.	근육은{근육/noun/topic} 수백{/noun} 개의{개/noun/of} 얇은{얇다/adj/mod.pst} 섬유로{섬유/noun/by} 만들어져{만들다/verb/aux.become+casual} 있어{있다/verb/casual}
+13400549	Uwe	구스타보는 본래 리마를 고문하는데 쓰이던 의자에 묶였다.	구스타보는{구스타보//topic} 본래{/noun} 리마를{리마/name/object} 고문하는데{고문하다/verb/but} 쓰이던{쓰이다/verb/mod.recall} 의자에{의자/noun/at} 묶였다{묶다/verb/past+plain}
+13948187	LeviHighway	와, 진짜 잘하시네요.	와{/adv} 진짜{/adv} 잘하시네요{잘하다/verb/hon+notice.polite}
+11133298	Eunhee	그 사람은 그 때 무슨 생각을 했을까?	그{/det} 사람은{사람/noun/topic} 그{/det} 때{/noun} 무슨{/det} 생각을{생각/noun/object} 했을까{하다/verb/past+shall}
+922049	Sudajaengi	그는 장난을 전혀 이해하지 못한다.	그는{그/pron/topic} 장난을{장난/noun/object} 전혀{/adv} 이해하지{이해하다/verb/right} 못한다{못하다/verb/plain}
+11104911	intertime	나는 수박맛이 좋다.	나는{나/pron/topic} 수박맛이{수박맛//subject} 좋다{/adj}
+8362471	Eunhee	무엇이 외로움을 불러 일으켜?	무엇이{무엇/pron/subject} 외로움을{외로움/noun/object} 불러{부르다/verb/casual} 일으켜{일으키다/verb/casual}
+7347553	H_Liliom	쉬고 싶어요.	쉬고{쉬다/verb/and} 싶어요{싶다/adj/polite}
+4748229	kimhkng	보스턴에 언제 왔어?	보스턴에{보스턴/name/at} 언제{/adv} 왔어{오다/verb/past+casual}
+6845336	dalgarak	이제 충분히 했습니다.	이제{/noun} 충분히{/adv} 했습니다{하다/verb/past+formal}
+5281711	Sudajaengi	구천구백구십구 더하기 일은 만이다.	구천구백구십구{} 더하기{더하다/adj/noun} 일은{일/noun/topic} 만이다{만/num/be+plain}
+10603199	ssuss32	당신은 혼자가 아닙니다.	당신은{당신/pron/topic} 혼자가{혼자/noun/subject} 아닙니다{아니다/adj/formal}
+418360	cueyayotl	나는 자주 버스에서 졸다가 내릴 정류장을 지나쳐간다.	나는{나/pron/topic} 자주{/adv} 버스에서{버스/noun/from} 졸다가{졸다/verb/then} 내릴{내리다/verb/mod.fut} 정류장을{정류장/noun/object} 지나쳐간다{지나치다/verb/aux.go+plain}
+12964952	Uwe	최근 결혼을 택하지 않는 사람들이 많아지고 있다.	최근{/noun} 결혼을{결혼/noun/object} 택하지{택하다/verb/right} 않는{않다/verb/mod.prs} 사람들이{사람/noun/plural+subject} 많아지고{많다/adj/aux.become+and} 있다{/verb}
+12401401	gratified3539	목이 조금 마릅니다.	목이{목/noun/subject} 조금{/adv} 마릅니다{마르다/verb/formal}
+13589855	LeviHighway	우리 눈사람 만들자.	우리{/pron} 눈사람{/noun} 만들자{만들다/verb/lets}
+13243093	atitarev	방이 있습니까?	방이{방/noun/subject} 있습니까{있다/verb/formal.q}
+11106172	intertime	그는 그 여자에게 인사를 건넸다.	그는{그/pron/topic} 그{/det} 여자에게{여자/noun/to} 인사를{인사/noun/object} 건넸다{건네다/verb/past+plain}
+8327067	ljj	그는 런던에 도착하자 내게 문자를 보냈다	그는{그/pron/topic} 런던에{런던/name/at} 도착하자{도착하다/verb/lets} 내게{내다/verb/sothat} 문자를{문자/noun/object} 보냈다{보내다/verb/past+plain}
+10603251	ssuss32	나는 보스턴에서 길을 잃었다.	나는{나/pron/topic} 보스턴에서{보스턴/name/from} 길을{길/noun/object} 잃었다{잃다/verb/past+plain}
+2864345	cueyayotl	그는 생각에 잠겼다.	그는{그/pron/topic} 생각에{생각/noun/at} 잠겼다{잠기다/verb/past+plain}
+11106068	intertime	당신에게 한 시간이 주어졌습니다.	당신에게{당신/pron/to} 한{/num} 시간이{시간/noun/subject} 주어졌습니다{주다/verb/aux.become+past+formal}
+6200929	Seo	탐은 손해배상금을 지불할 것을 자청했다.	탐은{타다/verb/noun+topic} 손해배상금을{손해배상금//object} 지불할{지불하다/verb/mod.fut} 것을{것/noun/object} 자청했다{}
+10607065	ssuss32	그는 일어서려고 노력했다.	그는{그/pron/topic} 일어서려고{일어서다/verb/inorder} 노력했다{노력하다/verb/past+plain}
+1022695	Sudajaengi	눈에는 눈 이에는 이.	눈에는{눈/noun/at+topic} 눈{/noun} 이에는{이/pron/at+topic} 이{/det}
+7965208	EstasKorea	나는 학생일 때 영어로 일기를 쓰곤 했다.	나는{나/pron/topic} 학생일{학생/noun/be+mod.fut} 때{/noun} 영어로{영어/noun/by} 일기를{일기/noun/object} 쓰곤{쓰다/verb/and} 했다{하다/verb/past+plain}
+2834025	0ni	너 언제 론돈에서 돌아 왔어죠?	너{/pron} 언제{/adv} 론돈에서{론돈//from} 돌아{돌다/verb/casual} 왔어죠{}
+845044	Rector	언어 목록에서 왜 몰타어가 빠졌는가?	언어{/noun} 목록에서{목록/noun/from} 왜{/adv} 몰타어가{몰타어/noun/subject} 빠졌는가{빠지다/verb/past+q}
+11106364	intertime	나는 방과후에 테니스를 치지 않는다.	나는{나/pron/topic} 방과후에{방과후/noun/at} 테니스를{테니스/noun/object} 치지{치다/verb/right} 않는다{않다/verb/plain}
+8533591	Eunhee	이거 시험이야?	이거{/pron} 시험이야{시험/noun/be+casual}
+8533805	Eunhee	아무런 결정도 내려지지 않았어.	아무런{/det} 결정도{결정/noun/also} 내려지지{내리다/verb/aux.become+right} 않았어{않다/verb/past+casual}
+8363283	Eunhee	크게 말해!	크게{크다/verb/sothat} 말해{말하다/verb/casual}
+5269365	Sudajaengi	집주인이 집세를 올리고 싶어한다.	집주인이{집주인/noun/subject} 집세를{집세//object} 올리고{올리다/verb/and} 싶어한다{싶다/adj/aux.feel+plain}
+10605381	ssuss32	보스턴을 좋아하시나요?	보스턴을{보스턴/name/object} 좋아하시나요{좋아하다/verb/hon+q.polite}
+10585608	ssuss32	나는 새 가방을 하나 샀다.	나는{나/pron/topic} 새{/noun} 가방을{가방/noun/object} 하나{/noun} 샀다{사다/verb/past+plain}
+10608876	ssuss32	너 일은 찾았니?	너{/pron} 일은{일/noun/topic} 찾았니{찾다/verb/past+q.casual}
+13258740	atitarev	저를 사랑하십니까?	저를{저/pron/object} 사랑하십니까{사랑하다/verb/hon.formal.q}
+2882132	Efsun	무지개를 보고 싶다면 비를 견뎌야 한다.	무지개를{무지개/noun/object} 보고{보다/verb/and} 싶다면{싶다/adj/if} 비를{비/noun/object} 견뎌야{견디다/verb/must} 한다{하다/verb/plain}
+6960300	H_Liliom	홍합은 연체 동물입니까?	홍합은{홍합/noun/topic} 연체{} 동물입니까{동물/noun/be+formal.q}
+9628541	Sim5634	또 봐요. 내일도 잘 부탁해요!	또{/adv} 봐요{보다/verb/polite} 내일도{내일/noun/also} 잘{/adv} 부탁해요{부탁하다/verb/polite}
+8368434	Eunhee	너 어제 학교 끝난 다음 뭐했어?	너{/pron} 어제{/noun} 학교{/noun} 끝난{끝나다/verb/mod.pst} 다음{/noun} 뭐했어{}
+8355852	Eunhee	비와라는 호수만큼 큰 호수은 일본에 없어.	비와라는{비/noun/with+called} 호수만큼{호수/noun/asmuch} 큰{크다/verb/mod.pst} 호수은{} 일본에{일본/name/at} 없어{없다/verb/casual}
+11105173	intertime	이 사진은 흑백이다.	이{/det} 사진은{사진/noun/topic} 흑백이다{흑백/noun/be+plain}
+4587835	LeeSooHa	조금 일본어를 말합니다.	조금{/adv} 일본어를{일본어/name/object} 말합니다{말하다/verb/formal}
+11105404	intertime	그때 갑자기, 그녀가 웃기 시작했다.	그때{/noun} 갑자기{/adv} 그녀가{그녀/pron/subject} 웃기{웃다/verb/noun} 시작했다{시작하다/verb/past+plain}
+13142088	atitarev	함께 공부합시다!	함께{/adv} 공부합시다{공부하다/verb/lets.formal}
+6305027	Queserasera	왜 왔어요?	왜{/adv} 왔어요{오다/verb/past+polite}
+9400352	HappyMidnight	어쨌든 가 보자.	어쨌든{/adv} 가{/verb} 보자{보다/verb/lets}
+13203678	atitarev	우크라이나는 주권을 가진 나라다.	우크라이나는{우크라이나/name/topic} 주권을{주권/noun/object} 가진{가다/verb/not} 나라다{나라/noun/be+plain}
+13135814	atitarev	교토에서 태어났어.	교토에서{교토/name/from} 태어났어{태어나다/verb/past+casual}
+3684994	rainbow4us	제일 가까운 병원이 어디에요?	제일{/adv} 가까운{가깝다/adj/mod.pst} 병원이{병원/noun/subject} 어디에요{어디/pron/be+polite}
+13231136	atitarev	이스라엘에서 왔어요.	이스라엘에서{이스라엘/name/from} 왔어요{오다/verb/past+polite}
+8726700	whykels	사람이 어떻게 그래요?	사람이{사람/noun/subject} 어떻게{/adv} 그래요{그렇다/adj/polite}
+10607069	ssuss32	내가 나갈 수 있게 도와주세요.	내가{내/pron/subject} 나갈{나가다/verb/mod.fut} 수{/noun} 있게{있다/verb/sothat} 도와주세요{도와주다/verb/hon.polite}
+2819618	Natalia_Su	집에 가십시오.	집에{집/noun/at} 가십시오{가다/verb/hon.request}
+6304941	Queserasera	피가 있었다.	피가{피/noun/subject} 있었다{있다/verb/past+plain}
+1533379	mysonhs	만약 그 일이 일어나면 너는 뭘 할꺼니?	만약{/adv} 그{/det} 일이{일/noun/subject} 일어나면{일어나다/verb/if} 너는{너/pron/topic} 뭘{무엇/pron/object} 할꺼니{}
+7337916	yesjustryan	그는 울기만 했다.	그는{그/pron/topic} 울기만{울다/verb/noun+only} 했다{하다/verb/past+plain}
+13198859	atitarev	주말 재미있게 보냈어요?	주말{/noun} 재미있게{재미있다/adj/sothat} 보냈어요{보내다/verb/past+polite}
+8356279	Eunhee	말하려 하지마. 차라리 에너지를 아껴.	말하려{말하다/verb/inorder} 하지마{하다/verb/aux.become+promise} 차라리{/adv} 에너지를{에너지/noun/object} 아껴{아끼다/verb/casual}
+8404063	Eunhee	저한테 하실 말씀이 있으신가요?	저한테{저/pron/to} 하실{하다/verb/hon+mod.fut} 말씀이{말씀/noun/subject} 있으신가요{있다/verb/hon+q.polite}
+1583312	persha	나는 그녀를 미치도록 다시 보고 싶다.	나는{나/pron/topic} 그녀를{그녀/pron/object} 미치도록{미치다/verb/sothat} 다시{/adv} 보고{보다/verb/and} 싶다{/adj}
+2860550	cueyayotl	그들은 자신을 싫어했다.	그들은{그/pron/plural+topic} 자신을{자신/noun/object} 싫어했다{싫어하다/verb/past+plain}
+9803421	ST_Young	사실 우리는 선택의 여지가 없다	사실{/adv} 우리는{우리/pron/topic} 선택의{선택/noun/of} 여지가{여지/noun/subject} 없다{/verb}
+13250332	qiwiwi	그녀의 책임은 아니다.	그녀의{그녀/pron/of} 책임은{책임/noun/topic} 아니다{/adj}
+14106409	Ldyhippo	길에 개가 한 마리 누워 있어요.	길에{길/name/at} 개가{개/noun/subject} 한{/num} 마리{/counter} 누워{눕다/verb/casual} 있어요{있다/verb/polite}
+11082056	Eunhee	모두들 잘 지내고 있지?	모두들{모두/noun/plural} 잘{/adv} 지내고{지내다/verb/and} 있지{있다/verb/right}
+942394	Sudajaengi	직업이 무엇입니까?	직업이{직업/noun/subject} 무엇입니까{무엇/pron/be+formal.q}
+4950396	rainbow4us	이야기를 마저 들어 봅시다.	이야기를{이야기/noun/object} 마저{/adv} 들어{들다/verb/casual} 봅시다{보다/verb/lets.formal}
+13515316	LeviHighway	오늘은 날씨가 정말 온화해서 산책하기 딱 좋아요.	오늘은{오늘/noun/topic} 날씨가{날씨/noun/subject} 정말{/adv} 온화해서{온화하다/adj/so} 산책하기{산책하다/verb/noun} 딱{/noun} 좋아요{좋다/adj/polite}
+13166576	atitarev	결혼해 줄래요?	결혼해{결혼하다/verb/casual} 줄래요{주다/verb/want.polite}
+13198935	atitarev	성은 무엇입니까?	성은{성/noun/topic} 무엇입니까{무엇/pron/be+formal.q}
+10854507	janTuki	왕은 성에 삽니다.	왕은{왕/noun/topic} 성에{성/noun/at} 삽니다{사다/verb/formal}
+2658155	KoreanBeaver	무난히 해결했어요.	무난히{} 해결했어요{해결하다/verb/past+polite}
+4705830	rainbow4us	그녀는 어떤 편지에도 답장을 하지 않는다.	그녀는{그녀/pron/topic} 어떤{/det} 편지에도{편지/noun/at+also} 답장을{답장/noun/object} 하지{하다/verb/right} 않는다{않다/verb/plain}
+11105494	intertime	그는 사흘 전에 떠났다.	그는{그/pron/topic} 사흘{/noun} 전에{전/noun/at} 떠났다{떠나다/verb/past+plain}
+8363261	Eunhee	난 내 눈을 의심했어.	난{나/pron/topic} 내{/pron} 눈을{눈/noun/object} 의심했어{의심하다/verb/past+casual}
+8360730	Eunhee	나는 어제 야근을 해야 했어.	나는{나/pron/topic} 어제{/noun} 야근을{야근/noun/object} 해야{하다/verb/must} 했어{하다/verb/past+casual}
+8360718	Eunhee	우리가 안으로 들어갈 수 있는지 보자.	우리가{우리/pron/subject} 안으로{안/adv/by} 들어갈{들어가다/verb/mod.fut} 수{/noun} 있는지{있다/verb/whether} 보자{보다/verb/lets}
+13756380	qlTmalffk	내가 섹시하다고 생각해?	내가{내/pron/subject} 섹시하다고{섹시하다/adj/quote} 생각해{생각하다/verb/casual}
+13306334	qiwiwi	빈집 털이를 당했다.	빈집{} 털이를{털이//object} 당했다{당하다/verb/past+plain}
+8368405	Eunhee	말하지 마!	말하지{말하다/verb/right} 마{/noun}
+11104615	intertime	그녀는 프랑스어도 조금 할 줄 안다.	그녀는{그녀/pron/topic} 프랑스어도{프랑스어/noun/also} 조금{/adv} 할{하다/verb/mod.fut} 줄{주다/verb/mod.fut} 안다{알다/verb/plain}
+7500610	raining211	꽃 물주기를 끝냈다.	꽃{/noun} 물주기를{물주기//object} 끝냈다{끝내다/verb/past+plain}
+13535166	LeviHighway	생일 축하합니다.	생일{/noun} 축하합니다{축하하다/verb/formal}
+480005	tamsanh	지난 방학 때 뭐 했어요?	지난{지나다/verb/mod.pst} 방학{/noun} 때{/noun} 뭐{무엇/pron} 했어요{하다/verb/past+polite}
+13169771	atitarev	문을 여세요!	문을{문/noun/object} 여세요{열다/verb/hon.polite}
+2658173	KoreanBeaver	그건 내가 할 소리야.	그건{그것/pron/topic} 내가{내/pron/subject} 할{하다/verb/mod.fut} 소리야{소리/noun/calling}
+10272873	LeeSooHa	어제 선 본 남자는 어땠어?	어제{/adv} 선{/noun} 본{보다/verb/mod.pst} 남자는{남자/noun/topic} 어땠어{어떻다/adj/past+casual}
+8533753	Eunhee	그건 단지 내 추측이야.	그건{그것/pron/topic} 단지{/adv} 내{/pron} 추측이야{추측/noun/be+casual}
+5261974	Sudajaengi	이 문제를 어떻게 해결할 수 있을까?	이{/det} 문제를{문제/noun/object} 어떻게{/adv} 해결할{해결하다/verb/mod.fut} 수{/noun} 있을까{있다/verb/shall}
+10585526	ssuss32	나도 너랑 같은 문제가 있었다.	나도{나/pron/also} 너랑{너/pron/with} 같은{같다/adj/mod.pst} 문제가{문제/noun/subject} 있었다{있다/verb/past+plain}
+13540929	LeviHighway	멜라니가 우유를 마시고 있어요.	멜라니가{멜라니//subject} 우유를{우유/noun/object} 마시고{마시다/verb/and} 있어요{있다/verb/polite}
+8813331	Eunhee	난 노래 부르고 있을 때가 가장 행복해.	난{나/pron/topic} 노래{/noun} 부르고{부르다/verb/and} 있을{있다/verb/mod.fut} 때가{때/noun/subject} 가장{/adv} 행복해{행복하다/adj/casual}
+11110770	intertime	수많은 상어 종이 멸종 위기에 처해 있다.	수많은{수많다/adj/mod.pst} 상어{/noun} 종이{종/noun/subject} 멸종{/noun} 위기에{위기/noun/at} 처해{처하다/verb/casual} 있다{/verb}
+10605453	ssuss32	그는 영어를 가르친다.	그는{그/pron/topic} 영어를{영어/noun/object} 가르친다{가르치다/verb/plain}
+13889873	Lumi	연필 좀 줄 수 있어?	연필{/noun} 좀{/adv} 줄{주다/verb/mod.fut} 수{/noun} 있어{있다/verb/casual}
+8396418	Eunhee	이건 우연의 일치인 것 같아.	이건{이것/pron/topic} 우연의{우연/noun/of} 일치인{일치/noun/be+mod.pst} 것{/noun} 같아{같다/adj/casual}
+13141837	atitarev	그 사람은 도시에서 살고 싶어 합니다.	그{/det} 사람은{사람/noun/topic} 도시에서{도시/noun/from} 살고{살다/verb/and} 싶어{싶다/adj/casual} 합니다{하다/verb/formal}
+8366820	Eunhee	난 참을성이 있는 남자야.	난{나/pron/topic} 참을성이{참을성/noun/subject} 있는{있다/verb/mod.prs} 남자야{남자/noun/calling}
+11104709	intertime	고기 주세요.	고기{/noun} 주세요{주다/verb/hon.polite}
+8366713	Eunhee	난 실제로 기린을 본 적이 없어.	난{나/pron/topic} 실제로{실제/adv/by} 기린을{기린/noun/object} 본{보다/verb/mod.pst} 적이{적/noun/subject} 없어{없다/verb/casual}
+906619	Sudajaengi	우리는 아직 탄으로 난방을 했다.	우리는{우리/pron/topic} 아직{/adv} 탄으로{탄/noun/by} 난방을{난방/noun/object} 했다{하다/verb/past+plain}
+8306595	ljj	너는 자야해	너는{너/pron/topic} 자야해{}
+5526114	raining211	오늘 밤에 일해야 하니?	오늘{/noun} 밤에{밤/noun/at} 일해야{일하다/verb/must} 하니{하다/verb/q.casual}
+8367771	Eunhee	라일라는 기침했어.	라일라는{라일라//topic} 기침했어{기침하다/verb/past+casual}
+13252558	atitarev	정치에 관심 있나요?	정치에{정치/noun/at} 관심{/noun} 있나요{있다/verb/q.polite}
+11105195	intertime	차를 두 대 가진 사람은 적다.	차를{차/noun/object} 두{/num} 대{/noun} 가진{가다/verb/not} 사람은{사람/noun/topic} 적다{/verb}
+8367802	Eunhee	케이트는 몸매가 좋아.	케이트는{케이트/noun/topic} 몸매가{몸매/noun/subject} 좋아{좋다/adj/casual}
+7999551	ciwlx	목사가 결혼에 대해 대체 뭘 알겠어?	목사가{목사/noun/subject} 결혼에{결혼/noun/at} 대해{대하다/verb/casual} 대체{/adv} 뭘{무엇/pron/object} 알겠어{알다/verb/will+casual}
+11106179	intertime	당신에게 키스할래요.	당신에게{당신/pron/to} 키스할래요{키스하다/verb/want.polite}
+10573965	ssuss32	나는 형제 자매가 없다.	나는{나/pron/topic} 형제{/noun} 자매가{자매/noun/subject} 없다{/verb}
+3675136	Eunhee	황소를 잡을 때는 뿔 부분을 잡아야 한다.	황소를{황소/noun/object} 잡을{잡다/verb/mod.fut} 때는{때/noun/topic} 뿔{/noun} 부분을{부분/noun/object} 잡아야{잡다/verb/must} 한다{하다/verb/plain}
+8362087	Eunhee	내가 너무 말을 많이 하고 있어?	내가{내/pron/subject} 너무{/adv} 말을{말/noun/object} 많이{/adv} 하고{하다/verb/and} 있어{있다/verb/casual}
+13756416	qlTmalffk	네 행동은 마음에 안 들어.	네{/det} 행동은{행동/noun/topic} 마음에{마음/noun/at} 안{/adv} 들어{들다/verb/casual}
+11078189	Eunhee	행복하다고 말하셨죠.	행복하다고{행복하다/adj/quote} 말하셨죠{말하다/verb/hon+past+right.polite}
+11265133	Eunhee	왜 다들 날 보고 있지?	왜{/adv} 다들{다/noun/plural} 날{/noun} 보고{보다/verb/and} 있지{있다/verb/right}
+7098216	JayKim	신뢰가 없이는 민주주의가 존재할 수 없다.	신뢰가{신뢰/noun/subject} 없이는{없이/adv/topic} 민주주의가{민주주의/noun/subject} 존재할{존재하다/verb/mod.fut} 수{/noun} 없다{/verb}
+8549588	okja	적어놨다면 잊지 않았을 텐데.	적어놨다면{} 잊지{잊다/verb/right} 않았을{않다/verb/past+mod.fut} 텐데{테/noun/be+but}
+1587136	JanAson	아이와 술취한 사람은 거짓말 하지 않는다.	아이와{아이/noun/with} 술취한{} 사람은{사람/noun/topic} 거짓말{/noun} 하지{하다/verb/right} 않는다{않다/verb/plain}
+8384625	Eunhee	넌 외로워질거야.	넌{너/pron/topic} 외로워질거야{외롭다/adj/aux.become+mod.fut+thing+calling}
+11072579	Eunhee	밤은 길었다.	밤은{밤/noun/topic} 길었다{길다/adj/past+plain}
+6295767	okja	제가 어제 보낸 문자 메시지를 받으셨나요?	제가{제/pron/subject} 어제{/noun} 보낸{보내다/verb/mod.pst} 문자{/noun} 메시지를{메시지/noun/object} 받으셨나요{받다/verb/hon+past+q.polite}
+13537387	LeviHighway	거기에 물건이 얼마나 있어요?	거기에{거기/pron/at} 물건이{물건/noun/subject} 얼마나{/adv} 있어요{있다/verb/polite}
+11105433	intertime	나는 선생님이 아니다.	나는{나/pron/topic} 선생님이{선생/noun/hon+subject} 아니다{/adj}
+6845316	dalgarak	별로 어려워 보이지 않는 일입니다.	별로{/adv} 어려워{어렵다/adj/casual} 보이지{보이다/verb/right} 않는{않다/verb/mod.prs} 일입니다{일/noun/be+formal}
+13918335	LeviHighway	도와 주세요.	도와{도/noun/with} 주세요{주다/verb/hon.polite}
+13761887	qlTmalffk	우리 팀이 이길 가능성은 낮아.	우리{/pron} 팀이{팀/noun/subject} 이길{이기다/verb/mod.fut} 가능성은{가능성/noun/topic} 낮아{낮다/adj/casual}
+13140229	atitarev	좋은 하루 보내세요!	좋은{좋다/adj/mod.pst} 하루{/noun} 보내세요{보내다/verb/hon.polite}
+8358083	Eunhee	나와 함께가지 않을래?	나와{나/pron/with} 함께가지{} 않을래{않다/verb/want}
+11597137	cherryband	원숭이는 바나나를 좋아한다.	원숭이는{원숭이/noun/topic} 바나나를{바나나/noun/object} 좋아한다{좋아하다/verb/plain}
+13139935	SN_H	이런 느낌으로 생각하면 될까요?	이런{/det} 느낌으로{느낌/noun/by} 생각하면{생각하다/verb/if} 될까요{되다/verb/shall.polite}
+8306501	ljj	나는 너를 더이상 좋아하지 않아	나는{나/pron/topic} 너를{너/pron/object} 더이상{} 좋아하지{좋아하다/verb/right} 않아{않다/verb/casual}
+10596764	ssuss32	그녀는 머리가 길다.	그녀는{그녀/pron/topic} 머리가{머리/noun/subject} 길다{/verb}
+11105187	intertime	네 손이 얼음처럼 차가워.	네{/det} 손이{손/noun/subject} 얼음처럼{얼음/noun/like} 차가워{차갑다/adj/casual}
+2655669	KoreanBeaver	바보같이 굴지 말고 실속을 차려라.	바보같이{바보/noun/like} 굴지{/noun} 말고{말다/verb/and} 실속을{실속//object} 차려라{차리다/verb/command}
+8367824	Eunhee	난 케이트도 영리한 사람이라고 생각해.	난{나/pron/topic} 케이트도{케이트/noun/also} 영리한{영리하다/adj/mod.pst} 사람이라고{사람/noun/quote} 생각해{생각하다/verb/casual}
+4785986	kimhkng	누구를 채용해야 할지 확신이 안 서.	누구를{누구/pron/object} 채용해야{채용하다/verb/must} 할지{하다/verb/whether} 확신이{확신/noun/subject} 안{/adv} 서{서다/verb/casual}
+8311690	ljj	하늘에 먹구름 잔뜩 꼈넼	하늘에{하늘/noun/at} 먹구름{/noun} 잔뜩{/adv} 꼈넼{}
+11110646	intertime	뭐라도 좀 얻었어?	뭐라도{무엇/pron/even} 좀{/adv} 얻었어{얻다/verb/past+casual}
+8368381	Eunhee	가까이 와.	가까이{/adv} 와{/adv}
+5383155	rainbow4us	요리 좋아해요?	요리{/noun} 좋아해요{좋아하다/verb/polite}
+1023024	Sudajaengi	연락하고 지내요.	연락하고{연락/noun/with} 지내요{지내다/verb/polite}
+11110333	Eunhee	내 이름이 무엇이든 상관없어.	내{/pron} 이름이{이름/noun/subject} 무엇이든{무엇/pron/or} 상관없어{상관없다/adj/casual}
+11597120	cherryband	우리는 미국에서 밀가루를 수입한다.	우리는{우리/pron/topic} 미국에서{미국/name/from} 밀가루를{밀가루/noun/object} 수입한다{수입하다/verb/plain}
+13250787	qiwiwi	최근 특이한 해양 생물이 발견됐다.	최근{/noun} 특이한{특이하다/adj/mod.pst} 해양{/noun} 생물이{생물/noun/subject} 발견됐다{발견되다/verb/past+plain}
+8368241	Eunhee	저기를 봐.	저기를{저기/pron/object} 봐{보다/verb/casual}
+8533802	Eunhee	아무도 돈이 없었어.	아무도{아무/pron/also} 돈이{돈/noun/subject} 없었어{없다/adj/past+casual}
+13577813	LeviHighway	그녀는 조류와 화초에 대해 잘 알고 있다.	그녀는{그녀/pron/topic} 조류와{조류/noun/with} 화초에{화초//at} 대해{대하다/verb/casual} 잘{/adv} 알고{알다/verb/and} 있다{/verb}
+10617702	ssuss32	당신은 혼자입니까?	당신은{당신/pron/topic} 혼자입니까{혼자/noun/be+formal.q}
+8395798	Eunhee	진짜일 수도 있어.	진짜일{진짜/adv/be+mod.fut} 수도{수/noun/also} 있어{있다/verb/casual}
+10631858	ssuss32	그는 키가 거의 나만 하다.	그는{그/pron/topic} 키가{키/noun/subject} 거의{/adv} 나만{나/pron/only} 하다{/verb}
+8363214	Eunhee	특별히 좋아하는 색깔같은 건 딱히 없어.	특별히{/adv} 좋아하는{좋아하다/verb/mod.prs} 색깔같은{색깔같//topic} 건{것/noun/topic} 딱히{/adv} 없어{없다/verb/casual}
+11597110	cherryband	참 좁다란 계단이군!	참{/adv} 좁다란{좁다랗다/adj/mod.pst} 계단이군{계단/noun/be+notice}
+8363369	Eunhee	좀 먹어봐.	좀{/adv} 먹어봐{먹다/verb/aux.try+casual}
+8358411	Eunhee	나는 저런 사람들을 참을 수 없어.	나는{나/pron/topic} 저런{/det} 사람들을{사람/counter/plural+object} 참을{참다/verb/mod.fut} 수{/noun} 없어{없다/verb/casual}
+13134956	atitarev	그만 말해!	그만{그/pron/only} 말해{말하다/verb/casual}
+11104674	intertime	그가 그들을 찾았대?	그가{그/pron/subject} 그들을{그/pron/plural+object} 찾았대{찾다/verb/past+quote}
+943283	Sudajaengi	좀 더 있다 머물지 그래.	좀{/adv} 더{/adv} 있다{/verb} 머물지{머무르다/verb/right} 그래{/adv}
+5271650	Sudajaengi	도박에서는 행운, 사랑에서는 불운.	도박에서는{도박/noun/from+topic} 행운{/noun} 사랑에서는{사랑/noun/from+topic} 불운{/noun}
+1211897	Brian255	난 공원에 가요.	난{나/pron/topic} 공원에{공원/noun/at} 가요{가다/verb/polite}
+11110802	intertime	우릴 왜 따라오는 거야?	우릴{우리/pron/object} 왜{/adv} 따라오는{따르다/verb/aux.come+mod.prs} 거야{것/noun/calling}
+4948585	rainbow4us	죄송하지만, 이해하지 못하겠어요.	죄송하지만{죄송하다/adj/but} 이해하지{이해하다/verb/right} 못하겠어요{못하다/verb/will+polite}
+11104859	intertime	정말로 하기 위험하다고 생각해?	정말로{정말/noun/by} 하기{하다/verb/noun} 위험하다고{위험하다/adj/quote} 생각해{생각하다/verb/casual}
+8700758	User89022	친구는 말이 많아요.	친구는{친구/noun/topic} 말이{말/noun/subject} 많아요{많다/adj/polite}
+2658165	KoreanBeaver	어머, 부끄러워.	어머{/intj} 부끄러워{부끄럽다/adj/casual}
+8407674	Eunhee	네가 그걸 한다면 너는 우습게 보일 거야.	네가{네/pron/subject} 그걸{그것/pron/object} 한다면{하다/verb/if} 너는{너/pron/topic} 우습게{우습다/adj/sothat} 보일{보이다/verb/mod.fut} 거야{것/noun/calling}
+11089215	Eunhee	너희들은 집에 가는 게 좋겠어.	너희들은{너희/pron/plural+topic} 집에{집/noun/at} 가는{가다/verb/mod.prs} 게{것/noun/subject} 좋겠어{좋다/adj/will+casual}
+11104845	intertime	오스트레일리아의 사진이 있나요?	오스트레일리아의{오스트레일리아/name/of} 사진이{사진/noun/subject} 있나요{있다/verb/q.polite}
+5383179	rainbow4us	나는 가을보다 봄이 좋아.	나는{나/pron/topic} 가을보다{가을/noun/than} 봄이{봄/noun/subject} 좋아{좋다/adj/casual}
+13541636	LeviHighway	지구, 화성, 목성은 행성이에요.	지구{/noun} 화성{/name} 목성은{목성/name/topic} 행성이에요{행성/noun/be+polite}
+8368300	Eunhee	그들이 웃었어.	그들이{그/pron/plural+subject} 웃었어{웃다/verb/past+casual}
+2110829	JanAson	그리고 토니가 가장 나이가 많았다.	그리고{/adv} 토니가{토니//subject} 가장{/adv} 나이가{나이/noun/subject} 많았다{많다/adj/past+plain}
+4967205	rainbow4us	제 생각은 당신과 다릅니다.	제{저/pron/of} 생각은{생각/noun/topic} 당신과{당신/pron/with} 다릅니다{다르다/adj/formal}
+13762149	qlTmalffk	만난 지 며칠 됐다고 바로 결혼 얘기야	만난{만나다/verb/mod.pst} 지{/noun} 며칠{/noun} 됐다고{되다/verb/past+quote} 바로{/adv} 결혼{/noun} 얘기야{얘기//calling}
+6304882	Queserasera	흡연은 자살을 의미한다.	흡연은{흡연/noun/topic} 자살을{자살/noun/object} 의미한다{의미하다/verb/plain}
+10605393	ssuss32	나는 가는 중이다.	나는{나/pron/topic} 가는{가다/verb/mod.prs} 중이다{중/noun/be+plain}
+8367796	Eunhee	케이트는 아주 매력적이야.	케이트는{케이트/noun/topic} 아주{/adv} 매력적이야{매력적/noun/be+casual}
+8775497	Eunhee	난 꽤 운이 좋았었어.	난{나/pron/topic} 꽤{/adv} 운이{운/noun/subject} 좋았었어{좋다/adj/past+past+casual}
+1209924	Brian255	어제는 너무 많이 먹었어.	어제는{어제/noun/topic} 너무{/adv} 많이{/adv} 먹었어{먹다/verb/past+casual}
+13243149	atitarev	정말 고마워!	정말{/adv} 고마워{/intj}
+2656044	KoreanBeaver	그걸 어디에 숨겼니?	그걸{그것/pron/object} 어디에{어디/pron/at} 숨겼니{숨기다/verb/past+q.casual}
+8361517	Eunhee	그 사람한테서 배웠어?	그{/det} 사람한테서{사람/counter/from.person} 배웠어{배우다/verb/past+casual}
+13537660	LeviHighway	우리는 학교에 늦을 수도 있어.	우리는{우리/pron/topic} 학교에{학교/noun/at} 늦을{늦다/adj/mod.fut} 수도{수/noun/also} 있어{있다/verb/casual}
+10607125	ssuss32	거기 보스턴은 추워요?	거기{/pron} 보스턴은{보스턴/name/topic} 추워요{춥다/adj/polite}
+10608971	ssuss32	이건 제법 크다.	이건{이것/pron/topic} 제법{/adv} 크다{/verb}
+7966866	EstasKorea	허리에 강한 통증이 있어요.	허리에{허리/noun/at} 강한{강하다/adj/mod.pst} 통증이{통증/noun/subject} 있어요{있다/verb/polite}
+11105478	intertime	버터가 어디 있습니까?	버터가{버터/noun/subject} 어디{/pron} 있습니까{있다/verb/formal.q}
+1600268	Genie	그에게 내가 말해야 하나?	그에게{그/pron/to} 내가{내/pron/subject} 말해야{말하다/verb/must} 하나{/num}
+13043375	Uwe	문장 끝에 마침표를 찍어주세요.	문장{/noun} 끝에{끝/noun/at} 마침표를{마침표/noun/object} 찍어주세요{찍다/verb/aux.give+hon.polite}
+13172314	atitarev	저분은 선생님입니다.	저분은{저분/noun/topic} 선생님입니다{선생님/noun/be+formal}
+8363838	Eunhee	난 학교에서 쓰는 법을 배웠어.	난{나/pron/topic} 학교에서{학교/noun/from} 쓰는{쓰다/verb/mod.prs} 법을{법/noun/object} 배웠어{배우다/verb/past+casual}
+938432	Sudajaengi	염소가 우리에서 매 하고 울었다.	염소가{염소/noun/subject} 우리에서{우리/noun/from} 매{/noun} 하고{하다/verb/and} 울었다{울다/verb/past+plain}
+8365014	Eunhee	이건 내 강아지야.	이건{이것/pron/topic} 내{/pron} 강아지야{강아지/noun/calling}
+11105589	intertime	너 정신나갔어?	너{/pron} 정신나갔어{}
+5262071	Sudajaengi	너 왜 생각을 바꿨니?	너{/pron} 왜{/adv} 생각을{생각/noun/object} 바꿨니{바꾸다/verb/past+q.casual}
+13237489	atitarev	뭐 좀 여쭤봐도 되겠습니까?	뭐{무엇/pron} 좀{/adv} 여쭤봐도{여쭈다/verb/aux.try+even} 되겠습니까{되다/verb/will+formal.q}
+2059407	thepaperwings	믿을 수 있어요?	믿을{믿다/verb/mod.fut} 수{/noun} 있어요{있다/verb/polite}
+11106519	intertime	나 너무 뚱뚱해.	나{/pron} 너무{/adv} 뚱뚱해{뚱뚱하다/adj/casual}
+11107555	intertime	나는 돈을 위해 그것을 했다.	나는{나/pron/topic} 돈을{돈/noun/object} 위해{위하다/verb/casual} 그것을{그것/pron/object} 했다{하다/verb/past+plain}
+8549562	okja	그것 때문에 울었다.	그것{/pron} 때문에{때문/noun/at} 울었다{울다/verb/past+plain}
+10603236	ssuss32	나는 차분하다.	나는{나/pron/topic} 차분하다{/adj}
+10608968	ssuss32	나 네 모자 찾았어.	나{/pron} 네{/det} 모자{/noun} 찾았어{찾다/verb/past+casual}
+13046921	Uwe	너 내가 뭘 찾았는지 절대 못 믿을걸?	너{/pron} 내가{내/pron/subject} 뭘{무엇/pron/object} 찾았는지{찾다/verb/past+whether} 절대{/adv} 못{/adv} 믿을걸{믿다/verb/guess}
+9375839	HappyMidnight	남편은 곧 돌아옵니다.	남편은{남편/noun/topic} 곧{/adv} 돌아옵니다{돌아오다/verb/formal}
+6464962	dalgarak	새미는 그의 아파트에서 잔인하게 살해당했다.	새미는{새미/noun/topic} 그의{그/pron/of} 아파트에서{아파트/noun/from} 잔인하게{잔인하다/adj/sothat} 살해당했다{}
+11083874	Eunhee	이것이 사랑일까?	이것이{이것/pron/subject} 사랑일까{사랑/noun/be+shall}
+11105317	intertime	이게 도움이 될 지도 몰라.	이게{이것/pron/subject} 도움이{도움/noun/subject} 될{되다/verb/mod.fut} 지도{지/noun/also} 몰라{모르다/verb/casual}
+11105402	intertime	나는 죽는 게 두렵다.	나는{나/pron/topic} 죽는{죽다/verb/mod.prs} 게{것/noun/subject} 두렵다{/adj}
+10605428	ssuss32	우리는 보스턴에 있었다.	우리는{우리/pron/topic} 보스턴에{보스턴/name/at} 있었다{있다/verb/past+plain}
+10617748	ssuss32	나는 집에 산다.	나는{나/pron/topic} 집에{집/noun/at} 산다{살다/verb/plain}
+1218649	Sudajaengi	음악과 영화의 구조가 조화를 이루고 있어요.	음악과{음악/noun/with} 영화의{영화/noun/of} 구조가{구조/noun/subject} 조화를{조화/noun/object} 이루고{이루다/verb/and} 있어요{있다/verb/polite}
+13762004	qlTmalffk	그곳은 내가 태어난 곳에서 아주 가까워.	그곳은{그곳/noun/topic} 내가{내/pron/subject} 태어난{태어나다/verb/mod.pst} 곳에서{곳/noun/from} 아주{/adv} 가까워{가깝다/adj/casual}
+13254409	qiwiwi	바로 하는 편이 좋아.	바로{/adv} 하는{하다/verb/mod.prs} 편이{편/noun/subject} 좋아{좋다/adj/casual}
+8364933	Eunhee	커다란 거미를 침대에서 발견하면 어떻게 해야해?	커다란{커다랗다/adj/mod.pst} 거미를{거미/noun/object} 침대에서{침대/noun/from} 발견하면{발견하다/verb/if} 어떻게{/adv} 해야해{해야하다/verb/casual}
+11161796	Eunhee	그럴 용기는 있어?	그럴{그렇다/adj/mod.fut} 용기는{용기/noun/topic} 있어{있다/verb/casual}
+11206394	Eunhee	제 아내는 제 아이들의 어머니이기도 합니다.	제{저/pron/of} 아내는{아내/noun/topic} 제{저/pron/of} 아이들의{아이/noun/plural+of} 어머니이기도{어머니이기//also} 합니다{하다/verb/formal}
+6304906	Queserasera	어제 그녀는 자살했다.	어제{/adv} 그녀는{그녀/pron/topic} 자살했다{자살하다/verb/past+plain}
+4708449	rainbow4us	겨울방학은 며칠부터야?	겨울방학은{겨울방학//topic} 며칠부터야{며칠/noun/since+calling}
+8360697	Eunhee	내 평판은 파탄났어.	내{/pron} 평판은{평판/noun/topic} 파탄났어{}
+8367823	Eunhee	케이트도 영리한 사람인 것 같아.	케이트도{케이트/noun/also} 영리한{영리하다/adj/mod.pst} 사람인{사람/noun/be+mod.pst} 것{/noun} 같아{같다/adj/casual}
+8119539	noget	저는 그 언어를 사용하는 국가에 살고 있습니다.	저는{저/pron/topic} 그{/det} 언어를{언어/noun/object} 사용하는{사용하다/verb/mod.prs} 국가에{국가/noun/at} 살고{살다/verb/and} 있습니다{있다/verb/formal}
+13542208	LeviHighway	뱀의 해가 시작됐어요.	뱀의{뱀/noun/of} 해가{해/noun/subject} 시작됐어요{시작되다/verb/past+polite}
+11105519	intertime	너는 무슨 신문 읽어?	너는{너/pron/topic} 무슨{/det} 신문{/noun} 읽어{읽다/verb/casual}
+4571619	LeeSooHa	우리에게 책을 빌려 주셔서 감사합니다.	우리에게{우리/pron/to} 책을{책/noun/object} 빌려{빌다/verb/inorder} 주셔서{주다/verb/hon+so} 감사합니다{감사하다/verb/formal}
+10576584	ssuss32	해가 지기 전에 남자들이 돌아왔다.	해가{해/noun/subject} 지기{지다/verb/noun} 전에{전/noun/at} 남자들이{남자/noun/plural+subject} 돌아왔다{돌아오다/verb/past+plain}
+4032433	intratech	날씨가 나빠서, 비행기가 연착되었다.	날씨가{날씨/noun/subject} 나빠서{나쁘다/adj/so} 비행기가{비행기/noun/subject} 연착되었다{}
+8396638	Eunhee	결정 했니?	결정{/noun} 했니{하다/verb/past+q.casual}
+4559424	LeeSooHa	가능하면 내일까지 돌아갑니다.	가능하면{가능하다/adj/if} 내일까지{내일/noun/until} 돌아갑니다{돌아가다/verb/formal}
+8368245	Eunhee	우린 성공했어.	우린{우리/pron/topic} 성공했어{성공하다/verb/past+casual}
+10603239	ssuss32	우리 어디서 만날까요?	우리{/pron} 어디서{} 만날까요{만나다/verb/shall.polite}
+11085712	Eunhee	아무도 거기로 가면 안 돼.	아무도{아무/pron/also} 거기로{거기/pron/by} 가면{가다/verb/if} 안{/adv} 돼{되다/verb/casual}
+8365867	Eunhee	네 손이 떨리고 있어.	네{/det} 손이{손/noun/subject} 떨리고{떨리다/verb/and} 있어{있다/verb/casual}
+11105151	intertime	그 빨강 스웨터가 너한테 잘 맞아 보인다.	그{/det} 빨강{/noun} 스웨터가{스웨터/noun/subject} 너한테{너/pron/to} 잘{/adv} 맞아{맞다/verb/casual} 보인다{보이다/verb/plain}
+8361905	Eunhee	나는 그 사람의 생일 파티에 못 갔어.	나는{나/pron/topic} 그{/det} 사람의{사람/noun/of} 생일{/noun} 파티에{파티/noun/at} 못{/adv} 갔어{가다/verb/past+casual}
+6304935	Queserasera	피가 말해 줄 것이다.	피가{피/noun/subject} 말해{말하다/verb/casual} 줄{주다/verb/mod.fut} 것이다{것/noun/be+plain}
+11106411	intertime	차에 타.	차에{차/noun/at} 타{/noun}
+11132393	Eunhee	"너네 아버지는 어디계셔?" "저는 아빠가 없어요."	너네{너/pron/be+notice} 아버지는{아버지/noun/topic} 어디계셔{} 저는{저/pron/topic} 아빠가{아빠/noun/subject} 없어요{없다/adj/polite}
+1866976	fercheung	오늘은 학교에 가지 않는 날이다.	오늘은{오늘/noun/topic} 학교에{학교/noun/at} 가지{/noun} 않는{않다/verb/mod.prs} 날이다{날/noun/be+plain}
+13535111	LeviHighway	잠자리에 들기 전에 반드시 문을 잠그세요.	잠자리에{잠자리/noun/at} 들기{들다/verb/noun} 전에{전/noun/at} 반드시{/adv} 문을{문/noun/object} 잠그세요{잠그다/verb/hon.polite}
+8729107	Eunhee	난 생일 파티에 못 갔어.	난{나/pron/topic} 생일{/noun} 파티에{파티/noun/at} 못{/adv} 갔어{가다/verb/past+casual}
+14034474	LeviHighway	오늘 아침 너무 춥지 않아요?	오늘{/noun} 아침{/noun} 너무{/adv} 춥지{춥다/adj/right} 않아요{않다/verb/polite}
+8533749	Eunhee	그게 내 오늘의 목표야.	그게{그것/pron/subject} 내{/pron} 오늘의{오늘/noun/of} 목표야{목표/noun/calling}
+4748439	kimhkng	사실 검정은 색깔이 아니야; 색이 없는 거지.	사실{/noun} 검정은{검정/noun/topic} 색깔이{색깔/noun/subject} 아니야{아니/adv/be+casual} 색이{색/noun/subject} 없는{없다/adj/mod.prs} 거지{/noun}
+10605474	ssuss32	네 새 직업은 어때?	네{/det} 새{/noun} 직업은{직업/noun/topic} 어때{어떻다/adj/casual}
+11105971	intertime	얼마나 머무실 건가요?	얼마나{/adv} 머무실{머무르다/verb/hon+mod.fut} 건가요{걸다/verb/q.polite}
+13143770	SN_H	넘어졌을 때 손목이 부러졌다.	넘어졌을{넘어지다/verb/past+mod.fut} 때{/noun} 손목이{손목/noun/subject} 부러졌다{부러지다/verb/past+plain}
+13761851	qlTmalffk	그는 학교 선생님이 되고 싶어 해.	그는{그/pron/topic} 학교{/noun} 선생님이{선생/noun/hon+subject} 되고{되다/verb/and} 싶어{싶다/adj/casual} 해{/noun}
+11105465	intertime	계속해서 조용히 해 주세요.	계속해서{계속하다/verb/so} 조용히{/adv} 해{/noun} 주세요{주다/verb/hon.polite}
+8363829	Eunhee	난 운전하는 법을 배우고 있어.	난{나/pron/topic} 운전하는{운전하다/verb/mod.prs} 법을{법/noun/object} 배우고{배우다/verb/and} 있어{있다/verb/casual}
+2655599	KoreanBeaver	나한테 신경 쓰지마	나한테{나/pron/to} 신경{/noun} 쓰지마{}
+13420456	Uwe	네 의견 물어본 적 없다.	네{/det} 의견{/noun} 물어본{물어보다/verb/mod.pst} 적{/noun} 없다{/verb}
+11105849	intertime	저희 도움이 필요하신가요?	저희{/pron} 도움이{도움/noun/subject} 필요하신가요{필요하다/adj/hon+q.polite}
+13586062	LeviHighway	옷에 기름 얼룩을 어떻게 지우나요?	옷에{옷/noun/at} 기름{/noun} 얼룩을{얼룩/noun/object} 어떻게{/adv} 지우나요{지우다/verb/q.polite}
+6964589	H_Liliom	친구와 같이 텔레비전에서 축구시합을 봅니다.	친구와{친구/noun/with} 같이{/adv} 텔레비전에서{텔레비전/noun/from} 축구시합을{축구시합//object} 봅니다{보다/verb/formal}
+13192226	atitarev	어디 아프니?	어디{/pron} 아프니{아프다/adj/q.casual}
+4739062	kumdonghee	옷장을 뒤져서 기부할 옷들을 찾아봐야겠어.	옷장을{옷장/noun/object} 뒤져서{뒤지다/verb/so} 기부할{기부하다/verb/mod.fut} 옷들을{옷/noun/plural+object} 찾아봐야겠어{찾아보다/verb/must+casual}
+11105131	intertime	여기 앉아서 기다려 주세요.	여기{/pron} 앉아서{앉다/verb/so} 기다려{기다리다/verb/casual} 주세요{주다/verb/hon.polite}
+1600253	Genie	그녀가 언제 돌아올지 모르겠다.	그녀가{그녀/pron/subject} 언제{/adv} 돌아올지{돌아오다/verb/whether} 모르겠다{모르다/verb/will+plain}
+13882806	LeeSooHa	이곳은 미국에서 온 배가 정박하는 항구이다.	이곳은{이곳/pron/topic} 미국에서{미국/name/from} 온{오다/verb/mod.pst} 배가{배/noun/subject} 정박하는{정박하//topic} 항구이다{항구/noun/be+plain}
+13119607	atitarev	담배 피워도 되나요?	담배{/noun} 피워도{피우다/verb/even} 되나요{되다/verb/q.polite}
+8533864	Eunhee	그 고양이 아직도 많이 어려.	그{/det} 고양이{/noun} 아직도{아직/adv/also} 많이{/adv} 어려{어리다/adj/casual}
+1587282	JanAson	그 영화는 그녀에게 엄청난 인기를 가져다 주었다.	그{/det} 영화는{영화/noun/topic} 그녀에게{그녀/noun/to} 엄청난{엄청나다/adj/mod.pst} 인기를{인기/noun/object} 가져다{가지다/verb/then} 주었다{주다/verb/past+plain}
+13756441	qlTmalffk	걔네는 누가 그랬는지 알고 있대.	걔네는{걔네/pron/topic} 누가{누구/pron/subject} 그랬는지{그렇다/adj/past+whether} 알고{알다/verb/and} 있대{있다/verb/quote}
+10603222	ssuss32	그저께 사고가 났다.	그저께{/noun} 사고가{사고/noun/subject} 났다{나다/verb/past+plain}
+13254588	atitarev	독일은 독일어로 "도이췰란드"라고 불립니다.	독일은{독일/name/topic} 독일어로{독일어/noun/by} 도이췰란드{/name} 라고{라/noun/be+and} 불립니다{불리다/verb/formal}
+11105182	intertime	우리는 브라질에서 커피를 수입한다.	우리는{우리/pron/topic} 브라질에서{브라질/name/from} 커피를{커피/noun/object} 수입한다{수입하다/verb/plain}
+11105620	intertime	그녀는 일본어를 잘 한다.	그녀는{그녀/pron/topic} 일본어를{일본어/name/object} 잘{/adv} 한다{하다/verb/plain}

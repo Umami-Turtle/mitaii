@@ -73,7 +73,7 @@ const fakeBrowser = {
     query: vi.fn(async () => [{ id: 5, url: 'https://example.com/film' }]),
     create: vi.fn(async () => ({})),
   },
-  scripting: { executeScript: vi.fn(async () => [{ result: [] }]) },
+  scripting: { executeScript: vi.fn(async () => [{ result: { frames: [], video: false } }]) },
   i18n: { getUILanguage: () => 'en-US' },
   alarms: { create: vi.fn(), get: vi.fn(async () => undefined), onAlarm: { addListener: vi.fn() } },
 };
@@ -235,9 +235,8 @@ describe('UX-03: pages for keyboard and screen readers', () => {
     const user = userEvent.setup();
     render(<Popup />);
     await screen.findByText('3 cards to review');
-    await screen.findByText('Full support');
     await settle();
-    expect(everyControlNamed()).toEqual(expect.arrayContaining(['Interactive subtitles', "I'm learning", 'Translation line', 'Review', 'Settings']));
+    expect(everyControlNamed()).toEqual(expect.arrayContaining(['Subtitles', "I'm learning", 'Translation', 'Review', 'Settings', 'Search words, pages and settings', 'More']));
     expect(await tabThrough(user)).toBeGreaterThanOrEqual(6);
     headingsInOrder();
   });

@@ -42,6 +42,9 @@ struct WordSense {
     part_of_speech: Vec<String>,
     misc: Vec<String>,
     field: Vec<String>,
+    /// Where the meaning is said ("ksb", Kansai), W61 (LANG-14).
+    #[serde(default)]
+    dialect: Vec<String>,
     gloss: Vec<Gloss>,
 }
 
@@ -197,7 +200,9 @@ pub fn build(paths: &Paths) -> Result<Built> {
                 .iter()
                 .chain(&s.misc)
                 .chain(&s.field)
-                .cloned()
+                .chain(&s.dialect)
+                // "fem" is a grammatical gender elsewhere and a kind of name here.
+                .map(|t| if t == "fem" { "female-speech".to_owned() } else { t.clone() })
                 .collect();
             senses.push(Sense {
                 glosses: s.gloss.iter().map(|g| g.text.clone()).collect(),
@@ -325,6 +330,8 @@ pub fn build(paths: &Paths) -> Result<Built> {
         manifest,
         entries,
         glosses,
+        grammar: Default::default(),
+        extra: Vec::new(), // W60
     })
 }
 

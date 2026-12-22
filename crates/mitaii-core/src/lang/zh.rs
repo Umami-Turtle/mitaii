@@ -263,7 +263,7 @@ fn starts_with_word(text: &str, word: &str) -> bool {
 
 /// Surnames, variant spellings and rare readings should lose to the everyday
 /// meaning.
-fn rank(entries: &[Rc<Entry>]) -> Vec<Rc<Entry>> {
+pub(super) fn rank(entries: &[Rc<Entry>]) -> Vec<Rc<Entry>> {
     const MINOR: &[&str] = &[
         "surname",
         "variant of",
@@ -416,11 +416,11 @@ fn analyze_line(line: &str, proposed: Vec<String>, found: &Found) -> Vec<Token> 
     // reason), and so does a negation, which is a word of its own far more
     // often than CC-CEDICT's 不想 ("unexpectedly") suggests.
     let joinable = |x: &str| found.has(x) && !x.starts_with(['不', '没']);
+    let mut pieces: Vec<String> = Vec::with_capacity(words.len());
     let mut i = 0;
     while i < words.len() {
         if !words[i].1 {
-            let w = &words[i].0;
-            push(w, has_han(w) || has_letter(w), has_han(w));
+            pieces.push(words[i].0.clone());
             i += 1;
             continue;
         }
@@ -431,14 +431,17 @@ fn analyze_line(line: &str, proposed: Vec<String>, found: &Found) -> Vec<Token> 
             .iter()
             .flat_map(|(w, _)| w.chars())
             .collect();
-        for piece in longest_match(&run, joinable) {
-            push(&piece, true, true);
-        }
+        pieces.extend(longest_match(&run, joinable));
         i = run_end;
+    }
+    // W61: cuts in the wrong place, doubled words, erhua.
+    for w in super::zh_words::mend(pieces, found) {
+        push(&w, has_han(&w) || has_letter(&w), has_han(&w));
     }
     if cursor < line.len() {
         tokens.push(Token::new(&line[cursor..], cursor16, false));
     }
+    super::zh_words::link(&mut tokens, found);
     tokens
 }
 

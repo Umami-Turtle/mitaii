@@ -7,6 +7,10 @@
  *   sees every line spaced; a strong one sees spaces only where a line is still hard.
  * - "on" always spaces the words, "off" never does.
  *
+ * LANG-40 (W61): a Japanese line written in kana alone (children's books, old games, a child speaking)
+ * keeps the full gap on "auto" however much of it is known: kanji show where words begin, and without
+ * them practised readers are helped by gaps too, which they are not in ordinary mixed text.
+ *
  * The gap is a CSS margin between two word elements (`--mt-word-gap`), set on the line's element with
  * the class `mt-spaced`; the text itself is never changed, so copying, selection offsets and the
  * reader's places stay the same. Used by the subtitle line, the reader and the manga text layer.
@@ -32,13 +36,23 @@ export function normalizeSpacing(value: unknown): SpacingMode {
   return value === 'on' || value === 'off' ? value : 'auto';
 }
 
+/** Kana a line must have to count as text in kana alone: a lone はい or そうだね needs no gaps. */
+const KANA_LINE = 8;
+
+/** LANG-40: a line of Japanese with no kanji to show where its words begin. */
+export function kanaOnly(text: string): boolean {
+  return !/\p{Script=Han}/u.test(text) && (text.match(/[\p{Script=Hiragana}\p{Script=Katakana}ー]/gu)?.length ?? 0) >= KANA_LINE;
+}
+
 /**
  * The gap in em for a line whose share of known words is `known` (0 to 1; undefined when the line has
- * no words to count, which "auto" treats as fully known).
+ * no words to count, which "auto" treats as fully known). `words` are the line's words, to tell a line
+ * in kana alone.
  */
-export function spacingGap(mode: SpacingMode, lang: string, known: number | undefined): number {
+export function spacingGap(mode: SpacingMode, lang: string, known: number | undefined, words: readonly { text: string }[] = []): number {
   if (mode === 'off' || !writesWithoutSpaces(lang)) return 0;
   if (mode === 'on') return FULL_GAP_EM;
+  if (/^ja\b/i.test(lang) && kanaOnly(words.map((w) => w.text).join(''))) return FULL_GAP_EM;
   if (known === undefined) return 0;
   if (known <= FULL_BELOW) return FULL_GAP_EM;
   if (known >= NONE_ABOVE) return 0;

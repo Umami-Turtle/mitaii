@@ -23,6 +23,7 @@ import {
   knownCharacters,
   knownCharsSummary,
   learnability,
+  readingAndMeaning,
   readingOfKey,
   strokesOf,
   wordOfKey,
@@ -74,18 +75,32 @@ export async function charsKnown(lang: string, chars: string[]): Promise<Record<
 
 const OTHER_WORDS = 8;
 
+/** What the dictionary says of a character: KANJIDIC's facts, and its entry as a word. */
+function characterFacts(found: readonly Entry[]): Pick<CharacterInfo, 'kanji' | 'word'> {
+  const kanji = found.find(isKanjiEntry);
+  // A Chinese character with several readings: a surname (Wǔ) or "variant of" is not what tells it from its look-alikes.
+  const words = found.filter((e) => !isKanjiEntry(e));
+  const word = words.find((e) => !/^\p{Lu}/u.test(e.reading ?? '') && !/^(?:old )?variant of/.test(e.senses[0]?.glosses[0] ?? '')) ?? words[0];
+  return {
+    ...(kanji && { kanji: kanjiFacts(kanji, kanji.glossLang) }),
+    ...(word && { word: { reading: word.reading, meanings: word.senses.slice(0, 3).flatMap((s) => s.glosses.slice(0, 2)) } }),
+  };
+}
+
 export async function characterInfo(lang: string, char: string): Promise<CharacterInfo> {
   const [c] = hanOf(char);
-  const info: CharacterInfo = { char: c ?? char, lang, pack: false, knownWords: [], otherWords: [] };
+  const info: CharacterInfo = { char: c ?? char, lang, pack: false, alike: [], knownWords: [], otherWords: [] };
   if (!c) return info;
   const [file, entries, known] = await Promise.all([strokeFile(lang), characterEntries(lang, [c]).catch(() => ({}) as Record<string, Entry[]>), knownRecords(lang)]);
   const found = entries[c] ?? [];
   info.pack = Boolean(file) || found.length > 0;
   info.strokes = strokesOf(file, c);
-  const kanji = found.find(isKanjiEntry);
-  if (kanji) info.kanji = kanjiFacts(kanji, kanji.glossLang);
-  const word = found.find((e) => !isKanjiEntry(e));
-  if (word) info.word = { reading: word.reading, meanings: word.senses.slice(0, 3).flatMap((s) => s.glosses.slice(0, 2)) };
+  Object.assign(info, characterFacts(found));
+  const alike = file?.chars[c]?.l ?? [];
+  if (alike.length) {
+    const entriesOf = await characterEntries(lang, alike).catch(() => ({}) as Record<string, Entry[]>);
+    info.alike = alike.map((a) => ({ char: a, ...readingAndMeaning(characterFacts(entriesOf[a] ?? [])) }));
+  }
   const knownKeys = new Set<string>();
   for (const r of known) {
     if (!wordOfKey(r.key).includes(c)) continue;

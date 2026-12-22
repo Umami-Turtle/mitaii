@@ -17,7 +17,8 @@
  * - `mining:clip` `{sceneId}` → a scene's clip; `mining:around` `{sceneId}` → the sound of its lines around.
  */
 import { browser } from 'wxt/browser';
-import { cardsById } from '../cards-db.ts';
+import { cardsById, movedCardIds } from '../cards-db.ts';
+import { cognatesAmong } from '../lang-details/german-handler.ts'; // W60
 import { onBookmarksRemoved, loadBookmarks, ofVideo } from '../bookmarks.ts';
 import { deleteMoment, momentMedia, momentsOf, momentStorage, removeAllMoments } from '../capture/moments.ts';
 import { clipStorage, removeClips, sceneAroundAudio, sceneClip } from '../capture/store.ts';
@@ -125,8 +126,10 @@ async function handle(message: ModuleMessage): Promise<unknown> {
       const lang = str(message.lang, 'lang');
       const keys = (Array.isArray(message.keys) ? message.keys : []).filter((k): k is string => typeof k === 'string').slice(0, 5000);
       const records = await knowledgeFor(lang, keys);
-      const cards = new Set((await cardsById(keys.map((key) => cardId({ lang, kind: 'word', itemKey: key, headword: key })))).map((c) => c.itemKey));
-      return Object.fromEntries(keys.map((key) => [key, { watched: records.get(key)?.exposures ?? 0, lookedUpBefore: (records.get(key)?.lookups ?? 0) > 0, hasCard: cards.has(key) }]));
+      const ids = keys.map((key) => cardId({ lang, kind: 'word', itemKey: key, headword: key }));
+      const cards = new Set((await cardsById(lang === 'de' ? [...new Set(ids.flatMap(movedCardIds))] : ids)).map((c) => c.itemKey)); // W60: movedCardIds
+      const cognates = await cognatesAmong(lang, keys); // W60 (KNOW-21)
+      return Object.fromEntries(keys.map((key) => [key, { watched: records.get(key)?.exposures ?? 0, lookedUpBefore: (records.get(key)?.lookups ?? 0) > 0, hasCard: cards.has(key), ...(cognates.has(key) && { cognate: true }) }]));
     }
     case 'mining:bulkMine': {
       const episode = await getEpisode(str(message.id, 'id'));

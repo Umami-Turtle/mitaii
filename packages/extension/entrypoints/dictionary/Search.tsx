@@ -11,6 +11,7 @@ import { Listbox, ListboxItem } from '@ui-sdk/react/listbox';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MineRequest } from '../../lib/cards.ts';
 import type { DictionarySearch, DictionarySearchHit } from '../../lib/dictionaries/search.ts';
+import type { TermGroup } from '../../lib/dictionaries/types.ts';
 import { languageName } from '../../lib/i18n/format.ts';
 import { t } from '../../lib/i18n/index.ts';
 import { useT } from '../../lib/i18n/react.tsx';
@@ -235,20 +236,13 @@ export function SearchView({ lang, wanted }: { lang: string; wanted: Wanted }) {
                 {found.imported.map((d) => (
                   <div key={d.id} className="imported-dict">
                     <h3>{d.title}</h3>
-                    <ul>
-                      {d.terms.map((term) => (
-                        <li key={`${term.term}|${term.reading}`}>
-                          <b lang={lang}>{term.term}</b>
-                          {term.reading && term.reading !== term.term && (
-                            <span lang={lang} className="reading">
-                              {' '}
-                              {term.reading}
-                            </span>
-                          )}{' '}
-                          <span className="muted">{term.senses.flatMap((s) => s.glosses).slice(0, 3).join('; ')}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {d.terms.length > 0 && <ImportedTerms lang={lang} terms={d.terms} />}
+                    {d.meanings && (
+                      <>
+                        {d.terms.length > 0 && <h4>{t('readMore.dict.byMeaning')}</h4>}
+                        <ImportedTerms lang={lang} terms={d.meanings} />
+                      </>
+                    )}
                   </div>
                 ))}
               </section>
@@ -304,5 +298,25 @@ function ResultRow({ hit, lang, state }: { hit: DictionarySearchHit; lang: strin
         </span>
       </span>
     </>
+  );
+}
+
+/** Words of an imported dictionary, each with its first meanings. */
+function ImportedTerms({ lang, terms }: { lang: string; terms: TermGroup[] }) {
+  return (
+    <ul>
+      {terms.map((term) => (
+        <li key={`${term.term}|${term.reading}`}>
+          <b lang={lang}>{term.term}</b>
+          {term.reading && term.reading !== term.term && (
+            <span lang={lang} className="reading">
+              {' '}
+              {term.reading}
+            </span>
+          )}{' '}
+          <span className="muted">{term.senses.flatMap((s) => s.glosses).slice(0, 3).join('; ')}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

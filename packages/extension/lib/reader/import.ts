@@ -112,14 +112,25 @@ export function fromHtml(markup: string, learning: string, title?: string): Open
   return openSingle('html', own || title || '', markup, learning);
 }
 
+/**
+ * W65 (READ-24): a book of page pictures: most chapters are a picture with next to no text (a page
+ * number, a caption). It is read like a scanned PDF.
+ */
+export function onlyPictures(chapters: readonly { html: string; chars: number }[]): boolean {
+  const pictures = chapters.filter((c) => c.chars <= 12 && /<img\b/.test(c.html)).length;
+  return pictures >= 2 && pictures >= chapters.length * 0.7;
+}
+
 export function fromEpub(bytes: Uint8Array, learning: string, name?: string): Opened {
   let book;
   try {
     book = parseEpub(bytes);
   } catch (error) {
-    if (error instanceof EpubError) throw new ReaderImportError(error.reason);
+    // (pages drawn as SVG pictures leave nothing at all: the manga reader looks for its pictures)
+    if (error instanceof EpubError) throw new ReaderImportError(error.reason === 'noChapters' ? 'noTextLayer' : error.reason);
     throw error;
   }
+  if (onlyPictures(book.chapters)) throw new ReaderImportError('noTextLayer');
   const now = Date.now();
   const sample = book.chapters
     .map((c) => c.html.replace(/<rt>[\s\S]*?<\/rt>/g, '').replace(/<[^>]+>/g, ''))

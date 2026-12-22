@@ -3,7 +3,7 @@
  * language; this is the switch of the active language:
  *
  * - "Your languages": the languages the learner has switched to before, or has cards in, plus the
- *   active one, most recent first. The toolbar popup shows them as one-click buttons with what is due
+ *   active one, most recent first. The toolbar popup lists them first, in its header, with what is due
  *   in each, and the `switch-language` shortcut (Alt+Shift+L) moves to the next of them.
  * - The offer: when what is on screen is in another language mitaii offers ("This looks like
  *   Spanish: switch?"), the popup offers the switch; declining it is remembered for that tab only.

@@ -85,7 +85,8 @@ const { Onboarding, initialStep } = await import('../../entrypoints/onboarding/O
 const { BANDS } = await import('../../lib/onboarding/vocab-test.ts');
 const { t } = await import('../../lib/i18n/index.ts');
 const { deckAdded } = await import('../../entrypoints/onboarding/Primer.tsx');
-const { VideoEstimateView, estimateForTab, VocabularyCheck } = await import('../../entrypoints/popup/VideoEstimate.tsx');
+const { VideoEstimateView, estimateForTab } = await import('../../entrypoints/popup/VideoEstimate.tsx');
+const { Suggestion } = await import('../../entrypoints/popup/Notices.tsx');
 const agent = createAgent();
 
 function makePool(): TestPool {
@@ -188,7 +189,10 @@ describe('the welcome page', () => {
     await screen.findByRole('heading', { name: t('onboarding.setupTitle') });
     fireEvent.click(screen.getByRole('button', { name: t('onboarding.next') }));
     fireEvent.click(await screen.findByRole('button', { name: t('onboarding.checkStart') }));
-    fireEvent.click(await screen.findByRole('button', { name: t('onboarding.downloadPack') }));
+    // Off until the page knows which dictionary there is; a click before that does nothing.
+    const download = await screen.findByRole('button', { name: t('onboarding.downloadPack') });
+    await waitFor(() => expect(download.getAttribute('aria-disabled')).not.toBe('true'));
+    fireEvent.click(download);
     expect(await screen.findByText(t('onboarding.downloading'))).toBeTruthy();
   });
 
@@ -277,7 +281,7 @@ describe('the popup’s estimate for a video', () => {
     render(<VideoEstimateView estimate={{ state: 'ready', ...backend.comprehension }} />);
     expect(screen.getByText(t('popup.estimate.known', { percent: '95%' }))).toBeTruthy();
     expect(screen.getByText(t('popup.estimate.change', { from: '93%', to: '95%' }))).toBeTruthy();
-    expect(screen.getByText(/Watchable with the subtitles’ help/)).toBeTruthy();
+    expect(screen.getByText(/Good to watch/)).toBeTruthy();
   });
 
   it('leaves the change out when nothing changed, and says when there is nothing to count', () => {
@@ -301,13 +305,22 @@ describe('the popup’s estimate for a video', () => {
     expect(await estimateForTab(4, 'de')).toEqual({ state: 'otherLanguage' });
   });
 
-  it('invites to the vocabulary check until it is taken, then offers it again', async () => {
-    const { unmount } = render(<VocabularyCheck lang="de" />);
-    fireEvent.click(await screen.findByRole('button', { name: t('popup.vocabCheck') }));
+  it('invites to the vocabulary check until it is taken or put off', async () => {
+    const first = render(<Suggestion lang="de" />);
+    fireEvent.click(await screen.findByRole('button', { name: t('popup.checkStart') }));
     await waitFor(() => expect(opened).toEqual(['chrome-extension://id/onboarding.html?step=check']));
-    unmount();
+    fireEvent.click(screen.getByRole('button', { name: t('langSwitch.notNow') }));
+    await waitFor(() => expect(storage.get('popup:later')).toMatchObject({ 'check:de': expect.any(Number) }));
+    first.unmount();
+    // Put off for this language only, and gone for good once taken.
+    const later = render(<Suggestion lang="de" />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByRole('button', { name: t('popup.checkStart') })).toBeNull();
+    later.unmount();
+    storage.set('popup:later', {});
     storage.set('onboarding', { results: { de: { at: 1, known: 3000 } } });
-    render(<VocabularyCheck lang="de" />);
-    expect(await screen.findByRole('button', { name: t('popup.vocabCheckAgain') })).toBeTruthy();
+    render(<Suggestion lang="de" />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByRole('button', { name: t('popup.checkStart') })).toBeNull();
   });
 });

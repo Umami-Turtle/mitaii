@@ -272,6 +272,17 @@ try {
     assert.deepEqual(tip.buttons, ['Got it', 'No more tips']);
     assert.match(tip.live ?? '', /^Tip: Press/, 'the tip is said to a screen reader');
     await h.shot('plain.html', 'coach-tip');
+    // With the word's panel open beside the video or in it, the tip keeps clear of it.
+    const rects = await h.until(() => h.evaluate('plain.html', (word) => {
+      const r = document.querySelector('[data-mitaii="overlay"]').shadowRoot;
+      const panel = r.querySelector('.popup.pinned');
+      if (!panel) { [...r.querySelectorAll('.word')].find((w) => w.textContent === word)?.click(); return null; }
+      const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
+      const tip = r.querySelector('.coach');
+      return tip.hidden ? { error: 'the tip went away' } : { panel: box(panel), tip: box(tip) };
+    }, word), 'the word panel did not open beside the tip', 10);
+    assert.ok(rects.tip.right <= rects.panel.left || rects.tip.left >= rects.panel.right || rects.tip.bottom <= rects.panel.top, `the tip covers the word panel: ${JSON.stringify(rects)}`);
+    await h.shot('plain.html', 'coach-panel');
     await h.evaluate('plain.html', GOT_IT);
     await h.until(async () => ((await h.evaluate('plain.html', TIP)) ? null : 1), '“Got it” did not put the tip away', 5);
     const saved = await h.until(async () => { const c = await getStore('coach'); return c?.done?.includes('save') ? c : null; }, 'the tip was not saved as done', 10);

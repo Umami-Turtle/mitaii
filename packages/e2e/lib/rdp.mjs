@@ -29,19 +29,28 @@ export async function connect(port = 6080) {
     root, request, wait, close: () => sock.destroy(),
     installAddon: (path) => request({ to: root.addonsActor, type: 'installTemporaryAddon', addonPath: path, openDevTools: false }),
     async tabs() { return (await request({ to: 'root', type: 'listTabs' })).tabs; },
+    // The page to talk to. A tab can be replaced between the two questions (a new browser swaps its blank
+    // tab when an extension opens its welcome page): asked again then, nothing has run in it yet.
+    async target(url, tries = 5) {
+      const tabs = await this.tabs();
+      const tab = (url ? tabs.find(t => t.url.includes(url)) : null) ?? tabs.find(t => t.selected) ?? tabs[0];
+      try {
+        return (await request({ to: tab.actor, type: 'getTarget' })).frame;
+      } catch (error) {
+        if (tries <= 1 || !/tabDestroyed|noSuchActor/.test(error.message)) throw error;
+        await new Promise((r) => setTimeout(r, 200));
+        return this.target(url, tries - 1);
+      }
+    },
     // Loads a URL in the selected tab through the target actor, which (unlike `location.href` set from a
     // web page) may open extension pages.
     async navigate(url) {
-      const tabs = await this.tabs();
-      const tab = tabs.find(t => t.selected) ?? tabs[0];
-      const target = (await request({ to: tab.actor, type: 'getTarget' })).frame;
+      const target = await this.target();
       await request({ to: target.actor, type: 'navigateTo', url });
     },
     // Evaluates an expression in the selected tab's page and returns its JSON-serialisable value.
     async evaluate(expr, { url, timeout = 20000 } = {}) {
-      const tabs = await this.tabs();
-      const tab = (url ? tabs.find(t => t.url.includes(url)) : null) ?? tabs.find(t => t.selected) ?? tabs[0];
-      const target = (await request({ to: tab.actor, type: 'getTarget' })).frame;
+      const target = await this.target(url);
       const wrapped = `(async () => JSON.stringify(await (${expr})))()`;
       const started = await request({ to: target.consoleActor, type: 'evaluateJSAsync', text: wrapped, mapped: { await: true } });
       const res = await wait(m => m.type === 'evaluationResult' && m.resultID === started.resultID, timeout);

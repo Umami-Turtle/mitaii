@@ -10,14 +10,15 @@
 //! and `ttp:tickRate`.
 //!
 //! Ruby (IMSC 1.1, Netflix's Japanese subtitles): the readings, marked
-//! `tts:ruby="text"` on the element or on a style it refers to, are dropped;
-//! the base text is the line. Lines shown at the same time in different
-//! places (separate `<p>`s with equal times) become one line, in document
-//! order.
+//! `tts:ruby="text"` on the element or on a style it refers to, go beside
+//! the line (`ruby.rs`, LANG-64); the base text is the line. Lines shown at
+//! the same time in different places (separate `<p>`s with equal times) become
+//! one line, in document order.
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use super::formats::{ParseError, Raw};
+use super::ruby::{CLOSE, MIDDLE, OPEN};
 use super::{Cue, tidy_space};
 use roxmltree::{Document, Node, ParsingOptions};
 
@@ -61,7 +62,10 @@ pub(super) fn parse(text: &str) -> Result<Raw, ParseError> {
         .map(|i| {
             let (start, end, ref text) = out[i];
             let end = end.unwrap_or_else(|| out.get(i + 1).map_or(start + 4000.0, |next| next.0));
-            Cue::new(start.round() as i64, end.round() as i64, text.clone())
+            let (text, readings) = super::ruby::take(text); // W61
+            let mut cue = Cue::new(start.round() as i64, end.round() as i64, text);
+            cue.ruby = readings;
+            cue
         })
         .collect();
     let mut raw = Raw::cues(cues);
@@ -75,19 +79,22 @@ pub(super) fn parse(text: &str) -> Result<Raw, ParseError> {
 /// Ruby roles whose text is a reading or its brackets, not the line itself.
 const RUBY_DROPPED: [&str; 3] = ["text", "textContainer", "delimiter"];
 
-/// Ids of the styles that make an element a ruby reading.
-fn ruby_styles<'a>(root: Node<'a, '_>) -> HashSet<&'a str> {
+/// The ruby role each style gives, by the style's id.
+fn ruby_styles<'a>(root: Node<'a, '_>) -> HashMap<&'a str, &'a str> {
     root.descendants()
         .filter(|n| n.tag_name().name() == "style")
-        .filter(|n| attr(*n, "ruby").is_some_and(|r| RUBY_DROPPED.contains(&r)))
-        .filter_map(|n| attr(n, "id"))
+        .filter_map(|n| Some((attr(n, "id")?, attr(n, "ruby")?)))
         .collect()
 }
 
-/// Whether an element is a ruby reading, by its own `tts:ruby` or a style it refers to.
-fn is_ruby_reading(node: Node, ruby: &HashSet<&str>) -> bool {
-    attr(node, "ruby").is_some_and(|r| RUBY_DROPPED.contains(&r))
-        || attr(node, "style").is_some_and(|s| s.split_whitespace().any(|id| ruby.contains(id)))
+/// An element's part in ruby, by its own `tts:ruby` or a style it refers to.
+fn ruby_role<'a>(node: Node<'a, '_>, ruby: &HashMap<&str, &'a str>) -> Option<&'a str> {
+    attr(node, "ruby").or_else(|| attr(node, "style")?.split_whitespace().find_map(|id| ruby.get(id).copied()))
+}
+
+/// Whether an element is a ruby reading or its brackets.
+fn is_ruby_reading<'a>(node: Node<'a, '_>, ruby: &HashMap<&str, &'a str>) -> bool {
+    ruby_role(node, ruby).is_some_and(|r| RUBY_DROPPED.contains(&r))
 }
 
 fn attr<'a>(node: Node<'a, '_>, local: &str) -> Option<&'a str> {
@@ -130,12 +137,12 @@ fn rates(tt: Node) -> Rates {
 
 /// Collects timed lines under `node`. `offset` is the begin time of the
 /// enclosing timed element; `parent_end` its end.
-fn walk(
-    node: Node,
+fn walk<'a>(
+    node: Node<'a, '_>,
     offset: f64,
     parent_end: Option<f64>,
     rates: &Rates,
-    ruby: &HashSet<&str>,
+    ruby: &HashMap<&str, &'a str>,
     out: &mut Vec<(f64, Option<f64>, String)>,
     untimed: &mut usize,
 ) {
@@ -156,7 +163,7 @@ fn walk(
             "div" | "body" => walk(child, start, end, rates, ruby, out, untimed),
             "p" => {
                 let timed = begin.is_some() || end.is_some();
-                let timed_spans: Vec<Node> = child
+                let timed_spans: Vec<Node<'a, '_>> = child
                     .descendants()
                     .filter(|n| n.tag_name().name() == "span" && attr(*n, "begin").is_some())
                     .collect();
@@ -190,8 +197,8 @@ fn walk(
 
 /// The visible text of an element: XML white space collapsed, `<br/>` as a
 /// line break.
-fn text_of(node: Node, ruby: &HashSet<&str>) -> String {
-    fn collect(node: Node, ruby: &HashSet<&str>, out: &mut String) {
+fn text_of<'a>(node: Node<'a, '_>, ruby: &HashMap<&str, &'a str>) -> String {
+    fn collect<'a>(node: Node<'a, '_>, ruby: &HashMap<&str, &'a str>, out: &mut String) {
         for child in node.children() {
             if child.is_text() {
                 for c in child.text().unwrap_or("").chars() {
@@ -205,6 +212,36 @@ fn text_of(node: Node, ruby: &HashSet<&str>) -> String {
                 match child.tag_name().name() {
                     "br" => out.push('\n'),
                     "metadata" => {}
+                    // W61: each base with its reading, marked for `ruby.rs`.
+                    _ if ruby_role(child, ruby) == Some("container") => {
+                        let part = |role: &str| -> Vec<String> {
+                            let mut parts = Vec::new();
+                            for n in child.descendants().filter(|n| n.is_element() && ruby_role(*n, ruby) == Some(role)) {
+                                let mut text = String::new();
+                                collect(n, &HashMap::new(), &mut text);
+                                parts.push(text);
+                            }
+                            parts
+                        };
+                        let (mut bases, mut readings) = (part("base"), part("text"));
+                        if bases.is_empty() {
+                            let mut text = String::new();
+                            for n in child.children().filter(|n| !is_ruby_reading(*n, ruby)) {
+                                if let Some(t) = n.text().filter(|_| n.is_text()) {
+                                    text.push_str(t.trim());
+                                } else {
+                                    collect(n, ruby, &mut text);
+                                }
+                            }
+                            bases.push(text);
+                        }
+                        if bases.len() != readings.len() {
+                            (bases, readings) = (vec![bases.concat()], vec![readings.concat()]);
+                        }
+                        for (base, reading) in bases.iter().zip(&readings) {
+                            out.extend([OPEN.to_string().as_str(), base, MIDDLE.to_string().as_str(), reading.trim(), CLOSE.to_string().as_str()]);
+                        }
+                    }
                     _ if is_ruby_reading(child, ruby) => {}
                     _ => collect(child, ruby, out),
                 }
@@ -366,6 +403,10 @@ mod tests {
                 (4000, 5000, "同じ".to_owned()),
             ]
         );
+        // W61 (LANG-64): the readings go beside the line.
+        let first = parse_subtitles(imsc, &ParseOptions::default()).unwrap().cues.remove(0);
+        let readings: Vec<(String, String)> = first.ruby.unwrap().into_iter().map(|r| (r.base, r.reading)).collect();
+        assert_eq!(readings, [("東京".to_owned(), "とうきょう".to_owned()), ("行".to_owned(), "い".to_owned())]);
     }
 
     #[test]

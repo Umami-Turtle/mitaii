@@ -38,11 +38,20 @@ export function tokenTones(token: Pick<Token, 'text' | 'reading' | 'tones'>, asS
   return tones;
 }
 
+/** W62 (LANG-63): a Thai word's syllables with their tones; undefined when the engine is not sure of them. */
+export function thaiSyllables(token: Pick<Token, 'text' | 'marked' | 'tones'>): { text: string; tone: number }[] | undefined {
+  if (!token.tones || !/\p{Script=Thai}/u.test(token.text)) return undefined;
+  const cuts = token.marked ? token.marked.split('·') : [token.text];
+  if (cuts.length !== token.tones.length || cuts.join('') !== token.text) return undefined;
+  return cuts.map((text, i) => ({ text, tone: token.tones![i]! }));
+}
+
 /** The word's characters, each in a span coloured by its tone; undefined when it has no tones. */
-export function toneSpans(token: Pick<Token, 'text' | 'reading' | 'tones'>, asSaid: boolean): HTMLElement[] | undefined {
-  const tones = tokenTones(token, asSaid);
+export function toneSpans(token: Pick<Token, 'text' | 'reading' | 'tones' | 'marked'>, asSaid: boolean): HTMLElement[] | undefined {
+  const thai = thaiSyllables(token);
+  const tones = thai ? thai.map((s) => s.tone) : tokenTones(token, asSaid);
   if (!tones) return undefined;
-  return [...token.text].map((c, i) => {
+  return (thai ? thai.map((s) => s.text) : [...token.text]).map((c, i) => {
     const span = document.createElement('span');
     const cls = toneClass(tones[i]);
     span.className = cls ? `tn ${cls}` : 'tn';

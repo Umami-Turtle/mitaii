@@ -23,7 +23,8 @@
 //! headword of the best entry. A `~` line lists the words left out of
 //! comprehension figures (KNOW-18) with their class (`name`, `number`,
 //! `interjection`, `junk`), and no others; `~` alone says there are none.
-//! Cases without a `~` line do not check classes. A case written `>!` is a known mistake: it is
+//! Cases without a `~` line do not check classes. An `@` line gives the start
+//! of a word's short meaning (`@ habe: to have`). A case written `>!` is a known mistake: it is
 //! reported but does not fail, and is reported again once it passes.
 //!
 //! The packs are built by `mitaii-pack` and are not in the repository;
@@ -45,13 +46,17 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
+/// Where the packs are; `MITAII_PACKS` names another folder (W61), to test a
+/// pack before it replaces the one in use.
+fn packs() -> PathBuf {
+    std::env::var_os("MITAII_PACKS").map_or_else(|| root().join("../../packages/extension/public/packs"), PathBuf::from)
+}
+
 fn open(lang: &str) -> Option<Language> {
-    let dir = root()
-        .join("../../packages/extension/public/packs")
-        .join(lang);
+    let dir = packs().join(lang);
     let pack = std::fs::read(dir.join("dictionary.pack")).ok()?;
     let pack = DictionaryPack::from_bytes(pack).unwrap();
-    let tokenizer = if lang == "de" {
+    let tokenizer = if !matches!(lang, "ja" | "zh") {
         None
     } else {
         let files: Option<Vec<Vec<u8>>> = TOKENIZER_FILES
@@ -71,6 +76,7 @@ struct Case {
     words: Option<String>,
     expressions: Vec<String>,
     compounds: Vec<String>,
+    meanings: Vec<String>,
     lookups: Vec<String>,
     classes: Option<String>,
 }
@@ -106,6 +112,8 @@ fn parse(path: &Path) -> Vec<Case> {
                 case.compounds.push(rest.trim().to_owned());
             } else if let Some(rest) = line.strip_prefix('?') {
                 case.lookups.push(rest.trim().to_owned());
+            } else if let Some(rest) = line.strip_prefix('@') {
+                case.meanings.push(rest.trim().to_owned());
             } else if let Some(rest) = line.strip_prefix('~') {
                 case.classes = Some(rest.trim().to_owned());
             } else {
@@ -204,6 +212,14 @@ fn check_compound(spec: &str, tokens: &[Token]) -> Option<String> {
     (got != want).then(|| format!("compound {spec}: got parts {got:?}"))
 }
 
+/// W60: `word: start of its short meaning`; `word#2` is its second place in the line.
+fn check_meaning(spec: &str, tokens: &[Token]) -> Option<String> {
+    let (word, want) = spec.split_once(':').expect("a meaning needs `word: meaning`");
+    let (word, nth) = word.split_once('#').map_or((word, 1), |(w, n)| (w, n.parse().unwrap()));
+    let got = tokens.iter().filter(|t| t.text == word).nth(nth - 1).and_then(|t| t.gloss.as_deref());
+    (!got.is_some_and(|g| g.starts_with(want.trim()))).then(|| format!("meaning {spec}: got {got:?}"))
+}
+
 fn check_lookup(language: &Language, spec: &str) -> Option<String> {
     let (text, want) = spec.split_once("=>").expect("a lookup needs `=> headword`");
     let (text, want) = (text.trim(), want.trim());
@@ -283,6 +299,9 @@ fn run(lang: &str) {
         for spec in &case.compounds {
             problems.extend(check_compound(spec, &tokens));
         }
+        for spec in &case.meanings {
+            problems.extend(check_meaning(spec, &tokens));
+        }
         for spec in &case.lookups {
             problems.extend(check_lookup(&language, spec));
         }
@@ -333,4 +352,36 @@ fn japanese_corpus() {
 #[test]
 fn chinese_corpus() {
     run("zh");
+}
+
+// W62: the languages with rules of their own, on packs built from wave 12 on.
+
+#[test]
+fn spanish_corpus() {
+    run("es");
+}
+
+#[test]
+fn french_corpus() {
+    run("fr");
+}
+
+#[test]
+fn russian_corpus() {
+    run("ru");
+}
+
+#[test]
+fn korean_corpus() {
+    run("ko");
+}
+
+#[test]
+fn arabic_corpus() {
+    run("ar");
+}
+
+#[test]
+fn thai_corpus() {
+    run("th");
 }

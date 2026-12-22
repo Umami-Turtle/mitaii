@@ -11,6 +11,7 @@
  * `?words=<volume>` its word lists.
  */
 import { Button } from '@ui-sdk/react/button';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { Field, FieldLabel } from '@ui-sdk/react/field';
 import { FileInput, FileInputDropzone, FileInputTrigger, relativePath } from '@ui-sdk/react/file-input';
 import { Input } from '@ui-sdk/react/input';
@@ -19,17 +20,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatPercent, languageName } from '../../lib/i18n/format.ts';
 import { getLocale } from '../../lib/i18n/index.ts';
-import { useT } from '../../lib/i18n/react.tsx';
+import { KBD, Rich, useT } from '../../lib/i18n/react.tsx';
 import { importManga, MANGA_ACCEPT, type ImportFile, type ImportProblem, type ImportProgress, type ImportResult } from '../../lib/manga/import.ts';
 import { volumeJobs } from '../../lib/manga/jobs.ts';
 import type { MangaReading, MangaSeries, MangaVolume, ReadJob } from '../../lib/manga/library.ts';
 import { ocrAvailability, pagesFor } from '../../lib/manga/reading.ts';
-import { mangaModelFor } from '../../lib/ocr/manga/catalog.ts';
+import { volumeLanguages } from '../../lib/manga/languages.ts';
 import { volumeProgress } from '../../lib/manga/progress.ts';
+import { addScreenshots, picturesIn } from '../../lib/manga/screenshot.ts';
 import { allReading, dropOrphans, listJobs, listSeries, listVolumes, removeVolume, renameSeriesOf, updateVolume } from '../../lib/manga/store.ts';
-import { DEFAULT_SETTINGS, LANGUAGES, loadSettings, type Settings } from '../../lib/protocol.ts';
+import { DEFAULT_SETTINGS, loadSettings, type Settings } from '../../lib/protocol.ts';
 import { ReaderModels } from './Models.tsx';
 import { Reading } from './Reading.tsx';
+import { SaveLibrary, SaveVolume } from './SaveLibrary.tsx';
 import { formatBytes, parsePlace, Toast, Toggle, useStored, useToast, type Place } from './shared.tsx';
 import { Words } from './Words.tsx';
 
@@ -49,8 +52,8 @@ export function Manga({ search = location.search }: { search?: string }) {
   }, []);
 
   if (place.words) return <Words key={place.words} volumeId={place.words} onBack={() => go('')} onRead={(v, p, b) => go(`v=${encodeURIComponent(v)}&p=${p}${b !== undefined ? `&b=${b}` : ''}`)} />;
-  if (place.volume) return <Reading key={place.volume} volumeId={place.volume} start={place.page} highlight={place.block} onBack={() => go('')} onWords={(v) => go(`words=${encodeURIComponent(v)}`)} />;
-  return <Library onRead={(v) => go(`v=${encodeURIComponent(v)}`)} onWords={(v) => go(`words=${encodeURIComponent(v)}`)} />;
+  if (place.volume) return <Reading key={place.volume} volumeId={place.volume} start={place.page} highlight={place.block} onBack={() => go('')} onWords={(v) => go(`words=${encodeURIComponent(v)}`)} onMoved={(v, p) => go(`v=${encodeURIComponent(v)}&p=${p}`)} />;
+  return <Library onRead={(v, p) => go(`v=${encodeURIComponent(v)}${p !== undefined ? `&p=${p}` : ''}`)} onWords={(v) => go(`words=${encodeURIComponent(v)}`)} />;
 }
 
 // ------------------------------------------------------------------ the library
@@ -63,20 +66,11 @@ interface Shelf {
   jobs: Map<string, ReadJob>;
 }
 
-/**
- * W59 (MANGA-16): the languages a volume can be in: those mitaii teaches, those the page reader
- * reads, and the volume's own.
- */
-function volumeLanguages(...more: (string | undefined)[]): string[] {
-  const own = [...LANGUAGES.map((l) => l.code), 'zh-Hant', ...(mangaModelFor('ja')?.langs ?? []), ...more.filter((x): x is string => Boolean(x))];
-  return [...new Set(own)];
-}
-
 function problemText(p: ImportProblem, t: ReturnType<typeof useT>): string {
   return t(`manga.problem.${p.reason}`, { name: p.name, detail: p.detail ?? '' });
 }
 
-function Library({ onRead, onWords }: { onRead: (id: string) => void; onWords: (id: string) => void }) {
+function Library({ onRead, onWords }: { onRead: (id: string, page?: number) => void; onWords: (id: string) => void }) {
   const t = useT();
   const settings = useStored<Settings>('settings', loadSettings, DEFAULT_SETTINGS);
   const [shelf, setShelf] = useState<Shelf>();
@@ -93,6 +87,8 @@ function Library({ onRead, onWords }: { onRead: (id: string) => void; onWords: (
   /** W59: read the pages as they are imported (when the page reader is downloaded for the language). */
   const [readOnImport, setReadOnImport] = useState(false);
   const [canRead, setCanRead] = useState(false);
+  /** W65 (OCR-08): what is imported are pages of text, not a comic. */
+  const [asText, setAsText] = useState(false);
   const [toast, showToast, hideToast] = useToast();
   const [, setTick] = useState(0);
 
@@ -156,6 +152,7 @@ function Library({ onRead, onWords }: { onRead: (id: string) => void; onWords: (
       const result = await importManga(files, {
         lang: settings.targetLang,
         ...(importLang && { chosenLang: importLang }),
+        ...(asText && { document: true }),
         signal: controller.current.signal,
         onProgress: setProgress,
         // W59: each volume's pages are read as soon as it is stored, in the background
@@ -173,6 +170,32 @@ function Library({ onRead, onWords }: { onRead: (id: string) => void; onWords: (
       await refresh();
     }
   };
+
+  // W65 (OCR-08): a copied picture is pasted, opened and read at once
+  const pasteRef = useRef<(pictures: File[]) => Promise<void>>(async () => {});
+  pasteRef.current = async (pictures) => {
+    if (busy) return;
+    setBusy(true);
+    setFailure('');
+    try {
+      const { volume, page } = await addScreenshots(pictures, { lang: effectiveLang, series: t('readMore.paste.series') });
+      void volumeJobs.start(volume.id);
+      onRead(volume.id, page);
+    } catch (error) {
+      setFailure(t('readMore.paste.failed', { error: error instanceof Error ? error.message : String(error) }));
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    const onPaste = (event: ClipboardEvent) => {
+      const pictures = picturesIn(event.clipboardData);
+      if (!pictures.length) return;
+      event.preventDefault();
+      void pasteRef.current(pictures);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, []);
 
   const onFiles = (files: File[]) => void importFiles(files.map((file) => ({ file, path: relativePath(file) || file.name })));
 
@@ -202,27 +225,35 @@ function Library({ onRead, onWords }: { onRead: (id: string) => void; onWords: (
             <FileInputTrigger>{t('manga.import.folder')}</FileInputTrigger>
           </FileInput>
         </div>
-        <div className="import-options">
-          <Field>
-            <FieldLabel>{t('mangaMore.import.language')}</FieldLabel>
-            <Select value={importLang || 'auto'} onValueChange={(v) => setImportLang(!v || v === 'auto' ? '' : String(v))} disabled={busy}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="auto">{t('mangaMore.import.languageAuto', { language: languageName(settings.targetLang) })}</SelectItem>
-                {volumeLanguages(settings.targetLang).map((code) => (
-                  <SelectItem key={code} value={code}>
-                    {languageName(code)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          {canRead && <Toggle label={t('mangaMore.import.read')} hint={t('mangaMore.import.readHint')} checked={readOnImport} onChange={setReadOnImport} />}
-        </div>
         <p className="muted">{t('manga.import.hint')}</p>
-        <p className="muted">{t('manga.import.mokuro')}</p>
+        <p className="muted">
+          <Rich text={t('readMore.paste.hint')} tags={KBD} />
+        </p>
+        {canRead && <Toggle label={t('mangaMore.import.read')} hint={t('mangaMore.import.readHint')} checked={readOnImport} onChange={setReadOnImport} />}
+        {/* W65: what is seldom needed is one level down, so the page starts calm. */}
+        <Collapsible className="import-options">
+          <CollapsibleTrigger>{t('readMore.import.options')}</CollapsibleTrigger>
+          <CollapsiblePanel>
+            <Field>
+              <FieldLabel>{t('mangaMore.import.language')}</FieldLabel>
+              <Select value={importLang || 'auto'} onValueChange={(v) => setImportLang(!v || v === 'auto' ? '' : String(v))} disabled={busy}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="auto">{t('mangaMore.import.languageAuto', { language: languageName(settings.targetLang) })}</SelectItem>
+                  {volumeLanguages(settings.targetLang).map((code) => (
+                    <SelectItem key={code} value={code}>
+                      {languageName(code)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Toggle label={t('readMore.text.label')} hint={t('readMore.text.hint')} checked={asText} onChange={setAsText} />
+            <p className="muted">{t('manga.import.mokuro')}</p>
+          </CollapsiblePanel>
+        </Collapsible>
         {busy && (
           <div className="import-progress" role="group" aria-label={t('manga.import.progressLabel')}>
             <Progress value={progress?.pages ? Math.round((progress.page / progress.pages) * 100) : null} max={100} format={() => (progress ? t('manga.import.progress', { page: progress.page, pages: progress.pages, volume: progress.volume, volumes: progress.volumes }) : t('manga.import.starting'))}>
@@ -264,6 +295,7 @@ function Library({ onRead, onWords }: { onRead: (id: string) => void; onWords: (
           {storage.quota ? `${t('common.separator')}${t('manga.storage.free', { size: formatBytes(Math.max(0, storage.quota - (storage.usage ?? 0)), locale) })}` : ''}
           {storage.persisted !== undefined && `${t('common.separator')}${storage.persisted ? t('manga.storage.kept') : t('manga.storage.notKept')}`}
         </p>
+        {seriesList.length > 0 && <SaveLibrary volumes={shelf!.volumes.filter((v) => !v.missing).length} />}
         {shelf && !seriesList.length && <p className="muted">{t('manga.library.empty')}</p>}
         {seriesList.map((series) => {
           const volumes = bySeries.get(series.id)!.sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9) || a.title.localeCompare(b.title, undefined, { numeric: true }));
@@ -369,21 +401,26 @@ function EditVolume({ volume, series, learning, onDone }: { volume: MangaVolume;
   useEffect(() => {
     void pagesFor(volume, 'all').then(setReadPages);
   }, [volume]);
+  // W65 (OCR-08): pages of text rather than a comic, and its pages read again so
+  const [asText, setAsText] = useState(volume.document === true);
   const [title, setTitle] = useState(volume.title);
   const [number, setNumber] = useState(volume.number !== undefined ? String(volume.number) : '');
   const save = async () => {
     const n = number.trim() === '' ? undefined : Number(number.replace(',', '.'));
     const langChanged = lang !== volume.lang;
+    const kindChanged = asText !== (volume.document === true);
     // the page order follows the new language unless the learner had changed it
     const usual = (code: string) => (/^ja(-|$)/i.test(code) ? 'rtl' : 'ltr');
     await updateVolume(volume.id, (v) => {
       const next: MangaVolume = { ...v, title: title.trim() || v.title, lang, ...(langChanged && v.direction === usual(v.lang) && { direction: usual(lang) }) };
       if (n !== undefined && Number.isFinite(n)) next.number = n;
       else delete next.number;
+      if (asText) next.document = true;
+      else delete next.document;
       return next;
     });
     if (seriesTitle.trim() && seriesTitle.trim() !== series.title) await renameSeriesOf(volume.id, seriesTitle);
-    if (langChanged && readAgain && readPages > 0) {
+    if ((langChanged || kindChanged) && readAgain && readPages > 0) {
       await volumeJobs.pause(volume.id);
       void volumeJobs.start(volume.id, 'all');
     }
@@ -424,13 +461,17 @@ function EditVolume({ volume, series, learning, onDone }: { volume: MangaVolume;
           </SelectContent>
         </Select>
       </Field>
-      {lang !== volume.lang && readPages > 0 && <Toggle label={t('mangaMore.edit.readAgain', { count: readPages })} hint={t('mangaMore.edit.readAgainHint')} checked={readAgain} onChange={setReadAgain} />}
+      <Toggle label={t('readMore.text.label')} hint={t('readMore.text.hint')} checked={asText} onChange={setAsText} />
+      {(lang !== volume.lang || asText !== (volume.document === true)) && readPages > 0 && (
+        <Toggle label={t(lang !== volume.lang ? 'mangaMore.edit.readAgain' : 'readMore.text.readAgain', { count: readPages })} hint={t('mangaMore.edit.readAgainHint')} checked={readAgain} onChange={setReadAgain} />
+      )}
       <div className="row-buttons">
         <Button type="submit" data-variant="solid">
           {t('manga.edit.save')}
         </Button>
         <Button onClick={onDone}>{t('manga.edit.cancel')}</Button>
       </div>
+      <SaveVolume volume={volume} />
     </form>
   );
 }

@@ -5,7 +5,7 @@
 //! Cleanup is a view: it returns new cues and never touches the file's own
 //! text, so turning an option off brings everything back.
 
-use super::{Cue, tidy_space};
+use super::{Cue, CueRole, tidy_space};
 use serde::{Deserialize, Serialize};
 
 /// Which kinds of text to drop. All off leaves the text as it is.
@@ -201,6 +201,10 @@ pub fn cleanup_cues(cues: &[Cue], options: &CleanupOptions) -> Vec<Cue> {
     }
     cues.iter()
         .filter_map(|cue| {
+            // A sign in the picture is no speech to clean: "[Bäckerei]" stays (W63, SUB-23).
+            if cue.role == Some(CueRole::Sign) {
+                return Some(cue.clone());
+            }
             let text = clean_cue_text(&cue.text, options);
             if text.is_empty() {
                 return None;

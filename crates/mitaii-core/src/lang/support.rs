@@ -118,6 +118,12 @@ pub(crate) trait LanguageSupport: Sync {
         item_key(&entry.headword, entry.pos.first().map(String::as_str))
     }
 
+    /// W60 (KNOW-15): `entry_item_key`, for languages whose key depends on
+    /// the other entries written the same (German homographs).
+    fn entry_item_key_in(&self, entry: &Entry, _found: &Found) -> String {
+        self.entry_item_key(entry)
+    }
+
     /// The reading to show for an entry.
     fn display_reading(&self, entry: &Entry) -> Option<String> {
         entry.reading.clone().filter(|r| !r.is_empty())
@@ -154,7 +160,7 @@ pub(crate) trait LanguageSupport: Sync {
         apply_entries(&mut token, &m.entries);
         if let Some(best) = m.entries.first() {
             token.reading = self.display_reading(best);
-            token.item_key = Some(self.entry_item_key(best));
+            token.item_key = Some(self.entry_item_key_in(best, found));
         } else {
             token.item_key = Some(item_key(text, None));
         }
@@ -173,6 +179,12 @@ pub(crate) struct Generic {
 }
 
 impl LanguageSupport for Generic {
+    /// W62: "qu'elle" and "s'est" have pages of their own but are no set phrases, and two words of a
+    /// proverb are not the proverb.
+    fn accepts_expression(&self, entry: &Entry, tokens: &[&Token]) -> bool {
+        super::deep::accepts_expression(self.code, entry, tokens)
+    }
+
     fn name(&self) -> &'static str {
         "generic"
     }
@@ -193,8 +205,16 @@ impl LanguageSupport for Generic {
         generic::analyze_found_in(self.code, lines, found)
     }
 
-    fn match_word(&self, text: &str, _: bool, found: &Found) -> Option<WordMatch> {
+    fn match_word(&self, text: &str, sentence_initial: bool, found: &Found) -> Option<WordMatch> {
+        if super::deep::covers(self.code) {
+            return super::deep::match_word(self.code, text, sentence_initial, found); // W62
+        }
         generic::match_word(self.code, text, found)
+    }
+
+    /// W62 (LANG-68): phrases whose verb is inflected.
+    fn finish_line(&self, tokens: &mut [Token], found: &Found) {
+        super::deep::mark_verb_phrases(self.code, tokens, found);
     }
 
     fn lookup_at(&self, text: &str, offset: u32, found: &Found) -> Option<lookup::LookupAt> {

@@ -1,0 +1,301 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+12006318	LdjuherTaqvaylit	غطست في الماء.	غطست{غطس/verb/pst.3sf} في{/prep} الماء{ماء/noun/sg.pau}
+3541564	Safa_Alfulaij	هذا بيت أبي.	هذا{/pron} بيت{/noun/sg.pau} أبي{ب/prep}
+5131511	damascene	الباب مقفل.	الباب{باب/noun/sg.pau} مقفل{/adj/sg.m.pau}
+12083957	dididodo	بدأ الثعبان يتحرك.	بدأ{/verb/pst.3sm} الثعبان{ثعبان/noun/sg.pau} يتحرك{تحرك/verb/prs.3sm}
+11946172	dididodo	هل عندك هدية؟	هل{/particle} عندك{عند/verb/pst.3sm} هدية{/noun/sg.pau}
+11800477	dididodo	كان ياني يقابل النافذة.	كان{/verb/pst.3sm} ياني{أني/verb/prs.3sm} يقابل{قابل/verb/prs.3sm} النافذة{نافذة/noun/sg.pau}
+12172768	dididodo	لم تكن الدراسة سهلة.	لم{/particle} تكن{كان/verb/jus.3sf} الدراسة{دراسة/noun/sg.pau} سهلة{سهل/adj/f}
+618424	saeb	كم كلمة انجليزية تعرف؟	كم{/verb/pst.3sm} كلمة{/noun/sg.pau} انجليزية{إنجليزية/noun/sg.pau} تعرف{عرف/verb/prs.3sf}
+11998177	dididodo	لم يكن جوناس بحاجة لريمة.	لم{/particle} يكن{كان/verb/jus.3sm} جوناس{} بحاجة{حاجة/noun/sg.pau} لريمة{}
+10702435	samir_t	أتأتي معي؟	أتأتي{تأتى/verb/prs.1s} معي{مع/prep}
+11580413	dididodo	هل أكلت؟	هل{/particle} أكلت{أكل/verb/pst.3sf}
+11723014	dididodo	لقد وجدوه.	لقد{/particle} وجدوه{وجد/verb/pst.3pm}
+3233408	odexed	هذا الكتاب ليس بجديدٍ.	هذا{/pron} الكتاب{كتاب/noun/sg.pau} ليس{/particle} بجديدٍ{جديد/adj/sg.m.pau}
+12001875	dididodo	هو لا يبدو سمينا على الإطلاق.	هو{/pron} لا{/particle} يبدو{بدا/verb/prs.3sm} سمينا{سمي/noun/sg.con.pau} على{/prep} الإطلاق{إطلاق/noun/sg.pau}
+10228092	Amastan	وصل شهر رمضان.	وصل{/verb/pst.3sm} شهر{/noun/sg.pau} رمضان{/noun/sg.pau}
+10259790	Amghar	هو يحب الهوكي.	هو{/pron} يحب{أحب/verb/prs.3sm} الهوكي{}
+11238824	Amghar	إن غادر زيري، فسينهار كل شيء.	إن{/particle} غادر{/verb/pst.3sm} زيري{} فسينهار{} كل{/noun/sg.pau} شيء{/noun/sg.pau}
+11762776	dididodo	وضع زيري الصورة في إطار.	وضع{/verb/pst.3sm} زيري{} الصورة{صورة/noun/sg.pau} في{/prep} إطار{/noun/sg.pau}
+3064643	altusi	ما هي الثقافة؟	ما{/particle} هي{/pron} الثقافة{ثقافة/noun/sg.pau}
+370744	saeb	قلّده و حسب.	قلّده{} و{/conj} حسب{/prep}
+1908538	Asma	إذهب واغسل أسنانك.	إذهب{ذهب/verb/imp.2sm} واغسل{غسل/verb/prs.1s} أسنانك{سن/noun/pl.con.pau}
+1822872	sayaNdream	كم عدد الأبواب في هذا البيت؟	كم{/verb/pst.3sm} عدد{/noun/sg.pau} الأبواب{باب/noun/pl} في{/prep} هذا{/pron} البيت{بيت/noun/sg.pau}
+11615790	dididodo	لم يكن زيري يشعر بالراحة.	لم{/particle} يكن{كان/verb/jus.3sm} زيري{} يشعر{شعر/verb/prs.3sm} بالراحة{راحة/noun/sg.pau}
+11670163	dididodo	هل نامت؟	هل{/particle} نامت{نام/verb/pst.3sf}
+8676910	Ahmed_Waleed	هذا يؤلم.	هذا{/pron} يؤلم{آلم/verb/prs.3sm}
+10231050	Amastan	بلّغ زيري عن ذلك.	بلّغ{بلغ/verb/pst.3sm} زيري{} عن{/prep} ذلك{/pron}
+11991645	dididodo	سيحضر زيري ريمة إلى المنزل.	سيحضر{حضر/verb/prs.3sm} زيري{} ريمة{/name} إلى{/prep} المنزل{منزل/noun/sg.pau}
+11142301	BrahimAzwawi	كانت خرساء.	كانت{كان/verb/pst.3sf} خرساء{أخرس/adj/f}
+11692377	dididodo	أصاب سبابته.	أصاب{/verb/pst.3sm} سبابته{}
+10304286	Amghar	الجزائر تعصرن مطاراتها.	الجزائر{/name} تعصرن{عصر/verb/prs.2pf} مطاراتها{مطار/noun/pl.f.con.pau}
+10291568	alhamdi	أنت طفلي.	أنت{أن/verb/pst.3sf} طفلي{طفل/noun/sg.con.pau}
+11987419	dididodo	هل تريد أن تعلم من ربح؟	هل{/particle} تريد{أراد/verb/prs.3sf} أن{/conj} تعلم{علم/verb/sbj.3sf} من{/prep} ربح{/noun/sg.pau}
+11648857	dididodo	الكلب لهم.	الكلب{كلب/noun/sg.pau} لهم{ل/prep}
+475146	saeb	كوكب الأرض جميل.	كوكب{/noun/sg.pau} الأرض{أرض/noun/sg.pau} جميل{/adj/sg.m.pau}
+11723224	dididodo	أخذاه إلى الأعلى.	أخذاه{أخذ/verb/imp.2sf} إلى{/prep} الأعلى{أعلى/noun/sg.pau}
+11609111	dididodo	الجميع يحب نكته.	الجميع{جميع/adj/sg.m.pau} يحب{أحب/verb/prs.3sm} نكته{}
+7976229	OsoHombre	من أين يأتي الصّبيان؟	من{/prep} أين{/adv} يأتي{أتى/verb/prs.3sm} الصّبيان{صبي/noun}
+8979688	Atomo	يجب أن ننتظر.	يجب{وجب/verb/prs.3sm} أن{/conj} ننتظر{انتظر/verb/sbj.1p}
+11990993	LdjuherTaqvaylit	سوف أتبعك أينما ذهبت.	سوف{/particle} أتبعك{اتبع/verb/prs.1s} أينما{/adv} ذهبت{ذهب/verb/pst.3sf}
+13210881	atitarev	أُعلِن وقف إطلاق النار.	أُعلِن{أعلن/verb/prs.1s} وقف{/noun/sg.pau} إطلاق{/noun/sg.pau} النار{نار/noun/sg.pau}
+8692637	Ahmed_Waleed	المرأة لها خدود جميلة.	المرأة{امرأة/noun} لها{ل/prep} خدود{خد/noun/pl} جميلة{جميل/adj/f}
+11872532	Amghar	نفدت القهوة عندنا.	نفدت{نفد/verb/pst.3sf} القهوة{قهوة/noun/sg.pau} عندنا{عند/prep}
+11849261	Amastan	أرسل غوستافو الصّورة لجريدة.	أرسل{/verb/pst.3sm} غوستافو{} الصّورة{صورة/noun} لجريدة{جريدة/noun/sg.pau}
+11715523	dididodo	جف جلدي.	جف{/verb/pst.3sm} جلدي{جلد/noun/sg.con.pau}
+13174760	atitarev	كيف الحال؟	كيف{/adv} الحال{حال/noun/sg.pau}
+1329394	alanood	ما يأتي سهلا يذهب سهلا.	ما{/particle} يأتي{أتى/verb/prs.3sm} سهلا{سهل/adj/acc.sg} يذهب{ذهب/verb/prs.3sm} سهلا{سهل/adj/acc.sg}
+13265973	Ku	انتظره هنا	انتظره{انتظر/verb/pst.3sm} هنا{/adv}
+11994256	dididodo	سيذهب إلى الجزائر.	سيذهب{ذهب/verb/prs.3sm} إلى{/prep} الجزائر{/name}
+11998461	LdjuherTaqvaylit	يعيش الاتحاد السوفياتي.	يعيش{عاش/verb/prs.3sm} الاتحاد{اتحاد/noun/sg.pau} السوفياتي{سوفياتي/adj/sg.m.pau}
+11977155	dididodo	أين دخلت السجن؟	أين{/adv} دخلت{دخل/verb/pst.3sf} السجن{سجن/noun/sg.pau}
+10230986	Amastan	زيري ساكت.	زيري{} ساكت{/adj/sg.m.pau}
+1431916	azjani	عيد حب سعيد.	عيد{/verb/pst.3sm} حب{/noun/sg.pau} سعيد{/adj/sg.m.pau}
+794521	Samer	غشّ في ذلك الاختبار، كما هي عادته.	غشّ{غش/verb/pst.3sm} في{/prep} ذلك{/pron} الاختبار{اختبار/noun/sg.pau} كما{/conj} هي{/pron} عادته{عادة/noun/sg.con.pau}
+1391932	alanood	خطابها أثَر في الجمهور.	خطابها{خطاب/noun/sg.con.pau} أثَر{أثر/noun/sg.pau} في{/prep} الجمهور{جمهور/noun/sg.pau}
+498884	saeb	لم أتعلم كيف أقود السيارة بعد.	لم{/particle} أتعلم{تعلم/verb/jus.1s} كيف{/adv} أقود{قاد/verb/prs.1s} السيارة{سيارة/noun/sg.pau} بعد{/prep}
+10242900	Amastan	يبدو زيري طبيعيّا.	يبدو{بدا/verb/prs.3sm} زيري{} طبيعيّا{طبيعي/adj/acc.sg.m}
+11244681	Amghar	هم في القسم.	هم{/verb/pst.3sm} في{/prep} القسم{قسم/noun/sg.pau}
+11704802	dididodo	لم يعطش.	لم{/particle} يعطش{عطش/verb/jus.3sm}
+7843500	MisterBrown	أريد تعلم الكردية.	أريد{أراد/verb/prs.1s} تعلم{/noun/sg.pau} الكردية{كُرْدِيَّة/noun}
+666351	Samer	أنا ممتن للغاية لمساعدتك.	أنا{/pron} ممتن{متن/verb/ptcp.pass} للغاية{/adv} لمساعدتك{مساعدة/noun/sg.con.pau}
+3664122	Alaakhalid	اخرج من غرفتي	اخرج{أخرج/verb/pst.3sm} من{/prep} غرفتي{غرفة/noun/sg.con.pau}
+9073850	alkhaldy	يعمل زيد محاسبًا في الشركة	يعمل{عمل/verb/prs.3sm} زيد{/verb/pst.3sm} محاسبًا{محاسب/noun/acc.sg} في{/prep} الشركة{شركة/noun/sg.pau}
+11872545	Amghar	هل لديك قليل من الحليب؟	هل{/particle} لديك{ولد/verb/imp.2sf} قليل{/adj/sg.m.pau} من{/prep} الحليب{حليب/noun/sg.pau}
+832709	Samer	ضاع يربوعي.	ضاع{/verb/pst.3sm} يربوعي{}
+11672095	dididodo	عبرت الطريق بسرعة.	عبرت{عبر/verb/pst.3sf} الطريق{طريق/noun/sg.pau} بسرعة{سرعة/noun/sg.pau}
+11626539	elmassoudi	حسِبْتُ أنه قادم.	حسِبْتُ{حسب/verb/pst.1s} أنه{أن/conj} قادم{/noun/sg.pau}
+10240475	Amastan	زيري يتحدث.	زيري{} يتحدث{تحدث/verb/prs.3sm}
+7326365	Amastan	كنت هنا.	كنت{كان/verb/pst.1s} هنا{/adv}
+11752137	dididodo	كانت تفتقد لي.	كانت{كان/verb/pst.3sf} تفتقد{افتقد/verb/prs.3sf} لي{ل/prep}
+422604	saeb	هل لديك أي مجلات يابانية؟	هل{/particle} لديك{لدى/prep} أي{/pron/sg.pau} مجلات{مجلة/noun/pl} يابانية{ياباني/adj/f}
+11609892	dididodo	أخبر ياني أمه.	أخبر{/verb/pst.3sm} ياني{أني/verb/prs.3sm} أمه{أم/noun/sg.con.pau}
+11670193	dididodo	هي تريدها.	هي{/pron} تريدها{أراد/verb/prs.3sf}
+13957545	Naityahia	تشحذ تلك السكاكين.	تشحذ{شحذ/verb/prs.3sf} تلك{ذلك/pron/f} السكاكين{سكين/noun/pl}
+1578504	Amastan	قل لها ألا تبحث عني.	قل{/verb/pst.3sm} لها{ل/prep} ألا{/particle} تبحث{بحث/verb/sbj.3sf} عني{عن/prep}
+375767	saeb	وجد دراجتي الضائعة.	وجد{/verb/pst.3sm} دراجتي{دراجة/noun/sg.con.pau} الضائعة{ضائع/adj/f}
+12011926	dididodo	كانت فخورة به.	كانت{كان/verb/pst.3sf} فخورة{فخور/adj/f} به{ب/prep}
+371998	saeb	لم يعد لدينا سكر.	لم{/particle} يعد{عاد/verb/jus.3sm} لدينا{لدى/prep} سكر{/noun/sg.pau}
+11750665	dididodo	أنتم تكرهونني.	أنتم{/pron} تكرهونني{أكره/verb/prs.2pm}
+10782093	Amghar	عنده تفاح.	عنده{عند/prep} تفاح{/noun}
+11741864	dididodo	نحن نصلحها.	نحن{/pron} نصلحها{أصلح/verb/prs.1p}
+4477221	odexed	لا تجلس في الطريق.	لا{/particle} تجلس{أجلس/verb/prs.3sf} في{/prep} الطريق{طريق/noun/sg.pau}
+11250353	Amghar	تقاسم دان غرفة مع مات.	تقاسم{/verb/pst.3sm} دان{/verb/pst.3sm} غرفة{/noun/sg.pau} مع{/prep} مات{/verb/pst.3sm}
+11825888	dididodo	هل لديك قبعة رياضية؟	هل{/particle} لديك{لدى/prep} قبعة{/noun/sg.pau} رياضية{رياضي/adj/f}
+12827507	dididodo	هو يقسم أنه لم يبكي.	هو{/pron} يقسم{قسم/verb/prs.3sm} أنه{أن/conj} لم{/particle} يبكي{بكى/verb/prs.3sm}
+2603446	Samer	الجوع هو أقوى الدوافع الإنسانية على الأرجح.	الجوع{جوع/noun/sg.pau} هو{/pron} أقوى{قوي/verb/prs.1s} الدوافع{دافع/noun/pl} الإنسانية{إنسانية/noun/sg.pau} على{/prep} الأرجح{}
+4982164	wuvixx	هو يصدق أى شئ أقوله.	هو{/pron} يصدق{صدق/verb/prs.3sm} أى{أي/pron/sg.pau} شئ{} أقوله{قال/verb/prs.1s}
+461820	saqeram	سوف أعود بعد قليل.	سوف{/particle} أعود{عاد/verb/prs.1s} بعد{/prep} قليل{/noun}
+2605961	Samer	يستطيع كل أصدقائي التحدث بالفرنسية.	يستطيع{استطاع/verb/prs.3sm} كل{/noun/sg.pau} أصدقائي{صديق/noun/pl.m.con.pau} التحدث{تحدث/noun/sg.pau} بالفرنسية{فرنسية/noun/sg.pau}
+12850112	dididodo	أنا سأعمل.	أنا{/pron} سأعمل{عمل/verb/prs.1s}
+11616090	dididodo	زيري لديه بابغاء.	زيري{} لديه{لدى/prep} بابغاء{}
+11960138	dididodo	أخذ دييغو ميليسا إلى محل آخر.	أخذ{/noun/sg.pau} دييغو{} ميليسا{} إلى{/prep} محل{/noun/sg.pau} آخر{/adj/sg.m.pau}
+11997813	dididodo	لم يطبخ زيري أي شيء.	لم{/particle} يطبخ{طبخ/verb/jus.3sm} زيري{} أي{/pron/sg.pau} شيء{/noun/sg.pau}
+6981630	OsoHombre	كانت ملابسنا دائما نظيفة.	كانت{كان/verb/pst.3sf} ملابسنا{ملبس/noun/pl.con.pau} دائما{دائم/adj/acc.sg} نظيفة{نظيف/adj/f}
+375552	saeb	لدي القليل من المال.	لدي{لدى/prep} القليل{قليل/noun} من{/prep} المال{مال/noun/sg.pau}
+1890727	Asma	أينما كنت تعيش, هناك العاصمة.	أينما{/adv} كنت{كان/verb/pst.1s} تعيش{عاش/verb/prs.3sf} هناك{/adv} العاصمة{عاصمة/noun/sg.pau}
+372154	saeb	لا أعلم.	لا{/particle} أعلم{علم/verb/prs.1s}
+12172781	dididodo	نحن لاعبو كرة قدم قدامى.	نحن{/pron} لاعبو{لاعب/noun/nom.pl.m.con} كرة{/noun/sg.pau} قدم{/noun/sg.pau} قدامى{}
+11946238	dididodo	عندنا مفاجأة لكم.	عندنا{عند/prep} مفاجأة{/noun/sg.pau} لكم{ل/prep}
+1409185	alanood	لدي بعض الصور لأريك.	لدي{لدى/prep} بعض{/noun/sg.pau} الصور{صورة/noun/pl} لأريك{}
+4533172	Amastan	أنت مرتبك، أليس كذلك؟	أنت{أن/verb/pst.3sf} مرتبك{} أليس{ليس/verb/prs.1s} كذلك{/adv}
+11759952	dididodo	أأنت من طلب بيتزا؟	أأنت{أنت/pron} من{/prep} طلب{/noun/sg.pau} بيتزا{/noun/sg.pau}
+11615841	dididodo	استرح جيدا يا زيري.	استرح{استراح/verb/imp.2sm} جيدا{جيد/adj/acc.sg} يا{/particle} زيري{}
+11779160	dididodo	تخفنني أحيانا.	تخفنني{أخاف/verb/prs.2pf} أحيانا{حين/noun/acc.pl}
+371256	saeb	رفضت عرضه.	رفضت{رفض/verb/pst.3sf} عرضه{عرض/noun/sg.con.pau}
+1597718	Amastan	اتهمني السيناتور بتشويه المعطيات.	اتهمني{اتهم/verb/pst.3sm} السيناتور{سناتور/noun} بتشويه{تشويه/noun/sg.pau} المعطيات{معطيات/noun/pl.f.pau}
+13736249	Adelpa	أنا لا آكل اللحم. أنا نباتي.	أنا{/pron} لا{/particle} آكل{/verb/pst.3sm} اللحم{لحم/noun/sg.pau} أنا{/pron} نباتي{/adj/sg.m.pau}
+14103604	Adelpa	الحرب هي استكمال للسياسة بوسائل العنف.	الحرب{حرب/noun/sg.pau} هي{/pron} استكمال{/noun/sg.pau} للسياسة{سياسة/noun/sg.pau} بوسائل{وسائل/noun} العنف{عنف/noun/sg.pau}
+9601055	issadouba	غادرت المنزل دون أن أودّع أهلي.	غادرت{غادر/verb/pst.3sf} المنزل{منزل/noun/sg.pau} دون{/prep} أن{/conj} أودّع{ودع/verb/sbj.1s} أهلي{أهل/noun/sg.con.pau}
+11644829	dididodo	لا أريد أن أكرر ما قلته.	لا{/particle} أريد{أراد/verb/prs.1s} أن{/conj} أكرر{كرر/verb/sbj.1s} ما{/particle} قلته{قال/verb/pst.1s}
+384280	saeb	أعتقد أنه سيصبح غنياً يوماً ما.	أعتقد{اعتقد/verb/prs.1s} أنه{أن/conj} سيصبح{أصبح/verb/prs.3sm} غنياً{غني/adj/acc.sg} يوماً{يوما/adv} ما{/particle}
+10880120	User105223	خسر كل شيء.	خسر{/verb/pst.3sm} كل{/noun/sg.pau} شيء{/noun/sg.pau}
+13172324	atitarev	هو معلم.	هو{/pron} معلم{/adj/sg.m.pau}
+11670124	dididodo	كتبت كتابا.	كتبت{كتب/verb/pst.3sf} كتابا{كتاب/noun/acc.sg}
+11250068	Amghar	كان ياني يريد طفلا آخر.	كان{/verb/pst.3sm} ياني{أني/verb/prs.3sm} يريد{أراد/verb/prs.3sm} طفلا{طفل/noun/acc.sg} آخر{/adj/sg.m.pau}
+11609831	dididodo	ياني يقدر النعم التي ينعم فيها.	ياني{أني/verb/prs.3sm} يقدر{قدر/verb/prs.3sm} النعم{نعم/noun/sg.pau} التي{الذي/pron/f} ينعم{نعم/verb/prs.3sm} فيها{في/prep}
+7326770	Amastan	عاد إلى كرة اليد.	عاد{/verb/pst.3sm} إلى{/prep} كرة{/noun/sg.pau} اليد{يد/noun/sg.pau}
+1655844	Amastan	يا لها من زهرة مسكينة.	يا{/particle} لها{/verb/pst.3sm} من{/prep} زهرة{/noun/pau} مسكينة{مسكين/adj/f}
+10322320	Amghar	زيري يتصل بالشرطة.	زيري{} يتصل{اتصل/verb/prs.3sm} بالشرطة{شرطة/noun/sg.pau}
+11866534	dididodo	شرب حليبا.	شرب{/verb/pst.3sm} حليبا{حليب/noun/acc.sg}
+370556	saeb	نحن عرب.	نحن{/pron} عرب{/verb/pst.3sm}
+13524540	Amazighnarif	الله يعينكِ.	الله{/name} يعينكِ{عين/verb/prs.3sm}
+11858278	dididodo	نحن نعلم.	نحن{/pron} نعلم{علم/verb/prs.1p}
+11707860	dididodo	كانت الطبيبة هي صاحبة القرار.	كانت{كان/verb/pst.3sf} الطبيبة{طبيبة/noun/sg.pau} هي{/pron} صاحبة{/noun/sg.pau} القرار{قرار/noun/sg.pau}
+11779110	dididodo	أخبروني أنك مريض.	أخبروني{أخبر/verb/pst.3pm} أنك{أن/conj} مريض{/noun}
+11896249	Safa_Alfulaij	قضينا اليوم بطوله نصطاد السمك.	قضينا{قضى/verb/pst.1p} اليوم{يوم/noun/sg.pau} بطوله{طول/noun/sg.con.pau} نصطاد{اصطاد/verb/prs.1p} السمك{سمك/noun/sg.pau}
+5925134	OsoHombre	لا أريد البقاء هنا.	لا{/particle} أريد{أراد/verb/prs.1s} البقاء{بقاء/noun/sg.pau} هنا{/adv}
+11670213	dididodo	المحل مفتوح.	المحل{محل/noun/sg.pau} مفتوح{/adj/sg.m.pau}
+7970674	meriem2036	تأكد من ارتداء ملابس شتوية !	تأكد{/verb/pst.3sm} من{/prep} ارتداء{/noun/sg.pau} ملابس{ملبس/noun/pl} شتوية{شتوي/adj/f}
+6974255	OsoHombre	لا تحتاج لاستعمار فلسطين كي تكون يهوديّا.	لا{/particle} تحتاج{احتاج/verb/prs.3sf} لاستعمار{} فلسطين{/name} كي{/prep} تكون{كان/verb/sbj.3sf} يهوديّا{يهودي/noun/acc.sg.m}
+12012966	dididodo	هي قامت بعملها.	هي{/pron} قامت{قام/verb/pst.3sf} بعملها{عمل/noun/sg.con.pau}
+11647864	dididodo	ماذا كتب زيري؟	ماذا{/pron} كتب{/verb/pst.3sm} زيري{}
+6540499	OsoHombre	هاذان هما الزوجان الذان حدّثتك عنهما.	هاذان{} هما{/pron} الزوجان{زوج/noun/nom.du} الذان{ذا/pron/du.m} حدّثتك{حدث/verb/pst.3sf} عنهما{عن/prep}
+7828573	MisterBrown	العربي بن مهيدي جزائري.	العربي{عربي/adj/sg.m.pau} بن{/noun/sg.pau} مهيدي{} جزائري{/adj/sg.m.pau}
+11614148	dididodo	ساعدني يا زيري.	ساعدني{ساعد/verb/pst.3sm} يا{/particle} زيري{}
+11994473	LdjuherTaqvaylit	خبأت نقودي تحت وسادتي.	خبأت{خبأ/verb/pst.3sf} نقودي{نقود/noun/pl.con.pau} تحت{/prep} وسادتي{}
+11644651	dididodo	ترك زيري ماله في المنزل.	ترك{/verb/pst.3sm} زيري{} ماله{مال/noun/sg.con.pau} في{/prep} المنزل{منزل/noun/sg.pau}
+11616045	dididodo	كان زيري يعزف القيثارة.	كان{/verb/pst.3sm} زيري{} يعزف{عزف/verb/prs.3sm} القيثارة{قيثارة/noun/sg.pau}
+7981764	OsoHombre	لن أنسها أبدا.	لن{/adv} أنسها{ناس/verb/jus.1s} أبدا{/adv}
+8178928	Meriem20	العالم أخطر مما كنت أتوقع.	العالم{عالم/noun/sg.pau} أخطر{/adj/sg.m.pau} مما{/pron} كنت{كان/verb/pst.1s} أتوقع{توقع/verb/prs.1s}
+11788003	dididodo	أين ولدت؟	أين{/adv} ولدت{ولد/verb/pst.3sf}
+5382848	aboubasha	نظف أنفك	نظف{/verb/pst.3sm} أنفك{}
+7307503	OsoHombre	أتعرفان بعضكما؟	أتعرفان{عرف/verb/prs.3df} بعضكما{بعض/noun/sg.con.pau}
+7960342	Garnetskull	أريد أن أشتري هدية لك.	أريد{أراد/verb/prs.1s} أن{/conj} أشتري{اشترى/verb/sbj.1s} هدية{/noun/sg.pau} لك{ل/prep}
+11985945	dididodo	هل عملت في ألمانيا؟	هل{/particle} عملت{عمل/verb/pst.3sf} في{/prep} ألمانيا{/name}
+6876993	adals	نستطيع ان نرتاح بعد الغداء.	نستطيع{استطاع/verb/prs.1p} ان{إن/particle} نرتاح{ارتاح/verb/sbj.1p} بعد{/prep} الغداء{غداء/noun/sg.pau}
+1898585	Asma	رجلاً عاقلاً لن يفعل هذا.	رجلاً{رجل/noun/acc.sg} عاقلاً{عاقل/adj/acc.sg} لن{/adv} يفعل{فعل/verb/sbj.3sm} هذا{/pron}
+12849854	dididodo	إني أقوم بقيلولة.	إني{إن/particle} أقوم{قام/verb/prs.1s} بقيلولة{}
+4185254	Alaakhalid	من أنت لتحاسبني علی ما فعلت!	من{/prep} أنت{/pron} لتحاسبني{حاسب/verb/sbj.3sf} علی{على/prep} ما{/pron} فعلت{على/verb/pst.3sf}
+4934738	damascene	لم أنت عابس؟	لم{/particle} أنت{/pron} عابس{/adj/sg.m.pau}
+5547700	Sara1994	أريد أن أذهب معك.	أريد{أراد/verb/prs.1s} أن{/conj} أذهب{ذهب/verb/sbj.1s} معك{مع/prep}
+1908528	Asma	توقفي عن ضرب أُختك.	توقفي{توقف/verb/imp.2sf} عن{/prep} ضرب{/noun/sg.pau} أُختك{أخت/noun/sg.con.pau}
+4944724	Safa_Alfulaij	هذا ما وجدناه.	هذا{/pron} ما{/particle} وجدناه{وجد/verb/pst.1p}
+10240596	Amastan	زيري هو أول من رحل.	زيري{} هو{/pron} أول{/adj/sg.m.pau} من{/prep} رحل{/noun/sg.pau}
+1564316	Amastan	لقد فسر لي المسألة.	لقد{/particle} فسر{/verb/pst.3sm} لي{ل/prep} المسألة{مسألة/noun/sg.pau}
+11210378	Amastan	لم أتقدّم كثيرا.	لم{/particle} أتقدّم{تقدم/verb/jus.1s} كثيرا{/adv}
+11979456	dididodo	ما هو فيلمك الجزائري المفضل؟	ما{/particle} هو{/pron} فيلمك{فيلم/noun/sg.con.pau} الجزائري{جزائري/adj/sg.m.pau} المفضل{مفضل/adj/sg.m.pau}
+11981087	dididodo	أصلحت سيارتي.	أصلحت{أصلح/verb/pst.3sf} سيارتي{سيارة/noun/sg.con.pau}
+4411262	deeplow	أستطيع ان أعدد إلى مئة.	أستطيع{استطاع/verb/prs.1s} ان{إن/particle} أعدد{عدد/verb/sbj.1s} إلى{/prep} مئة{/num/sg.pau}
+7683583	singetak	أظن انه يجب ان يذهب	أظن{ظن/verb/prs.1s} انه{أن/conj} يجب{وجب/verb/prs.3sm} ان{إن/particle} يذهب{ذهب/verb/sbj.3sm}
+1759567	KUL	هذا لأبي.	هذا{/pron} لأبي{أب/noun/du.con.pau}
+10234430	Amastan	زيري مصاب.	زيري{} مصاب{/adj/sg.m.pau}
+1586716	Amastan	جلست آي بجانبي.	جلست{جلس/verb/pst.3sf} آي{أي/pron/sg.pau} بجانبي{بجانب/prep}
+507739	saeb	طبع هذا الكتاب في انجلترا.	طبع{/verb/pst.3sm} هذا{/pron} الكتاب{كتاب/noun/sg.pau} في{/prep} انجلترا{إنجلترا/name}
+2699728	Asma	أنا سعيدة مِن أجلِها.	أنا{/pron} سعيدة{سعيد/adj/f} مِن{من/prep} أجلِها{أجل/noun/sg.con.pau}
+3668940	Shereen	أريد أن أذهب إلى المدينة.	أريد{أراد/verb/prs.1s} أن{/conj} أذهب{ذهب/verb/sbj.1s} إلى{/prep} المدينة{مدينة/noun/sg.pau}
+9968000	waadbk	بارك الله فيك على كل شي.	بارك{/verb/pst.3sm} الله{/name} فيك{في/prep} على{/prep} كل{/noun/sg.pau} شي{/noun/sg.pau}
+1901647	Asma	هوَ لابد أن يجد عملاً.	هوَ{هو/pron} لابد{بد/verb/sbj.1s} أن{/conj} يجد{وجد/verb/sbj.3sm} عملاً{عمل/noun/acc.sg}
+5042306	Crataegus	صباح الخير، أيها النوّام.	صباح{/adj/sg.m.pau} الخير{خير/adj} أيها{/particle} النوّام{نائم/adj/pl.m}
+3667646	Shereen	هذه ليست طاولة.	هذه{هذا/pron/f} ليست{ليس/verb/pst.3sf} طاولة{/noun/sg.pau}
+11614279	dididodo	لم يأتي زيري أبدا.	لم{/particle} يأتي{أتى/verb/prs.3sm} زيري{} أبدا{/adv}
+14114662	Adelpa	اليمني بطبيعته ليس متعصباً.	اليمني{يمني/adj/sg.m.pau} بطبيعته{طبيعة/noun/sg.con.pau} ليس{/verb/pst.3sm} متعصباً{متعصب/noun/acc.sg}
+10322645	Amghar	فتح زيري صنبور الغاز.	فتح{/verb/pst.3sm} زيري{} صنبور{/noun/sg.pau} الغاز{غاز/noun/sg.pau}
+11825865	dididodo	هل لديك تفاح؟	هل{/particle} لديك{لدى/prep} تفاح{/noun}
+11968963	Amastan	وصل مبكّرا.	وصل{/verb/pst.3sm} مبكّرا{مبكرا/adv}
+404419	saeb	لم لا تأكل خضاراً؟	لم{/particle} لا{/particle} تأكل{/verb/pst.3sm} خضاراً{خضار/noun/acc.sg}
+12137297	Fenrir	الوجودية مذهب إنساني.	الوجودية{وجودية/noun/sg.pau} مذهب{/noun/sg.pau} إنساني{/adj/sg.m.pau}
+11250684	Amghar	استجوب المحقق دان أندرسون ليندة.	استجوب{/verb/pst.3sm} المحقق{محقق/noun/sg.pau} دان{/verb/pst.3sm} أندرسون{} ليندة{}
+11988673	dididodo	كيف سينتهي هذا؟	كيف{/adv} سينتهي{انتهى/verb/prs.3sm} هذا{/pron}
+13959364	Naityahia	كل رجل ملك في بيته.	كل{/noun/sg.pau} رجل{/noun/sg.pau} ملك{/noun/sg.pau} في{/prep} بيته{بيت/noun/sg.con.pau}
+6552478	dowa	لا استطيع الكشف عن مصادرى.	لا{/particle} استطيع{استطاع/verb/prs.1s} الكشف{كشف/noun/sg.pau} عن{/prep} مصادرى{مصدر/noun/pl.con.pau}
+2112063	Amastan	إني أغسل يدي لأنهما متسختان.	إني{إن/particle} أغسل{غسل/verb/prs.1s} يدي{يد/noun/du.con.pau} لأنهما{لأن/conj} متسختان{متسخ/adj/nom.du.f}
+12007529	LdjuherTaqvaylit	لم يطلب أحد رأيك.	لم{/particle} يطلب{طلب/verb/jus.3sm} أحد{/adj} رأيك{رأي/noun/sg.con.pau}
+11210408	Amastan	شعرتُ بالمرض.	شعرتُ{شعر/verb/pst.1s} بالمرض{مرض/noun/sg.pau}
+5961941	baraa	لا يوجد للجدران الداخلية أي عزل حراري.	لا{/particle} يوجد{أوجد/verb/prs.3sm} للجدران{جدار/noun/pl} الداخلية{داخلية/noun/sg.pau} أي{/pron/sg.pau} عزل{/verb/pst.3sm} حراري{/adj/sg.m.pau}
+11772596	dididodo	ركب ويليام دراجته إلى المنتزه.	ركب{/verb/pst.3sm} ويليام{} دراجته{دراجة/noun/sg.con.pau} إلى{/prep} المنتزه{منتزه/noun/sg.pau}
+493213	saeb	دمر الحريق المدينة.	دمر{/verb/pst.3sm} الحريق{حريق/noun/sg.pau} المدينة{مدينة/noun/sg.pau}
+376355	saeb	تبدأ الدراسة في أوروبا شهر سبتمبر.	تبدأ{بدأ/verb/prs.3sf} الدراسة{دراسة/noun/sg.pau} في{/prep} أوروبا{/name} شهر{/noun/sg.pau} سبتمبر{/name}
+12007388	dididodo	هل تلعب تلك اللعبة مجددا؟	هل{/particle} تلعب{/verb/pst.3sm} تلك{ذلك/pron/f} اللعبة{لعبة/noun/sg.pau} مجددا{مجدد/noun/acc.sg}
+4942341	damascene	هل أنت جاهز للذهاب للبيت الآن؟	هل{/particle} أنت{/pron} جاهز{/adj/sg.m.pau} للذهاب{ذهاب/noun/sg.pau} للبيت{بيت/noun/sg.pau} الآن{آن/noun/sg.pau}
+11960115	dididodo	نظر السجناء إلى بعضهم البعض.	نظر{/verb/pst.3sm} السجناء{سجين/noun/pl} إلى{/prep} بعضهم{بعض/noun/sg.con.pau} البعض{بعض/noun/sg.pau}
+11951919	dididodo	أنا مصاب بالملل الآن.	أنا{/pron} مصاب{/adj/sg.m.pau} بالملل{ملل/noun} الآن{آن/noun/sg.pau}
+11946256	dididodo	لقد وافقت على تلك الفكرة.	لقد{/particle} وافقت{وافق/verb/pst.3sf} على{/prep} تلك{ذلك/pron/f} الفكرة{فكرة/noun/sg.pau}
+11872549	Amghar	هو مهوس بالخبز.	هو{/pron} مهوس{هوس/verb/ptcp.pass} بالخبز{خبز/noun/sg.pau}
+4804476	MSSGIFRE	هل سبق لك أن بنيت منزلاَ؟	هل{/particle} سبق{/verb/pst.3sm} لك{ل/prep} أن{/conj} بنيت{بنى/verb/pst.1s} منزلاَ{منزل/noun/acc.sg}
+4790210	Anasb	خُدِعتُ من قبل البائع.	خُدِعتُ{خدع/verb/pass.pst.1s} من{/prep} قبل{/prep} البائع{بائع/noun/sg.m.pau}
+8704266	Ahmed_Waleed	افتح الفرن	افتح{فتح/verb/prs.1s} الفرن{فرن/noun/sg.pau}
+11707775	dididodo	الإسلام يحرم استهلاك الكحول.	الإسلام{إسلام/noun/sg.pau} يحرم{حرم/verb/prs.3sm} استهلاك{/noun/sg.pau} الكحول{كحول/noun/sg.pau}
+1572035	Amastan	هلا قدمتلي خدمة من فضلك؟	هلا{} قدمتلي{} خدمة{/noun/sg.pau} من{/prep} فضلك{فضل/noun/sg.con.pau}
+6139224	OsoHombre	كليهما يخفيان أسرارا.	كليهما{أكل/verb/imp.2sf} يخفيان{خفي/verb/prs.3dm} أسرارا{سر/noun/acc.pl}
+5877649	OsoHombre	وجدت الشّرطة مسرحا لمجزرة فظيعة.	وجدت{وجد/verb/pst.3sf} الشّرطة{شرطة/noun} مسرحا{مسرح/noun/acc.sg} لمجزرة{مجزرة/noun/sg.pau} فظيعة{فظيع/adj/f}
+489152	saeb	أكتب القصائد في وقت فراغي.	أكتب{كتب/verb/prs.1s} القصائد{قصيدة/noun/pl} في{/prep} وقت{/noun/sg.pau} فراغي{فراغ/noun/sg.con.pau}
+11666198	dididodo	يملك ياني العديد من المفكات.	يملك{ملك/verb/prs.3sm} ياني{أني/verb/prs.3sm} العديد{عديد/noun/sg.pau} من{/prep} المفكات{}
+476508	saeb	شتمني من دون سبب.	شتمني{شتم/verb/pst.3sm} من{/prep} دون{/prep} سبب{/noun/sg.pau}
+11644881	dididodo	تبضع ياني في الجزائر العاصمة.	تبضع{} ياني{أني/verb/prs.3sm} في{/prep} الجزائر{/name} العاصمة{عاصمة/noun/sg.pau}
+628290	saeb	إنها تفوقني طولاً بمقدار كبير.	إنها{إن/particle} تفوقني{تفوق/verb/pst.3sm} طولاً{طول/noun/acc.sg} بمقدار{مقدار/noun/sg.pau} كبير{/adj/sg.m.pau}
+13201626	atitarev	هو سكران.	هو{/pron} سكران{/adj/sg.m.pau}
+11993347	dididodo	لن يدعك دان و شأنك أبدا.	لن{/adv} يدعك{دع/verb/sbj.3sm} دان{/verb/pst.3sm} و{/conj} شأنك{شأن/noun/sg.con.pau} أبدا{/adv}
+6557436	YasinLa	واحد منهم جاسوسٌ.	واحد{/adj/sg.m.pau} منهم{من/prep} جاسوسٌ{جاسوس/noun/sg.pau}
+7782213	htoun	قل الحقيقة	قل{/verb/pst.3sm} الحقيقة{حقيقة/noun/sg.pau}
+662807	Samer	هل تعتزم زيارة الصين هذا الخريف؟	هل{/particle} تعتزم{اعتزم/verb/prs.3sf} زيارة{/noun/sg.pau} الصين{صين/noun} هذا{/pron} الخريف{خريف/noun/sg.pau}
+6966294	OsoHombre	اختفى فاضل.	اختفى{/verb/pst.3sm} فاضل{/adj/sg.m.pau}
+12008285	LdjuherTaqvaylit	المطبخ مليء بالنمل.	المطبخ{مطبخ/noun/sg.pau} مليء{/adj/sg.m.pau} بالنمل{نمل/noun}
+11572406	b_baligh	سكان مدريد غريبو الأطوار	سكان{ساكن/noun/pl} مدريد{/name} غريبو{} الأطوار{طور/noun/pl}
+10237324	Amastan	جلس زيري هناك.	جلس{/verb/pst.3sm} زيري{} هناك{/adv}
+383345	saeb	متى تنام؟	متى{/adv} تنام{نام/verb/prs.3sf}
+10240369	Amastan	زيري يصدق هذا.	زيري{} يصدق{صدق/verb/prs.3sm} هذا{/pron}
+9967997	waadbk	لاباس عليا، وإنتي؟	لاباس{} عليا{علي/adj/acc.sg} وإنتي{}
+11946568	dididodo	مملكته هي جحيم لك.	مملكته{مملكة/noun/sg.con.pau} هي{/pron} جحيم{/noun/sg.pau} لك{ل/prep}
+11998558	dididodo	لم أنم معها.	لم{/particle} أنم{أنام/verb/jus.1s} معها{مع/prep}
+5118956	Safa_Alfulaij	لقد عانقني.	لقد{/particle} عانقني{عانق/verb/pst.3sm}
+1567032	Amastan	أتذكر البيت الذي نشأت فيه	أتذكر{تذكر/verb/prs.1s} البيت{بيت/noun/sg.pau} الذي{/pron} نشأت{نشأ/verb/pst.3sf} فيه{في/prep}
+13680846	adamtrousers	الحياة لا تتوقّف.	الحياة{حياة/noun/sg.pau} لا{/particle} تتوقّف{توقف/verb/prs.3sf}
+12809327	dididodo	أين ارتديتموها؟	أين{/adv} ارتديتموها{ارتدى/verb/pst.2pm}
+11763130	dididodo	تذوق زيري تلك المربيات.	تذوق{/verb/pst.3sm} زيري{} تلك{ذلك/pron/f} المربيات{مربية/noun/pl}
+7981663	OsoHombre	ماذا نسيت؟	ماذا{/pron} نسيت{نسي/verb/pst.3sf}
+11952387	dididodo	لقد استقبلت الضيوف.	لقد{/particle} استقبلت{استقبل/verb/pst.3sf} الضيوف{ضيف/noun/pl}
+1580902	Amastan	جزء من هذه الأرض ملك لي.	جزء{/noun/sg.pau} من{/prep} هذه{هذا/pron/f} الأرض{أرض/noun/sg.pau} ملك{/noun/sg.pau} لي{ل/prep}
+1580746	Amastan	عليك أن ترتدي معطفا.	عليك{على/prep/sg.m} أن{/conj} ترتدي{ارتدى/verb/sbj.3sf} معطفا{معطف/noun/acc.sg}
+11946343	dididodo	نحتاج لدليل.	نحتاج{احتاج/verb/prs.1p} لدليل{دليل/noun/sg.pau}
+11735611	dididodo	هل تحبينها؟	هل{/particle} تحبينها{أحب/verb/prs.2sf}
+370633	saeb	درّسني التاريخ.	درّسني{درس/verb/pst.3sm} التاريخ{تاريخ/noun/sg.pau}
+11528193	dididodo	الإسلام يجلب السلام.	الإسلام{إسلام/noun/sg.pau} يجلب{جلب/verb/prs.3sm} السلام{سلام/noun/sg.pau}
+12003234	dididodo	استيقظ زيري مجددا.	استيقظ{/verb/pst.3sm} زيري{} مجددا{/adv}
+5921500	OsoHombre	لا تستطيعون أن تدخلوا جميعكم.	لا{/particle} تستطيعون{استطاع/verb/prs.2pm} أن{/conj} تدخلوا{دخل/verb/sbj.2pm} جميعكم{جميع/adj/sg.m.pau}
+4227039	Alaakhalid	أشعر بالسعادة كلما أراك.	أشعر{شعر/verb/prs.1s} بالسعادة{سعادة/noun/sg.pau} كلما{/conj} أراك{/noun}
+11283425	Amghar	هم يكرهون الأسرار.	هم{/pron} يكرهون{أكره/verb/prs.3pm} الأسرار{سر/noun/pl}
+11997858	dididodo	لم يكن زيري يرغب في ريمة.	لم{/particle} يكن{كان/verb/jus.3sm} زيري{} يرغب{رغب/verb/prs.3sm} في{/prep} ريمة{/name}
+11982804	dididodo	لماذا في رأيك تخرخر القطط؟	لماذا{/adv} في{/prep} رأيك{رأي/noun/sg.con.pau} تخرخر{} القطط{قط/noun/pl.f.pau}
+11621460	elmassoudi	السحابة هي كتلة بخار في السماء.	السحابة{سحابة/noun/sg.pau} هي{/pron} كتلة{/noun/sg.pau} بخار{/noun/sg.pau} في{/prep} السماء{سماء/noun/sg.pau}
+4116788	fadi	تجول السياح حول المحلات التجارية .	تجول{/verb/pst.3sm} السياح{سائح/noun/pl} حول{/prep} المحلات{محل/noun/pl} التجارية{تجاري/adj/f}
+6679652	marhabaan	هذه ليست فرنسية	هذه{هذا/pron/f} ليست{ليس/verb/pst.3sf} فرنسية{/noun/sg.pau}
+11741323	dididodo	هي تقرأها.	هي{/pron} تقرأها{تقرأ/verb/pst.3sm}
+11864037	dididodo	غادرن مبكرا.	غادرن{غادر/verb/pst.3pf} مبكرا{/adv}
+11989573	dididodo	لن تسقط الجزائر.	لن{/adv} تسقط{سقط/verb/sbj.3sf} الجزائر{/name}
+11940551	Amastan	من علّمك الرّقص؟	من{/prep} علّمك{علم/verb/pst.3sm} الرّقص{رقص/noun}
+11671516	dididodo	اعتنت بولدها.	اعتنت{اعتنى/verb/pst.3sf} بولدها{ولد/noun/sg.con.pau}
+11946522	dididodo	قصتك مملة.	قصتك{قصة/noun/sg.con.pau} مملة{ممل/adj/f}
+2521454	assula	الجو حار جدا.	الجو{جو/noun/sg.pau} حار{/adj/sg.m.pau} جدا{/adv}
+370570	saeb	أحبه أكثر من بقية الأولاد.	أحبه{أحب/verb/pst.3sm} أكثر{/adj/sg.m.pau} من{/prep} بقية{/noun/sg.pau} الأولاد{ولد/noun/pl}
+371426	saeb	السكرتيرة متعبة من الطباعة.	السكرتيرة{سكرتير/noun/f} متعبة{متعب/adj/f} من{/prep} الطباعة{طباعة/noun/sg.pau}
+11502395	dididodo	هل تعرفين أخاه؟	هل{/particle} تعرفين{عرف/verb/prs.2sf} أخاه{أخ/noun/acc.sg.con}
+11788019	dididodo	كم أعمار أبنائك؟	كم{/verb/pst.3sm} أعمار{عمر/noun/pl} أبنائك{ابن/noun/pl.con.pau}
+12003163	dididodo	بإمكان ياني أن يسوق مجددا.	بإمكان{} ياني{أني/verb/prs.3sm} أن{/conj} يسوق{سوق/verb/sbj.3sm} مجددا{/adv}
+12010485	dididodo	أنا أيضا أشرب الخمر.	أنا{/pron} أيضا{/adv} أشرب{شرب/verb/prs.1s} الخمر{خمر/noun/sg.pau}
+458453	saeb	أنا سعيد لرؤيتك مجدداً.	أنا{/pron} سعيد{/adj/sg.m.pau} لرؤيتك{رؤية/noun/sg.con.pau} مجدداً{مجدد/noun/acc.sg}
+1584890	Amastan	هذه الكلمة صعبة للنطق.	هذه{هذا/pron/f} الكلمة{كلمة/noun/sg.pau} صعبة{صعب/adj/f} للنطق{نطاق/noun/pl}
+11896763	dididodo	لم يقبلوا طلبي للاستعارة.	لم{/particle} يقبلوا{قبل/verb/jus.3pm} طلبي{طلب/noun/sg.con.pau} للاستعارة{استعارة/noun/sg.pau}
+372043	saeb	ما رأيك في خطاب الرئيس؟	ما{/particle} رأيك{رأى/verb/pst.3sm} في{/prep} خطاب{/noun/sg.pau} الرئيس{رئيس/noun/sg.m.pau}
+8058342	OsoHombre	كان منّاد في القاهرة.	كان{/verb/pst.3sm} منّاد{نادى/verb/ptcp.act} في{/prep} القاهرة{/name}
+11672037	dididodo	سوف تعمل.	سوف{/particle} تعمل{عمل/verb/prs.3sf}
+11665438	dididodo	ابتعدي عن زوجي.	ابتعدي{ابتعد/verb/imp.2sf} عن{/prep} زوجي{زوج/noun/sg.con.pau}
+7279088	OsoHombre	ادخل إلى ذلك الجحر.	ادخل{دخل/verb/prs.1s} إلى{/prep} ذلك{/pron} الجحر{جحر/noun/sg.pau}
+11866491	dididodo	لقد سمعوك.	لقد{/particle} سمعوك{سمع/verb/pst.3pm}
+11609194	dididodo	كانت أمه مسلمة.	كانت{كان/verb/pst.3sf} أمه{أم/noun/sg.con.pau} مسلمة{/noun/sg.pau}
+422546	saeb	سأبقى في المنزل في حال أمطرت غداً.	سأبقى{بقي/verb/prs.1s} في{/prep} المنزل{منزل/noun/sg.pau} في{/prep} حال{/noun/sg.pau} أمطرت{أمطر/verb/pst.3sf} غداً{غدا/adv}
+11736621	dididodo	تصدقت بها.	تصدقت{تصدق/verb/pst.3sf} بها{ب/prep}
+2603452	Samer	أغلبية اللجنة كانت معارضةً للخطة.	أغلبية{/noun/sg.pau} اللجنة{لجنة/noun/sg.pau} كانت{كان/verb/pst.3sf} معارضةً{معارضة/noun/sg.pau} للخطة{خطة/noun/sg.pau}
+11975936	dididodo	إني أصلح المنزل.	إني{إن/particle} أصلح{صلح/verb/prs.1s} المنزل{منزل/noun/sg.pau}
+1409013	alanood	حياتي كانت في خطر.	حياتي{/adj/sg.m.pau} كانت{كان/verb/pst.3sf} في{/prep} خطر{/noun/sg.pau}
+11897552	Safa_Alfulaij	ما الكلمة الأنسب هنا؟	ما{/particle} الكلمة{كلمة/noun/sg.pau} الأنسب{أنسب/adj/sg.m.pau} هنا{/adv}
+1899726	Asma	لا تقلق. إنها لا تفهم الألمانية.	لا{/particle} تقلق{قلق/verb/prs.3sf} إنها{إن/conj} لا{/particle} تفهم{أفهم/verb/prs.3sf} الألمانية{ألماني/adj/f}
+498674	saeb	تعيش جدتي وحدها.	تعيش{عاش/verb/prs.3sf} جدتي{جدة/noun/sg.con.pau} وحدها{وحد/noun/sg.con.pau}
+9632356	issadouba	الحبل تمدّد ثم عاد لحالته الطبيعة.	الحبل{حبل/noun/sg.pau} تمدّد{تمدد/noun/sg.pau} ثم{/conj} عاد{/verb/pst.3sm} لحالته{حالة/prep} الطبيعة{طبيعة/noun/sg.pau}
+4480106	Safa_Alfulaij	تبدو تلك البدلة غالية الثمن.	تبدو{بدا/verb/prs.3sf} تلك{ذلك/pron/f} البدلة{بدل/adj/sg.f.pau} غالية{/noun/sg.pau} الثمن{ثمن/noun/sg.pau}
+6679773	marhabaan	ليس معي نقود	ليس{/verb/pst.3sm} معي{مع/prep} نقود{/noun/pl.pau}
+11800295	dididodo	وصل بوريس إلى الخيمة.	وصل{/verb/pst.3sm} بوريس{} إلى{/prep} الخيمة{خيمة/noun/sg.pau}
+11609401	dididodo	قبل ياني صديقته.	قبل{/prep} ياني{أني/verb/prs.3sm} صديقته{صديقة/noun/sg.con.pau}
+11723388	dididodo	هل ترونه؟	هل{/particle} ترونه{أرى/verb/prs.2pm}
+9843446	OsoHombre	منذ متى غادرت؟	منذ{/prep} متى{/adv} غادرت{غادر/verb/pst.3sf}
+11643846	dididodo	أحب صوت جانت جاكسون.	أحب{/verb/pst.3sm} صوت{/noun/sg.pau} جانت{} جاكسون{}
+11643880	dididodo	أكره تويتر.	أكره{كره/verb/prs.1s} تويتر{}
+13438367	Adelpa	لقد سئمت من أكاذيبك.	لقد{/particle} سئمت{سئم/verb/pst.3sf} من{/prep} أكاذيبك{}
+11677361	dididodo	إني أدهن مستودعي.	إني{إن/particle} أدهن{دهن/verb/prs.1s} مستودعي{}
+12339226	dididodo	سندفع لك مبلغا جيدا.	سندفع{دفع/verb/prs.1p} لك{ل/prep} مبلغا{مبلغ/noun/acc.sg} جيدا{جيد/adj/acc.sg}
+11677217	dididodo	هو في الطابق العلوي.	هو{/pron} في{/prep} الطابق{طابق/noun/sg.pau} العلوي{علوي/adj/sg.m.pau}
+405893	saeb	هل لك أن ترد على الهاتف؟	هل{/particle} لك{ل/prep} أن{/conj} ترد{رد/verb/sbj.3sf} على{/prep} الهاتف{هاتف/noun/sg.pau}
+11791998	dididodo	بقينا سنة فقط.	بقينا{بقي/verb/pst.1p} سنة{/noun/sg.pau} فقط{/adv}
+11897455	Safa_Alfulaij	جميلة جدًا هذه المبراة على شكل ديناصور.	جميلة{جميل/adj/f} جدًا{جدا/adv} هذه{هذا/pron/f} المبراة{مبراة/noun/sg.pau} على{/prep} شكل{/noun/sg.pau} ديناصور{/noun/sg.pau}
+11023013	Amastan	قدّم الماء لحصانه.	قدّم{قدم/verb/pst.3sm} الماء{ماء/noun/sg.pau} لحصانه{حصان/noun/sg.con.pau}
+405860	saeb	هذا بيته.	هذا{/pron} بيته{بيت/verb/pst.3sm}
+3840443	odexed	شكرا علی سؤالك.	شكرا{شكر/verb/pst.3dm} علی{على/prep} سؤالك{سؤال/noun/sg.con.pau}
+12003226	dididodo	هرب زيري مجددا.	هرب{/verb/pst.3sm} زيري{} مجددا{/adv}
+665264	Samer	من الضروري أن نحجز مقدمًا.	من{/prep} الضروري{ضروري/adj/sg.m.pau} أن{/conj} نحجز{حجز/verb/sbj.1p} مقدمًا{مقدم/noun/acc.sg}
+7634217	MisterBrown	الإنفصاليّون لا يملكون الشّجاعة.	الإنفصاليّون{انفصالي/adj} لا{/particle} يملكون{ملك/verb/prs.3pm} الشّجاعة{شجاعة/noun}
+624060	Samer	سألت المرأة: "قصة؟". "ماذا تقصد؟"	سألت{سأل/verb/pst.3sf} المرأة{امرأة/noun} قصة{/noun/sg.pau} ماذا{/pron} تقصد{قصد/verb/prs.3sf}
+595338	saeb	يجب أن تأكل المزيد من الفاكهة.	يجب{وجب/verb/prs.3sm} أن{/conj} تأكل{أكل/verb/sbj.3sf} المزيد{مزيد/noun} من{/prep} الفاكهة{فاكهة/noun/sg.pau}
+11684590	dididodo	نام ياني كالجرو.	نام{/verb/pst.3sm} ياني{أني/verb/prs.3sm} كالجرو{جرو/noun/sg.pau}
+10240558	Amastan	زيري يمضغ.	زيري{} يمضغ{مضغ/verb/prs.3sm}
+1389353	alanood	أنتَ قرة عيني.	أنتَ{أن/verb/pst.3sf} قرة{/noun/sg.pau} عيني{/adj/sg.m.pau}
+11636138	dididodo	ستلسعك تلك النحلة.	ستلسعك{لسع/verb/prs.3sf} تلك{ذلك/pron/f} النحلة{نحلة/noun/pau}

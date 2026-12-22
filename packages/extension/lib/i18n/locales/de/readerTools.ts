@@ -59,7 +59,7 @@ export const readerTools: Translation<typeof en> = {
   'readerTools.marks.highlight': 'Hervorhebung',
   'readerTools.marks.where': '{chapter}',
   'readerTools.marks.go': 'Hingehen',
-  'readerTools.marks.goName': 'Zu „{text}“ gehen',
+  'readerTools.marks.goName': 'Hingehen: „{text}“',
   'readerTools.marks.remove': 'Entfernen',
   'readerTools.marks.removeName': '„{text}“ entfernen',
   'readerTools.marks.note': 'Notiz',

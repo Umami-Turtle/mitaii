@@ -44,7 +44,7 @@ pub(crate) fn enabled() -> bool {
 }
 
 /// Moves the first entry `want` accepts to the front; true when it moved.
-fn promote(ranked: &mut [Rc<Entry>], want: impl Fn(&Entry) -> bool) -> bool {
+pub(super) fn promote(ranked: &mut [Rc<Entry>], want: impl Fn(&Entry) -> bool) -> bool {
     match ranked.iter().position(|e| want(e)) {
         Some(0) | None => false,
         Some(at) => {
@@ -82,13 +82,20 @@ fn is_capitalized(s: &str) -> bool {
     s.chars().next().is_some_and(char::is_uppercase)
 }
 
+/// Punctuation that ends a clause; not the mark inside "14.30 Uhr" or "2,5".
+fn breaks_clause(tokens: &[Token], i: usize) -> bool {
+    let text = &tokens[i].text;
+    let number = text.starts_with(|c: char| c.is_ascii_digit()) && text.ends_with(|c: char| c.is_ascii_digit());
+    !number && text.chars().any(|c| CLAUSE_BREAK.contains(c))
+}
+
 /// The next word in the same clause.
-fn next_in_clause(tokens: &[Token], i: usize) -> Option<usize> {
+pub(super) fn next_in_clause(tokens: &[Token], i: usize) -> Option<usize> {
     for (j, t) in tokens.iter().enumerate().skip(i + 1) {
         if t.is_word {
             return Some(j);
         }
-        if t.text.chars().any(|c| CLAUSE_BREAK.contains(c)) {
+        if breaks_clause(tokens, j) {
             return None;
         }
     }
@@ -96,13 +103,13 @@ fn next_in_clause(tokens: &[Token], i: usize) -> Option<usize> {
 }
 
 /// The words of the clause before `i`, nearest first.
-fn before_in_clause(tokens: &[Token], i: usize) -> Vec<usize> {
+pub(super) fn before_in_clause(tokens: &[Token], i: usize) -> Vec<usize> {
     let mut out = Vec::new();
     for j in (0..i).rev() {
         let t = &tokens[j];
         if t.is_word {
             out.push(j);
-        } else if t.text.chars().any(|c| CLAUSE_BREAK.contains(c)) {
+        } else if breaks_clause(tokens, j) {
             break;
         }
     }
@@ -392,6 +399,11 @@ pub(crate) fn apply_readings(tokens: &mut [Token], hints: &[ReadingHint], found:
         let fits = |r: &str| if exact { r == prefix } else { r.starts_with(&prefix) };
         if choose_reading(&mut tokens[i], found, fits) {
             changed.push(i);
+        } else if at == end && !prefix.is_empty() && tokens[i].reading.as_deref() != Some(prefix.as_str()) && prefix != tokens[i].text {
+            // W61 (LANG-64): a name or a reading the dictionary does not
+            // have, 美咲 (みさき): the source still says how it is read.
+            tokens[i].reading = Some(prefix);
+            changed.push(i);
         }
     }
     changed
@@ -463,6 +475,10 @@ fn chinese_reading(tokens: &[Token], i: usize) -> Option<&'static str> {
         // 干: gàn "do" before 什么, 嘛, 活, 吗; gān "dry" otherwise.
         "干" | "幹" if next_text.starts_with('了') && ["已经", "已經", "快", "都", "晒", "曬", "吹", "早就", "还没", "還沒", "没", "沒"].iter().any(|w| prev_text.ends_with(w)) => Some("gan1"),
         "干" | "幹" => Some(if ["什么", "什麼", "嘛", "活", "吗", "嗎", "啥", "完", "得", "了", "过", "過"].iter().any(|w| next_text.starts_with(w)) || ends_clause && !prev_pos.is_empty() && prev_pos != "adv" { "gan4" } else { "gan1" }),
+        // 好: hào "be fond of" takes an object; before 起来 or 了 and at the end of a clause it is hǎo.
+        "好" if ends_clause || ["起来", "起來", "了", "的", "吗", "嗎", "吧", "不好", "多"].contains(&next_text) => Some("hao3"),
+        // 啊 after a sentence is a light sound; alone it is a cry.
+        "啊" if ends_clause && prev.is_some() && i > 0 && tokens[i - 1].is_word => Some("a5"),
         // 行: háng as a measure word for lines after a number, xíng otherwise.
         "行" => Some(if numeral(prev_text) { "hang2" } else { "xing2" }),
         // 数: shǔ "count" before 一 or a verb ending, shù "number" otherwise.
@@ -471,19 +487,65 @@ fn chinese_reading(tokens: &[Token], i: usize) -> Option<&'static str> {
     }
 }
 
-/// Re-ranks Chinese characters with several readings by the words around
-/// them. Returns the tokens that changed.
+/// The line's characters as the pack's tables know them: Simplified where the
+/// word was found under its Traditional form.
+fn chinese_context(tokens: &[Token]) -> Vec<char> {
+    let mut out = Vec::new();
+    for t in tokens {
+        let text: Vec<char> = t.text.chars().collect();
+        let lemma: Vec<char> = t.lemma.as_deref().unwrap_or("").chars().collect();
+        out.extend(if t.is_word && lemma.len() == text.len() { lemma } else { text });
+    }
+    out
+}
+
+/// W61 (LANG-59): the reading the pack's tables choose for the word at `i`
+/// among `readings` (numbered pinyin), or None when the pack has no table for
+/// a character the readings differ in. `at` is the word's place in `line`, in
+/// characters.
+fn reading_by_tables(line: &[char], at: usize, readings: &[String], beside: &[String], found: &Found) -> Option<String> {
+    let split: Vec<Vec<&str>> = readings.iter().map(|r| r.split_whitespace().collect()).collect();
+    let len = split.first()?.len();
+    if split.iter().any(|s| s.len() != len) || at + len > line.len() {
+        return None;
+    }
+    let mut total = vec![0i32; readings.len()];
+    for k in 0..len {
+        if split.iter().all(|s| s[k] == split[0][k]) {
+            continue;
+        }
+        let table = super::zh_poly::table(line[at + k], found)?;
+        let scores = table.scores(line, at + k, if len == 1 { beside } else { &[] });
+        let known = |r: &str| table.readings.iter().position(|x| x == r).map(|n| scores[n]);
+        // A reading the sentences never showed loses to every one they did.
+        let unseen = scores.iter().copied().min().unwrap_or(0) - 64;
+        for (t, s) in total.iter_mut().zip(&split) {
+            *t += known(s[k]).unwrap_or(unseen);
+        }
+    }
+    let best = (0..total.len()).max_by_key(|n| (total[*n], std::cmp::Reverse(*n)))?;
+    Some(readings[best].clone())
+}
+
+/// Re-ranks Chinese words with several readings by the words around them:
+/// the rules above where they name what stands beside it, otherwise the pack's
+/// tables (LANG-59).
+/// Returns the tokens that changed.
 pub(crate) fn chinese(tokens: &mut [Token], found: &Found) -> Vec<usize> {
     let mut changed = Vec::new();
     if !enabled() {
         return changed;
     }
+    let line = chinese_context(tokens);
+    let mut at = 0;
     for i in 0..tokens.len() {
-        if !tokens[i].is_word || tokens[i].text.chars().count() != 1 {
+        let here = at;
+        let text = tokens[i].text.clone();
+        let chars = text.chars().count();
+        at += chars;
+        if !tokens[i].is_word {
             continue;
         }
-        let Some(want) = chinese_reading(tokens, i) else { continue };
-        let text = tokens[i].text.clone();
         let mut ranked: Vec<Rc<Entry>> = Vec::new();
         let all = found.get(&text);
         for id in tokens[i].entry_ids.iter().flatten() {
@@ -491,7 +553,47 @@ pub(crate) fn chinese(tokens: &mut [Token], found: &Found) -> Vec<usize> {
                 ranked.push(e.clone());
             }
         }
-        // Surnames are never the reading meant.
+        // Surnames and other names (capitalised) are not readings to choose.
+        let mut readings: Vec<String> = Vec::new();
+        for e in &ranked {
+            if let Some(r) = e.reading.as_deref()
+                && !r.starts_with(|c: char| c.is_ascii_uppercase())
+                && !readings.iter().any(|x| x == r)
+            {
+                readings.push(r.to_owned());
+            }
+        }
+        if readings.len() < 2 {
+            continue;
+        }
+        let word = |j: Option<usize>| {
+            let t = tokens.get(j?)?;
+            Some((t.text.as_str(), t.is_word && super::zh_poly::is_verb(found.get(&t.text).iter().map(|e| &**e))))
+        };
+        let beside = super::zh_poly::beside([word(i.checked_sub(2)), word(i.checked_sub(1)), word(Some(i + 1)), word(Some(i + 2))]);
+        let rule = || (chars == 1).then(|| chinese_reading(tokens, i)).flatten().map(str::to_owned);
+        // The particles 得, 地, 了 and 着 follow from the grammar around them. Of the other rules, the
+        // half that names its neighbours (还 before 钱, 种 before 树) is surer than the tables; the
+        // other half only says what is usual, which the tables know better.
+        let after_verb = i > 0 && word(Some(i - 1)).is_some_and(|(_, verb)| verb);
+        let ruled = match text.as_str() {
+            "过" | "過" if after_verb => Some("guo5".to_owned()),
+            _ => rule(),
+        };
+        let sure = match text.as_str() {
+            "得" | "地" | "了" | "着" | "著" => true,
+            "干" | "幹" => ruled.as_deref() == Some("gan1") && tokens.get(i + 1).is_some_and(|t| t.text.starts_with('了')),
+            "好" | "啊" => ruled.is_some(),
+            // 说过, 看过: "have ever", light after its verb.
+            "过" | "過" => ruled.is_some(),
+            _ => ruled.as_deref().is_some_and(|r| matches!(r, "huan2" | "zhang3" | "zhi1" | "zhong4" | "hang2" | "shu3")),
+        };
+        let want = if sure {
+            ruled
+        } else {
+            reading_by_tables(&line, here, &readings, &beside, found).or(ruled)
+        };
+        let Some(want) = want else { continue };
         if promote(&mut ranked, |e| e.reading.as_deref().is_some_and(|r| r == want)) {
             let key = tokens[i].item_key.clone();
             apply_entries(&mut tokens[i], &ranked);

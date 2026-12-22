@@ -36,6 +36,13 @@ import type { SubtitleQuery, SubtitleResult } from './sources/types.ts';
 import { titleIds, type TitleIds } from './subtitle-memory/keys.ts';
 import { loadSiteLook, lookHost, SITE_LOOK_KEY, withSiteLook, type SiteLooks } from './subtitle-memory/site-look.ts';
 import type { RememberedFile } from './subtitle-memory/store.ts';
+import { ready } from './watch/ready.ts'; // W63 (DISC-03)
+import { soundOnly } from './overlay/lines.ts'; // W63
+import { SyncWatch, type SyncMove } from './watch/sync.ts'; // W63 (ACQ-23)
+import { packSpeech } from './capture/speech.ts'; // W63 (ACQ-23)
+import { soundNote, type AudioTrack } from './watch/dubbed.ts'; // W63 (ACQ-14)
+import { noteTitle } from './watch/site-health.ts'; // W63 (PLAT-12)
+import { onceFor } from './overlay/toolbox.ts'; // W63
 
 /** Which kind of track wins when several match: the site's own beats one we sniffed. */
 const ORIGIN_RANK: Record<SourceOrigin, number> = { site: 0, page: 1, network: 2, online: 3, file: 4, picture: 5 };
@@ -107,6 +114,9 @@ type Memory = Record<string, TitleMemory>;
 const ALIGN_CONFIDENCE = 0.6;
 /** …and actually moves something. */
 const ALIGN_MIN_SHIFT_MS = 250;
+
+/** W63: two files whose lines are no further apart than this belong together. */
+const CUT_LIKE_MS = 1500;
 
 /** Origins of tracks that belong to the video itself and are timed to it. */
 const TIMED_TO_VIDEO: ReadonlySet<SourceOrigin> = new Set(['site', 'page', 'network']);
@@ -218,6 +228,7 @@ export class VideoSession {
       onTiming: (timing) => {
         this.offsets.offsetMs = timing.offsetMs;
         this.offsets.ratio = timing.ratio;
+        this.stopSync(); // W63 (ACQ-23): the learner's own timing stands
         void this.saveTiming();
         this.announce();
       },
@@ -226,9 +237,11 @@ export class VideoSession {
       onToggleMode: () => this.toggleMode(),
       watchStartedAt: this.startedAt,
       fixesKey: options.titleKey, // W53 (SUB-70)
+      ready: options.source && { open: () => this.getReady(), series: () => { const ids = this.ids(); return ids.series && ids.episode != null ? ids.titleId : undefined; } }, // W63 (DISC-03)
     });
     this.overlay.setAppearance(options.settings.appearance);
     this.startW34(); // W34
+    this.startHealth(); // W63 (PLAT-12)
     window.addEventListener('dragover', this.onDragOver, true);
     window.addEventListener('drop', this.onDrop, true);
     browser.storage.onChanged.addListener(this.onStorage);
@@ -274,6 +287,9 @@ export class VideoSession {
     window.removeEventListener('drop', this.onDrop, true);
     browser.storage.onChanged.removeListener(this.onStorage);
     this.hider.destroy();
+    this.stopSync(); // W63
+    clearInterval(this.audioTimer);
+    clearInterval(this.healthTimer);
     for (const source of this.sources.values()) source.stopLive?.(); // W31
     this.overlay.destroy();
     void send({ type: 'sessionUpdate', state: null }).catch(() => {});
@@ -389,6 +405,7 @@ export class VideoSession {
   async select(role: SubtitleRole, id: string | null): Promise<void> {
     if (id) id = this.sources.get(id)?.copyOf ?? id; // W34 (SUB-76): a copy stands for its track
     this.stopLive(role, id); // W31
+    if (role === 'subtitles' && id !== this.selected.subtitles) this.stopSync(); // W63
     if (!id) {
       delete this.selected[role];
       if (role === 'subtitles') this.hider.setOn(false);
@@ -429,6 +446,7 @@ export class VideoSession {
         this.overlay.setTranslation(shown);
       }
       void this.alignIfNeeded(role, source);
+      if (role === 'subtitles') this.checkSound(); // W63 (ACQ-14)
       // Only what changes the timing is worth interrupting the video for.
       const note = parsed.notes?.find((n) => /fps|framerate/i.test(n));
       if (note) this.overlay.flash(t('overlay.note', { note }));
@@ -456,6 +474,7 @@ export class VideoSession {
         await this.loadParsed(command.role, command.label, command.origin, command.parsed, command.result && { result: command.result, query: command.query });
         break;
       case 'session:offset':
+        if (command.role === 'subtitles') this.stopSync(); // W63 (ACQ-23)
         if (command.role === 'subtitles') this.offsets.offsetMs = command.ms;
         else this.offsets.translationOffsetMs = command.ms;
         this.overlay.setTiming({ offsetMs: this.offsets.offsetMs, ratio: this.offsets.ratio }, this.offsets.translationOffsetMs);
@@ -502,7 +521,7 @@ export class VideoSession {
     const id = this.selected.subtitles;
     const source = id ? this.sources.get(id) : undefined;
     if (!id || !source?.parsed?.cues.length) return undefined;
-    return { id, label: source.info.label, lang: source.info.lang ?? source.parsed.lang, lines: source.parsed.cues.map((c) => c.text), startedAt: this.startedAt };
+    return { id, label: source.info.label, lang: source.info.lang ?? source.parsed.lang, lines: source.parsed.cues.filter((c) => c.role !== 'sign').map((c) => c.text), startedAt: this.startedAt };
   }
 
   state(): SessionState {
@@ -520,6 +539,7 @@ export class VideoSession {
       otherVideos: this.options.otherVideos?.() || undefined,
       ...this.w34State(), // W34
       fixes: this.overlay.fixes, // W53 (SUB-70)
+      ...(this.sync?.running && { listening: this.sync.progress }), // W63 (ACQ-23)
     };
   }
 
@@ -575,6 +595,15 @@ export class VideoSession {
     if (role === 'subtitles') this.setMessage('');
     source.stopLive = source.live!.start(show, say);
     this.announce();
+  }
+
+  // ---------------------------------------------------------------- W63
+
+  /** DISC-03: the lines go to the library's priming page, on the video's clock, so cards made there find their moment. */
+  private getReady(): Promise<unknown> {
+    const { offsetMs, ratio } = this.offsets;
+    const lines = this.overlay.currentCues.filter((c) => !soundOnly(c.text)).map((c) => ({ text: c.text.replace(/\n/g, ' '), startMs: c.startMs * ratio + offsetMs, endMs: c.endMs * ratio + offsetMs }));
+    return ready.open({ lang: this.settings.targetLang, title: this.options.title(), lines, source: this.options.source?.() });
   }
 
   // ---------------------------------------------------------------- W34: subtitles that just work
@@ -954,10 +983,12 @@ export class VideoSession {
    */
   private async alignIfNeeded(role: SubtitleRole, source: Source): Promise<void> {
     const { info } = source;
-    if (TIMED_TO_VIDEO.has(info.origin) || this.aligned.has(info.id) || !source.parsed?.cues.length) return;
+    if (TIMED_TO_VIDEO.has(info.origin) || !source.parsed?.cues.length) return;
+    if (this.aligned.has(info.id)) return this.startSync(role, source); // W63 (ACQ-23): chosen again
     this.aligned.add(info.id);
     const reference = await this.referenceFor(info.id);
-    if (!reference || !this.alive || this.selected[role] !== info.id) return;
+    if (!reference) return this.startSync(role, source); // W63 (ACQ-23): nothing to compare with but the sound
+    if (!this.alive || this.selected[role] !== info.id) return;
     let result: { alignment: { segments: { fromMs: number; offsetMs: number }[]; ratio: number; confidence: number }; cues: Cue[] };
     try {
       result = await send({ type: 'alignSubtitles', cues: source.parsed.cues, reference: reference.cues });
@@ -966,7 +997,9 @@ export class VideoSession {
     }
     const { alignment } = result;
     const moves = alignment.segments.length > 1 || Math.abs(alignment.ratio - 1) > 0.0005 || Math.abs(alignment.segments[0]?.offsetMs ?? 0) >= ALIGN_MIN_SHIFT_MS;
-    if (!this.alive || this.selected[role] !== info.id || alignment.confidence < ALIGN_CONFIDENCE || !moves) return;
+    if (alignment.confidence < ALIGN_CONFIDENCE) return this.startSync(role, source); // W63 (ACQ-23)
+    this.checked.add(info.id); // W63: it fits a track of the site's
+    if (!this.alive || this.selected[role] !== info.id || !moves) return;
     const original = source.parsed;
     const before = { ...this.offsets };
     // W34 (SUB-72): shown through the cleanup options, like any other track.
@@ -993,6 +1026,167 @@ export class VideoSession {
         this.overlay.setTiming({ offsetMs: before.offsetMs, ratio: before.ratio }, before.translationOffsetMs);
         this.overlay.flash(t(role === 'subtitles' ? 'session.align.undoneSubtitles' : 'session.align.undoneTranslation'));
         this.announce();
+      },
+    });
+  }
+
+  // ---------------------------------------------------------------- W63 (ACQ-14): the words that are said
+
+  private audio: readonly AudioTrack[] = [];
+  private audioTimer: ReturnType<typeof setInterval> | undefined;
+
+  /** The site can list its sound tracks: looked at now and then, as the learner may change the sound. */
+  watchSound(read: () => Promise<AudioTrack[] | undefined>): void {
+    let empty = 0;
+    const look = async () => {
+      if (this.options.video.paused && this.audio.length) return;
+      const audio = (await read().catch(() => undefined)) ?? [];
+      if (!this.alive) return;
+      // A video with one sound track, or a player that never lists any.
+      if (audio.length < 2 && ++empty >= 6) return clearInterval(this.audioTimer);
+      const key = (list: readonly AudioTrack[]) => JSON.stringify(list.map((a) => [a.name, a.lang, a.on]));
+      if (key(audio) === key(this.audio)) return;
+      this.audio = audio;
+      this.checkSound();
+    };
+    clearInterval(this.audioTimer);
+    this.audioTimer = setInterval(() => void look(), 5000);
+    void look();
+  }
+
+  private checkSound(): void {
+    const infos = [...this.sources.values()].filter((s) => !s.copyOf).map((s) => s.info);
+    const note = soundNote(this.audio, infos.find((i) => i.id === this.selected.subtitles), infos, this.settings.targetLang);
+    if (!note) return;
+    // Once per title (a series, or a film), whichever episode.
+    void onceFor(`sound-${note.kind}:${this.ids().titleId}`).then((first) => {
+      if (!first || !this.alive) return;
+      const language = languageNameOf(this.settings.targetLang) || this.settings.targetLang;
+      if (note.kind === 'otherSound') {
+        this.overlay.notify(t('watchMore.sound.other', { playing: languageNameOf(note.playing) || (note.playing ?? ''), language }), t('watchMore.sound.otherHint', { language }), undefined, 10_000);
+        return;
+      }
+      const { better } = note;
+      this.overlay.notify(t('watchMore.sound.dubbed'), t(better ? 'watchMore.sound.dubbedBetter' : 'watchMore.sound.dubbedHint'), better && {
+        label: t('watchMore.sound.use'),
+        run: () => {
+          this.chosen.add('subtitles');
+          delete this.choice.subtitles;
+          void this.select('subtitles', better.id).then(() => this.saveTiming(), () => {});
+        },
+      }, 10_000);
+    });
+  }
+
+  // ---------------------------------------------------------------- W63 (PLAT-12): a site that stopped giving subtitles
+
+  private healthTimer: ReturnType<typeof setInterval> | undefined;
+
+  /** Whether the site gave subtitles for this title is noted once: when they come, or after 20 s of watching without. */
+  private startHealth(): void {
+    const { video, titleKey } = this.options;
+    if (!this.options.source || location.protocol.endsWith('extension:')) return; // the player page's own files
+    let watched = 0;
+    this.healthTimer = setInterval(() => {
+      const own = [...this.sources.values()].filter((s) => TIMED_TO_VIDEO.has(s.info.origin));
+      const came = own.some((s) => (s.info.lines ?? 0) > 0);
+      if (!came && !video.paused) watched++;
+      if (!came && watched < 20) return;
+      // Tracks that are listed but not opened (another language) say nothing against the site.
+      const silent = own.length === 0 || own.every((s) => s.info.error);
+      // Most YouTube videos without captions simply have none: only listed ones that do not load count.
+      const counts = came || (silent && (own.length > 0 || !titleKey.startsWith('youtube:')));
+      if (!counts && watched < 60) return;
+      clearInterval(this.healthTimer);
+      if (!counts) return;
+      const host = location.hostname.replace(/^www\./, '');
+      void noteTitle(host, titleKey, came).then(
+        async (tell) => {
+          if (!tell || !this.alive || this.overlay.hasCues) return;
+          await ensureOverlayI18n();
+          this.overlay.notify(t('watchMore.site.stopped', { site: host }), t('watchMore.site.stoppedHint', { key: this.managerKey }), undefined, 20_000);
+        },
+        () => {},
+      );
+    }, 1000);
+  }
+
+  // ---------------------------------------------------------------- W63 (ACQ-23): in time with what is said
+
+  /** Files compared well with a track of the site's own: no need to listen. */
+  private readonly checked = new Set<string>();
+  private sync: SyncWatch | undefined;
+
+  private get managerKey(): string {
+    return displayKey(this.watching.shortcuts.keys.openManager ?? SHORTCUT_INFO.openManager.key);
+  }
+
+  private stopSync(): void {
+    this.sync?.stop();
+    this.sync = undefined;
+  }
+
+  /** Listens along while a file of the learner's plays, and moves its lines when they are clearly off. */
+  private startSync(role: SubtitleRole, source: Source): void {
+    const { info } = source;
+    if (role !== 'subtitles' || !this.alive || this.selected.subtitles !== info.id || this.checked.has(info.id) || this.sync?.running) return;
+    const { hearing } = this.overlay;
+    if (!hearing) return;
+    const video = this.options.video;
+    this.sync = new SyncWatch({
+      video,
+      hears: () => hearing.hears,
+      sound: (from, to) => hearing.sound(from, to),
+      speech: (samples, rate) => callModule({ type: 'capture:speech', ...packSpeech(samples, rate) }),
+      lines: () => {
+        const { offsetMs, ratio } = this.offsets;
+        // Only what the check needs, on the video's clock.
+        return (source.parsed?.cues ?? []).map((c) => ({ startMs: Math.round(c.startMs * ratio + offsetMs), endMs: Math.round(c.endMs * ratio + offsetMs), text: c.text, ...(c.role && { role: c.role }) }));
+      },
+      check: (cues, heard, speech) => callModule({ type: 'watch:check', cues, heard, speech }),
+      move: (move) => void this.moveLines(source, move).catch(() => {}),
+      unrelated: () => this.overlay.notify(t('watchMore.sync.unrelated'), t('watchMore.sync.unrelatedHint', { key: this.managerKey }), undefined, 12_000),
+    });
+  }
+
+  private async moveLines(source: Source, move: SyncMove): Promise<void> {
+    const { info, parsed } = source;
+    if (!parsed) return;
+    const before = { ...this.offsets };
+    const cues = await callModule<Cue[]>({ type: 'watch:move', cues: parsed.cues, timing: { offsetMs: before.offsetMs, ratio: before.ratio }, move });
+    // A translation from a file that went with these lines goes along; one that did not is left alone.
+    const other = this.selected.translation ? this.sources.get(this.selected.translation) : undefined;
+    const was = other?.parsed;
+    let along: Cue[] | undefined;
+    if (other && was && !TIMED_TO_VIDEO.has(other.info.origin) && !this.checked.has(other.info.id)) {
+      const timing = { offsetMs: before.translationOffsetMs, ratio: before.ratio };
+      const same = await send({ type: 'alignSubtitles', cues: was.cues, reference: parsed.cues }).catch(() => undefined);
+      const apart = same ? Math.max(...same.alignment.segments.map((s) => Math.abs(s.offsetMs))) : Infinity;
+      if (same && same.alignment.confidence >= ALIGN_CONFIDENCE && apart < CUT_LIKE_MS) along = await callModule<Cue[]>({ type: 'watch:move', cues: was.cues, timing, move }).catch(() => undefined);
+    }
+    if (!this.alive || this.selected.subtitles !== info.id || !this.sync || before.offsetMs !== this.offsets.offsetMs || before.ratio !== this.offsets.ratio) return;
+    const show = (offsets: typeof before) => {
+      this.offsets = offsets;
+      this.reshow();
+      this.overlay.setTiming({ offsetMs: offsets.offsetMs, ratio: offsets.ratio }, offsets.translationOffsetMs);
+      void this.saveTiming();
+      // The next time the file is picked by itself it is in time from the start.
+      void this.rememberFile('subtitles', source);
+      if (along && other) void this.rememberFile('translation', other);
+      this.announce();
+    };
+    source.parsed = { ...parsed, cues };
+    if (along && other && was) other.parsed = { ...was, cues: along };
+    show({ ratio: 1, offsetMs: 0, translationOffsetMs: along ? 0 : before.translationOffsetMs });
+    const how = move.fromMs === undefined ? describeAlignment([{ offsetMs: move.shiftMs }], move.ratio) : describeAlignment([{ offsetMs: move.shiftMs }], 1);
+    this.overlay.notify(t(move.fromMs === undefined ? 'session.align.subtitles' : 'watchMore.sync.cut', { how }), t('watchMore.sync.heard'), {
+      label: t('overlay.undo'),
+      run: () => {
+        this.stopSync(); // not again for this video
+        source.parsed = parsed;
+        if (other && was && along) other.parsed = was;
+        if (this.selected.subtitles === info.id) show(before);
+        this.overlay.flash(t('session.align.undoneSubtitles'));
       },
     });
   }

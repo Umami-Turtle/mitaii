@@ -143,5 +143,6 @@ export async function stopTabAudio(tabId: number | undefined, apis = chromeApis(
 }
 
 export async function tabClip(tabId: number, request: TabClipRequest): Promise<AudioClip | null> {
-  return (await toOffscreen<AudioClip | null>({ type: 'captureOffscreen:clip', tabId, ...request }).catch(() => null)) ?? null;
+  // W63: the request arrives as the overlay's message, with a type of its own: it must not replace the recorder's.
+  return (await toOffscreen<AudioClip | null>({ ...request, type: 'captureOffscreen:clip', tabId }).catch(() => null)) ?? null;
 }

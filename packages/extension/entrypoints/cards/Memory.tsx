@@ -210,7 +210,9 @@ function StarterSection({ lang }: { lang: string }) {
     setBusy(true);
     try {
       const result = await callReviews({ type: 'reviews:starterDeck', lang, count: Number(size), ...(level !== ALL && { level }) });
-      setStatus(t('scheduling.starter.added', { count: result.added, skipped: result.skipped }));
+      // W64 (SRS-32): how many came with an example sentence.
+      const examples = result.added === 0 ? '' : result.withExample === undefined ? t('practice.starter.noneReached') : result.withExample ? t('practice.starter.addedWith', { count: result.withExample }) : '';
+      setStatus([t('scheduling.starter.added', { count: result.added, skipped: result.skipped }), examples].filter(Boolean).join(' '));
     } catch (e) {
       setStatus(message(e));
     } finally {
@@ -263,7 +265,7 @@ function StarterSection({ lang }: { lang: string }) {
       </div>
       {!info.ready && <p className="muted">{t('scheduling.starter.noPack')}</p>}
       <p className="muted">{info.voice ? t('scheduling.starter.voice') : t('scheduling.starter.noVoice')}</p>
-      <p className="muted">{t('scheduling.starter.noExamples')}</p>
+      <p className="muted">{t('practice.starter.examples')}</p>
       <p className="muted" role="status">
         {status}
       </p>

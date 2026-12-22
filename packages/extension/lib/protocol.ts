@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import type { PackInfo } from './packs/types.ts';
-import type { Rating } from '@mitaii/engine';
+import type { Rating, ReadingHint } from '@mitaii/engine';
 import type { Alignment, Cue, Entry, KnowledgeEvent, KnowledgeRecord, KnowledgeState, Token } from '@mitaii/engine/view';
 import type { Card, CardView, MineRequest } from './cards.ts';
 import { DEFAULT_APPEARANCE, type Appearance } from './overlay-appearance.ts';
@@ -10,7 +10,8 @@ import type { TitleGuess } from './title-guess.ts';
 
 /** Messages from pages and content scripts to the background service. */
 export type Request =
-  | { type: 'analyze'; lang: string; lines: string[] }
+  /** W61 (LANG-64): `readings`: each line's furigana from the source, which decide how its words are read. */
+  | { type: 'analyze'; lang: string; lines: string[]; readings?: ReadingHint[][] }
   | { type: 'entries'; lang: string; ids: number[] }
   /** W54: `line`, the item keys of the line a lookup was made in (KNOW-08 sentence inference, SRS-16). */
   | { type: 'event'; lang: string; key: string; event: KnowledgeEvent; line?: string[] }
@@ -181,6 +182,8 @@ export interface SessionState {
   fixes?: { count: number; missing: number };
   /** W53 (SUB-71): the track asked for with `session:export`, as a file. */
   exported?: { name: string; text: string };
+  /** W63 (ACQ-23): comparing the lines with the sound is going on, and how far it is. */
+  listening?: import('./watch/sync.ts').SyncProgress;
 }
 
 /** Commands from the subtitle manager to the content script of one frame. */

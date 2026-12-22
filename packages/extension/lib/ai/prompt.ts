@@ -37,7 +37,7 @@ const MAX_LINE = 400;
 export type JsonSchema = Record<string, unknown>;
 
 export interface Prompt {
-  kind: PromptTask['kind'];
+  kind: PromptTask['kind'] | 'sentence';
   system: string;
   user: string;
   /** JSON schema the answer must follow (structured output). */

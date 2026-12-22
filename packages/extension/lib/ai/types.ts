@@ -98,6 +98,8 @@ export interface SensesRequest {
   urgent?: boolean;
   /** W58 (AI-14): part of a batch run for a whole video: bigger requests, after the line on screen. */
   batch?: boolean;
+  /** W65 (AI-17): only answers kept on this device: words not asked about before are left out, nothing is sent. */
+  cachedOnly?: boolean;
 }
 export type SensesResponse = { state: 'ok'; lines: LineSenses[] } | AiUnavailable;
 
@@ -232,6 +234,8 @@ export interface TranslateLinesRequest {
   lang: string;
   /** The lines to translate and lines before them; later lines are dropped (spoiler rule). */
   lines: AiLine[];
+  /** W65 (READ-14): asked for with a button that showed what it costs, so "translate lines by machine" need not be on. */
+  asked?: boolean;
   /** `AiLine.index` of the lines to translate. */
   targets: number[];
   /** The video's title: translations are kept per title. */
@@ -372,6 +376,8 @@ export interface AiPick {
   changed?: 'key' | 'picker' | 'edit';
 }
 
+import type { CheckSentenceRequest, CheckSentenceResponse } from './sentence.ts'; // W64 (OUT-01)
+
 export type AiRequest =
   | SensesRequest
   | ExplainRequest
@@ -385,7 +391,8 @@ export type AiRequest =
   | LiteralRequest
   | EstimateRequest
   | AiSpendRequest
-  | AiAccuracyRequest;
+  | AiAccuracyRequest
+  | CheckSentenceRequest; // W64 (OUT-01)
 
 export interface AiResponses {
   'ai:senses': SensesResponse;
@@ -401,6 +408,7 @@ export interface AiResponses {
   'ai:estimate': EstimateResponse;
   'ai:spend': SpendSummary;
   'ai:accuracy': AiAccuracy;
+  'ai:checkSentence': CheckSentenceResponse;
 }
 
 // ----- settings -----

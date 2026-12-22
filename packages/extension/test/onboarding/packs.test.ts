@@ -3,6 +3,7 @@
  * test words in every band, pseudo-words that no dictionary lists, and item keys that match what
  * the analyser gives the same word in a subtitle (so seeding marks the words subtitles show).
  */
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { initEngine, loadLanguage, type Language, type PackManifest } from '@mitaii/engine';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -28,7 +29,10 @@ beforeAll(async () => {
   await initEngine(await readFile(new URL('../../../engine/pkg/mitaii_wasm_bg.wasm', import.meta.url)));
 });
 
-describe.each(['de', 'ja', 'zh'])('the %s pack', (lang) => {
+// W62: and the languages with rules of their own, where their packs are built.
+const MORE = ['es', 'fr', 'ru', 'ko', 'ar', 'th'].filter((lang) => existsSync(new URL('dictionary.pack', packDir(lang))));
+
+describe.each(['de', 'ja', 'zh', ...MORE])('the %s pack', (lang) => {
   let words: ReturnType<typeof packWordsOf>;
   let language: Language;
   beforeAll(async () => {
@@ -40,7 +44,8 @@ describe.each(['de', 'ja', 'zh'])('the %s pack', (lang) => {
     for (let b = 0; b < BANDS.length; b++) expect(words.testWords.filter((w) => bandOf(w.rank) === b).length, `band ${b}`).toBeGreaterThanOrEqual(40);
     const ranks = words.words.map((w) => w.rank);
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
-    expect(words.words.length).toBeGreaterThan(5000);
+    // Russian ranks count written forms, of which its words have many.
+    expect(words.words.length).toBeGreaterThan(MORE.includes(lang) ? 3000 : 5000);
   });
 
   it('makes pseudo-words none of which the dictionary lists', () => {

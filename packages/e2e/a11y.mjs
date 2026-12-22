@@ -194,20 +194,26 @@ async function importMangaVolume(page) {
   fs.writeFileSync(`${dir}/v.cbz`, zipSync({ '001.png': [new Uint8Array(fs.readFileSync(new URL('demo-ja.png', fixture))), { level: 0 }] }));
   const mokuro = { version: '0.2.5', title: 'アクセス', title_uuid: '00000000-0000-4000-8000-0000000000a1', volume: 'アクセス 1', volume_uuid: '00000000-0000-4000-8000-0000000000a2', pages: [{ version: '0.2.5', img_width: truth.width, img_height: truth.height, img_path: '001.png', blocks: truth.blocks.map((b) => ({ box: b.box, vertical: b.vertical, font_size: b.fontSize, lines_coords: b.linesCoords, lines: b.lines })) }] };
   fs.writeFileSync(`${dir}/v.mokuro`, JSON.stringify(mokuro));
-  await h.evaluate(page, async (list) => {
+  const list = [[`${site.origin}/${name}/v.cbz`, 'アクセス 1.cbz'], [`${site.origin}/${name}/v.mokuro`, 'アクセス 1.mokuro']];
+  const put = () => h.evaluate(page, async (list) => {
     const input = document.querySelector('.import input[type="file"]:not([webkitdirectory])');
+    if (!input || input.disabled) return null;
     const dt = new DataTransfer();
     for (const [url, file] of list) dt.items.add(new File([await (await fetch(url)).blob()], file));
     input.files = dt.files;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
     return 1;
-  }, [[`${site.origin}/${name}/v.cbz`, 'アクセス 1.cbz'], [`${site.origin}/${name}/v.mokuro`, 'アクセス 1.mokuro']]);
-  return h.until(() => h.evaluate(page, async () => {
+  }, list);
+  const imported = (seconds) => h.until(() => h.evaluate(page, async () => {
     const db = await new Promise((res, rej) => { const r = indexedDB.open('mitaii-manga'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const all = await new Promise((res) => { const r = db.transaction('volumes').objectStore('volumes').getAll(); r.onsuccess = () => res(r.result); });
     db.close();
-    return all.find((v) => v.title.startsWith('アクセス'))?.id ?? null;
-  }), 'the manga volume was not imported');
+    return all.find((v) => v.title.startsWith('アクセス'))?.id ?? { error: document.querySelector('.import')?.innerText.slice(0, 400) ?? 'no import part' };
+  }), 'the manga volume was not imported', seconds);
+  // The page may not listen yet when its input is just drawn (sooner than anyone could choose a file): once more then.
+  await h.until(put, 'the manga page takes no files', 20);
+  return imported(12).catch(async () => { await h.until(put, 'the manga page takes no files', 20); return imported(40); });
 }
 
 try {
@@ -232,6 +238,7 @@ try {
       ['/library.html', 'library page'], // W55 (DISC-09)
       ['/library.html#search=Hund', 'library search'], // W55 (DISC-08)
       ['/library.html#drills', 'library drills'], // W55 (LISTEN-03)
+      ['/library.html#drills=missed', 'library drills of missed words'], // W64 (LISTEN-02)
       ['/progress.html', 'progress page'], // W55: shows over time, time log, goals (DISC-10, 13, 14)
       ['/character.html?lang=ja&c=%E7%94%9F', 'character page'], // W57 (LANG-35, LANG-55): stroke order, parts, words
     ];

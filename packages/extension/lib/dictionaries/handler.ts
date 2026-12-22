@@ -19,7 +19,7 @@ import { knowledgeFor } from '../db.ts';
 import * as languages from '../languages.ts';
 import { analyzeLines, entriesById, entriesByKey, prepareDictionarySearch, searchDictionary } from '../languages.ts';
 import { addLookup, cleanLookup } from './history.ts';
-import { searchImported, type DictionarySearch, type DictionarySearchHit } from './search.ts';
+import { prepareImported, searchImported, type DictionarySearch, type DictionarySearchHit } from './search.ts';
 import { loadGlossSettings, ownLanguage } from '../gloss-language.ts';
 import { kanjidicEntries } from './kanjidic.ts';
 import type { ModuleHandler, ModuleMessage } from '../modules/types.ts';
@@ -170,6 +170,8 @@ export const dictionariesHandler: ModuleHandler = (message: ModuleMessage) => {
       return searchDictionaries(str(message.lang), str(message.query).slice(0, 200), limit);
     }
     case 'dict:prepare':
+      // (the imported ones beside it: the page does not wait for them)
+      void loadDictionarySettings().then((s) => prepareImported(str(message.lang), s)).catch(() => {});
       return prepareDictionarySearch(str(message.lang));
     case 'dict:historyAdd': {
       const lookup = cleanLookup(message.lookup);

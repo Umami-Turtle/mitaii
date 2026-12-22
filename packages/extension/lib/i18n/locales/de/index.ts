@@ -49,6 +49,7 @@ import { dictPanel } from './dictPanel.ts'; // W45
 import { dictPage } from './dictPage.ts'; // W45
 import { mining } from './mining.ts'; // W51
 import { miningContent } from './miningContent.ts'; // W51
+import { practiceContent } from './practiceContent.ts'; // W64
 import { subTools } from './subTools.ts'; // W53
 import { subToolsPages } from './subToolsPages.ts'; // W53
 import { moment } from './moment.ts'; // W53 (PLAT-24)
@@ -62,10 +63,18 @@ import { aiToolsPages } from './aiToolsPages.ts'; // W58
 import { library } from './library.ts'; // W55
 import { libraryPanel } from './libraryPanel.ts'; // W55
 import { depth } from './depth.ts'; // W57
+import { cjk } from './cjk.ts'; // W61
+import { cjkWords } from './cjkWords.ts'; // W61
+import { german } from './german.ts'; // W60
+import { grammar } from './grammar.ts'; // W62
 import { character } from './character.ts'; // W57
 import { knowing } from './knowing.ts'; // W54
 import { knowingPages } from './knowingPages.ts'; // W54
 import { langs } from './langs.ts'; // W56
+import { watchMore } from './watchMore.ts'; // W63
+import { watchMorePages } from './watchMorePages.ts'; // W63
+import { practice } from './practice.ts'; // W64
+import { readMore } from './readMore.ts'; // W65
 
 // One line per area.
 const de: LocaleTexts = {
@@ -116,6 +125,7 @@ const de: LocaleTexts = {
   ...dictPage, // W45
   ...mining, // W51
   ...miningContent, // W51
+  ...practiceContent, // W64
   ...subTools, // W53
   ...subToolsPages, // W53
   ...moment, // W53
@@ -129,9 +139,17 @@ const de: LocaleTexts = {
   ...library, // W55
   ...libraryPanel, // W55
   ...depth, // W57
+  ...cjk, // W61
+  ...cjkWords, // W61
+  ...german, // W60
+  ...grammar, // W62
   ...character, // W57
   ...knowing, // W54
   ...knowingPages, // W54
   ...langs, // W56
+  ...watchMore, // W63
+  ...watchMorePages, // W63
+  ...practice, // W64
+  ...readMore, // W65
 };
 export default de;

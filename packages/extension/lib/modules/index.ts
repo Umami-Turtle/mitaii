@@ -22,6 +22,10 @@ import { mangaHandler } from '../manga/handler.ts'; // W48
 import { readerMenuHandler } from '../reader/context-menu.ts'; // W52 (READ-20, test build only)
 import { libraryHandler } from '../library/handler.ts'; // W55
 import { depthHandler } from '../lang-details/handler.ts'; // W57
+import { readyHandler } from '../watch/ready.ts'; // W63 (DISC-03)
+import { syncHandler } from '../watch/sync-handler.ts'; // W63 (ACQ-23)
+import { accountHandler } from '../sources/account.ts'; // W63 (ACQ-25)
+import { germanHandler } from '../lang-details/german-handler.ts'; // W60
 import type { ModuleHandler } from './types.ts';
 
-export const MODULE_HANDLERS: ModuleHandler[] = [reviewsHandler, aiHandler, portabilityHandler, dictionariesHandler, audioHandler, knowledgeHandler, packsHandler, captureHandler, overlayHandler, onboardingHandler, ttsHandler, ocrHandler, subtitleMemoryHandler, miningHandler, ankiHandler, mangaHandler, readerMenuHandler, libraryHandler, depthHandler, e2eHandler];
+export const MODULE_HANDLERS: ModuleHandler[] = [reviewsHandler, aiHandler, portabilityHandler, dictionariesHandler, audioHandler, knowledgeHandler, packsHandler, captureHandler, overlayHandler, onboardingHandler, ttsHandler, ocrHandler, subtitleMemoryHandler, miningHandler, ankiHandler, mangaHandler, readerMenuHandler, libraryHandler, depthHandler, readyHandler, syncHandler, accountHandler, germanHandler, e2eHandler];

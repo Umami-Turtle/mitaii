@@ -28,7 +28,7 @@ export const mangaMore: Translation<typeof en> = {
   'mangaMore.again.hint': 'Seiten, die vor dem Download von manga-ocr gelesen wurden, werden damit neu gelesen. Von dir korrigierte Seiten bleiben, wie sie sind.',
 
   'mangaMore.side.label': 'Soundeffekte und Randnotizen',
-  'mangaMore.side.hint': 'Zeigt Text über der Zeichnung, weniger sicher gelesen und gestrichelt markiert. Nicht in Wortlisten.',
+  'mangaMore.side.hint': 'Zeigt Text über den Zeichnungen, mit gestrichelter Linie markiert. Gedruckte Geräuschwörter und Notizen werden weniger sicher gelesen; von Hand gezeichnete fehlen oft oder sind falsch. Nicht in den Wortlisten.',
   'mangaMore.side.title': 'Soundeffekt oder Randnotiz: weniger sicher gelesen',
 
   'mangaMore.import.language': 'Sprache der Seiten',

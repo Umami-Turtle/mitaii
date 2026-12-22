@@ -142,6 +142,13 @@ pub fn short_gloss(entry: &Entry, max_length: usize) -> String {
     if len <= max_length {
         return out;
     }
+    // W62: too long: what stands in brackets goes first ("to mark (symbols, shapes, …) on a surface, to write").
+    if let Some(short) = without_brackets(&out) {
+        if utf16_len(&short) as usize <= max_length {
+            return short;
+        }
+        out = short;
+    }
     // Cut to `max_length - 1` units and mark the cut.
     let mut cut = String::new();
     let mut units = 0;
@@ -157,6 +164,26 @@ pub fn short_gloss(entry: &Entry, max_length: usize) -> String {
 }
 
 pub const SHORT_GLOSS: usize = 80;
+
+/// `text` without its "(…)" parts; `None` when it has none or nothing else.
+fn without_brackets(text: &str) -> Option<String> {
+    let (mut out, mut depth) = (String::with_capacity(text.len()), 0u32);
+    for c in text.chars() {
+        match c {
+            '(' => {
+                depth += 1;
+                if depth == 1 && out.ends_with(' ') {
+                    out.pop();
+                }
+            }
+            ')' if depth > 0 => depth -= 1,
+            _ if depth == 0 => out.push(c),
+            _ => {}
+        }
+    }
+    let out = out.trim();
+    (depth == 0 && out.len() < text.len() && out.chars().any(char::is_alphanumeric)).then(|| out.to_owned())
+}
 
 /// Rewrites a source's own notation in a meaning into plain text (DICT-27).
 ///
@@ -306,6 +333,11 @@ pub struct PackManifest {
 /// Finds the entries listed under a written form, in ascending id order.
 pub trait Lookup {
     fn lookup(&self, key: &str) -> Vec<Rc<Entry>>;
+
+    /// W62: what the pack knows about its words' grammar, when it does.
+    fn grammar(&self) -> Option<&crate::grammar::Grammar> {
+        None
+    }
 }
 
 /// A dictionary held as plain entries in memory; used by tests and small
@@ -361,6 +393,11 @@ impl<'a> Found<'a> {
             .borrow_mut()
             .insert(key.to_owned(), entries.clone());
         entries
+    }
+
+    /// W62: the pack's grammar part.
+    pub fn grammar(&self) -> Option<&'a crate::grammar::Grammar> {
+        self.dict.grammar()
     }
 
     pub fn has(&self, key: &str) -> bool {
@@ -431,6 +468,11 @@ mod tests {
     #[test]
     fn short_gloss_cuts_one_long_gloss() {
         assert_eq!(short_gloss(&entry(&["abcdefghij"]), 6), "abcde…");
+        // Brackets go before words do, and only when it is too long.
+        let long = entry(&["to mark (letters (and the like)) on it, to write"]);
+        assert_eq!(short_gloss(&long, 30), "to mark on it, to write");
+        assert_eq!(short_gloss(&long, 80), "to mark (letters (and the like)) on it, to write");
+        assert_eq!(short_gloss(&entry(&["(only brackets)"]), 6), "(only…");
     }
 
     #[test]

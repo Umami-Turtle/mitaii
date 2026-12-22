@@ -5,6 +5,7 @@
  * manga-ocr can be removed again. A download stopped half-way goes on where it stopped.
  */
 import { Button } from '@ui-sdk/react/button';
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible';
 import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from '@ui-sdk/react/progress';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLocale } from '../../lib/i18n/index.ts';
@@ -116,11 +117,20 @@ export function ReaderModels({ onMessage }: { onMessage: (text: string, detail?:
   const t = useT();
   const [status, refresh] = useReaderStatus('ja');
   return (
-    <section className="models" aria-labelledby="models-heading">
-      <h2 id="models-heading">{t('mangaMore.models.heading')}</h2>
-      <p className="muted">{t('mangaMore.models.intro')}</p>
-      {status && <ModelRow which="reader" status={status} onChanged={() => void refresh()} onMessage={onMessage} />}
-      {status && <ModelRow which="better" status={status} onChanged={() => void refresh()} onMessage={onMessage} />}
+    <section className="models" aria-labelledby={status && 'models-heading'}>
+      {/* W65: open while there is something to get, one level down once the page reader is there. */}
+      {status && (
+        <Collapsible defaultOpen={!status.ready}>
+          <h2 id="models-heading">
+            <CollapsibleTrigger>{t('mangaMore.models.heading')}</CollapsibleTrigger>
+          </h2>
+          <CollapsiblePanel>
+            <p className="muted">{t('mangaMore.models.intro')}</p>
+            <ModelRow which="reader" status={status} onChanged={() => void refresh()} onMessage={onMessage} />
+            <ModelRow which="better" status={status} onChanged={() => void refresh()} onMessage={onMessage} />
+          </CollapsiblePanel>
+        </Collapsible>
+      )}
     </section>
   );
 }

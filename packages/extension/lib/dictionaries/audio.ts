@@ -28,7 +28,7 @@ export const COMMONS_ORIGINS = ['https://commons.wikimedia.org/*', 'https://uplo
 const API = 'https://commons.wikimedia.org/w/api.php';
 /** Wikimedia asks automated clients to name themselves (no personal details). */
 const HEADERS = { 'Api-User-Agent': 'mitaii browser extension (https://github.com/Umami-Turtle/mitaii)' };
-/** The regular-expression search is given this long before the plain one is tried. */
+/** Each question to Commons is given this long (the expression search then falls back to the plain one). */
 export const SEARCH_TIMEOUT_MS = 8000;
 
 /** ISO 639-3 codes Lingua Libre puts in file names. */
@@ -171,18 +171,18 @@ export function pickClips(lang: string, words: string[], pages: ApiPage[]): Audi
 
 // ------------------------------------------------------------------ requests
 
-async function api(params: Record<string, string>, fetchImpl: typeof fetch, timeoutMs?: number): Promise<ApiPage[]> {
+async function api(params: Record<string, string>, fetchImpl: typeof fetch, timeoutMs = SEARCH_TIMEOUT_MS): Promise<ApiPage[]> {
   const query = new URLSearchParams({ action: 'query', format: 'json', origin: '*', ...params });
-  const controller = timeoutMs ? new AbortController() : undefined;
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : undefined;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetchImpl(`${API}?${query}`, { headers: HEADERS, signal: controller?.signal });
+    const res = await fetchImpl(`${API}?${query}`, { headers: HEADERS, signal: controller.signal });
     if (!res.ok) throw new Error(`Wikimedia Commons answered ${res.status}`);
     const body = (await res.json()) as { error?: { info?: string }; query?: { pages?: Record<string, ApiPage> | ApiPage[] } };
     if (body.error) throw new Error(body.error.info ?? 'Wikimedia Commons could not search');
     return Object.values(body.query?.pages ?? {});
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
   }
 }
 
@@ -193,10 +193,10 @@ export async function searchCommons(lang: string, term: string, reading: string 
   const words = spellings(lang, term.trim(), reading?.trim());
   const query = searchQuery(lang, words);
   if (!query || !term.trim() || term.length > 80) return [];
-  const search = (gsrsearch: string, timeout?: number) => api({ generator: 'search', gsrnamespace: '6', gsrlimit: '50', gsrsearch, ...IMAGEINFO }, fetchImpl, timeout);
+  const search = (gsrsearch: string) => api({ generator: 'search', gsrnamespace: '6', gsrlimit: '50', gsrsearch, ...IMAGEINFO }, fetchImpl);
   let pages: ApiPage[];
   try {
-    pages = await search(query, SEARCH_TIMEOUT_MS);
+    pages = await search(query);
   } catch {
     // Too slow or refused: title words instead, the exact match checked here.
     const codes = ISO3[lang]!;

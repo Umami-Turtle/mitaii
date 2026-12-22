@@ -24,6 +24,7 @@
 use crate::dict::Entry;
 use crate::pack::DictionaryPack;
 use serde::Serialize;
+use std::cell::OnceCell;
 use std::collections::HashMap;
 
 /// Results returned when the caller asks for no number.
@@ -143,7 +144,14 @@ fn written_forms(lang: &str, query: &str) -> Vec<(String, How)> {
             if lang == "de" {
                 add(capitalize(&lower), How::Word);
             }
-            add(lower, How::Word);
+            add(lower.clone(), How::Word);
+            // W60 (LANG-26): "daß", "Strasse", "schoen" find today's spelling.
+            if lang == "de" && !lower.chars().any(is_wild) {
+                for (word, _) in crate::lang::de_words::spellings(&lower) {
+                    add(capitalize(&word), How::Word);
+                    add(word, How::Word);
+                }
+            }
         }
     }
     out
@@ -448,6 +456,56 @@ pub struct WordIndex {
     /// Hash of the headword per id - 1.
     headword: Vec<u32>,
     pinyin: Option<PinyinIndex>,
+    /// Built by the first pattern that starts with a wildcard.
+    keys: OnceCell<KeyText>,
+}
+
+/// W65 (DICT-32): every index key, one per line. A pattern that starts with a wildcard has no place to
+/// begin in the index, which then walks all of its keys byte by byte through the pattern; here only the
+/// lines holding the pattern's longest piece of plain text are tested.
+pub struct KeyText {
+    text: String,
+}
+
+impl KeyText {
+    pub fn build(pack: &DictionaryPack) -> Self {
+        let mut text = String::new();
+        pack.for_each_key(|key| {
+            // Special keys (a kanji's entry) start with a control character.
+            if key.first().is_some_and(|b| *b >= 0x20)
+                && let Ok(key) = std::str::from_utf8(key)
+            {
+                text.push_str(key);
+                text.push('\n');
+            }
+        });
+        text.shrink_to_fit();
+        Self { text }
+    }
+
+    pub fn size(&self) -> usize {
+        self.text.len()
+    }
+
+    /// The keys a pattern matches whose longest literal is `literal`, in byte order, at most `limit`.
+    pub fn for_each_match(&self, glob: &Glob, literal: &str, limit: usize, mut f: impl FnMut(&str)) {
+        let bytes = self.text.as_bytes();
+        let mut at = 0;
+        let mut read = 0;
+        while read < limit
+            && let Some(hit) = self.text[at..].find(literal)
+        {
+            let hit = at + hit;
+            let from = bytes[..hit].iter().rposition(|b| *b == b'\n').map_or(0, |n| n + 1);
+            let to = bytes[hit..].iter().position(|b| *b == b'\n').map_or(bytes.len(), |n| hit + n);
+            let key = &self.text[from..to];
+            if glob.matches(key) {
+                read += 1;
+                f(key);
+            }
+            at = (to + 1).min(bytes.len());
+        }
+    }
 }
 
 /// Entries that are never search results: kanji entries (DICT-04) are the
@@ -526,7 +584,7 @@ impl WordIndex {
             });
             p.text = text;
         }
-        Self { rank, headword, pinyin }
+        Self { rank, headword, pinyin, keys: OnceCell::new() }
     }
 
     fn rank(&self, id: u32) -> u32 {
@@ -860,7 +918,16 @@ pub fn search<'c>(
     for (form, how) in written_forms(lang, &query) {
         if wildcard {
             let Some(glob) = Glob::new(&form) else { continue };
-            pack.for_each_match(glob, MAX_KEYS, |key, ids| c.key_match(key, ids, TIER_EXACT, how));
+            // A pattern that starts with `*` is looked for in the text of all keys, by its longest piece of
+            // plain text; one that starts with a letter or `?` leaves most of the index out by itself.
+            let literal = form.split(is_wild).max_by_key(|l| l.len()).unwrap_or_default();
+            let endless = form.chars().take_while(|c| is_wild(*c)).any(|c| c == '*');
+            if endless && !literal.is_empty() {
+                let keys = words.keys.get_or_init(|| KeyText::build(pack));
+                keys.for_each_match(&glob, literal, MAX_KEYS, |key| c.key_match(key.as_bytes(), &pack.ids(key), TIER_EXACT, how));
+            } else {
+                pack.for_each_match(glob, MAX_KEYS, |key, ids| c.key_match(key, ids, TIER_EXACT, how));
+            }
         } else {
             let prefix = fst::Automaton::starts_with(fst::automaton::Str::new(&form));
             pack.for_each_match(prefix, MAX_KEYS, |key, ids| {
@@ -1005,6 +1072,23 @@ mod tests {
     }
 
     #[test]
+    fn patterns_that_start_with_a_wildcard_scan_the_keys() {
+        let keys = KeyText {
+            text: "たべもの\nたべる\n食べ食べる\n食べる\n飲食べ\n".into(),
+        };
+        let find = |pattern: &str, literal: &str, limit: usize| {
+            let mut out = Vec::new();
+            keys.for_each_match(&Glob::new(pattern).unwrap(), literal, limit, |k| out.push(k.to_owned()));
+            out
+        };
+        assert_eq!(find("*べる", "べる", 9), ["たべる", "食べ食べる", "食べる"]);
+        assert_eq!(find("?べる", "べる", 9), ["たべる", "食べる"]);
+        assert_eq!(find("*食べ", "食べ", 9), ["飲食べ"]);
+        assert_eq!(find("*食べ*", "食べ", 2), ["食べ食べる", "食べる"]);
+        assert!(find("*無い", "無い", 9).is_empty());
+    }
+
+    #[test]
     fn glob_walks_an_index() {
         use fst::{IntoStreamer, Streamer};
         let map = fst::Map::from_iter([("たべもの", 1), ("たべる", 2), ("たる", 3), ("のむ", 4)]).unwrap();
@@ -1020,6 +1104,10 @@ mod tests {
     fn forms_per_language() {
         let forms = |lang: &str, q: &str| written_forms(lang, q).into_iter().map(|(f, _)| f).collect::<Vec<_>>();
         assert_eq!(forms("de", "hund"), ["hund", "Hund"]);
+        // W60 (LANG-26): older and Swiss spellings, and umlauts written out.
+        assert_eq!(forms("de", "daß"), ["daß", "Daß", "Dass", "dass"]);
+        assert!(forms("de", "strasse").contains(&"Straße".to_owned()));
+        assert!(forms("de", "schoen").contains(&"schön".to_owned()));
         assert_eq!(forms("ja", "taberu"), ["taberu", "たべる", "タベル"]);
         assert_eq!(forms("ja", "コーヒー"), ["コーヒー", "こーひー"]);
         assert_eq!(forms("zh", "你好"), ["你好"]);

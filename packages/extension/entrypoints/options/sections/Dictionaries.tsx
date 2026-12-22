@@ -12,7 +12,7 @@ import { Progress, ProgressIndicator, ProgressTrack } from '@ui-sdk/react/progre
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { importZipFile, type ImportProgress } from '../../../lib/dictionaries/importer.ts';
+import { importFiles, type ImportProgress } from '../../../lib/dictionaries/importer.ts';
 import {
   DEFAULT_DICTIONARY_SETTINGS,
   loadDictionarySettings,
@@ -123,16 +123,17 @@ export function DictionariesSection() {
   const packLangs = usePackLanguages(langs); // W47: no "Built-in dictionary" row for a language without its pack
   const languageOptions = [...new Set([...LANGUAGES.map((l) => l.code), ...langs])];
 
-  async function onFile(file: File) {
+  async function onFiles(files: File[]) {
+    const name = (files.find((f) => /\.(zip|ifo|dsl)$/i.test(f.name)) ?? files[0]!).name;
     const controller = new AbortController();
     abort.current = controller;
-    setState({ phase: 'running', progress: { done: 0, total: 1, rows: 0 }, name: file.name });
+    setState({ phase: 'running', progress: { done: 0, total: 1, rows: 0 }, name });
     try {
-      const info = await importZipFile(file, {
+      const info = await importFiles(files, {
         lang: importLang === AUTO ? undefined : importLang,
         fallbackLang: targetLang,
         signal: controller.signal,
-        onProgress: (progress) => setState({ phase: 'running', progress, name: file.name }),
+        onProgress: (progress) => setState({ phase: 'running', progress, name }),
       });
       setState({ phase: 'done', message: t('dictSettings.imported', { title: info.title, kinds: kinds(info) || t('dictSettings.empty') }) });
     } catch (error) {
@@ -246,6 +247,8 @@ export function DictionariesSection() {
 
       <h3>{t('dictSettings.importTitle')}</h3>
       <p className="section-note">{t('dictSettings.importNote')}</p>
+      {/* W65 (DICT-06) */}
+      <p className="section-note">{t('readMore.dictFormat.note')}</p>
       <Field className="setting-row">
         <FieldLabel>{t('dictSettings.importLanguage')}</FieldLabel>
         <Select value={importLang} onValueChange={(v) => v && setImportLang(String(v))}>
@@ -277,7 +280,7 @@ export function DictionariesSection() {
           </Button>
         </div>
       ) : (
-        <FileInput accept=".zip,application/zip" onValueChange={(files) => files[0] && void onFile(files[0])}>
+        <FileInput multiple accept=".zip,application/zip,.ifo,.idx,.dict,.dz,.gz,.syn,.dsl" onValueChange={(files) => files.length > 0 && void onFiles([...files])}>
           <FileInputDropzone className="drop">
             <span>{t('dictSettings.drop')}</span> <FileInputTrigger>{t('dictSettings.choose')}</FileInputTrigger>
           </FileInputDropzone>

@@ -1,4 +1,4 @@
-import { alignToReference, applyAlignment, classifyTokens, parseYouTubeJson3, type KnowledgeState } from '@mitaii/engine';
+import { alignToReference, applyAlignment, classifyTokens, parseYouTubeJson3, type KnowledgeState, type ReadingHint } from '@mitaii/engine';
 import { switchToNext } from '../lib/language-switch.ts'; // W56 (LANG-12)
 import { loadDueCounts } from '../lib/review/badge.ts'; // W56
 import { browser, type Browser } from 'wxt/browser';
@@ -20,8 +20,8 @@ import { startReaderMenu } from '../lib/reader/context-menu.ts'; // W52 (READ-20
 import { afterLookup, startKnowledgeUpkeep } from '../lib/knowledge/upkeep.ts'; // W54
 import { dueKeysIn, nudgeForExposure } from '../lib/knowledge/due.ts'; // W54 (SRS-15, SRS-17)
 
-async function analyze(lang: string, lines: string[]): Promise<AnalyzeResult> {
-  const tokens = await analyzeLines(lang, lines);
+async function analyze(lang: string, lines: string[], readings?: ReadingHint[][]): Promise<AnalyzeResult> {
+  const tokens = await analyzeLines(lang, lines, readings);
 
   const keys = new Set<string>();
   for (const t of tokens.flat()) if (t.itemKey) keys.add(t.itemKey);
@@ -43,7 +43,7 @@ async function analyze(lang: string, lines: string[]): Promise<AnalyzeResult> {
 async function handle(request: Request, sender: Browser.runtime.MessageSender): Promise<Responses[Request['type']]> {
   switch (request.type) {
     case 'analyze':
-      return analyze(request.lang, request.lines);
+      return analyze(request.lang, request.lines, request.readings);
     case 'entries':
       return entriesById(request.lang, request.ids);
     case 'event':

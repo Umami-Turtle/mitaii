@@ -5,6 +5,7 @@
  */
 import { AlertDialog, AlertDialogBackdrop, AlertDialogClose, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from '@ui-sdk/react/alert-dialog';
 import { Button } from '@ui-sdk/react/button';
+import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox';
 import { Field, FieldLabel } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select';
@@ -12,9 +13,14 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { bilibiliMomentUrl } from '../../lib/adapters/bilibili-urls.ts';
 import { clearLookups, deleteLookup, filterLookups, listLookups, momentUrl, wordRanges, type LookupRecord } from '../../lib/dictionaries/history.ts';
+import { lookupsCsv, lookupsToCards, onePerWord } from '../../lib/dictionaries/history-out.ts';
+import type { DictionarySearch } from '../../lib/dictionaries/search.ts';
 import { formatDate, languageName } from '../../lib/i18n/format.ts';
 import { useT } from '../../lib/i18n/react.tsx';
 import { localMomentUrl } from '../../lib/local-video/source.ts';
+import { callModule } from '../../lib/modules/types.ts';
+import { download } from '../../lib/portability/ui/common.tsx';
+import { send, type MineUndo } from '../../lib/protocol.ts';
 
 const ALL = 'all';
 
@@ -55,6 +61,10 @@ export function HistoryView({ lang, onLookUp }: { lang: string; onLookUp: (lang:
   const [langFilter, setLangFilter] = useState<string>(lang);
   const [confirming, setConfirming] = useState(false);
   const [status, setStatus] = useState('');
+  // DICT-33: choosing several lookups; undefined while the list is only read.
+  const [chosen, setChosen] = useState<ReadonlySet<number>>();
+  const [busy, setBusy] = useState(false);
+  const [made, setMade] = useState<{ text: string; undo: unknown[] }>();
 
   const load = () =>
     listLookups().then(
@@ -79,6 +89,34 @@ export function HistoryView({ lang, onLookUp }: { lang: string; onLookUp: (lang:
     await clearLookups(langFilter === ALL ? undefined : langFilter);
     setStatus(t('dictPage.history.cleared'));
     await load();
+  };
+
+  const picked = shown.filter((r) => r.id !== undefined && chosen?.has(r.id));
+  const words = onePerWord(picked).length;
+  const save = () => {
+    const col = (name: string) => t(`readMore.lookups.col.${name}` as 'readMore.lookups.col.word');
+    const csv = lookupsCsv(shown, [col('word'), col('form'), col('reading'), col('sentence'), col('title'), col('address'), col('moment'), col('language'), col('date')]);
+    download(csv, `mitaii-${t('readMore.lookups.file')}-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
+  };
+  const makeCards = async () => {
+    setBusy(true);
+    try {
+      const result = await lookupsToCards(picked, {
+        search: (l, word) => callModule<DictionarySearch>({ type: 'dict:search', lang: l, query: word, limit: 20 }).then((r) => r.hits),
+        mine: (card) => send({ type: 'mine', card }),
+      });
+      const there = result.there ? ` ${t('readMore.lookups.cardsThere', { count: result.there })}` : '';
+      setMade({ text: t('readMore.lookups.cardsMade', { count: result.made }) + there, undo: result.undo });
+      setChosen(undefined);
+    } catch (e) {
+      setMade({ text: t('dictPage.actionFailed', { error: e instanceof Error ? e.message : String(e) }), undo: [] });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const takeBack = async () => {
+    for (const undo of made?.undo ?? []) await send({ type: 'unmine', undo: undo as MineUndo });
+    setMade({ text: t('readMore.lookups.cardsUndone'), undo: [] });
   };
 
   if (!records) return null;
@@ -110,15 +148,63 @@ export function HistoryView({ lang, onLookUp }: { lang: string; onLookUp: (lang:
               {t('dictPage.history.clear')}
             </Button>
           </div>
-          <p className="muted history-count">
-            {t('dictPage.history.count', { count: shown.length })} · {t('dictPage.history.since')}
-          </p>
+          <div className="history-line">
+            <p className="muted history-count">
+              {t('dictPage.history.count', { count: shown.length })} · {t('dictPage.history.since')}
+            </p>
+            {shown.length > 0 && !chosen && (
+              <span className="history-out">
+                <Button data-variant="ghost" onClick={() => (setMade(undefined), setChosen(new Set()))}>
+                  {t('readMore.lookups.choose')}
+                </Button>
+                <Button data-variant="ghost" onClick={save}>
+                  {t('readMore.lookups.csv')}
+                </Button>
+              </span>
+            )}
+          </div>
+          {chosen && shown.length > 0 && (
+            <div className="history-choosing" role="group" aria-label={t('readMore.lookups.choose')}>
+              <Button data-variant="solid" disabled={busy || words === 0} focusableWhenDisabled onClick={() => void makeCards()}>
+                {t('readMore.lookups.cards', { count: words })}
+              </Button>
+              <Button disabled={busy} onClick={() => setChosen(picked.length === shown.length ? new Set() : new Set(shown.flatMap((r) => (r.id === undefined ? [] : [r.id]))))}>
+                {picked.length === shown.length ? t('readMore.lookups.none') : t('readMore.lookups.all', { count: shown.length })}
+              </Button>
+              <Button data-variant="ghost" disabled={busy} onClick={() => setChosen(undefined)}>
+                {t('readMore.lookups.cancel')}
+              </Button>
+            </div>
+          )}
+          {made && (
+            <p className="history-made" role="status">
+              {made.text}
+              {made.undo.length > 0 && (
+                <Button data-variant="ghost" onClick={() => void takeBack()}>
+                  {t('readMore.lookups.undo')}
+                </Button>
+              )}
+            </p>
+          )}
           {shown.length === 0 ? (
             <p className="muted">{t('dictPage.history.noMatch')}</p>
           ) : (
             <ol className="lookup-list" aria-label={t('dictPage.history.list')}>
               {shown.map((r) => (
-                <LookupItem key={r.id} record={r} onLookUp={() => onLookUp(r.lang, r.word)} onDelete={() => void remove(r)} />
+                <LookupItem
+                  key={r.id}
+                  record={r}
+                  {...(chosen &&
+                    r.id !== undefined && {
+                      chosen: chosen.has(r.id),
+                      onChoose: (on: boolean) => {
+                        const next = new Set(chosen);
+                        if (on) next.add(r.id!);
+                        else next.delete(r.id!);
+                        setChosen(next);
+                      },
+                    })}
+                  onLookUp={() => onLookUp(r.lang, r.word)} onDelete={() => void remove(r)} />
               ))}
             </ol>
           )}
@@ -152,7 +238,7 @@ export function HistoryView({ lang, onLookUp }: { lang: string; onLookUp: (lang:
   );
 }
 
-function LookupItem({ record, onLookUp, onDelete }: { record: LookupRecord; onLookUp: () => void; onDelete: () => void }) {
+function LookupItem({ record, chosen, onChoose, onLookUp, onDelete }: { record: LookupRecord; chosen?: boolean; onChoose?: (on: boolean) => void; onLookUp: () => void; onDelete: () => void }) {
   const t = useT();
   const host = (() => {
     try {
@@ -168,6 +254,11 @@ function LookupItem({ record, onLookUp, onDelete }: { record: LookupRecord; onLo
   return (
     <li className="lookup" data-lang={record.lang}>
       <div className="lookup-head">
+        {onChoose && (
+          <Checkbox checked={!!chosen} onCheckedChange={(on) => onChoose(on === true)} aria-label={t('readMore.lookups.chooseWord', { word: record.word })}>
+            <CheckboxIndicator />
+          </Checkbox>
+        )}
         <span className="lookup-word" lang={record.lang}>
           {record.word}
         </span>

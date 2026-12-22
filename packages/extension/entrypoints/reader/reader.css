@@ -11,15 +11,42 @@
 .reader-start h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ui-muted-foreground); margin-bottom: 8px; }
 .reader-start form { display: flex; flex-direction: column; gap: 10px; }
 .reader-start .paste { min-height: 7em; }
+.scan-question { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+.scan-question [data-slot="select-trigger"] { max-width: 260px; }
+.reader-start .scan-question h2 { font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--ui-foreground); margin: 0; overflow-wrap: anywhere; }
+.picture-chapter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 14px; }
 .library ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.feeds { display: flex; flex-direction: column; gap: 10px; }
+.reader-start .feeds h2 { text-transform: none; letter-spacing: 0; margin: 0; }
+.feeds [data-slot="collapsible-panel"] { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
+.feeds [data-slot="collapsible-panel"][hidden] { display: none; }
+.feeds ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.feeds-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.feeds-bar [data-slot="select-trigger"] { margin-left: auto; }
+.feed-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .doc { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); flex-wrap: wrap; }
 .doc-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
 .doc-title { font-weight: 600; overflow-wrap: anywhere; }
 .doc .confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* The drop area (ui-sdk gives it no look of its own): nothing until a file is dragged over the window,
+   then the whole window. */
+[data-slot="file-input"]:has(> [data-variant="overlay"]) { display: contents; }
+[data-slot="file-input-dropzone"][data-variant="overlay"] { display: none; }
+[data-slot="file-input-dropzone"][data-variant="overlay"][data-dragging] { position: fixed; inset: 12px; z-index: 50; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--accent-new); border-radius: 12px; background: color-mix(in srgb, var(--ui-background) 88%, transparent); }
 [data-slot="file-input-dropzone"][data-variant="overlay"] p { font-size: 18px; }
 
 /* ---------------------------------------------------------------- reading screen */
 .reader { box-sizing: border-box; height: 100vh; display: flex; flex-direction: column; background: var(--r-bg); color: var(--r-ink); }
+/* W65: in a short window with its panels open the page grows past the window: the reader's own colour
+   goes behind all of it, and the text keeps some lines of height. */
+@media (max-height: 640px) {
+  .reader { height: auto; min-height: 100vh; }
+  .reader .reader-stage { flex: 1 0 auto; height: max(240px, calc(100vh - 170px)); }
+}
+/* In a taller one the open panels scroll by themselves, so the text always keeps about half of the window. */
+@media (min-height: 641px) {
+  .reader .reader-tools { max-height: 45vh; overflow-y: auto; flex: none; }
+}
 .reader.theme-dark { color-scheme: dark; }
 .reader.theme-light, .reader.theme-sepia { color-scheme: light; }
 /* ui-sdk's colours are light-dark() pairs resolved where they are declared (the root, which follows
@@ -87,9 +114,30 @@
 .reader-content [data-missing-picture] { color: var(--r-soft); font-style: italic; }
 .reader-content table { border-collapse: collapse; }
 .reader-content :is(td, th) { border: 1px solid color-mix(in srgb, var(--r-ink) 20%, transparent); padding: 0.2em 0.5em; }
-.reader-content rt { font-size: 0.5em; }
+.reader-content rt { font-size: 0.5em; user-select: none; -webkit-user-select: none; } /* Copied text is the text, without the readings. */
 /* Paragraphs far off screen are not laid out until they come near: long texts open and scroll fast. */
 .reader-content .rblock { content-visibility: auto; contain-intrinsic-size: auto 3em; }
+
+/* W65 (READ-14): the translation, inside its paragraph: under it, or in a second column beside it. */
+.reader-content .parallel {
+  display: block;
+  margin-block: 0.35em 0;
+  color: var(--r-soft);
+  font-size: 0.86em;
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.5;
+  text-indent: 0;
+  white-space: pre-line;
+  cursor: pointer;
+}
+.reader-content .parallel.veiled { filter: blur(0.32em); user-select: none; }
+.reader-content.with-beside { max-inline-size: calc(var(--r-measure, 36em) * 1.9); }
+.reader-content.with-beside .rblock:not(td, th) { display: flow-root; padding-inline-end: 52%; }
+.reader-content.with-beside li.rblock { display: list-item; }
+.reader-content.with-beside .rblock:not(td, th) > .parallel { float: inline-end; inline-size: 100%; margin-block: 0; margin-inline-end: -108.33%; }
+/* (sizes are set on the paragraph's own font size: a heading's translation is not as large) */
+.reader-content :is(h1, h2, h3, h4) > .parallel { font-size: 0.65em; }
 
 /* Vertical text (READ-05): top-to-bottom columns, right to left. The scroller itself is vertical, so the
    text starts at its right edge and scrolls sideways; "line length" becomes the height of a column. */
@@ -215,6 +263,19 @@
 .reader-tools [data-slot="collapsible-panel"] { order: 10; flex: 1 0 100%; }
 .reader-tools .look-grid { padding: 10px 0; }
 .reader-totals { margin: 0 0 8px; }
+/* W65: the panels' parts keep a distance from each other. */
+.tool-panel { display: flex; flex-direction: column; gap: 10px; padding-block: 4px 8px; }
+.tool-panel > * { margin-block: 0; min-width: 0; }
+.tool-panel > h2 { margin-top: 6px; }
+.tool-panel > button { align-self: flex-start; }
+.tool-panel .row-buttons > [data-slot="file-input"] { width: auto; }
+.reader-tools .parallel-look { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 32px; }
+.parallel-look > [data-slot="field"] { width: auto; flex: 0 1 auto; }
+.parallel-look > .setting { max-width: 380px; }
+/* W65: preparing with AI help (lib/ai/PrepareText.tsx) */
+.ai-prepare { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ai-prepare > [role="status"] { display: flex; flex-direction: column; gap: 3px; }
+.ai-prepare > [data-slot="progress"] { width: min(100%, 360px); }
 .mark-head { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mark .quote { margin: 0; padding-inline-start: 8px; border-inline-start: 4px solid color-mix(in srgb, var(--r-ink) 25%, transparent); overflow-wrap: anywhere; }
 .mark .quote.yellow { border-color: #f5d800; }

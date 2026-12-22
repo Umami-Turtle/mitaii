@@ -1,0 +1,301 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+7078822	marafon	Работы у меня не было.	Работы{работа/noun/gen.sg} у{/prep} меня{я/pron/gen} не{/particle} было{быть/verb/pst.sg.n}
+12449223	marafon	Да здравствует здоровая, правильная, истинная демократия!	Да{да/particle} здравствует{здравствовать/verb/prs.3s} здоровая{здоровый/adj/nom.f} правильная{правильный/adj/nom.f} истинная{истинный/adj/nom.f} демократия{/noun/nom.sg}
+5901141	Wezel	Подожди, пока они не откроют огонь.	Подожди{подождать/verb/imp.2s} пока{/conj} они{/pron/nom} не{/particle} откроют{открыть/verb/fut.3p} огонь{/noun/nom.sg}
+12207041	ZegPhig	Ударение может изменить значение слова или предложения.	Ударение{ударение/noun/nom.sg} может{мочь/verb/prs.3s} изменить{/verb/inf} значение{/noun/nom.sg} слова{слово/noun/nom.pl} или{/conj} предложения{предложение/noun/gen.sg}
+9080844	marafon	Можете забрать. Они мне больше не нужны.	Можете{мочь/verb/prs.2p} забрать{/verb/inf} Они{они/pron/nom} мне{я/pron/dat} больше{/adv} не{/particle} нужны{нужный/adj/pl.short}
+2813356	marafon	Я вчера с ним разговаривал.	Я{я/pron/nom} вчера{/adv} с{/prep} ним{он/pron/ins.sg.mn} разговаривал{разговаривать/verb/pst.sg.m}
+9854490	Ivanovb	Я решил перебираться в Москву на постоянное место жительства.	Я{я/pron/nom} решил{решить/verb/pst.sg.m} перебираться{перебирать/verb/pass} в{/prep} Москву{Москва/name/acc.sg} на{/prep} постоянное{постоянный/adj/acc.n} место{/noun/acc.sg} жительства{жительство/noun/gen.sg}
+6323770	marafon	Мы же взрослые люди.	Мы{мы/pron/nom} же{/particle} взрослые{взрослый/adj/nom.pl} люди{человек/noun/nom.pl}
+7074214	marafon	Куда поехали твои друзья?	Куда{куда/adv} поехали{поехать/verb/pst.pl} твои{твой/pron/nom.pl} друзья{друг/noun/nom.pl}
+6399267	odexed	Никто мне не ответил.	Никто{никто/pron/nom} мне{я/pron/dat} не{/particle} ответил{ответить/verb/pst.sg.m}
+5115291	odexed	Когда наши пальцы соприкоснулись, по моему телу пробежал озноб.	Когда{когда/conj} наши{наш/pron/nom.pl} пальцы{палец/noun/nom.pl} соприкоснулись{соприкоснуться/verb/pst.pl} по{/prep} моему{мой/pron/dat.mn} телу{тело/noun/dat.sg} пробежал{пробежать/verb/pst.sg.m} озноб{/noun/nom.sg}
+6887595	marafon	Есть ли на Марсе живые существа?	Есть{быть/verb/prs.3s} ли{/particle} на{/prep} Марсе{Марс/name/prp.sg} живые{живой/adj/nom.pl} существа{существо/noun/nom.pl}
+2553057	odexed	Я исправил твои ошибки.	Я{я/pron/nom} исправил{исправить/verb/pst.sg.m} твои{твой/pron/nom.pl} ошибки{ошибка/noun/nom.pl}
+4826823	odexed	Ты хочешь её?	Ты{ты/pron/nom} хочешь{хотеть/verb/prs.2s} её{/pron}
+6686730	marafon	Мне его отпустить?	Мне{я/pron/dat} его{/pron} отпустить{/verb/inf}
+10619194	marafon	Подростковый возраст - испытание для родителей.	Подростковый{подростковый/adj/nom.m} возраст{/noun/nom.sg} испытание{/noun/nom.sg} для{/prep} родителей{родитель/noun/gen.pl}
+5259997	odexed	Сколько там спасательных шлюпок?	Сколько{сколько/adv} там{/adv} спасательных{спасательный/adj/gen.pl} шлюпок{шлюпка/noun/gen.pl}
+4189409	odexed	Угадай, кто мне написал.	Угадай{угадать/verb/imp.2s} кто{/pron/nom.sg} мне{я/pron/dat} написал{написать/verb/pst.sg.m}
+1707553	marafon	Сегодня она чувствует себя намного лучше, чем вчера.	Сегодня{сегодня/adv} она{/pron/nom.sg.f} чувствует{чувствовать/verb/prs.3s} себя{/pron/acc} намного{/adv} лучше{хороший/adj/cmp} чем{/conj} вчера{/adv}
+4886826	marafon	Все ваши проблемы были решены.	Все{всё/pron/nom.sg} ваши{ваш/pron/nom.pl} проблемы{проблема/noun/nom.pl} были{быть/verb/pst.pl} решены{решённый/adj/pl.short}
+2649357	Olya	Ты был занят?	Ты{ты/pron/nom} был{быть/verb/pst.sg.m} занят{занятый/adj/m.short}
+13062472	marafon	Читатели этой книги считают себя культурными людьми.	Читатели{читатель/noun/nom.pl} этой{этот/det/gen.dat.ins.prp.sg.f} книги{книга/noun/gen.sg} считают{считать/verb/prs.3p} себя{/pron/acc} культурными{культурный/adj/ins.pl} людьми{человек/noun/ins.pl}
+7841899	odexed	Они уже должны быть здесь.	Они{они/pron/nom} уже{/adv} должны{должен/adj/pl.short} быть{/verb/inf} здесь{/adv}
+2827287	marafon	Ты сегодня сам не свой.	Ты{ты/pron/nom} сегодня{/adv} сам{/pron/nom.m} не{/particle} свой{/pron/nom.m}
+6477503	marafon	Следите за пленным.	Следите{следить/verb/prs.2p} за{/prep} пленным{пленный/adj/ins.mn}
+10645234	marafon	Слово не только лечит, но и калечит.	Слово{слово/noun/nom.sg} не{/particle} только{/adv} лечит{лечить/verb/prs.3s} но{/conj} и{/particle} калечит{калечить/verb/prs.3s}
+7675210	odexed	Здесь поблизости есть АЗС?	Здесь{здесь/adv} поблизости{/adv} есть{быть/verb/prs.3s} АЗС{/noun}
+669035	Aleksej	О чём идёт речь?	О{о/prep} чём{что/pron/prp.sg} идёт{идти/verb/prs.3s} речь{/noun/nom.sg}
+3747742	marafon	Мы должны им помочь.	Мы{мы/pron/nom} должны{должен/adj/pl.short} им{они/pron/dat} помочь{/verb/inf}
+8199670	marafon	Ищи, кому выгодно.	Ищи{искать/verb/imp.2s} кому{кто/pron/dat.sg} выгодно{/adv}
+13564292	Ooneykcall	Немецкий юмор не шутка.	Немецкий{немецкий/adj/nom.m} юмор{/noun/nom.sg} не{/particle} шутка{/noun/nom.sg}
+5914476	odexed	Я тренируюсь перед летним марафоном.	Я{я/pron/nom} тренируюсь{тренироваться/verb/prs.1s} перед{/prep} летним{летний/adj/ins.mn} марафоном{марафон/noun/ins.sg}
+12318904	marafon	Город утопает в снегу.	Город{город/noun/nom.sg} утопает{утопать/verb/prs.3s} в{/prep} снегу{снег/noun/loc.sg}
+4809661	odexed	Ты ждёшь его?	Ты{ты/pron/nom} ждёшь{ждать/verb/prs.2s} его{/pron}
+3874908	marafon	Нам надо быть очень осторожными.	Нам{мы/pron/dat} надо{/adj} быть{/verb/inf} очень{/adv} осторожными{осторожный/adj/ins.pl}
+13020023	marafon	Он преподаватель русского.	Он{он/pron/nom.sg.m} преподаватель{/noun/nom.sg} русского{русский/adj/acc.m.an}
+9946892	Ooneykcall	Он купил мини-холодильник в свою комнату в общежитии.	Он{он/pron/nom.sg.m} купил{купить/verb/pst.sg.m} мини{} холодильник{/noun/nom.sg} в{/prep} свою{свой/pron/acc.f} комнату{комната/noun/acc.sg} в{/prep} общежитии{общежитие/noun/prp.sg}
+14142378	marafon	Смотри, как бы Вам самой это боком не вышло.	Смотри{смотреть/verb/imp.2s} как{/conj} бы{/particle} Вам{вы/pron/dat} самой{сам/pron/gen.f} это{/pron/nom.sg} боком{бок/noun/ins.sg} не{/particle} вышло{выйти/verb/pst.sg.n}
+9872155	ZegPhig	Давайте обсудим все детали с глазу на глаз.	Давайте{давайте/particle} обсудим{обсудить/verb/fut.1p} все{весь/det/pl} детали{деталь/noun/gen.sg} с{/prep} глазу{глаз/noun/dat.sg} на{/prep} глаз{/noun/acc.sg}
+11747712	marafon	Главное - не встречаться с ним взглядом.	Главное{главное/noun/nom.sg} не{/particle} встречаться{/verb/inf} с{/prep} ним{он/pron/ins.sg.mn} взглядом{взгляд/noun/ins.sg}
+5687950	marafon	Как ты сказал?	Как{как/conj} ты{/pron/nom} сказал{сказать/verb/pst.sg.m}
+5915095	marafon	Я ещё не умею писать.	Я{я/pron/nom} ещё{/adv} не{/particle} умею{уметь/verb/prs.1s} писать{/verb/inf}
+10305015	marafon	У него есть два.	У{у/prep} него{он/pron/gen.acc} есть{быть/verb/prs.3s} два{/num/nom.mn}
+6682867	marafon	Родители разрешают тебе есть сладости?	Родители{родитель/noun/nom.pl} разрешают{разрешать/verb/prs.3p} тебе{ты/pron/dat} есть{быть/verb/prs.3s} сладости{сладость/noun/gen.sg}
+2627002	Olya	Я буду осторожна с детьми.	Я{я/pron/nom} буду{быть/verb/fut.1s} осторожна{осторожный/adj/f.short} с{/prep} детьми{ребёнок/noun/ins.pl}
+10640127	marafon	Полицейский регулирует уличное движение.	Полицейский{полицейский/noun/nom.sg} регулирует{регулировать/verb/prs.3s} уличное{уличный/adj/nom.n} движение{/noun/nom.sg}
+4741010	sharptoothed	Я вижу, ты в настроении.	Я{я/pron/nom} вижу{видеть/verb/prs.1s} ты{/pron/nom} в{/prep} настроении{настроение/noun/prp.sg}
+13085878	marafon	Довольный, он начинает петь.	Довольный{довольный/adj/nom.m} он{/pron/nom.sg.m} начинает{начинать/verb/prs.3s} петь{/verb/inf}
+5556192	marafon	Мне надо было кое-чего сделать.	Мне{я/pron/dat} надо{/adj} было{быть/verb/pst.sg.n} кое{кой/det/nom.n} чего{что/pron/gen.sg} сделать{/verb/inf}
+13881179	marafon	В деревне осталось всего двадцать человек.	В{в/prep} деревне{деревня/noun/prp.sg} осталось{остаться/verb/pst.sg.n} всего{всё/pron/gen.sg} двадцать{/num/nom.sg} человек{/noun/nom.sg}
+12024691	Ooneykcall	Одна минута составляет шестьдесят секунд.	Одна{один/num/nom.f} минута{/noun/nom.sg} составляет{составлять/verb/prs.3s} шестьдесят{/num/nom} секунд{секунда/noun/gen.pl}
+3577903	marafon	Я потерял память.	Я{я/pron/nom} потерял{потерять/verb/pst.sg.m} память{/noun/nom.sg}
+7250906	marafon	Бросьте мяч им.	Бросьте{бросить/verb/imp.2p} мяч{/noun/nom.sg} им{они/pron/dat}
+1560466	ABChessel	Я не говорю по-казахски.	Я{я/pron/nom} не{/particle} говорю{говорить/verb/prs.1s} по{/prep} казахски{}
+8941006	marafon	Я сегодня пришёл в школу вовремя.	Я{я/pron/nom} сегодня{/adv} пришёл{прийти/verb/pst.sg.m} в{/prep} школу{школа/noun/acc.sg} вовремя{/adv}
+8981237	ZegPhig	Где ваши манеры?	Где{где/adv} ваши{ваш/pron/nom.pl} манеры{манера/noun/nom.pl}
+8832312	marafon	Ему просто нужно расслабиться.	Ему{он/pron/dat.sg.mn} просто{/adv} нужно{нужный/adj/n.short} расслабиться{/verb/inf}
+2357303	marafon	Она отложила деньги на чёрный день.	Она{она/pron/nom.sg.f} отложила{отложить/verb/pst.sg.f} деньги{/noun/nom.pl} на{/prep} чёрный{/adj/acc.m.in} день{/noun/acc.sg}
+8176166	marafon	Вам нелегко придётся в жизни.	Вам{вы/pron/dat} нелегко{/adv} придётся{прийтись/verb/fut.3s} в{/prep} жизни{жизнь/noun/prp.sg}
+8667654	marafon	Он был злой.	Он{он/pron/nom.sg.m} был{быть/verb/pst.sg.m} злой{/adj/nom.m}
+7965671	odexed	Как давно мы дружим?	Как{как/conj} давно{/adv} мы{/pron/nom} дружим{дружить/verb/prs.1p}
+7250688	marafon	Пойдите попросите у них прощения.	Пойдите{пойти/verb/imp.2p} попросите{попросить/verb/imp.2p} у{/prep} них{они/pron/gen} прощения{прощение/noun/gen.sg}
+5176482	marafon	Они знают, что это её долг.	Они{они/pron/nom} знают{знать/verb/prs.3p} что{/conj} это{/pron/nom.sg} её{/pron} долг{/noun/nom.sg}
+12239333	Serg_K1ng	Правда, что Алжир экспортирует газ в Италию со скидкой?	Правда{правда/noun/nom.sg} что{/conj} Алжир{/name/nom.sg} экспортирует{экспортировать/verb/prs.3s} газ{/noun/nom.sg} в{/prep} Италию{Италия/name/acc.sg} со{с/prep} скидкой{скидка/noun/ins.sg}
+4021855	marafon	С ней кто-нибудь поговорил?	С{с/prep} ней{она/pron/ins.sg.f} кто{/pron/nom.sg} нибудь{} поговорил{поговорить/verb/pst.sg.m}
+6366920	marafon	Я жду, чтобы все ушли.	Я{я/pron/nom} жду{ждать/verb/prs.1s} чтобы{/conj} все{всё/pron/nom.sg} ушли{уйти/verb/pst.pl}
+8843491	marafon	У меня даже телефона нет.	У{у/prep} меня{я/pron/gen} даже{/adv} телефона{телефон/noun/gen.sg} нет{/particle}
+12884562	marafon	Это тебе понадобится.	Это{это/pron/nom.sg} тебе{ты/pron/dat} понадобится{понадобиться/verb/fut.3s}
+567756	V_Zmoova	Я желаю тебе, чтобы все это поскорее благополучно закончилось.	Я{я/pron/nom} желаю{желать/verb/prs.1s} тебе{ты/pron/dat} чтобы{/conj} все{всё/pron/nom.sg} это{/pron/nom.sg} поскорее{скорее/adv} благополучно{/adv} закончилось{закончиться/verb/pst.sg.n}
+7484640	marafon	Я, пожалуй, лучше поеду с ним.	Я{я/pron/nom} пожалуй{/adv} лучше{хорошо/adv/cmp} поеду{поехать/verb/fut.1s} с{/prep} ним{он/pron/ins.sg.mn}
+5408161	odexed	Было много других.	Было{быть/verb/pst.sg.n} много{/adv} других{другой/det/acc.pl.an}
+10466411	marafon	Это не принципиальный вопрос.	Это{это/pron/nom.sg} не{/particle} принципиальный{/adj/nom.m} вопрос{/noun/nom.sg}
+2264014	sharptoothed	До школы десять минут пешком.	До{до/prep} школы{школа/noun/gen.sg} десять{/num/nom.sg} минут{минута/noun/gen.pl} пешком{/adv}
+3496216	corvard	Вижу возможного противника.	Вижу{видеть/verb/prs.1s} возможного{возможный/adj/acc.m.an} противника{противник/noun/acc.sg}
+14150151	marafon	Не бывает такого, чтобы диалог вообще не был возможен.	Не{не/particle} бывает{бывать/verb/prs.3s} такого{такой/det/gen.sg.mn} чтобы{/conj} диалог{/noun/nom.sg} вообще{/adv} не{/particle} был{быть/verb/pst.sg.m} возможен{возможный/adj/m.short}
+2791434	marafon	Вы живёте с родителями?	Вы{вы/pron/nom} живёте{жить/verb/prs.2p} с{/prep} родителями{родитель/noun/ins.pl}
+1001527	Ann74	Издалека остров был похож на облако.	Издалека{издалека/adv} остров{/noun/nom.sg} был{быть/verb/pst.sg.m} похож{похожий/adj/m.short} на{/prep} облако{/noun/acc.sg}
+4766856	marafon	Я просто не знаю, с чего начать.	Я{я/pron/nom} просто{/adv} не{/particle} знаю{знать/verb/prs.1s} с{/prep} чего{что/pron/gen.sg} начать{/verb/inf}
+6897681	marafon	Положите это туда, где нашли.	Положите{положить/verb/imp.2p} это{/pron/nom.sg} туда{/adv} где{/adv} нашли{найти/verb/pst.pl}
+6628657	marafon	Вы уверены, что это они?	Вы{вы/pron/nom} уверены{уверенный/adj/pl.short} что{/conj} это{/pron/nom.sg} они{/pron/nom}
+8453981	marafon	У вас тоже с этим проблема?	У{у/prep} вас{вы/pron/gen} тоже{/particle} с{/prep} этим{этот/det/ins.sg.mn} проблема{/noun/nom.sg}
+4961547	marafon	Все пришли, кроме вас.	Все{всё/pron/nom.sg} пришли{прийти/verb/pst.pl} кроме{/prep} вас{вы/pron/gen}
+14099032	marafon	Я тут свой человек.	Я{я/pron/nom} тут{/adv} свой{/pron/nom.m} человек{/noun/nom.sg}
+3099415	odexed	Пойдем посидим в тени.	Пойдем{пойти/verb/fut.1p} посидим{посидеть/verb/fut.1p} в{/prep} тени{тень/noun/loc.sg}
+7808855	marafon	Отдам котёнка в хорошие руки.	Отдам{отдать/verb/fut.1s} котёнка{котёнок/noun/acc.sg} в{/prep} хорошие{хороший/adj/acc.pl.in} руки{рука/noun/acc.pl}
+8566424	marafon	Вы продадите ей свой дом?	Вы{вы/pron/nom} продадите{продать/verb/fut.2p} ей{она/pron/dat.sg.f} свой{/pron/nom.m} дом{/noun/nom.sg}
+8214197	Ivanovb	Давай обойдёмся без полемики.	Давай{давать/verb/imp.2s} обойдёмся{обойтись/verb/fut.1p} без{/prep} полемики{полемика/noun/gen.sg}
+12536516	marafon	Я так рада, что у тебя всё хорошо.	Я{я/pron/nom} так{/adv} рада{рад/adj/f.short} что{/conj} у{/prep} тебя{ты/pron/gen} всё{/pron/nom.sg} хорошо{/adv}
+6479170	fjay69	Мы становимся старше с каждым днём.	Мы{мы/pron/nom} становимся{становиться/verb/prs.1p} старше{старший/adj/cmp} с{/prep} каждым{каждый/pron/ins.mn} днём{день/noun/ins.sg}
+937981	elsteris	У меня есть солнцезащитные очки.	У{у/prep} меня{я/pron/gen} есть{быть/verb/prs.3s} солнцезащитные{солнцезащитный/adj/nom.pl} очки{/noun/nom.pl}
+8869572	marafon	Я дарю своей сестре гитару.	Я{я/pron/nom} дарю{дарить/verb/prs.1s} своей{свой/pron/dat.f} сестре{сестра/noun/dat.sg} гитару{гитара/noun/acc.sg}
+4238592	odexed	Это не опасно для здоровья.	Это{это/pron/nom.sg} не{/particle} опасно{/adv} для{/prep} здоровья{здоровье/noun/gen.sg}
+10942618	marafon	Она щёлкнула пальцами.	Она{она/pron/nom.sg.f} щёлкнула{щёлкнуть/verb/pst.sg.f} пальцами{палец/noun/ins.pl}
+5849260	Balamax	Как мы можем улучшить наши шансы на успех?	Как{как/conj} мы{/pron/nom} можем{мочь/verb/prs.1p} улучшить{/verb/inf} наши{наш/pron/nom.pl} шансы{шанс/noun/nom.pl} на{/prep} успех{/noun/acc.sg}
+13930788	marafon	Вернитесь и посмотрите ещё раз.	Вернитесь{вернуться/verb/imp.2p} и{/conj} посмотрите{посмотреть/verb/imp.2p} ещё{/adv} раз{/noun/nom.sg}
+13874798	marafon	Вы завязали ему глаза.	Вы{вы/pron/nom} завязали{завязать/verb/pst.pl} ему{он/pron/dat.sg.mn} глаза{глаз/noun/nom.pl}
+2878403	odexed	Ты не так умён, как думаешь.	Ты{ты/pron/nom} не{/particle} так{/adv} умён{умный/adj/m.short} как{/conj} думаешь{думать/verb/prs.2s}
+7665525	marafon	Вас никто не узнал.	Вас{вы/pron/acc} никто{/pron/nom} не{/particle} узнал{узнать/verb/pst.sg.m}
+13405234	marafon	Это всего сорок процентов от всех избирателей.	Это{это/pron/nom.sg} всего{/adv} сорок{/num/nom} процентов{процент/noun/gen.pl} от{/prep} всех{весь/det/gen.prp.pl} избирателей{избиратель/noun/gen.pl}
+5492712	marafon	Я сказал, что буду там.	Я{я/pron/nom} сказал{сказать/verb/pst.sg.m} что{/conj} буду{быть/verb/fut.1s} там{/adv}
+11067093	marafon	Гости смели всё подчистую.	Гости{гость/noun/nom.pl} смели{сметь/verb/pst.pl} всё{/pron/nom.sg} подчистую{/adv}
+9037106	marafon	Надеюсь, она согласится.	Надеюсь{надеяться/verb/prs.1s} она{/pron/nom.sg.f} согласится{согласиться/verb/fut.3s}
+3754317	odexed	Ты говоришь на уйгурском?	Ты{ты/pron/nom} говоришь{говорить/verb/prs.2s} на{/prep} уйгурском{уйгурский/adj/prp.mn}
+2766278	marafon	Не каждый имеет возможность учиться за границей.	Не{не/particle} каждый{/pron/nom.m} имеет{иметь/verb/prs.3s} возможность{/noun/nom.sg} учиться{/verb/inf} за{/prep} границей{граница/noun/ins.sg}
+11693401	marafon	Давайте подадим на него в суд.	Давайте{давайте/particle} подадим{подать/verb/fut.1p} на{/prep} него{он/pron/gen.acc} в{/prep} суд{/noun/acc.sg}
+5500229	nina99nv	Найти работу было нелегко.	Найти{найти/verb/inf} работу{работа/noun/acc.sg} было{быть/verb/pst.sg.n} нелегко{нелёгкий/adj/n.short}
+12868152	marafon	Узник был заключён на далёком острове.	Узник{узник/noun/nom.sg} был{быть/verb/pst.sg.m} заключён{заключённый/adj/m.short} на{/prep} далёком{далёкий/adj/prp.mn} острове{остров/noun/prp.sg}
+5484905	marafon	Когда он заболел?	Когда{когда/conj} он{/pron/nom.sg.m} заболел{заболеть/verb/pst.sg.m}
+12937712	marafon	Самое главное в жизни - дети.	Самое{самый/pron/nom.n} главное{/noun/nom.sg} в{/prep} жизни{жизнь/noun/prp.sg} дети{ребёнок/noun/nom.pl}
+4226020	odexed	Не ищите нас.	Не{не/particle} ищите{искать/verb/imp.2p} нас{мы/pron/acc}
+3751790	Selena777	Каждая семья наряжает ёлку к Новому году.	Каждая{каждый/pron/nom.f} семья{/noun/nom.sg} наряжает{наряжать/verb/prs.3s} ёлку{ёлка/noun/acc.sg} к{/prep} Новому{новый/adj/dat.mn} году{год/noun/dat.sg}
+14096287	marafon	Фонтаны уже отключили на зиму.	Фонтаны{фонтан/noun/nom.pl} уже{/adv} отключили{отключить/verb/pst.pl} на{/prep} зиму{зима/noun/acc.sg}
+13188906	marafon	Я ничуть не сомневался в его навыках.	Я{я/pron/nom} ничуть{/adv} не{/particle} сомневался{сомневаться/verb/pst.sg.m} в{/prep} его{/pron} навыках{навык/noun/prp.pl}
+4975553	Karok	Он красив и загадочен.	Он{он/pron/nom.sg.m} красив{красивый/adj/m.short} и{/conj} загадочен{загадочный/adj/m.short}
+12621720	marafon	Я не просил тебя вмешиваться.	Я{я/pron/nom} не{/particle} просил{просить/verb/pst.sg.m} тебя{ты/pron/acc} вмешиваться{/verb/inf}
+10084729	marafon	Как всё знакомо.	Как{как/conj} всё{/pron/nom.sg} знакомо{знакомый/adj/n.short}
+13735054	marafon	Я живу в пустыне.	Я{я/pron/nom} живу{жить/verb/prs.1s} в{/prep} пустыне{пустыня/noun/prp.sg}
+6600652	marafon	Это займёт около трёх часов.	Это{это/pron/nom.sg} займёт{занять/verb/fut.3s} около{/prep} трёх{три/num/gen.sg} часов{час/noun/gen.pl}
+13405444	marafon	Животные чувствуют себя здесь достаточно вольготно.	Животные{животное/noun/nom.pl} чувствуют{чувствовать/verb/prs.3p} себя{/pron/acc} здесь{/adv} достаточно{/adv} вольготно{/adv}
+14137690	marafon	Я испекла для него печенье.	Я{я/pron/nom} испекла{испечь/verb/pst.sg.f} для{/prep} него{он/pron/gen.acc} печенье{/noun/nom.sg}
+2530007	marafon	Сегодня чудовищная жара.	Сегодня{сегодня/adv} чудовищная{чудовищный/adj/nom.f} жара{/noun/nom.sg}
+9381245	marafon	Какой самый лучший способ выучить французский?	Какой{какой/det} самый{/pron/nom.m} лучший{хороший/adj/cmp} способ{/noun/nom.sg} выучить{/verb/inf} французский{/adj/nom.m}
+11549031	marafon	У тебя слишком высокая скорость.	У{у/prep} тебя{ты/pron/gen} слишком{/adv} высокая{высокий/adj/nom.f} скорость{/noun/nom.sg}
+13939408	Wezel	Надо было сказать «пожалуйста».	Надо{надо/adj} было{быть/verb/pst.sg.n} сказать{/verb/inf} пожалуйста{/intj}
+2939299	odexed	Всё было так чудесно в то время.	Всё{всё/pron/nom.sg} было{быть/verb/pst.sg.n} так{/adv} чудесно{/adv} в{/prep} то{тот/det/n} время{/noun/acc.sg}
+8154498	marafon	Мы будем играть в теннис.	Мы{мы/pron/nom} будем{быть/verb/fut.1p} играть{/verb/inf} в{/prep} теннис{/noun/acc.sg}
+4405572	odexed	Она упорно работает?	Она{она/pron/nom.sg.f} упорно{/adv} работает{работать/verb/prs.3s}
+2597165	odexed	Придерживай свои замечания в рамках предмета нашего обсуждения.	Придерживай{придерживать/verb/imp.2s} свои{свой/pron/nom.pl} замечания{замечание/noun/nom.pl} в{/prep} рамках{рамка/noun/prp.pl} предмета{предмет/noun/gen.sg} нашего{наш/pron/gen.mn} обсуждения{обсуждение/noun/gen.sg}
+2580572	paul_lingvo	Он не умеет врать.	Он{он/pron/nom.sg.m} не{/particle} умеет{уметь/verb/prs.3s} врать{/verb/inf}
+5691692	marafon	Я буду через полчаса.	Я{я/pron/nom} буду{быть/verb/fut.1s} через{/prep} полчаса{/noun/acc.sg}
+13848379	marafon	Я всё могу!	Я{я/pron/nom} всё{/pron/nom.sg} могу{мочь/verb/prs.1s}
+441139	Hellerick	Хотя я устал, я продолжал упорно работать.	Хотя{хотя/conj} я{/pron/nom} устал{устать/verb/pst.sg.m} я{/pron/nom} продолжал{продолжать/verb/pst.sg.m} упорно{/adv} работать{/verb/inf}
+1359317	Balamax	Покажите мне другую сумку.	Покажите{показать/verb/imp.2p} мне{я/pron/dat} другую{другой/det/acc.f} сумку{сумка/noun/acc.sg}
+2975799	Astronavigator	Я не спал с ней.	Я{я/pron/nom} не{/particle} спал{спать/verb/pst.sg.m} с{/prep} ней{она/pron/ins.sg.f}
+8867925	marafon	Вы не хотите детей?	Вы{вы/pron/nom} не{/particle} хотите{хотеть/verb/prs.2p} детей{ребёнок/noun/acc.pl}
+2735880	marafon	Вы в опасности.	Вы{вы/pron/nom} в{/prep} опасности{опасность/noun/prp.sg}
+7142787	marafon	Я не знал, что Вы не канадка.	Я{я/pron/nom} не{/particle} знал{знать/verb/pst.sg.m} что{/conj} Вы{вы/pron/nom} не{/particle} канадка{канадец/noun/f}
+7828360	marafon	Он попросил меня держать это в тайне.	Он{он/pron/nom.sg.m} попросил{попросить/verb/pst.sg.m} меня{я/pron/acc} держать{/verb/inf} это{/pron/nom.sg} в{/prep} тайне{тайна/noun/prp.sg}
+4421705	marafon	Ну вот, началось. Это называется "впервые на арене".	Ну{ну/intj} вот{/particle} началось{начаться/verb/pst.sg.n} Это{это/pron/nom.sg} называется{называться/verb/prs.3s} впервые{/adv} на{/prep} арене{арена/noun/prp.sg}
+6942916	odexed	Он до смерти боится смерти.	Он{он/pron/nom.sg.m} до{/prep} смерти{смерть/noun/gen.sg} боится{бояться/verb/prs.3s} смерти{смерть/noun/gen.sg}
+8229387	soniamiku	Не пользуйся этим молотком.	Не{не/particle} пользуйся{пользоваться/verb/imp.2s} этим{этот/det/ins.sg.mn} молотком{молоток/noun/ins.sg}
+9068600	marafon	Поезд на железнодорожной станции.	Поезд{поезд/noun/nom.sg} на{/prep} железнодорожной{железнодорожный/adj/prp.f} станции{станция/noun/prp.sg}
+4922686	marafon	Оба написания правильны.	Оба{оба/num/nom.pl} написания{написание/noun/nom.pl} правильны{правильный/adj/pl.short}
+5176490	marafon	Первым уроком у нас математика.	Первым{первый/adj/ins.mn} уроком{урок/noun/ins.sg} у{/prep} нас{мы/pron/gen} математика{математик/noun/gen.sg}
+7632997	marafon	В новогодние праздники совершается самое большое число самоубийств.	В{в/prep} новогодние{новогодний/adj/acc.pl.in} праздники{праздник/noun/acc.pl} совершается{совершаться/verb/prs.3s} самое{самый/pron/nom.n} большое{большой/adj/nom.n} число{/noun/nom.sg} самоубийств{самоубийство/noun/gen.pl}
+11824781	marafon	Он час искал её книгу.	Он{он/pron/nom.sg.m} час{/noun/nom.sg} искал{искать/verb/pst.sg.m} её{/pron} книгу{книга/noun/acc.sg}
+4155486	odexed	Ей бы очень хотелось быть переводчиком.	Ей{она/pron/dat.sg.f} бы{/particle} очень{/adv} хотелось{хотеться/verb/pst.sg.n} быть{/verb/inf} переводчиком{переводчик/noun/ins.sg}
+12250940	marafon	Если я смогу чем-нибудь помочь, я помогу.	Если{если/conj} я{/pron/nom} смогу{смочь/verb/fut.1s} чем{что/pron/ins.sg} нибудь{} помочь{/verb/inf} я{/pron/nom} помогу{помочь/verb/fut.1s}
+3687272	sharptoothed	Брату Синко восемь.	Брату{брат/noun/dat.sg} Синко{} восемь{/num/nom}
+2600994	Balamax	Я не принадлежу вам.	Я{я/pron/nom} не{/particle} принадлежу{принадлежать/verb/prs.1s} вам{вы/pron/dat}
+12381408	marafon	Добродетель - сама по себе награда.	Добродетель{добродетель/noun/nom.sg} сама{сам/pron/f} по{/prep} себе{себя/pron/dat} награда{/noun/nom.sg}
+6400645	marafon	Он тебя не заслуживает.	Он{он/pron/nom.sg.m} тебя{ты/pron/acc} не{/particle} заслуживает{заслуживать/verb/prs.3s}
+13265139	marafon	Я слушаю радио после ужина.	Я{я/pron/nom} слушаю{слушать/verb/prs.1s} радио{/noun} после{/prep} ужина{ужин/noun/gen.sg}
+3447192	Balamax	Вы знали, что на этой горе живут лисицы?	Вы{вы/pron/nom} знали{знать/verb/pst.pl} что{/conj} на{/prep} этой{этот/det/gen.dat.ins.prp.sg.f} горе{/noun/acc.sg} живут{жить/verb/prs.3p} лисицы{лисица/noun/gen.sg}
+5189400	odexed	Лучше меньше, чем ничего.	Лучше{хорошо/adv/cmp} меньше{мало/adv/cmp} чем{/conj} ничего{ничто/pron/gen}
+10112795	marafon	Если что, вали всё на меня.	Если{если/conj} что{/pron/nom.sg} вали{валить/verb/imp.2s} всё{/pron/nom.sg} на{/prep} меня{я/pron/acc}
+12705246	marafon	Как это сказать по-русски?	Как{как/conj} это{/pron/nom.sg} сказать{/verb/inf} по{/prep} русски{/adv}
+4253702	odexed	Это было соперничество.	Это{это/pron/nom.sg} было{быть/verb/pst.sg.n} соперничество{/noun/nom.sg}
+383661	Dorenda	Пора настала расставаться.	Пора{пора/noun/nom.sg} настала{настать/verb/pst.sg.f} расставаться{/verb/inf}
+4526035	odexed	Нельзя сказать, что это была хорошая идея.	Нельзя{нельзя/adj} сказать{/verb/inf} что{/conj} это{/pron/nom.sg} была{быть/verb/pst.sg.f} хорошая{хороший/adj/nom.f} идея{/noun/nom.sg}
+2764436	marafon	Это не в неё стиле.	Это{это/pron/nom.sg} не{/particle} в{/prep} неё{она/pron/acc.sg.f} стиле{стиль/noun/prp.sg}
+1955662	al_ex_an_der	Ночные прогулки - это нечто великолепное.	Ночные{ночной/adj/nom.pl} прогулки{прогулка/noun/nom.pl} это{/pron/nom.sg} нечто{/pron} великолепное{великолепный/adj/nom.n}
+13289095	marafon	Это давно стало рутиной.	Это{это/pron/nom.sg} давно{/adv} стало{стать/verb/pst.sg.n} рутиной{рутина/noun/ins.sg}
+14145179	marafon	С чем у вас ассоциируется Греция?	С{с/prep} чем{что/pron/ins.sg} у{/prep} вас{вы/pron/gen} ассоциируется{ассоциироваться/verb/prs.3s} Греция{/name/nom.sg}
+3604470	alik_farber	Я заметил номер модели зарядного устройства.	Я{я/pron/nom} заметил{заметить/verb/pst.sg.m} номер{/noun/nom.sg} модели{модель/noun/gen.sg} зарядного{зарядный/adj/gen.mn} устройства{устройство/noun/gen.sg}
+11903130	marafon	Он может отдохнуть здесь.	Он{он/pron/nom.sg.m} может{мочь/verb/prs.3s} отдохнуть{/verb/inf} здесь{/adv}
+13959376	marafon	Тебе двадцать лет.	Тебе{ты/pron/dat} двадцать{/num/nom.sg} лет{год/noun/gen.pl}
+6321903	odexed	Что такое палиндром?	Что{что/conj} такое{такой/det/nom.acc.sg.n} палиндром{/noun/nom.sg}
+11717903	marafon	Я даже не сразу его узнал, так он преобразился.	Я{я/pron/nom} даже{/adv} не{/particle} сразу{/adv} его{/pron} узнал{узнать/verb/pst.sg.m} так{/adv} он{/pron/nom.sg.m} преобразился{преобразиться/verb/pst.sg.m}
+13965820	Wezel	Это фальшивый бриллиант.	Это{это/pron/nom.sg} фальшивый{/adj/nom.m} бриллиант{/noun/nom.sg}
+8304651	marafon	Ойкумена - населённая человеком часть Земли.	Ойкумена{ойкумена/noun/nom.sg} населённая{населённый/adj/nom.f} человеком{человек/noun/ins.sg} часть{/noun/nom.sg} Земли{Земля/name/gen.sg}
+8273026	odexed	Жара была удушающей.	Жара{жара/noun/nom.sg} была{быть/verb/pst.sg.f} удушающей{}
+9050760	carlosalberto	Всё, что мы пишем, автобиографично.	Всё{всё/pron/nom.sg} что{/conj} мы{/pron/nom} пишем{писать/verb/prs.1p} автобиографично{}
+5873667	marafon	Покажи её мне.	Покажи{показать/verb/imp.2s} её{/pron} мне{я/pron/dat}
+5385187	marafon	У меня ноги холодные.	У{у/prep} меня{я/pron/gen} ноги{нога/noun/gen.sg} холодные{холодный/adj/nom.pl}
+13538359	marafon	Это в четверг вечером.	Это{это/pron/nom.sg} в{/prep} четверг{/noun/acc.sg} вечером{вечер/noun/ins.sg}
+1564008	ABChessel	Пол умнее, чем Отто.	Пол{пол/noun/nom.sg} умнее{умный/adj/cmp} чем{что/pron/ins.sg} Отто{}
+6673630	Selena777	Моя собака счастлива.	Моя{мой/pron/nom.f} собака{/noun/nom.sg} счастлива{счастливый/adj/f.short}
+5119305	Wezel	Деревня расположена на границе между прибрежным и горным регионами.	Деревня{деревня/noun/nom.sg} расположена{расположенный/adj/f.short} на{/prep} границе{граница/noun/prp.sg} между{/prep} прибрежным{прибрежный/adj/ins.mn} и{/conj} горным{горный/adj/ins.mn} регионами{регион/noun/ins.pl}
+12657485	marafon	Стакан запотел от перепада температур.	Стакан{стакан/noun/nom.sg} запотел{запотеть/verb/pst.sg.m} от{/prep} перепада{перепад/noun/gen.sg} температур{температура/noun/gen.pl}
+5341841	Selena777	Мальчик, которого ты убил, был твоим сыном.	Мальчик{мальчик/noun/nom.sg} которого{который/pron/acc.m.an} ты{/pron/nom} убил{убить/verb/pst.sg.m} был{быть/verb/pst.sg.m} твоим{твой/pron/ins.mn} сыном{сын/noun/ins.sg}
+4559012	marafon	Вы дали чаевые?	Вы{вы/pron/nom} дали{дать/verb/pst.pl} чаевые{/noun/nom.pl}
+10230330	AntonKhorev	Никто не должен здесь стоять, когда вентиль открыт.	Никто{никто/pron/nom} не{/particle} должен{/adj/m.short} здесь{/adv} стоять{/verb/inf} когда{/conj} вентиль{/noun/nom.sg} открыт{открытый/adj/m.short}
+4139179	marafon	Мы его искали.	Мы{мы/pron/nom} его{/pron} искали{искать/verb/pst.pl}
+7841941	odexed	Ты не знаешь, что вчера произошло?	Ты{ты/pron/nom} не{/particle} знаешь{знать/verb/prs.2s} что{/conj} вчера{/adv} произошло{произойти/verb/pst.sg.n}
+6862757	marafon	Как его здоровье?	Как{как/conj} его{/pron} здоровье{/noun/nom.sg}
+7918878	marafon	Тебе просто надо отдохнуть.	Тебе{ты/pron/dat} просто{/adv} надо{/adj} отдохнуть{/verb/inf}
+10357298	marafon	Петя просит разрешения остаться до завтра.	Петя{/name/nom.sg} просит{просить/verb/prs.3s} разрешения{разрешение/noun/gen.sg} остаться{/verb/inf} до{/prep} завтра{/adv}
+13314546	marafon	Мне надоело быть твоей нянькой.	Мне{я/pron/dat} надоело{надоесть/verb/pst.sg.n} быть{/verb/inf} твоей{твой/pron/gen.f} нянькой{}
+12834337	marafon	Ухань - административный центр Хубэя.	Ухань{/name/nom.sg} административный{/adj/nom.m} центр{/noun/nom.sg} Хубэя{Хубэй/name/gen.sg}
+7877307	marafon	Они поженились очень молодыми.	Они{они/pron/nom} поженились{пожениться/verb/pst.pl} очень{/adv} молодыми{молодой/adj/ins.pl}
+10105734	marafon	Я переведу деньги.	Я{я/pron/nom} переведу{перевести/verb/fut.1s} деньги{/noun/nom.pl}
+5270965	marafon	Мам, где кот?	Мам{мама/noun/voc.sg} где{/adv} кот{/noun/nom.sg}
+424554	Hellerick	Не навестишь меня на следующей неделе?	Не{не/particle} навестишь{навестить/verb/fut.2s} меня{я/pron/acc} на{/prep} следующей{следующий/adj/prp.f} неделе{неделя/noun/prp.sg}
+13539214	Wezel	Она ела круассан.	Она{она/pron/nom.sg.f} ела{есть/verb/pst.sg.f} круассан{/noun/nom.sg}
+3270529	averoes	Я тебя просто дурачил.	Я{я/pron/nom} тебя{ты/pron/acc} просто{/adv} дурачил{дурачить/verb/pst.sg.m}
+9127068	marafon	Мужчина поднял руку, чтобы задать вопрос.	Мужчина{мужчина/noun/nom.sg} поднял{поднять/verb/pst.sg.m} руку{рука/noun/acc.sg} чтобы{/conj} задать{/verb/inf} вопрос{/noun/nom.sg}
+3013829	odexed	Одолжи мне пожалуйста словарь, когда закончишь.	Одолжи{одолжить/verb/imp.2s} мне{я/pron/dat} пожалуйста{/intj} словарь{/noun/nom.sg} когда{/conj} закончишь{закончить/verb/fut.2s}
+4927970	odexed	Какой ужасный день!	Какой{какой/det} ужасный{/adj/nom.m} день{/noun/nom.sg}
+9780188	Ivanovb	Скорость света не является предельной скоростью.	Скорость{скорость/noun/nom.sg} света{свет/noun/gen.sg} не{/particle} является{являться/verb/prs.3s} предельной{предельный/adj/ins.f} скоростью{скорость/noun/ins.sg}
+3077013	marafon	Народ перестал доверять банкам.	Народ{народ/noun/nom.sg} перестал{перестать/verb/pst.sg.m} доверять{/verb/inf} банкам{банк/noun/dat.pl}
+5385313	nina99nv	Как себя вести на званом ужине?	Как{как/conj} себя{/pron/acc} вести{/verb/inf} на{/prep} званом{званый/adj/prp.mn} ужине{ужин/noun/prp.sg}
+8256938	marafon	Куда ему идти?	Куда{куда/adv} ему{он/pron/dat.sg.mn} идти{/verb/inf}
+7209614	marafon	Да не психуй ты так.	Да{да/conj} не{/particle} психуй{психовать/verb/imp.2s} ты{/pron/nom} так{/adv}
+12406625	marafon	Большинство не участвовало.	Большинство{большинство/noun/nom.sg} не{/particle} участвовало{участвовать/verb/pst.sg.n}
+2946829	odexed	Я могу сесть на поезд.	Я{я/pron/nom} могу{мочь/verb/prs.1s} сесть{/verb/inf} на{/prep} поезд{/noun/acc.sg}
+5219953	odexed	Я недоволен качеством твоей работы.	Я{я/pron/nom} недоволен{недовольный/adj/m.short} качеством{качество/noun/ins.sg} твоей{твой/pron/gen.f} работы{работа/noun/gen.sg}
+7796113	marafon	Где ты его купил?	Где{где/adv} ты{/pron/nom} его{/pron} купил{купить/verb/pst.sg.m}
+10832489	carlosalberto	Она работает там же, где и её брат.	Она{она/pron/nom.sg.f} работает{работать/verb/prs.3s} там{/adv} же{/particle} где{/adv} и{/conj} её{/pron} брат{/noun/nom.sg}
+8968056	marafon	Ты очень хорошо рисуешь.	Ты{ты/pron/nom} очень{/adv} хорошо{/adv} рисуешь{рисовать/verb/prs.2s}
+1705093	marafon	Комната большая и светлая.	Комната{комната/noun/nom.sg} большая{большой/adj/nom.f} и{/conj} светлая{светлый/adj/nom.f}
+8615779	marafon	Я ещё не решил, как я его назову.	Я{я/pron/nom} ещё{/adv} не{/particle} решил{решить/verb/pst.sg.m} как{/conj} я{/pron/nom} его{/pron} назову{назвать/verb/fut.1s}
+7955225	marafon	Когда дочитаешь книгу, можете мне её одолжить?	Когда{когда/conj} дочитаешь{дочитать/verb/fut.2s} книгу{книга/noun/acc.sg} можете{мочь/verb/prs.2p} мне{я/pron/dat} её{/pron} одолжить{/verb/inf}
+3773165	marafon	Мне не нужно, чтобы ты меня ждал.	Мне{я/pron/dat} не{/particle} нужно{нужный/adj/n.short} чтобы{/conj} ты{/pron/nom} меня{я/pron/acc} ждал{ждать/verb/pst.sg.m}
+2880468	Selena777	Она почистила рыбу.	Она{она/pron/nom.sg.f} почистила{почистить/verb/pst.sg.f} рыбу{рыба/noun/acc.sg.an}
+8048332	Ivanovb	Я должен отменить.	Я{я/pron/nom} должен{/adj/m.short} отменить{/verb/inf}
+10927860	marafon	Весной расцветает много прекрасных цветов.	Весной{весна/noun/ins.sg} расцветает{расцветать/verb/prs.3s} много{/adv} прекрасных{прекрасный/adj/gen.pl} цветов{цвет/noun/gen.pl}
+2651931	Olya	Я очень устал от тяжёлого труда.	Я{я/pron/nom} очень{/adv} устал{устать/verb/pst.sg.m} от{/prep} тяжёлого{тяжёлый/adj/gen.mn} труда{труд/noun/gen.sg}
+13411015	marafon	Вызов был прерван.	Вызов{вызов/noun/nom.sg} был{быть/verb/pst.sg.m} прерван{прервать/verb/ptcp.pst.pass.short.m}
+2812894	Lenin_1917	Этого никогда не было.	Этого{это/pron/gen.sg} никогда{/adv} не{/particle} было{быть/verb/pst.sg.n}
+6948323	marafon	По-моему, всё очень хорошо прошло.	По{по/prep} моему{мой/pron/dat.mn} всё{/pron/nom.sg} очень{/adv} хорошо{/adv} прошло{пройти/verb/pst.sg.n}
+4034648	marafon	Почему вы хотели, чтобы он уехал?	Почему{почему/adv} вы{/pron/nom} хотели{хотеть/verb/pst.pl} чтобы{/conj} он{/pron/nom.sg.m} уехал{уехать/verb/pst.sg.m}
+5510815	marafon	Что ж, может быть, ты и прав.	Что{что/conj} ж{женский род/noun/m.in} может{мочь/verb/prs.3s} быть{/verb/inf} ты{/pron/nom} и{/conj} прав{право/noun/gen.pl}
+10854608	marafon	Эти карты - четвёрка пик и шестёрка червей.	Эти{этот/det/pl} карты{карта/noun/gen.sg} четвёрка{/noun/nom.sg} пик{/noun/nom.sg} и{/conj} шестёрка{/noun/nom.sg} червей{червь/noun/acc.pl.an}
+11015181	marafon	Вот моё скромное жилище.	Вот{вот/particle} моё{мой/pron/nom.n} скромное{скромный/adj/nom.n} жилище{/noun/nom.sg}
+9034521	marafon	Это может сработать, а может и нет.	Это{это/pron/nom.sg} может{мочь/verb/prs.3s} сработать{/verb/inf} а{/conj} может{мочь/verb/prs.3s} и{/conj} нет{/particle}
+12708142	Snegsova	Нам придется нанять адвоката.	Нам{мы/pron/dat} придется{прийтись/verb/fut.3s} нанять{/verb/inf} адвоката{адвокат/noun/acc.sg}
+14015310	marafon	Он очень проницателен.	Он{он/pron/nom.sg.m} очень{/adv} проницателен{проницательный/adj/m.short}
+12674743	marafon	Он покинул нас навсегда.	Он{он/pron/nom.sg.m} покинул{покинуть/verb/pst.sg.m} нас{мы/pron/acc} навсегда{/adv}
+6143370	marafon	У нас сегодня много дел.	У{у/prep} нас{мы/pron/gen} сегодня{/adv} много{/adv} дел{дело/noun/gen.pl}
+11931876	marafon	Можете, пожалуйста, открыть?	Можете{мочь/verb/prs.2p} пожалуйста{/intj} открыть{/verb/inf}
+5349054	marafon	Вы купили цветы?	Вы{вы/pron/nom} купили{купить/verb/pst.pl} цветы{цветок/noun/nom.pl}
+10227672	ZegPhig	Но сегодня всё изменится.	Но{но/conj} сегодня{/adv} всё{/pron/nom.sg} изменится{измениться/verb/fut.3s}
+2035002	everlasting	Каково это - быть известным?	Каково{каков/pron/n.short} это{/pron/nom.sg} быть{/verb/inf} известным{известный/adj/ins.mn}
+2593542	sobr_vamp	Мне приходила какая-нибудь почта?	Мне{я/pron/dat} приходила{приходить/verb/pst.sg.f} какая{какой/det/nom.sg.f} нибудь{} почта{/noun/nom.sg}
+2400630	Wezzel	Я довольна своей зарплатой.	Я{я/pron/nom} довольна{довольный/adj/f.short} своей{свой/pron/ins.f} зарплатой{зарплата/noun/ins.sg}
+10606629	marafon	Это очередной стереотип.	Это{это/pron/nom.sg} очередной{/adj/nom.m} стереотип{/noun/nom.sg}
+3977431	marafon	Сколько лет сейчас вашим детям?	Сколько{сколько/adv} лет{год/noun/gen.pl} сейчас{/adv} вашим{ваш/pron/dat.pl} детям{ребёнок/noun/dat.pl}
+4027328	odexed	Я дал ему своё старое пальто.	Я{я/pron/nom} дал{дать/verb/pst.sg.m} ему{он/pron/dat.sg.mn} своё{свой/pron/nom.n} старое{старый/adj/nom.n} пальто{/noun/dat.sg}
+7364922	marafon	Не все из нас канадцы.	Не{не/particle} все{всё/pron/nom.sg} из{/prep} нас{мы/pron/gen} канадцы{канадец/noun/nom.pl}
+9343780	marafon	Мне ни капельки не страшно.	Мне{я/pron/dat} ни{/particle} капельки{капелька/noun/gen.sg} не{/particle} страшно{/adv}
+4575201	Selena777	Почему ты такая высокомерная?	Почему{почему/adv} ты{/pron/nom} такая{такой/det/nom.sg.f} высокомерная{высокомерный/adj/nom.f}
+9816427	Ivanovb	Мой муж замечательный повар.	Мой{мой/pron/nom.m} муж{/noun/nom.sg} замечательный{/adj/nom.m} повар{/noun/nom.sg}
+4561626	AqQoyriq_1	В такой момент на руках должен быть подходящий предмет.	В{в/prep} такой{/det} момент{/noun/acc.sg} на{/prep} руках{рука/noun/prp.pl} должен{/adj/m.short} быть{/verb/inf} подходящий{/adj/nom.m} предмет{/noun/nom.sg}
+9470108	marafon	Все персонажи вымышлены, любые совпадения случайны.	Все{весь/det/pl} персонажи{персонаж/noun/nom.pl} вымышлены{} любые{любой/det/nom.pl} совпадения{совпадение/noun/nom.pl} случайны{случайный/adj/pl.short}
+5287355	marafon	Старайтесь не принимать себя слишком всерьёз.	Старайтесь{стараться/verb/imp.2p} не{/particle} принимать{/verb/inf} себя{/pron/acc} слишком{/adv} всерьёз{/adv}
+2783219	marafon	Обещаю тебе, что буду тебя защищать.	Обещаю{обещать/verb/prs.1s} тебе{ты/pron/dat} что{/conj} буду{быть/verb/fut.1s} тебя{ты/pron/acc} защищать{/verb/inf}
+1064071	Wadimiy	Я должен тебе десять долларов.	Я{я/pron/nom} должен{/adj/m.short} тебе{ты/pron/dat} десять{/num/nom.sg} долларов{доллар/noun/gen.pl}
+13763265	marafon	Какая гадость! Непонятно, как люди могут это есть.	Какая{какой/det/nom.sg.f} гадость{/noun/nom.sg} Непонятно{непонятный/adj/n.short} как{/conj} люди{человек/noun/nom.pl} могут{мочь/verb/prs.3p} это{/pron/nom.sg} есть{быть/verb/prs.3s}
+580700	al_ex_an_der	Младенец прекратил плакать.	Младенец{младенец/noun/nom.sg} прекратил{прекратить/verb/pst.sg.m} плакать{/verb/inf}
+12132082	marafon	Холодная вода имеет более высокую плотность, чем тёплая.	Холодная{холодный/adj/nom.f} вода{/noun/nom.sg} имеет{иметь/verb/prs.3s} более{/adv} высокую{высокий/adj/acc.f} плотность{/noun/acc.sg} чем{/conj} тёплая{тёплый/adj/nom.f}
+6967618	fjay69	Вам удобно сегодня во второй половине дня?	Вам{вы/pron/dat} удобно{/adv} сегодня{/adv} во{в/prep} второй{/adj/prp.f} половине{половина/noun/prp.sg} дня{день/noun/gen.sg}
+423745	Hellerick	Пожалуйста, позвоните мне завтра в восемь утра.	Пожалуйста{пожалуйста/intj} позвоните{позвонить/verb/fut.2p} мне{я/pron/dat} завтра{/adv} в{/prep} восемь{/num/acc} утра{утро/noun/acc.pl}
+10123156	marafon	Что произошло на собрании?	Что{что/pron/nom.sg} произошло{произойти/verb/pst.sg.n} на{/prep} собрании{собрание/noun/prp.sg}
+11242706	ZegPhig	Ты мне за это сполна ответишь.	Ты{ты/pron/nom} мне{я/pron/dat} за{/prep} это{/pron/acc.sg} сполна{/adv} ответишь{ответить/verb/fut.2s}
+10056168	ZegPhig	Мне нужно отойти кое-куда на минутку.	Мне{я/pron/dat} нужно{нужный/adj/n.short} отойти{/verb/inf} кое{кой/det/nom.n} куда{/adv} на{/prep} минутку{}
+4861935	venticello	Мы можем периодически меняться.	Мы{мы/pron/nom} можем{мочь/verb/prs.1p} периодически{/adv} меняться{менять/verb/pass}
+2551605	marafon	Он любит музыку.	Он{он/pron/nom.sg.m} любит{любить/verb/prs.3s} музыку{музыка/noun/acc.sg}
+12326625	marafon	У вас есть синее пальто?	У{у/prep} вас{вы/pron/gen} есть{быть/verb/prs.3s} синее{синий/adj/nom.n} пальто{/noun/nom.sg}
+9099321	marafon	Вы один из моих лучших друзей.	Вы{вы/pron/nom} один{/num/nom.m} из{/prep} моих{мой/pron/gen.pl} лучших{лучшее/noun/gen.pl} друзей{друг/noun/acc.pl}
+13838774	marafon	У тебя нет шизофрении.	У{у/prep} тебя{ты/pron/gen} нет{/particle} шизофрении{шизофрения/noun/gen.sg}
+5533248	marafon	Вы, наверное, умираете с голода.	Вы{вы/pron/nom} наверное{/adv} умираете{умирать/verb/prs.2p} с{/prep} голода{голод/noun/gen.sg}
+4130459	odexed	Ты думаешь, ему правда жаль?	Ты{ты/pron/nom} думаешь{думать/verb/prs.2s} ему{он/pron/dat.sg.mn} правда{/noun/nom.sg} жаль{/adj}
+3130864	marafon	Ты знаешь, где это произошло?	Ты{ты/pron/nom} знаешь{знать/verb/prs.2s} где{/adv} это{/pron/nom.sg} произошло{произойти/verb/pst.sg.n}
+8530346	marafon	Вам надо держаться от них подальше.	Вам{вы/pron/dat} надо{/adj} держаться{/verb/inf} от{/prep} них{они/pron/gen} подальше{дальше/adv}
+11935304	Wezel	Моя мечта скоро осуществится.	Моя{мой/pron/nom.f} мечта{/noun/nom.sg} скоро{/adv} осуществится{осуществиться/verb/fut.3s}
+7108000	marafon	Я не знал, что ты с ней знаком.	Я{я/pron/nom} не{/particle} знал{знать/verb/pst.sg.m} что{/conj} ты{/pron/nom} с{/prep} ней{она/pron/ins.sg.f} знаком{знакомый/adj/m.short}
+14135827	marafon	Блондинкам идёт красный цвет.	Блондинкам{} идёт{идти/verb/prs.3s} красный{/adj/nom.m} цвет{/noun/nom.sg}
+3882833	marafon	Почти все, кого я знаю, умеют говорить по-французски.	Почти{почти/adv} все{всё/pron/nom.sg} кого{кто/pron/acc.sg} я{/pron/nom} знаю{знать/verb/prs.1s} умеют{уметь/verb/prs.3p} говорить{/verb/inf} по{/prep} французски{}
+12348321	Ooneykcall	Она предположительно пошла в магазин.	Она{она/pron/nom.sg.f} предположительно{/adv} пошла{пойти/verb/pst.sg.f} в{/prep} магазин{/noun/acc.sg}
+13604394	marafon	Каково определение искусства?	Каково{каков/pron/n.short} определение{/noun/nom.sg} искусства{искусство/noun/gen.sg}
+926719	shanghainese	Но мой отец и впрямь может ходить.	Но{но/conj} мой{/pron/nom.m} отец{/noun/nom.sg} и{/conj} впрямь{/adv} может{мочь/verb/prs.3s} ходить{/verb/inf}
+13952401	marafon	Несколько детей плавает в море.	Несколько{несколько/adv} детей{ребёнок/noun/acc.pl} плавает{плавать/verb/prs.3s} в{/prep} море{/noun/acc.sg}
+5189869	marafon	Я раньше думал, что это неважно.	Я{я/pron/nom} раньше{/adv} думал{думать/verb/pst.sg.m} что{/conj} это{/pron/nom.sg} неважно{неважный/adj/n.short}
+14093755	marafon	Помолчите, пожалуйста, а то я ничего не слышу.	Помолчите{помолчать/verb/fut.2p} пожалуйста{/intj} а{/conj} то{/pron/nom.sg} я{/pron/nom} ничего{ничто/pron/gen} не{/particle} слышу{слышать/verb/prs.1s}
+7097231	wess	Почему мы разговариваем обо мне, а не о тебе?	Почему{почему/adv} мы{/pron/nom} разговариваем{разговаривать/verb/prs.1p} обо{о/prep} мне{я/pron/prp} а{/conj} не{/particle} о{/prep} тебе{ты/pron/prp}
+13339511	marafon	Вы были бухие.	Вы{вы/pron/nom} были{быть/verb/pst.pl} бухие{бухой/adj/nom.pl}
+8638655	marafon	Это скорее недостаток, чем достоинство.	Это{это/pron/nom.sg} скорее{/adv} недостаток{/noun/nom.sg} чем{/conj} достоинство{/noun/nom.sg}
+4615309	marafon	Все астрономы утверждают, что Вселенная бесконечна.	Все{весь/det/pl} астрономы{астроном/noun/nom.pl} утверждают{утверждать/verb/prs.3p} что{/conj} Вселенная{/noun/nom.sg} бесконечна{бесконечный/adj/f.short}
+5549592	marafon	Я накричал на неё.	Я{я/pron/nom} накричал{накричать/verb/pst.sg.m} на{/prep} неё{она/pron/acc.sg.f}
+374359	zmoo	Ты наконец написал своё домашнее задание?	Ты{ты/pron/nom} наконец{/adv} написал{написать/verb/pst.sg.m} своё{свой/pron/nom.n} домашнее{домашний/adj/nom.n} задание{/noun/nom.sg}
+12887603	marafon	Перестань зря тратить моё время.	Перестань{перестать/verb/imp.2s} зря{/adv} тратить{/verb/inf} моё{мой/pron/nom.n} время{/noun/nom.sg}
+3139295	megaton	Номер на вашей машине нечитаемый.	Номер{номер/noun/nom.sg} на{/prep} вашей{ваш/pron/prp.f} машине{машина/noun/prp.sg} нечитаемый{}
+7484523	marafon	Подержите мне дверь, пожалуйста.	Подержите{подержать/verb/imp.2p} мне{я/pron/dat} дверь{/noun/nom.sg} пожалуйста{/intj}
+10627948	marafon	Я его после этого даже зауважал.	Я{я/pron/nom} его{/pron} после{/prep} этого{это/pron/gen.sg} даже{/adv} зауважал{}
+4979924	Karok	Почему ты её прямо не спросишь?	Почему{почему/adv} ты{/pron/nom} её{/pron} прямо{/adv} не{/particle} спросишь{спросить/verb/fut.2s}
+5161966	odexed	Я хочу, чтобы мы были семьёй.	Я{я/pron/nom} хочу{хотеть/verb/prs.1s} чтобы{/conj} мы{/pron/nom} были{быть/verb/pst.pl} семьёй{семья/noun/ins.sg}
+12697721	marafon	Вы, вероятно, знаете её гораздо лучше, чем я.	Вы{вы/pron/nom} вероятно{/adv} знаете{знать/verb/prs.2p} её{/pron} гораздо{/adv} лучше{хороший/adj/cmp} чем{/conj} я{/pron/nom}
+4655166	odexed	Мы думаем, что ты прав.	Мы{мы/pron/nom} думаем{думать/verb/prs.1p} что{/conj} ты{/pron/nom} прав{право/noun/gen.pl}
+3468952	odexed	У лекарства мгновенное действие.	У{у/prep} лекарства{лекарство/noun/gen.sg} мгновенное{мгновенный/adj/nom.n} действие{/noun/nom.sg}
+4972622	marafon	Держите ноги в тепле!	Держите{держать/verb/imp.2p} ноги{нога/noun/gen.sg} в{/prep} тепле{тепло/noun/prp.sg}
+7873489	marafon	Вернёмся к тебе.	Вернёмся{вернуться/verb/fut.1p} к{/prep} тебе{ты/pron/dat}
+9363929	Selena777	Я его уже давно знаю.	Я{я/pron/nom} его{/pron} уже{/adv} давно{/adv} знаю{знать/verb/prs.1s}
+1838448	Wadimiy	Ответ был положительным.	Ответ{ответ/noun/nom.sg} был{быть/verb/pst.sg.m} положительным{положительный/adj/ins.mn}
+827850	Arkadeko	Не всегда легко отличить добро от зла.	Не{не/particle} всегда{/adv} легко{/adv} отличить{/verb/inf} добро{/noun/nom.sg} от{/prep} зла{зло/noun/gen.sg}
+13490641	EugeneGS	Не волнуйся, это всего лишь игра воображения.	Не{не/particle} волнуйся{волноваться/verb/imp.2s} это{/pron/nom.sg} всего{всё/pron/gen.sg} лишь{/adv} игра{/noun/nom.sg} воображения{воображение/noun/gen.sg}
+13717673	gregoryguy	Я вчера написала письмо.	Я{я/pron/nom} вчера{/adv} написала{написать/verb/pst.sg.f} письмо{/noun/nom.sg}
+10558450	marafon	Обожаю апельсиновый сок.	Обожаю{обожать/verb/prs.1s} апельсиновый{/adj/nom.m} сок{/noun/nom.sg}
+7925927	marafon	Он сказал, что ему нужна моя помощь.	Он{он/pron/nom.sg.m} сказал{сказать/verb/pst.sg.m} что{/conj} ему{он/pron/dat.sg.mn} нужна{нужный/adj/f.short} моя{мой/pron/nom.f} помощь{/noun/nom.sg}
+2571378	paul_lingvo	Он умный, крутой и привлекательный.	Он{он/pron/nom.sg.m} умный{/adj/nom.m} крутой{/adj/nom.m} и{/conj} привлекательный{/adj/nom.m}

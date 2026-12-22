@@ -13,4 +13,7 @@ export const REVIEW_SETTINGS = defineSettings('review', [
   { id: 'review.audioCloze', label: 'scheduling.settings.audioCloze', hint: 'scheduling.settings.audioClozeHint', synonyms: 'scheduling.syn.listening' },
   { id: 'review.production', label: 'scheduling.settings.production', hint: 'scheduling.settings.productionHint' },
   { id: 'review.typed', label: 'scheduling.settings.typed', hint: 'scheduling.settings.typedHint', synonyms: 'scheduling.syn.typed' },
+  // W64 (SRS-33, DICT-13)
+  { id: 'review.dictation', label: 'practice.settings.dictation', hint: 'practice.settings.dictationHint', synonyms: 'practice.syn.dictation' },
+  { id: 'review.guessFirst', label: 'practice.settings.guess', hint: 'practice.settings.guessHint', synonyms: 'practice.syn.guess' },
 ]);

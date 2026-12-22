@@ -103,6 +103,18 @@ describe('reader books in local backups', () => {
     expect(first.counts['reader:books']).toBe(1);
   });
 
+  it('copies a book again once it has changed: a novel with a new chapter (W65)', async () => {
+    await seed();
+    await takeBackup('manual', T0);
+    await store.addChapter('book-1', { html: '<p>Drittes Kapitel.</p>', title: 'III', chars: 16, url: 'https://n.example/3' });
+    const second = await takeBackup('manual', T0 + 86_400_000);
+    expect(await backupBooks()).toBe(1);
+    await store.removeDoc('book-1');
+    await restoreBackup(second.id, T0 + 86_500_000);
+    expect((await store.getDoc('book-1'))!.chapters).toHaveLength(3);
+    expect(await store.getChapter('book-1', 2)).toContain('Drittes');
+  });
+
   it('puts a removed book back exactly, with its marks, place and look', async () => {
     await seed();
     const backup = await takeBackup('manual', T0);

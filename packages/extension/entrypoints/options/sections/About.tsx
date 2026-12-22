@@ -60,6 +60,9 @@ function packSources(credits: PackCredits): DataSource[] {
   });
 }
 
+/** W64 (SRS-32): example sentences come beside a pack, so no pack's manifest names them (docs/data-licences.md). */
+const TATOEBA: DataSource = { name: 'Tatoeba', url: 'https://tatoeba.org', license: 'CC BY 2.0 FR', licenseUrl: 'https://creativecommons.org/licenses/by/2.0/fr/' };
+
 export function AboutSection() {
   useT();
   const [credits, setCredits] = useState<PackCredits[]>();
@@ -91,6 +94,9 @@ export function AboutSection() {
           </ul>
         </section>
       ))}
+      <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+        <SourceItem source={{ ...TATOEBA, usedFor: t('practice.about.examples'), attribution: t('practice.about.examplesCredit') }} />
+      </ul>
 
       <h3>{t('settings.about.softwareTitle')}</h3>
       <p className="section-note">

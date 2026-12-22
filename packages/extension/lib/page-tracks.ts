@@ -40,11 +40,14 @@ export type PageRequest =
   | { cmd: 'fetch'; url: string }
   /** Hide (or give back) captions a player draws itself, while mitaii shows the line. */
   | { cmd: 'playerCaptions'; hidden: boolean }
+  /** W63 (ACQ-14): the sound tracks a known player lists. */
+  | { cmd: 'audio' }
   /** Whether the site is on: until told, requests are watched; when off, the page is left alone. */
   | { cmd: 'active'; active: boolean };
 
 export type PageReply =
   | { ok: true; tracks: PageTrack[]; player?: string }
+  | { ok: true; audio: import('./watch/dubbed.ts').AudioTrack[] }
   | { ok: true; name: string; text?: string; segments?: TrackSegment[]; cues?: RawCue[] }
   | { ok: true }
   | { ok: false; error: string };

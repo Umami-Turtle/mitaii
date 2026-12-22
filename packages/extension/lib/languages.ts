@@ -15,7 +15,7 @@
  * Meanings in the learner's own language (LANG-04, DICT-12) come from the pack's gloss files,
  * laid over the English entries here (see `gloss-language.ts`).
  */
-import { initEngine, loadLanguage, MANIFEST_FILE, PACK_FILE, shortGloss, splitWordsIn, type Entry, type Language, type LookupResult, type PackManifest, type SearchResult, type Token } from '@mitaii/engine';
+import { initEngine, loadLanguage, MANIFEST_FILE, PACK_FILE, shortGloss, splitWordsIn, type Entry, type Language, type LookupResult, type PackManifest, type ReadingHint, type SearchResult, type Token } from '@mitaii/engine';
 import { browser } from 'wxt/browser';
 // W1b (PLAT-21): the engine restarts itself after a crash; see the reset hook below.
 import { onEngineReset } from '@mitaii/engine';
@@ -148,6 +148,13 @@ function fetchInBackground(lang: string, update: boolean): void {
   })().catch(() => {});
 }
 
+/** W60 (KNOW-15): told each time a language's pack is loaded, with the pack's version. */
+const packListeners = new Set<(lang: string, version: string) => void>();
+export function onPackLoaded(listen: (lang: string, version: string) => void): () => void {
+  packListeners.add(listen);
+  return () => packListeners.delete(listen);
+}
+
 /** The language, loaded on first use; undefined when it has no pack (yet). */
 function language(lang: string): Promise<Loaded | undefined> {
   let loading = languages.get(lang);
@@ -166,6 +173,7 @@ function language(lang: string): Promise<Loaded | undefined> {
       }
       const language = loadLanguage(pack!, spec ? Object.fromEntries(spec.files.map((f, i) => [f, tokenizer[i]!])) : undefined);
       await applyUserWords(lang, language);
+      for (const listen of packListeners) listen(lang, files.manifest.version ?? files.version ?? ''); // W60
       return { language, files };
     })();
     languages.set(lang, loading);
@@ -327,10 +335,12 @@ function splitWithoutPack(lang: string, lines: string[]): Token[][] {
 // ------------------------------------------------------------------ public
 
 /** Splits each line into words and attaches dictionary entries; words only, for a language with no pack. */
-export async function analyzeLines(lang: string, lines: string[]): Promise<Token[][]> {
+export async function analyzeLines(lang: string, lines: string[], readings?: ReadingHint[][]): Promise<Token[][]> {
   const loaded = await language(lang);
   if (!loaded) return splitWithoutPack(lang, lines);
-  return tokensWithGlosses(lang, loaded, loaded.language.analyze(lines));
+  // W61 (LANG-64): readings the source gives (furigana) decide the words under them.
+  const analysed = readings?.some((r) => r.length) && loaded.language.analyzeWithReadings ? loaded.language.analyzeWithReadings(lines, readings) : loaded.language.analyze(lines);
+  return tokensWithGlosses(lang, loaded, analysed);
 }
 
 export async function entriesById(lang: string, ids: number[]): Promise<Entry[]> {
@@ -346,6 +356,12 @@ export async function entriesById(lang: string, ids: number[]): Promise<Entry[]>
 export async function entriesByKey(lang: string, keys: string[]): Promise<Map<string, Entry[]>> {
   const loaded = keys.length ? await language(lang) : undefined;
   return loaded ? loaded.language.lookup(keys) : new Map();
+}
+
+/** W60 (KNOW-15): the knowledge item of each entry; words written alike have one each. */
+export async function itemKeysOf(lang: string, ids: number[]): Promise<string[]> {
+  const loaded = ids.length ? await language(lang) : undefined;
+  return loaded ? loaded.language.itemKeys(ids) : [];
 }
 
 /**

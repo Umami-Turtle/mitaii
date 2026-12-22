@@ -6,7 +6,7 @@ Ich{ich} rufe{anrufen} dich{du} morgen an{anrufen}
 ? Ich [rufe] dich morgen an. => rufen
 
 # The prefix of a separable verb is only found at the end of its clause.
->! Hör auf damit!
+> Hör auf damit!
 Hör{aufhören} auf{aufhören} damit
 
 > Kommst du heute Abend mit?
@@ -76,7 +76,7 @@ Mach{zumachen} die{der} Tür zu{zumachen} es zieht{ziehen}
 Er stellte{vorstellen} sich als neuer{neu} Nachbar vor{vorstellen}
 
 > Es tut mir leid, dass ich zu spät bin.
-Es{es} tut{tun} mir{ich} leid dass ich zu spät bin{sein}
+Es{es} tut{leidtun} mir{ich} leid{leidtun} dass ich zu spät bin{sein}
 + es tut mir leid
 
 > Die Bundesregierung hat das Gesetz beschlossen.
@@ -85,8 +85,7 @@ Die{der} Bundesregierung hat{haben} das Gesetz beschlossen
 > Ich glaube, er lügt.
 Ich{ich} glaube{glauben} er lügt{lügen}
 
-# At the start of a sentence "Lass" is taken for the adjective "lass" (needs frequency data).
->! Lass uns einen Kaffee trinken gehen.
+> Lass uns einen Kaffee trinken gehen.
 Lass{lassen} uns{wir} einen Kaffee trinken gehen
 
 > Ich habe das Buch schon gelesen.
@@ -127,6 +126,874 @@ Ich{ich} hab's dir{du} doch gesagt{sagen}
 Die{der} Kinderbetreuungskosten sind{sein} gestiegen
 = Kinderbetreuungskosten: Kinderbetreuung Kosten
 
-# "geht's" is in the dictionary as a contraction, so its verb is not seen.
->! Morgen früh geht's los.
+> Morgen früh geht's los.
 Morgen{morgen} früh geht's{losgehen} los{losgehen}
+
+# Subtitle-style lines read by hand (W60): talk, crime, tales, news, cooking and video
+# hosts; short and spoken forms, participles, words written alike.
+
+> Was machst du denn hier?
+Was{was} machst{machen} du denn hier
+
+> Ich hab keine Ahnung, wovon du redest.
+Ich{ich} hab{haben} keine{kein} Ahnung wovon du redest{reden}
++ keine Ahnung
+
+> Komm schon, wir müssen los!
+Komm{kommen} schon wir müssen{losmüssen} los{losmüssen}
+
+> Mach die Tür zu, es zieht.
+Mach{zumachen} die{der} Tür zu{zumachen} es zieht{ziehen}
+
+> Er hat mich gestern Abend angerufen.
+Er hat{haben} mich{ich} gestern Abend angerufen{anrufen}
+
+> Wieso hast du mir nichts davon gesagt?
+Wieso{wieso} hast{haben} du mir{ich} nichts davon gesagt{sagen}
+
+> Das geht dich überhaupt nichts an.
+Das{das} geht{angehen} dich{du} überhaupt nichts an{angehen}
+
+> Pass auf dich auf, ja?
+Pass{aufpassen} auf dich{du} auf{aufpassen} ja
+
+> Wir sehen uns morgen um acht vor dem Kino.
+Wir{wir} sehen uns{wir} morgen um acht vor dem{der} Kino
+
+> Sie ist vor zwei Jahren nach Hamburg gezogen.
+Sie ist{sein} vor zwei Jahren{Jahr} nach Hamburg gezogen{ziehen}
+
+> Hör auf, mich anzulügen!
+Hör{aufhören} auf{aufhören} mich{ich} anzulügen{anlügen}
+
+> Ich kann das nicht mehr ertragen.
+Ich{ich} kann{können} das nicht mehr ertragen
+
+> Tut mir leid, ich wollte dich nicht wecken.
+Tut{leidtun} mir{ich} leid{leidtun} ich wollte{wollen} dich{du} nicht wecken
+
+> Der Arzt sagt, du musst im Bett bleiben.
+Der{der} Arzt sagt{sagen} du musst{müssen} im Bett bleiben
+
+> Gib mir mal die Zeitung, bitte.
+Gib{geben} mir{ich} mal die{der} Zeitung bitte
+
+> Wo hast du die Schlüssel hingelegt?
+Wo{wo} hast{haben} du die{der} Schlüssel hingelegt{hinlegen}
+
+> Meine Eltern kommen am Wochenende zu Besuch.
+Meine{mein} Eltern kommen am Wochenende zu Besuch
+
+> Ich habe mich in ihn verliebt.
+Ich{ich} habe{haben} mich{ich} in ihn verliebt{verlieben}
+
+> Das Essen steht auf dem Tisch.
+Das{der} Essen steht{stehen} auf dem{der} Tisch
+
+> Weißt du, wie spät es ist?
+Weißt{wissen} du wie spät es ist{sein}
+
+> Der Mann, der dort steht, ist mein Chef.
+Der{der} Mann der dort steht{stehen} ist{sein} mein Chef
+
+> Lass mich in Ruhe!
+Lass{lassen} mich{ich} in Ruhe
+
+> Ich freue mich auf den Urlaub.
+Ich{ich} freue{freuen} mich{ich} auf den{der} Urlaub
+
+> Er setzte sich auf die Bank und las ein Buch.
+Er setzte{setzen} sich auf die{der} Bank und las{lesen} ein Buch
+
+> Sie arbeitet seit Jahren bei der Bank.
+Sie arbeitet{arbeiten} seit Jahren{Jahr} bei der Bank
+
+> Hast du dir die Zähne geputzt?
+Hast{haben} du dir{du} die{der} Zähne{Zahn} geputzt{putzen}
+
+> Wir haben den Zug verpasst.
+Wir{wir} haben den{der} Zug verpasst{verpassen}
+
+> Das ist doch nicht dein Ernst!
+Das{das} ist{sein} doch nicht dein Ernst
+
+> Nimm deine Jacke mit, es wird kalt.
+Nimm{mitnehmen} deine{dein} Jacke mit{mitnehmen} es wird{werden} kalt
+
+> Keiner von uns hat ihn gesehen.
+Keiner{keiner} von uns{wir} hat{haben} ihn gesehen{sehen}
+
+> Die Kinder spielen draußen im Garten.
+Die{der} Kinder{Kind} spielen draußen im Garten
+
+> Ich glaube, sie mag dich.
+Ich{ich} glaube{glauben} sie mag{mögen} dich{du}
+
+> Warum weinst du?
+Warum{warum} weinst{weinen} du
+
+> Er ist aus dem Fenster gesprungen.
+Er ist{sein} aus dem{der} Fenster gesprungen{springen}
+
+> Habt ihr schon was gegessen?
+Habt{haben} ihr schon was gegessen{essen}
+
+> Der Film fängt gleich an.
+Der{der} Film fängt{anfangen} gleich an{anfangen}
+
+> Kannst du mich vom Bahnhof abholen?
+Kannst{können} du mich{ich} vom Bahnhof abholen
+
+> Das hätte ich nie von dir gedacht.
+Das{das} hätte{haben} ich nie von dir{du} gedacht{denken}
+
+> Setz dich hin und hör mir zu.
+Setz{hinsetzen} dich{du} hin{hinsetzen} und hör{zuhören} mir{ich} zu{zuhören}
+
+> Bist du verrückt geworden?
+Bist{sein} du verrückt geworden{werden}
+
+> Ich muss dir was erzählen.
+Ich{ich} muss{müssen} dir{du} was erzählen
+
+> Es gibt nichts, wovor du Angst haben musst.
+Es{es} gibt{geben} nichts wovor du Angst haben musst{müssen}
+
+> Wir treffen uns heute mit den Nachbarn.
+Wir{wir} treffen uns{wir} heute mit den{der} Nachbarn{Nachbar}
+
+> Der Junge hat sich das Bein gebrochen.
+Der{der} Junge hat{haben} sich das{der} Bein gebrochen{brechen}
+
+> Wie wär's mit einem Kaffee?
+Wie{wie} wär's{sein} mit einem{ein} Kaffee
+
+> Sie hat ihm die Wahrheit verschwiegen.
+Sie hat{haben} ihm{er} die{der} Wahrheit verschwiegen{verschweigen}
+
+> Fahr langsamer, die Straße ist glatt.
+Fahr{fahren} langsamer{langsam} die{der} Straße ist{sein} glatt
+
+> Ich bin gleich wieder da.
+Ich{ich} bin{sein} gleich wieder da
++ wieder da
+
+> Er redet immer nur von seiner Arbeit.
+Er redet{reden} immer nur von seiner{sein} Arbeit
+
+> Das macht doch keinen Unterschied.
+Das{das} macht{machen} doch keinen{kein} Unterschied
+
+> Du siehst müde aus.
+Du{du} siehst{aussehen} müde aus{aussehen}
+
+> Mir ist schlecht.
+Mir{ich} ist{sein} schlecht
+
+> Wem gehört das Auto da drüben?
+Wem{wer} gehört{gehören} das{der} Auto da drüben
+
+> Ich hätte gern ein Glas Wasser.
+Ich{ich} hätte{haben} gern ein Glas Wasser
+
+> Die Polizei hat den Täter festgenommen.
+Die{der} Polizei hat{haben} den{der} Täter festgenommen{festnehmen}
+
+> Du hast recht, das war ein Fehler.
+Du{du} hast{haben} recht das war{sein} ein Fehler
+
+> Wir dürfen keine Zeit verlieren.
+Wir{wir} dürfen keine{kein} Zeit verlieren
+
+> Schalt den Fernseher aus!
+Schalt{ausschalten} den{der} Fernseher aus{ausschalten}
+
+> Vergiss nicht, die Blumen zu gießen.
+Vergiss{vergessen} nicht die{der} Blumen{Blume} zu gießen
+
+> Er wurde bei dem Unfall schwer verletzt.
+Er wurde{werden} bei dem{der} Unfall schwer verletzt{verletzen}
+
+> Lauf weg, so schnell du kannst!
+Lauf{weglaufen} weg{weglaufen} so schnell du kannst{können}
+
+> Das Haus ist letztes Jahr abgebrannt.
+Das{der} Haus ist{sein} letztes{letzte} Jahr abgebrannt{abbrennen}
+
+> Sie hat ihren Job verloren und sucht jetzt einen neuen.
+Sie hat{haben} ihren{ihr} Job verloren{verlieren} und sucht{suchen} jetzt einen{einer} neuen{neu}
+
+> Ich würde dir gern helfen, aber ich kann nicht.
+Ich{ich} würde{werden} dir{du} gern helfen aber ich kann{können} nicht
+
+> Sein Vater ist Lehrer an einer Schule in Köln.
+Sein{sein} Vater ist{sein} Lehrer an einer{ein} Schule in Köln
+
+> Zieh dir die Schuhe aus, bevor du reinkommst.
+Zieh{ausziehen} dir{du} die{der} Schuhe{Schuh} aus{ausziehen} bevor du reinkommst{reinkommen}
+
+> Niemand weiß, was wirklich passiert ist.
+Niemand{niemand} weiß{wissen} was wirklich passiert{passieren} ist{sein}
+
+> Wir haben uns lange nicht gesehen.
+Wir{wir} haben uns{wir} lange nicht gesehen{sehen}
+
+> Was willst du damit sagen?
+Was{was} willst{wollen} du damit sagen
+
+> Bleib stehen oder ich schieße!
+Bleib{stehenbleiben} stehen{stehenbleiben} oder ich schieße{schießen}
+
+> Ich hab's dir doch gesagt.
+Ich{ich} hab's{haben} dir{du} doch gesagt{sagen}
+
+> Sie haben das Recht zu schweigen.
+Sie haben das{der} Recht zu schweigen
+
+> Die Suppe schmeckt nach nichts.
+Die{der} Suppe schmeckt{schmecken} nach nichts
+
+> Er kam erst um Mitternacht nach Hause.
+Er kam{kommen} erst um Mitternacht nach Hause{Haus}
+
+> Halt den Mund!
+Halt{halten} den{der} Mund
+
+> Du bist der beste Freund, den ich je hatte.
+Du{du} bist{sein} der beste{gut} Freund den ich je hatte{haben}
+
+> Ich nehme an, dass er kommt.
+Ich{ich} nehme{annehmen} an{annehmen} dass er kommt{kommen}
+
+> Mein Handy ist kaputtgegangen.
+Mein{mein} Handy ist{sein} kaputtgegangen{kaputtgehen}
+
+> Wir könnten ja mal wieder ins Theater gehen.
+Wir{wir} könnten{können} ja mal wieder ins Theater gehen
+
+> Sag ihr, dass ich sie liebe.
+Sag{sagen} ihr dass ich sie liebe{lieben}
+
+> Es regnet schon den ganzen Tag.
+Es{es} regnet{regnen} schon den{der} ganzen{ganz} Tag
+
+> Wie lange willst du noch warten?
+Wie{wie} lange willst{wollen} du noch warten
+
+> Das kommt darauf an.
+Das{das} kommt{ankommen} darauf an{ankommen}
+
+> Was ist aus ihm geworden?
+Was{was} ist{sein} aus ihm{er} geworden{werden}
+
+> Sie schlief ein, während er vorlas.
+Sie schlief{einschlafen} ein{einschlafen} während er vorlas{vorlesen}
+
+> Ich habe das Gefühl, dass uns jemand folgt.
+Ich{ich} habe{haben} das{der} Gefühl dass uns{wir} jemand folgt{folgen}
+
+> Bring mir bitte ein Bier mit.
+Bring{mitbringen} mir{ich} bitte ein Bier mit{mitbringen}
+
+> Das ist mir egal.
+Das{das} ist{sein} mir{ich} egal
++ das ist mir egal
+
+> Er tut nur so, als ob er schläft.
+Er tut{tun} nur so als ob er schläft{schlafen}
+
+> Wir brauchen mehr Leute.
+Wir{wir} brauchen mehr Leute
+
+> Hast du Lust, heute Abend auszugehen?
+Hast{haben} du Lust heute Abend auszugehen{ausgehen}
+
+> Die Schlüssel lagen unter dem Sofa.
+Die{der} Schlüssel lagen{liegen} unter dem{der} Sofa
+
+> Ich traue ihm nicht über den Weg.
+Ich{ich} traue{trauen} ihm{er} nicht über den{der} Weg{Weg}
+
+> Du schuldest mir noch zwanzig Euro.
+Du{du} schuldest{schulden} mir{ich} noch zwanzig Euro
+
+> Alle warten auf dich.
+Alle{alle} warten auf dich{du}
+
+> Der Hund hat die ganze Nacht gebellt.
+Der{der} Hund hat{haben} die{der} ganze{ganz} Nacht gebellt{bellen}
+
+> Stell dir vor, wir hätten gewonnen!
+Stell{vorstellen} dir{du} vor{vorstellen} wir hätten{haben} gewonnen{gewinnen}
+
+> Sie hat sich die Haare schneiden lassen.
+Sie hat{haben} sich die{der} Haare{Haar} schneiden lassen
+
+> Das darf doch nicht wahr sein.
+Das{das} darf{dürfen} doch nicht wahr sein
+
+> Lass uns abhauen!
+Lass{lassen} uns{wir} abhauen
+
+> Ich hab heut keinen Bock auf Schule.
+Ich{ich} hab{haben} heut{heute} keinen{kein} Bock auf Schule
+
+> Haste mal 'ne Zigarette?
+Haste{haben} mal 'ne{ein} Zigarette
+
+> Is mir doch egal, was die denken.
+Is{sein} mir{ich} doch egal was die{der} denken
+
+> Da kann man nix machen.
+Da{da} kann{können} man nix{nichts} machen
+
+> Gibt's hier irgendwo 'nen Supermarkt?
+Gibt's{geben} hier irgendwo 'nen{ein} Supermarkt
+
+> Der liegt aufm Boden.
+Der{der} liegt{liegen} aufm{auf} Boden
+
+> Wat is'n los mit dir?
+Wat{was} is'n{sein} los mit dir{du}
+
+> Ich geh jetzt pennen, bis morgen.
+Ich{ich} geh{gehen} jetzt pennen bis morgen
+
+> Er is voll sauer auf mich.
+Er is{sein} voll sauer auf mich{ich}
+
+> Willste mitkommen?
+Willste{wollen} mitkommen
+
+> Das war echt 'n geiler Abend.
+Das{das} war{sein} echt 'n{ein} geiler{geil} Abend
+
+> Nee, lass mal, ich mach das schon.
+Nee{nein} lass{lassen} mal ich mach{machen} das schon
+
+> Und dann hat er mich einfach stehen lassen.
+Und{und} dann hat{haben} er mich{ich} einfach stehen lassen
+
+> Hau ab, du Arschloch!
+Hau{abhauen} ab{abhauen} du Arschloch
+
+> So 'n Quatsch!
+So{so} 'n{ein} Quatsch
+
+> Kommste heut noch vorbei?
+Kommste{vorbeikommen} heut{heute} noch vorbei{vorbeikommen}
+
+> Ich glaub, ich spinne.
+Ich{ich} glaub{glauben} ich spinne{spinnen}
+
+> Hast du das Geld dabei oder nicht?
+Hast{dabeihaben} du das{der} Geld dabei{dabeihaben} oder nicht
+
+> Der Typ geht mir auf die Nerven.
+Der{der} Typ geht{gehen} mir{ich} auf die{der} Nerven{Nerv}
+
+> Quatsch nicht so blöd rum.
+Quatsch{quatschen} nicht so blöd rum{herum}
+
+> Wir haben die Leiche im Wald gefunden.
+Wir{wir} haben die{der} Leiche im Wald gefunden{finden}
+
+> Der Kommissar nahm die Aussage zu Protokoll.
+Der{der} Kommissar nahm{nehmen} die{der} Aussage zu Protokoll
+
+> Wo waren Sie gestern zwischen acht und zehn?
+Wo{wo} waren{sein} Sie gestern zwischen acht und zehn
+
+> Die Spuren führen zum alten Hafen.
+Die{der} Spuren{Spur} führen zum alten{alt} Hafen
+
+> Er hat ein Alibi, aber ich glaube ihm nicht.
+Er hat{haben} ein Alibi aber ich glaube{glauben} ihm{er} nicht
+
+> Legen Sie die Waffe auf den Boden!
+Legen{legen} Sie die{der} Waffe auf den{der} Boden
+
+> Das Opfer wurde mit einem Messer erstochen.
+Das{der} Opfer wurde{werden} mit einem{ein} Messer erstochen{erstechen}
+
+> Rufen Sie sofort einen Krankenwagen!
+Rufen{rufen} Sie sofort einen{ein} Krankenwagen
+
+> Die Ärzte konnten sie nicht mehr retten.
+Die{der} Ärzte{Arzt} konnten{können} sie nicht mehr retten
+
+> Der Prozess beginnt nächste Woche.
+Der{der} Prozess beginnt{beginnen} nächste Woche
+
+> Ihre Aussage stimmt nicht mit den Beweisen überein.
+Ihre{ihr} Aussage stimmt{übereinstimmen} nicht mit den{der} Beweisen{Beweis} überein{übereinstimmen}
+
+> Sie sind verhaftet.
+Sie sind{sein} verhaftet{verhaften}
+
+> Wer hat dir das angetan?
+Wer{wer} hat{haben} dir{du} das angetan{antun}
+
+> Er steckt in großen Schwierigkeiten.
+Er steckt{stecken} in großen{groß} Schwierigkeiten{Schwierigkeit}
+
+> Niemand verlässt diesen Raum.
+Niemand{niemand} verlässt{verlassen} diesen{dieser} Raum
+
+> Der König stellte seine Armee auf.
+Der{der} König stellte{aufstellen} seine{sein} Armee auf{aufstellen}
+
+> Es war einmal eine arme Frau, die im Wald lebte.
+Es{es} war{sein} einmal eine{ein} arme{arm} Frau die{der} im Wald lebte{leben}
++ es war einmal
+
+> Die Prinzessin wachte nach hundert Jahren auf.
+Die{der} Prinzessin wachte{aufwachen} nach hundert Jahren{Jahr} auf{aufwachen}
+
+> Der Drache spuckte Feuer.
+Der{der} Drache spuckte{spucken} Feuer
+
+> Das Schiff ging mit Mann und Maus unter.
+Das{der} Schiff ging{untergehen} mit Mann und Maus unter{untergehen}
+
+> Vor langer Zeit herrschte hier Frieden.
+Vor{vor} langer{lang} Zeit herrschte{herrschen} hier Frieden
+
+> Der alte Mann starb in der Nacht.
+Der{der} alte{alt} Mann starb{sterben} in der Nacht
+
+> Am See steht ein kleines Haus.
+Am{am} See steht{stehen} ein kleines{klein} Haus
+
+> Wir fuhren im Sommer immer an die See.
+Wir{wir} fuhren{fahren} im Sommer immer an die{der} See
+
+> Er stellte die Leiter an die Wand.
+Er stellte{stellen} die{der} Leiter an die{der} Wand
+
+> Der Leiter der Abteilung ist im Urlaub.
+Der{der} Leiter der Abteilung ist{sein} im Urlaub
+
+> Bayern schoss in der letzten Minute ein Tor.
+Bayern schoss{schießen} in der letzten{letzte} Minute ein Tor
+
+> Der Fahrer hat ein Schild umgefahren.
+Der{der} Fahrer hat{haben} ein Schild umgefahren{umfahren}
+
+> Wir haben den Stau umfahren.
+Wir{wir} haben den{der} Stau umfahren
+
+> Der erste Band der Reihe ist vergriffen.
+Der{der} erste Band der Reihe ist{sein} vergriffen
+
+> Die Band spielt heute in Berlin.
+Die{der} Band spielt{spielen} heute in Berlin
+
+> Sie band sich die Schürze um.
+Sie band{umbinden} sich die{der} Schürze um{umbinden}
+
+> Ihm tut der Kiefer weh.
+Ihm{er} tut{wehtun} der Kiefer weh{wehtun}
+
+> Hinter dem Haus wächst eine alte Kiefer.
+Hinter{hinter} dem{der} Haus wächst{wachsen} eine{ein} alte{alt} Kiefer
+
+> Das Steuer ließ sich kaum drehen.
+Das{der} Steuer ließ{lassen} sich kaum drehen
+
+> Die Steuer wurde schon wieder erhöht.
+Die{der} Steuer wurde{werden} schon wieder erhöht{erhöhen}
+
+> Forscher haben eine neue Art entdeckt.
+Forscher haben eine{ein} neue{neu} Art entdeckt{entdecken}
+
+> Die Regierung hat das Gesetz verabschiedet.
+Die{der} Regierung hat{haben} das{der} Gesetz verabschiedet{verabschieden}
+
+> Die Preise sind im letzten Jahr stark gestiegen.
+Die{der} Preise{Preis} sind{sein} im letzten{letzte} Jahr stark gestiegen{steigen}
+
+> Der Minister trat gestern zurück.
+Der{der} Minister trat{zurücktreten} gestern zurück{zurücktreten}
+
+> Tausende gingen auf die Straße.
+Tausende{Tausend} gingen{gehen} auf die{der} Straße
+
+> Die Temperaturen sinken nachts unter null.
+Die{der} Temperaturen{Temperatur} sinken nachts unter null
+
+> Das Wetter bleibt auch in den nächsten Tagen wechselhaft.
+Das{der} Wetter bleibt{bleiben} auch in den{der} nächsten Tagen{Tag} wechselhaft
+
+> Die Mannschaft verlor das Spiel mit zwei zu eins.
+Die{der} Mannschaft verlor{verlieren} das{der} Spiel mit zwei zu eins
+
+> Wissenschaftler warnen vor den Folgen des Klimawandels.
+Wissenschaftler warnen vor den{der} Folgen{Folge} des{der} Klimawandels{Klimawandel}
+
+> Zuerst schneiden wir die Zwiebeln in kleine Würfel.
+Zuerst{zuerst} schneiden wir die{der} Zwiebeln{Zwiebel} in kleine{klein} Würfel
+
+> Dann geben wir etwas Salz und Pfeffer dazu.
+Dann{dann} geben{dazugeben} wir etwas Salz und Pfeffer dazu{dazugeben}
+
+> Das Ganze lassen wir zwanzig Minuten köcheln.
+Das{der} Ganze lassen wir zwanzig Minuten{Minute} köcheln
+
+> Vergesst nicht, den Kanal zu abonnieren.
+Vergesst{vergessen} nicht den{der} Kanal zu abonnieren
+
+> In diesem Video zeige ich euch, wie das funktioniert.
+In{in} diesem{dieser} Video zeige{zeigen} ich euch{ihr} wie das funktioniert{funktionieren}
+
+> Schreibt es mir unten in die Kommentare.
+Schreibt{schreiben} es mir{ich} unten in die{der} Kommentare{Kommentar}
+
+> Ich hatte einen seltsamen Traum.
+Ich{ich} hatte{haben} einen{ein} seltsamen{seltsam} Traum
+
+> Er hat eine Entscheidung getroffen, die er bereut.
+Er hat{haben} eine{ein} Entscheidung getroffen{treffen} die{der} er bereut{bereuen}
+
+> Darf ich Ihnen eine Frage stellen?
+Darf{dürfen} ich Ihnen{Sie} eine{ein} Frage stellen
+
+> Du solltest dich bei ihr entschuldigen.
+Du{du} solltest{sollen} dich{du} bei ihr entschuldigen
+
+> Wir müssen eine Lösung finden, bevor es zu spät ist.
+Wir{wir} müssen eine{ein} Lösung finden bevor es zu spät ist{sein}
+
+> Mach dir keine Sorgen um mich.
+Mach{machen} dir{du} keine{kein} Sorgen{Sorge} um mich{ich}
+
+> Das spielt keine Rolle mehr.
+Das{das} spielt{spielen} keine{kein} Rolle mehr
+
+> Er nahm keine Rücksicht auf seine Familie.
+Er nahm{nehmen} keine{kein} Rücksicht auf seine{sein} Familie
+
+> Kommt überhaupt nicht in Frage!
+Kommt{kommen} überhaupt nicht in Frage
+
+> Sie wurde rot und sah weg.
+Sie wurde{werden} rot und sah{wegsehen} weg{wegsehen}
+
+> Ich kümmere mich darum.
+Ich{ich} kümmere{kümmern} mich{ich} darum
+
+> Wofür brauchst du das denn?
+Wofür{wofür} brauchst{brauchen} du das denn
+
+> Hättest du das nicht früher sagen können?
+Hättest{haben} du das nicht früher sagen können
+
+> Er behauptet, nichts gewusst zu haben.
+Er behauptet{behaupten} nichts gewusst{wissen} zu haben
+
+> Je länger ich darüber nachdenke, desto weniger verstehe ich es.
+Je{je} länger{lang} ich darüber nachdenke{nachdenken} desto weniger verstehe{verstehen} ich es
+
+> Wenn ich du wäre, würde ich hingehen.
+Wenn{wenn} ich du wäre{sein} würde{werden} ich hingehen
+
+> Sie ist größer als ihr Bruder.
+Sie ist{sein} größer{groß} als ihr Bruder
+
+> Das ist das schönste Geschenk, das ich je bekommen habe.
+Das{das} ist{sein} das{der} schönste{schön} Geschenk das ich je bekommen habe{haben}
+
+> Mein Onkel besitzt eine Buchhandlung in der Innenstadt.
+Mein{mein} Onkel besitzt{besitzen} eine{ein} Buchhandlung in der Innenstadt
+
+> Die Haustürklingel ist kaputt.
+Die{der} Haustürklingel ist{sein} kaputt
+
+> Er arbeitet als Krankenpfleger im Stadtkrankenhaus.
+Er arbeitet{arbeiten} als Krankenpfleger im Stadtkrankenhaus
+
+> Wir wohnen im dritten Stock links.
+Wir{wir} wohnen im dritten{dritte} Stock links
+
+> Trink deinen Tee, bevor er kalt wird.
+Trink{trinken} deinen{dein} Tee bevor er kalt wird{werden}
+
+> Ich habe den Termin beim Zahnarzt vergessen.
+Ich{ich} habe{haben} den{der} Termin beim Zahnarzt vergessen
+
+> Seid leise, das Baby schläft.
+Seid{sein} leise das{der} Baby schläft{schlafen}
+
+> Jetzt reicht's mir aber!
+Jetzt{jetzt} reicht's{reichen} mir{ich} aber
+
+> Na, wie geht's dir so?
+Na{na} wie geht's{gehen} dir{du} so
++ wie geht's
+
+> Ach, vergiss es einfach.
+Ach{ach} vergiss{vergessen} es einfach
+
+> Woher kennst du meinen Namen?
+Woher{woher} kennst{kennen} du meinen{mein} Namen{Name}
+
+> Man sieht sich immer zweimal im Leben.
+Man{man} sieht{sehen} sich immer zweimal im Leben
+
+> Wir haben es geschafft!
+Wir{wir} haben es geschafft{schaffen}
+
+> Der Künstler schuf ein Meisterwerk.
+Der{der} Künstler schuf{schaffen} ein Meisterwerk
+
+> Ist's kalt?
+Ist's{sein} kalt
+
+> War'n Scherz.
+War'n{sein} Scherz
+
+> Auf'm Tisch liegt 'n Brief.
+Auf'm{auf} Tisch liegt{liegen} 'n{ein} Brief
+
+> Ich weiß, daß du da bist.
+Ich{ich} weiß{wissen} daß{dass} du da bist{sein}
+
+> Die Masse der Leute bleibt.
+Die{der} Masse der Leute bleibt{bleiben}
+
+> Schön hier, nicht wahr?
+Schön{schön} hier nicht wahr
++ nicht wahr
+
+> Er hörte mit dem Rauchen auf.
+Er hörte{aufhören} mit dem{der} Rauchen{rauchen} auf{aufhören}
+
+# From a random sample read after the rules were made (W60).
+> Wie viele Jungen sind in dem Zimmer?
+Wie{wie} viele{viel} Jungen{Junge} sind{sein} in dem{der} Zimmer
+
+> Heute Abend werden wir in unserem Haus zusammen singen.
+Heute{heute} Abend werden wir in unserem{unser} Haus zusammen singen
+
+> Einige von den Berichten fehlten.
+Einige{einig} von den{der} Berichten{Bericht} fehlten{fehlen}
+
+> Der Kuchen ist ein bisschen angebrannt.
+Der{der} Kuchen ist{sein} ein{ein} bisschen angebrannt{anbrennen}
+
+> Tom hat einen tollen Sinn für Humor.
+Tom hat{haben} einen{ein} tollen{toll} Sinn für Humor
+
+> Warum lassen wir uns das gefallen?
+Warum{warum} lassen wir uns{wir} das gefallen{gefallen}
+
+> Das passiert im Sommer oft in dieser Stadt.
+Das{das} passiert{passieren} im Sommer oft in dieser Stadt
+
+> Dir muss todlangweilig gewesen sein.
+Dir{du} muss{müssen} todlangweilig gewesen{sein} sein
+
+> Ich habe gestern Musik gehört.
+Ich{ich} habe{haben} gestern Musik gehört{hören}
+
+> Du solltest dankbar sein für das, was du hast.
+Du{du} solltest{sollen} dankbar sein{sein} für das was du hast{haben}
+
+> Sie ging ins Badezimmer und sagte: „Ich bleibe hier.“
+Sie ging{gehen} ins Badezimmer und sagte{sagen} Ich{ich} bleibe{bleiben} hier
+
+> Wer rastet, der rostet.
+Wer{wer} rastet{rasten} der rostet{rosten}
++ wer rastet, der rostet
+
+> Ich danke dir.
+Ich{ich} danke{danken} dir{du}
+
+> Wir wollen Rache.
+Wir{wir} wollen{wollen} Rache
+
+> Das Paar lebte glücklich.
+Das{der} Paar{Paar} lebte{leben} glücklich
+
+> Er sagt es aus meinem Herzen.
+Er sagt{sagen} es aus meinem{mein} Herzen{Herz}
+
+> Schau, es regnet.
+Schau{schauen} es regnet{regnen}
+
+> Warte, ich komme.
+Warte{warten} ich komme{kommen}
+
+> Bitte setzen Sie sich.
+Bitte{bitte} setzen{setzen} Sie sich
+
+> Soweit ich weiß, ist das mein Stift.
+Soweit{soweit} ich weiß{wissen} ist{sein} das{das} mein Stift
+
+# haben, sein and werden: helper of another verb, or a verb of its own (DICT-28).
+> Ich habe heute leider keine Zeit.
+@ habe: to have
+
+> Ich habe ihn gestern gesehen.
+@ habe: forms the perfect
+
+> Ich habe heute leider meine Schlüssel zu Hause vergessen.
+@ habe: forms the perfect
+
+> Hast du das gehört?
+@ Hast: forms the perfect
+
+> Hast du Hunger?
+@ Hast: to have
+
+> Wir haben viel zu tun.
+@ haben: to have
+
+> Ich weiß, dass du Angst hast.
+@ hast: to have
+
+> Ich weiß, dass du ihn gesehen hast.
+@ hast: forms the perfect
+
+> Ich habe Hunger und bin müde.
++ ich habe Hunger
+@ habe: to have
+@ bin: to be
+
+> Ich habe Brot und Käse gekauft.
+@ habe: forms the perfect
+
+> Ich habe Hunger und er schläft.
++ ich habe Hunger
+@ habe: to have
+
+> Er muss es gewusst haben.
+@ haben: forms the perfect
+
+> Ich will keine Angst haben.
+@ haben: to have
+
+> Ich habe nicht kommen können.
+@ habe: forms the perfect
+
+> Du hättest etwas sagen sollen.
+@ hättest: forms the perfect
+
+> Ich hätte gern einen Kaffee.
+@ hätte: to have
+
+> Ich habe den Mann, der dort steht, noch nie gesehen.
+@ habe: forms the perfect
+
+> Ich habe, glaube ich, keine Zeit.
+@ habe: to have
+
+> Ich habe Zeit, dir zu helfen.
+@ habe: to have
+
+> Ich hatte früher einen Hund gehabt.
+@ hatte: forms the perfect
+@ gehabt: to have
+
+> Er hat gesagt, dass er keine Zeit hat.
+@ hat: forms the perfect
+@ hat#2: to have
+
+> Gegessen habe ich noch nichts.
+@ habe: forms the perfect
+
+> Er ist gestern nach Hause gegangen.
+@ ist: forms the present perfect
+
+> Er ist zu Hause.
+@ ist: to be
+
+> Das Fenster ist geschlossen.
+@ ist: to be
+
+> Ich glaube, dass er schon angekommen ist.
+@ ist: forms the present perfect
+
+> Ich glaube, dass er krank ist.
+@ ist: to be
+
+> Wo bist du gewesen?
+@ bist: forms the present perfect
+@ gewesen: to be
+
+> Er ist alt geworden.
+@ ist: forms the present perfect
+@ geworden: to become
+
+> Das Haus ist letztes Jahr gebaut worden.
+@ ist: forms the present perfect
+@ worden: to be done
+
+> Er muss schon gegangen sein.
+@ sein: forms the present perfect
+
+> Du musst nicht traurig sein.
+@ sein: to be
+
+> Ich werde morgen kommen.
+@ werde: will, to be
+
+> Ich werde langsam müde.
+@ werde: to become
+
+> Was willst du werden?
+@ werden: to become
+
+> Sie wird Ärztin.
+@ wird: to become
+
+> Hier wird nicht geraucht.
+@ wird: to be done
+
+> Das Haus wurde im Krieg zerstört.
+@ wurde: to be done
+
+> Es wurde plötzlich dunkel.
+@ wurde: to become
+
+> Ich glaube, dass er kommen wird.
+@ wird: will, to be
+
+> Ich weiß, dass sie älter wird.
+@ wird: to become
+
+> Ich will nicht gesehen werden.
+@ werden: to be done
+
+> Er wird operiert werden müssen.
+@ wird: will, to be
+@ werden: to be done
+
+> Sie wird berühmt werden.
+@ wird: will, to be
+@ werden: to become
+
+> Ich werde das nie vergessen.
+@ werde: will, to be
+
+> So etwas wird oft vergessen.
+@ wird: to be done
+
+> Ich würde gern mitkommen.
+@ würde: would
+
+> Das würde ich nicht.
+@ würde: would
+
+> Wir werden, wenn es regnet, zu Hause bleiben.
+@ werden: will, to be
+
+> Er hat gegessen und wird jetzt schlafen.
+@ hat: forms the perfect
+@ wird: will, to be
+
+> Mein Flug ist um 14.30 Uhr angekommen.
+@ ist: forms the present perfect
+
+> Sie werde versuchen zu gewinnen.
+@ werde: will, to be

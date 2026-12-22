@@ -1,0 +1,43 @@
+/**
+ * W61: what the word popup says of a Japanese or Chinese word: who says it and where (LANG-14, LANG-39), the
+ * plain verb behind a respectful one, and the ordinary form of a word the line writes or says another way
+ * (LANG-41). Loaded inside video pages, so kept apart from the page strings in `cjk.ts`.
+ */
+export const cjkWords = {
+  'usage.feminine': 'mostly said by women',
+  'usage.masculine': 'mostly said by men',
+  'usage.internet': 'internet slang',
+  'usage.taiwan': 'Taiwan',
+  'usage.mainland': 'mainland China',
+  'usage.hongKong': 'Hong Kong',
+  'usage.cantonese': 'Cantonese',
+  'usage.beijing': 'Beijing',
+  'usage.northeastern': 'northeast China',
+  'usage.kansai': 'Kansai',
+  'usage.osaka': 'Osaka',
+  'usage.kyoto': 'Kyoto',
+  'usage.kanto': 'Kantō',
+  'usage.nagano': 'Nagano',
+  'usage.tohoku': 'Tōhoku',
+  'usage.tsugaru': 'Tsugaru',
+  'usage.hokkaido': 'Hokkaidō',
+  'usage.tosa': 'Tosa (Kōchi)',
+  'usage.kyushu': 'Kyūshū',
+  'usage.ryukyu': 'Okinawa',
+  'cjkWords.keigo.hon': 'respectful for {words}',
+  'cjkWords.keigo.hum': 'humble for {words}',
+  'cjkWords.keigo.pol': 'polite for {words}',
+  'cjkWords.keigo.honHint': 'Said about what someone you look up to does.',
+  'cjkWords.keigo.humHint': 'Said about what you do yourself, to someone you look up to.',
+  'cjkWords.keigo.polHint': 'A more polite word.',
+  'cjkWords.taiwanReading': 'in Taiwan: {reading}',
+  'cjkWords.written.twice': '{word} said twice: just for a bit, or to soften it',
+  'cjkWords.written.doubled': '{word} with each part said twice: stronger, livelier',
+  'cjkWords.written.choice': '{word} or not? A yes-or-no question',
+  'cjkWords.written.erhua': '{word} with the northern 儿 ending',
+  'cjkWords.written.oldSpelling': 'old spelling of {word}',
+  'cjkWords.written.drawn': '{word}, drawn out',
+  'cjkWords.written.casual': 'casual for {word}',
+  'cjkWords.written.stammer': '{word}, stammered',
+  'cjkWords.written.repeat': '{word}, written with a repeat mark',
+} as const;

@@ -22,8 +22,8 @@ export const FAST_RATE = 2.5;
 const MUSIC = /[♪♫♬♩]/;
 
 /** A line that is no speech for skipping: a sound only, or sung (its text, or its text before the cleanup took ♪ off). */
-export function gapLine(cue: Pick<Cue, 'text' | 'style'>, rawText?: string): boolean {
-  return soundOnly(cue.text) || MUSIC.test(cue.text) || (rawText !== undefined && MUSIC.test(rawText)) || /^(song|op|ed|lyrics?|karaoke)\b/i.test(cue.style ?? '');
+export function gapLine(cue: Pick<Cue, 'text' | 'style' | 'role'>, rawText?: string): boolean {
+  return cue.role === 'song' || soundOnly(cue.text) || MUSIC.test(cue.text) || (rawText !== undefined && MUSIC.test(rawText)) || /^(song|op|ed|lyrics?|karaoke)\b/i.test(cue.style ?? '');
 }
 
 export interface Gap {

@@ -206,6 +206,14 @@ async function fetchFiles(lang: string, version: string, index: ReleaseIndex, fi
   }
 }
 
+/** W64 (SRS-32): one extra file beside the pack, checked and stored under the pack's version (extras.ts). */
+export async function fetchExtra(lang: string, version: string, index: ReleaseIndex, file: ReleaseFile, indexUrl = PACK_INDEX_URL): Promise<Uint8Array> {
+  const bytes = await download(assetUrl(index, file, indexUrl), file, () => {});
+  if (bytes.length !== file.size || (await sha256Hex(bytes)) !== file.sha256) throw new Error(PACK_TEXT.badChecksum(file.path));
+  await writeStoredFile(lang, version, file.path, file.sha256, bytes);
+  return bytes;
+}
+
 function track(lang: string, work: () => Promise<void>): Promise<void> {
   const current = running.get(lang);
   if (current) return current;

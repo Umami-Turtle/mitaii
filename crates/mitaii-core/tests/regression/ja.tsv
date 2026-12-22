@@ -1,0 +1,301 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+1046161	bunbuku	あなたの解答を先生のと比べてみなさい。	あなた{/noun} の{/particle} 解答{/noun} を{/particle} 先生{/noun} の{/noun} と{/particle} 比べて{比べる/verb} み{みる/verb} なさい{なさる/verb}
+179667	bunbuku	金持ちになりたいですか。	金持ち{/noun} に{/particle} なりたいです{なる/verb} か{/particle}
+10618968	bunbuku	どれも似たようなもんだよ。	どれ{/noun} も{/particle} 似た{似る/verb} よう{/noun} な{だ/aux} もん{/noun} だ{/aux} よ{/particle}
+9118444	bunbuku	行くしかなかったんだよ。	行く{/verb} しか{/particle} なかった{ない/adj} ん{/noun} だ{/aux} よ{/particle}
+12037883	small_snow	一年ぐらい前にあったことです。	一{/noun} 年{/noun} ぐらい{/particle} 前{/noun} に{/particle} あった{ある/verb} こと{/noun} です{/aux}
+210866	bunbuku	その湖には魚がたくさんいる。	その{/adnominal} 湖{/noun} に{/particle} は{/particle} 魚{/noun} が{/particle} たくさん{/noun} いる{/verb}
+13179826	Gardenia	植物は季節ごとに違った表情を見せてくれる。	植物{/noun} は{/particle} 季節{/noun} ごと{/noun} に{/particle} 違った{違う/verb} 表情{/noun} を{/particle} 見せて{見せる/verb} くれる{/verb}
+10899794	small_snow	わたしは父に花をあげました。	わたし{/noun} は{/particle} 父{/noun} に{/particle} 花{/noun} を{/particle} あげました{あげる/verb}
+162220	bunbuku	私は早起きになれている。	私{/noun} は{/particle} 早起き{/noun} に{/particle} なれて{なれる/verb} いる{/verb}
+2426794	bunbuku	痛いの痛いの飛んで行け！	痛い{/adj} の{/noun} 痛い{/adj} の{/noun} 飛んで{飛ぶ/verb} 行け{行く/verb}
+13020967	small_snow	泊めてくれてありがとう。	泊めて{泊める/verb} くれて{くれる/verb} ありがとう{/intj}
+10187609	small_snow	作り方、知ってるよ。	作り方{/noun} 知ってる{知る/verb} よ{/particle}
+13056420	Gardenia	それって、そんなに大事なことなのかな？	それ{/noun} って{/particle} そんなに{/adv} 大事{/noun} な{だ/aux} こと{/noun} な{だ/aux} の{/noun} か{/particle} な{/particle}
+76026	mookeee	順を追って基本的なタグを覚えていこう。	順{/noun} を{/particle} 追って{/conj} 基本的{/noun} な{だ/aux} タグ{/noun} を{/particle} 覚えて{覚える/verb} いこう{いく/verb}
+1306243	bunbuku	これ、私のお勘定につけといて。	これ{/noun} 私{/noun} の{/particle} お勘定{/noun} に{/particle} つけといて{つける/verb}
+2179189	e4zh1nmcz	失敗から学ばなければならない。	失敗{/noun} から{/particle} 学ばなければ{学ぶ/verb} ならない{なる/verb}
+10075912	small_snow	終わったの？	終わった{終わる/verb} の{/particle}
+234631	mookeee	あいつはハードボイルドなやつだ。	あいつ{/noun} は{/particle} ハードボイルド{/noun} な{だ/aux} やつ{/noun} だ{/aux}
+9276127	bunbuku	彼は、毎朝６時に起きると言ってました。	彼{/noun} は{/particle} 毎朝{/noun} 時{/noun} に{/particle} 起きる{/verb} と{/particle} 言ってました{言う/verb}
+4562102	Kiraness	駐車場はほとんど空いてた。	駐車場{/noun} は{/particle} ほとんど{/adv} 空いてた{空く/verb}
+10021494	bunbuku	何とかして８時までにはそこに行くよ。	何とか{/adv} して{する/verb} 時{/noun} まで{/particle} に{/particle} は{/particle} そこ{/noun} に{/particle} 行く{/verb} よ{/particle}
+8858992	bunbuku	みんな楽しんでいるようだね。	みんな{/noun} 楽しんで{楽しむ/verb} いる{/verb} よう{/noun} だ{/aux} ね{/particle}
+2413157	tommy_san	近々お会いできるのを楽しみにしております。	近々{/adv} お{/prefix} 会い{会う/verb} できる{/verb} の{/noun} を{/particle} 楽しみ{/noun} に{/particle} して{する/verb} おります{おる/verb}
+168710	small_snow	子供たちは毎日この公園で遊びます。	子供たち{/noun} は{/particle} 毎日{/noun} この{/adnominal} 公園{/noun} で{/particle} 遊びます{遊ぶ/verb}
+698774	fudede	自分一人でそれをしたのですか？	自分一人{/noun} で{/particle} それ{/noun} を{/particle} した{する/verb} の{/noun} です{/aux} か{/particle}
+9107090	small_snow	この古い食卓はまだ使われてるんだ。	この{/adnominal} 古い{/adj} 食卓{/noun} は{/particle} まだ{/adv} 使われてる{使う/verb} ん{/noun} だ{/aux}
+90390	wakatyann630	彼女は金持ちの老人と結婚した。	彼女{/noun} は{/particle} 金持ち{/noun} の{/particle} 老人{/noun} と{/particle} 結婚{/noun} した{する/verb}
+9329576	small_snow	趣味は切手収集です。	趣味{/noun} は{/particle} 切手収集{/noun} です{/aux}
+218995	KK_kaku_	これがその少年です。	これ{/noun} が{/particle} その{/adnominal} 少年{/noun} です{/aux}
+11045205	KK_kaku_	枝豆は採れたてが最高にうまい。	枝豆{/noun} は{/particle} 採れ{採れる/verb} たて{/noun} が{/particle} 最高{/noun} に{/particle} うまい{/adj}
+3467015	arnab	池の周りには木がたくさんある。	池{/name} の{/particle} 周り{/noun} に{/particle} は{/particle} 木{/noun} が{/particle} たくさん{/noun} ある{/verb}
+11195092	small_snow	ここしばらく、いい天気に恵まれてます。	ここ{/noun} しばらく{/adv} いい{/adj} 天気{/noun} に{/particle} 恵まれてます{恵まれる/verb}
+2348820	arnab	私は患者です。	私{/noun} は{/particle} 患者{/noun} です{/aux}
+205462	small_snow	それはちょっとおかしいね。	それ{/noun} は{/particle} ちょっと{/adv} おかしい{/adj} ね{/particle}
+12070392	small_snow	ギブアンドテイクってことで。	ギブアンドテイク{/noun} って{/particle} こと{/noun} で{/particle}
+147713	small_snow	出席率はどうでした？	出席率{/noun} は{/particle} どう{/adv} でした{です/aux}
+1082371	mookeee	彼は英語がすらすら読める。	彼{/noun} は{/particle} 英語{/noun} が{/particle} すらすら{/adv} 読める{/verb}
+232173	KK_kaku_	歌うつもりですか。	歌う{/verb} つもり{/noun} です{/aux} か{/particle}
+11669276	small_snow	お隣さんは、ワンちゃんの散歩中です。	お隣さん{/noun} は{/particle} ワンちゃん{/noun} の{/particle} 散歩中{散歩/noun} です{/aux}
+13492090	Gardenia	時間はあっという間に過ぎていく。	時間{/noun} は{/particle} あっという間に{/adv} 過ぎて{過ぎる/verb} いく{/verb}
+148488	KK_kaku_	手当たり次第に小説を読んだ。	手当{/noun} たり{/particle} 次第に{/adv} 小説{/noun} を{/particle} 読んだ{読む/verb}
+197806	bunbuku	バレーボールをしていて突き指をしました。	バレーボール{/noun} を{/particle} して{する/verb} いて{いる/verb} 突き指{/noun} を{/particle} しました{する/verb}
+1176958	mookeee	彼はすごい正直なんだよ。	彼{/noun} は{/particle} すごい{/adj} 正直{/noun} な{だ/aux} ん{/noun} だ{/aux} よ{/particle}
+3357821	arnab	もうお会いすることはないでしょう。	もう{/adv} お{/prefix} 会い{会う/verb} する{/verb} こと{/noun} は{/particle} ないでしょう{ない/aux}
+206082	mookeee	その老婦人はやっとの事で階段を上った。	その{/adnominal} 老{/prefix} 婦人{/noun} は{/particle} やっと{/adv} の{/particle} 事{/noun} で{/particle} 階段{/noun} を{/particle} 上った{上る/verb}
+9576660	small_snow	概ね、君に賛成だよ。	概ね{/adv} 君{/noun} に{/particle} 賛成{/noun} だ{/aux} よ{/particle}
+9171256	small_snow	その犬ね、寝てないよ。	その{/adnominal} 犬{/noun} ね{/particle} 寝てない{寝る/verb} よ{/particle}
+10140725	small_snow	頭痛がした。	頭痛{/noun} が{/particle} した{する/verb}
+8532660	small_snow	テレビ見ていいよ。	テレビ{/noun} 見て{見る/verb} いい{/adj} よ{/particle}
+1068946	tigro1973	ルシア、お姉さんか妹さんはいますか？	ルシア{/name} お姉さん{/noun} か{/particle} 妹さん{妹/name} は{/particle} います{いる/verb} か{/particle}
+9152849	bunbuku	それじゃあ、パーティーでね。	それ{/noun} じゃあ{/particle} パーティー{/noun} で{だ/aux} ね{/particle}
+4975	StephenCase	往復旅行？片道だけです。	往復{/noun} 旅行{/noun} 片道{/noun} だけ{/particle} です{/aux}
+219292	KK_kaku_	この薬は飲みにくい。	この{/adnominal} 薬{/noun} は{/particle} 飲みにくい{飲む/verb}
+1174654	bunbuku	彼は本を全部読んだ。	彼{/noun} は{/particle} 本{/noun} を{/particle} 全部{/noun} 読んだ{読む/verb}
+9614271	Sim5634	例のセールストーク、何かきな臭いんだよ。	例{/noun} の{/particle} セールストーク{/noun} 何か{/noun} きな臭い{/adj} ん{/noun} だ{/aux} よ{/particle}
+184360	small_snow	学校をずる休みして、映画を見に行こう。	学校{/noun} を{/particle} ずる{/noun} 休み{休む/verb} して{する/verb} 映画{/noun} を{/particle} 見{見る/verb} に{/particle} 行こう{行く/verb}
+11505769	small_snow	お父さんになったら、分かるさ。	お父さん{/noun} に{/particle} なったら{なる/verb} 分かる{/verb} さ{/particle}
+196669	small_snow	ヘレンはせいぜい４０キロだ。	ヘレン{/name} は{/particle} せいぜい{/adv} キロ{/noun} だ{/aux}
+12759991	small_snow	ゴミを出してくれる？	ゴミ{/noun} を{/particle} 出して{出す/verb} くれる{/verb}
+1867320	sixtynine	このお菓子は好きではありません。	この{/adnominal} お菓子{/noun} は{/particle} 好き{/noun} で{だ/aux} は{/particle} ありません{ある/verb}
+110582	bunbuku	彼はもう寝てしまった。	彼{/noun} は{/particle} もう{/adv} 寝て{寝る/verb} しまった{しまう/verb}
+12242366	YumaSalty	彼の発想はいつも斜め上だ。	彼{/noun} の{/particle} 発想{/noun} は{/particle} いつも{/adv} 斜め上{/noun} だ{/aux}
+8815929	bunbuku	お酒を飲み始めるには、早すぎるかな？	お酒{/noun} を{/particle} 飲み始める{/verb} に{/particle} は{/particle} 早{早い/adj} すぎる{/verb} か{/particle} な{/particle}
+76233	mookeee	魚は遠火でゆっくり、こんがり焼き上げます。	魚{/noun} は{/particle} 遠火{/noun} で{/particle} ゆっくり{/adv} こんがり{/adv} 焼き上げます{焼き上げる/verb}
+12347983	YumaSalty	「軽い」の対義語は「重い」です。	軽い{/adj} の{/particle} 対義語{/noun} は{/particle} 重い{/adj} です{/aux}
+222110	KK_kaku_	この建物内ではたばこを吸ってはいけません。	この{/adnominal} 建物{/noun} 内{/noun} で{/particle} は{/particle} たばこ{/noun} を{/particle} 吸って{吸う/verb} は{/particle} いけません{いける/verb}
+2999625	tommy_san	部屋には子供が数人いた。	部屋{/noun} に{/particle} は{/particle} 子供{/noun} が{/particle} 数人{/noun} いた{いる/verb}
+10697454	bunbuku	駅まで最短ルートで行ったんだ。	駅{/noun} まで{/particle} 最短{/noun} ルート{/noun} で{/particle} 行った{行く/verb} ん{/noun} だ{/aux}
+110308	arnab	彼はロンドンかパリにいる。	彼{/noun} は{/particle} ロンドン{/name} か{/particle} パリ{/name} に{/particle} いる{/verb}
+216592	KK_kaku_	シートベルトを締めてください。	シートベルト{/noun} を{/particle} 締めて{締める/verb} ください{くださる/verb}
+13697787	small_snow	それは使いません。	それ{/noun} は{/particle} 使いません{使う/verb}
+13063909	small_snow	このワイン、甘いな。	この{/adnominal} ワイン{/noun} 甘い{/adj} な{/particle}
+192447	mookeee	リンゴを食べる前に皮をむきなさい。	リンゴ{/noun} を{/particle} 食べる{/verb} 前{/noun} に{/particle} 皮{/noun} を{/particle} むき{むく/verb} なさい{なさる/verb}
+101323	bunbuku	彼は農業の研究をしている。	彼{/noun} は{/particle} 農業{/noun} の{/particle} 研究{/noun} を{/particle} して{する/verb} いる{/verb}
+5059254	shabana1707	それは、彼らの誤りではありません。	それ{/noun} は{/particle} 彼ら{/noun} の{/particle} 誤り{/noun} で{/particle} は{/particle} ありません{ある/verb}
+2290110	Ianagisacos	値段聞いた？	値段{/noun} 聞いた{聞く/verb}
+167277	KK_kaku_	外国語をマスターするには長い時間がかかる。	外国語{/noun} を{/particle} マスター{/noun} する{/verb} に{/particle} は{/particle} 長い{/adj} 時間{/noun} が{/particle} かかる{/verb}
+4216064	User66813	私達が持っているものを全て彼らにあげました。	私達{/noun} が{/particle} 持って{持つ/verb} いる{/verb} もの{/noun} を{/particle} 全て{/noun} 彼ら{/noun} に{/particle} あげました{あげる/verb}
+225797	bunbuku	今日の午後に英語の試験があります。	今日{/noun} の{/particle} 午後{/noun} に{/particle} 英語{/noun} の{/particle} 試験{/noun} が{/particle} あります{ある/verb}
+81594	bunbuku	本格的な休暇は３年ぶりだ。	本格的{/noun} な{だ/aux} 休暇{/noun} は{/particle} 年{/noun} ぶり{/noun} だ{/aux}
+11527034	bunbuku	明日仕事は休まないよ。	明日{/noun} 仕事{/noun} は{/particle} 休まない{休む/verb} よ{/particle}
+11015548	small_snow	空港の写真、ありますよ。	空港{/noun} の{/particle} 写真{/noun} あります{ある/verb} よ{/particle}
+231950	bunbuku	あなたは私の考えに反対ですか。	あなた{/noun} は{/particle} 私{/noun} の{/particle} 考え{/noun} に{/particle} 反対{/noun} です{/aux} か{/particle}
+110997	bunbuku	彼はペンを取り出した。	彼{/noun} は{/particle} ペン{/noun} を{/particle} 取り出した{取り出す/verb}
+188551	bunbuku	奥さんはどこに行っちゃったの？	奥さん{/noun} は{/particle} どこ{/noun} に{/particle} 行っちゃった{行く/verb} の{/particle}
+10175937	small_snow	ワインはアルコール飲料です。	ワイン{/noun} は{/particle} アルコール飲料{/noun} です{/aux}
+10298483	small_snow	どれがいい？	どれ{/noun} が{/particle} いい{/adj}
+187957	bunbuku	何か手を打っておくべきだった。	何か{/noun} 手{/noun} を{/particle} 打って{打つ/verb} おくべきだった{おく/verb}
+1658490	mookeee	彼女は母譲りの気性をしている。	彼女{/noun} は{/particle} 母{/noun} 譲り{/noun} の{/particle} 気性{/noun} を{/particle} して{する/verb} いる{/verb}
+82308	bunbuku	僕と結婚してくれますか。	僕{/noun} と{/particle} 結婚{/noun} して{する/verb} くれます{くれる/verb} か{/particle}
+171062	small_snow	今夜電話します。	今夜{/noun} 電話{/noun} します{する/verb}
+10953672	small_snow	てめえら馬鹿か？	てめえら{てめえ/noun} 馬鹿{/noun} か{/particle}
+12037826	small_snow	今日、授業ないんでしょ？	今日{/noun} 授業{/noun} ない{/adj} ん{/noun} でしょ{です/aux}
+13795168	Kojimano	天然のミネラルウォーターを飲むのが好きです。	天然{/noun} の{/particle} ミネラル{/noun} ウォーター{/noun} を{/particle} 飲む{/verb} の{/noun} が{/particle} 好き{/noun} です{/aux}
+8613802	small_snow	男の子たちはケイドロをして遊んだ。	男の子たち{男の子/noun} は{/particle} ケイドロ{/noun} を{/particle} して{する/verb} 遊んだ{遊ぶ/verb}
+196602	small_snow	ヘンリーは今年の３月に成人する。	ヘンリー{/name} は{/particle} 今年{/noun} の{/particle} ３月{/noun} に{/particle} 成人{/noun} する{/verb}
+8748853	bunbuku	明日来るの？	明日{/noun} 来る{/verb} の{/particle}
+115633	bunbuku	彼はディズニーが好きです。	彼{/noun} は{/particle} ディズニー{/name} が{/particle} 好き{/noun} です{/aux}
+203018	small_snow	チェスはとても知的なゲームです。	チェス{/noun} は{/particle} とても{/adv} 知的{/noun} な{だ/aux} ゲーム{/noun} です{/aux}
+8647185	small_snow	そこに行きたい。	そこ{/noun} に{/particle} 行きたい{行く/verb}
+1324798	marcelostockle	もうちょっと注意しないと。	もう{/adv} ちょっと{/adv} 注意{/noun} しない{する/verb} と{/particle}
+162319	Kaede	なけなしの金を彼にあげた。	なけなし{/noun} の{/particle} 金{/noun} を{/particle} 彼{/noun} に{/particle} あげた{あげる/verb}
+12008753	bunbuku	こんなシャツは買いたくないよ。	こんな{/adnominal} シャツ{/noun} は{/particle} 買いたくない{買う/verb} よ{/particle}
+235671	e4zh1nmcz	１年前に比べれば価格は大きく落ち込んでいる。	年{/noun} 前{/noun} に{/particle} 比べれば{比べる/verb} 価格{/noun} は{/particle} 大きく{大きい/adj} 落ち込んで{落ち込む/verb} いる{/verb}
+635035	blay_paul	体が丈夫な限りはがんばりたいです。	体{/noun} が{/particle} 丈夫{/noun} な{だ/aux} 限り{/noun} は{/particle} がんばりたいです{がんばる/verb}
+187938	bunbuku	何か食べるものが欲しいのですが。	何か{/noun} 食べる{/verb} もの{/noun} が{/particle} 欲しい{/adj} の{/noun} です{/aux} が{/particle}
+200477	mookeee	とにかく、君はそこへ行った方がいい。	とにかく{/adv} 君{/noun} は{/particle} そこ{/noun} へ{/particle} 行った{行く/verb} 方{/noun} が{/particle} いい{/adj}
+200330	bunbuku	どの季節が一番好きですか。	どの{/adnominal} 季節{/noun} が{/particle} 一番{/noun} 好き{/noun} です{/aux} か{/particle}
+11870496	small_snow	マジでおっかない蜘蛛がいた。	マジ{/noun} で{だ/aux} おっかない{/adj} 蜘蛛{/noun} が{/particle} いた{いる/verb}
+194250	bunbuku	もう家に帰ってもいいですか？	もう{/adv} 家{/noun} に{/particle} 帰って{帰る/verb} も{/particle} いい{/adj} です{/aux} か{/particle}
+8684145	bunbuku	お前の運転、遅すぎるぞ。	お前{/noun} の{/particle} 運転{/noun} 遅{遅い/adj} すぎる{/verb} ぞ{/particle}
+197302	small_snow	ビルは数学が得意だ。	ビル{/noun} は{/particle} 数学{/noun} が{/particle} 得意{/noun} だ{/aux}
+9817771	small_snow	うん。もちろん、手伝うよ。	うん{/intj} もちろん{/adv} 手伝う{/verb} よ{/particle}
+1326602	Scott	徳川の家紋はなんだったっけ？	徳川{/name} の{/particle} 家紋{/noun} は{/particle} なん{/noun} だった{だ/aux} っけ{/particle}
+11065792	small_snow	想像つくよ。	想像{/noun} つく{/verb} よ{/particle}
+660851	arihato	今夜、あなたは家にいますか。	今夜{/noun} あなた{/noun} は{/particle} 家{/noun} に{/particle} います{いる/verb} か{/particle}
+9196487	small_snow	カヌーをしに来たんだよ。	カヌー{/noun} を{/particle} し{する/verb} に{/particle} 来た{来る/verb} ん{/noun} だ{/aux} よ{/particle}
+90651	bunbuku	彼女は看護婦の資格を持っている。	彼女{/noun} は{/particle} 看護婦{/noun} の{/particle} 資格{/noun} を{/particle} 持って{持つ/verb} いる{/verb}
+1015159	bunbuku	彼なら、さっき出掛けたところです。	彼{/noun} なら{だ/aux} さっき{/noun} 出掛けた{出掛ける/verb} ところ{/noun} です{/aux}
+10701124	small_snow	明日はテストが返ってくるんだよなぁ。	明日{/noun} は{/particle} テスト{/noun} が{/particle} 返って{返る/verb} くる{/verb} ん{/noun} だ{/aux} よ{/particle} なぁ{な/particle}
+2085736	bunbuku	あなたはボストン出身だと思っていました。	あなた{/noun} は{/particle} ボストン{/name} 出身{/noun} だ{/aux} と{/particle} 思って{思う/verb} いました{いる/verb}
+11795600	small_snow	ベルリン出身です。	ベルリン{/name} 出身{/noun} です{/aux}
+9533640	small_snow	マジふざけんな！	マジ{/noun} ふざけん{ふざける/verb} な{/particle}
+8634783	small_snow	昨日は満月だった。	昨日{/noun} は{/particle} 満月{/noun} だった{だ/aux}
+79644	bunbuku	野球は好きですか。	野球{/noun} は{/particle} 好き{/noun} です{/aux} か{/particle}
+221709	bunbuku	この詩を書いたのは誰ですか。	この{/adnominal} 詩{/noun} を{/particle} 書いた{書く/verb} の{/noun} は{/particle} 誰{/noun} です{/aux} か{/particle}
+11063202	DJ_Saidez	ぼくしゃん、あかしゃん。	ぼくしゃ{/noun} ん{/particle} あかしゃん{あかす/verb}
+10901876	small_snow	この雑誌は厚くて、重いです。	この{/adnominal} 雑誌{/noun} は{/particle} 厚くて{厚い/adj} 重い{/adj} です{/aux}
+106756	small_snow	彼は昨年大学を卒業した。	彼{/noun} は{/particle} 昨年{/noun} 大学{/noun} を{/particle} 卒業{/noun} した{する/verb}
+81909	bunbuku	僕は見張られているような気がした。	僕{/noun} は{/particle} 見張られて{見張る/verb} いる{/verb} よう{/noun} な{だ/aux} 気{/noun} が{/particle} した{する/verb}
+7798808	dpakshimpo	このペインティングはどの世代からですか？	この{/adnominal} ペインティング{/noun} は{/particle} どの{/adnominal} 世代{/noun} から{/particle} です{/aux} か{/particle}
+78731	mookeee	来たい人は誰でも招待してよろしい。	来たい{来る/verb} 人{/noun} は{/particle} 誰{/noun} でも{/particle} 招待{/noun} して{する/verb} よろしい{/adj}
+141957	KK_kaku_	雪崩で道路がふさがった。	雪崩{/noun} で{/particle} 道路{/noun} が{/particle} ふさがった{ふさがる/verb}
+869361	arihato	わぁ、すごい大きい。	わぁ{わあ/intj} すごい{/adj} 大きい{/adj}
+111551	bunbuku	彼はとても速く走る。	彼{/noun} は{/particle} とても{/adv} 速く{速い/adj} 走る{/verb}
+11303241	small_snow	私たち、ずっと親友だよ。	私たち{/noun} ずっと{/adv} 親友{/noun} だ{/aux} よ{/particle}
+937584	Shiawase	私は音楽を聞き分ける力がない。	私{/noun} は{/particle} 音楽{/noun} を{/particle} 聞き分ける{/verb} 力{/noun} が{/particle} ない{/adj}
+160561	bunbuku	私はスキーをしていて足を骨折した。	私{/noun} は{/particle} スキー{/noun} を{/particle} して{する/verb} いて{いる/verb} 足{/noun} を{/particle} 骨折{/noun} した{する/verb}
+86823	bunbuku	彼女は文章がうまい。	彼女{/noun} は{/particle} 文章{/noun} が{/particle} うまい{/adj}
+218283	small_snow	これは自分で選んだ仕事です。	これ{/noun} は{/particle} 自分{/noun} で{/particle} 選んだ{選ぶ/verb} 仕事{/noun} です{/aux}
+1276652	bunbuku	彼は皆からの評判がいい。	彼{/noun} は{/particle} 皆{/noun} から{/particle} の{/particle} 評判{/noun} が{/particle} いい{/adj}
+2950737	tommy_san	さっとシャワー浴びてくる。	さっと{/adv} シャワー{/noun} 浴びて{浴びる/verb} くる{/verb}
+10372440	KK_kaku_	彼はずっと自分の主義に忠実であった。	彼{/noun} は{/particle} ずっと{/adv} 自分{/noun} の{/particle} 主義{/noun} に{/particle} 忠実{/noun} であった{だ/aux}
+11497716	bunbuku	家で家族と一緒にいなさいよ。	家{/noun} で{/particle} 家族{/noun} と{/particle} 一緒{/noun} に{/particle} い{いる/verb} なさい{なさる/verb} よ{/particle}
+8754876	bunbuku	まだタバコ吸ってるの？	まだ{/adv} タバコ{/noun} 吸ってる{吸う/verb} の{/particle}
+189887	KK_kaku_	宇宙にはたくさんの銀河がある。	宇宙{/noun} に{/particle} は{/particle} たくさん{/noun} の{/particle} 銀河{/noun} が{/particle} ある{/verb}
+121028	bunbuku	彼がきみに金を貸してくれるとあてにするな。	彼{/noun} が{/particle} きみ{/noun} に{/particle} 金{/noun} を{/particle} 貸して{貸す/verb} くれる{/verb} と{/particle} あて{/noun} に{/particle} する{/verb} な{/particle}
+11029510	small_snow	その釈明は無理がありすぎ。	その{/adnominal} 釈明{/noun} は{/particle} 無理{/noun} が{/particle} ありすぎ{ある/verb}
+13176030	Gardenia	社会の授業で歴史人物を演じる活動をした。	社会{/noun} の{/particle} 授業{/noun} で{/particle} 歴史{/noun} 人物{/noun} を{/particle} 演じる{/verb} 活動{/noun} を{/particle} した{する/verb}
+153058	small_snow	富士山に２度登ったことがある。	富士山{/name} に{/particle} 度{/noun} 登った{登る/verb} こと{/noun} が{/particle} ある{/verb}
+9986846	small_snow	はい、私達は幼い頃からの友達です。	はい{/intj} 私達{/noun} は{/particle} 幼い{/adj} 頃{/noun} から{/particle} の{/particle} 友達{/noun} です{/aux}
+86282	arnab	彼女は両親に知らせずに結婚した。	彼女{/noun} は{/particle} 両親{/noun} に{/particle} 知らせず{知らせる/verb} に{/particle} 結婚{/noun} した{する/verb}
+81866	bunbuku	僕は車を２台持っている。	僕{/noun} は{/particle} 車{/noun} を{/particle} 台{/noun} 持って{持つ/verb} いる{/verb}
+6135313	Melvin05	誰かが答えた。	誰か{/noun} が{/particle} 答えた{答える/verb}
+8986254	bunbuku	くたくたで他に何もできないよ。	くたくた{/noun} で{だ/aux} 他{/noun} に{/particle} 何{/noun} も{/particle} できない{できる/verb} よ{/particle}
+9741067	small_snow	バスがまだ来ないのよ。	バス{/noun} が{/particle} まだ{/adv} 来ない{来る/verb} の{/particle} よ{/particle}
+9171308	small_snow	インフルエンザで寝込んでました。	インフルエンザ{/noun} で{/particle} 寝込んでました{寝込む/verb}
+89120	small_snow	彼女は自動車事故で亡くなった。	彼女{/noun} は{/particle} 自動車事故{/noun} で{/particle} 亡くなった{亡くなる/verb}
+2684224	cogas	仕事熱心だね！	仕事{/noun} 熱心{/noun} だ{/aux} ね{/particle}
+83736	bunbuku	物理は私の好きな科目だ。	物理{/noun} は{/particle} 私{/noun} の{/particle} 好き{/noun} な{だ/aux} 科目{/noun} だ{/aux}
+188614	small_snow	塩は残っていない。	塩{/noun} は{/particle} 残って{残る/verb} いない{いる/verb}
+6854274	Sonata	中には簡単な授業もある。	中{/noun} に{/particle} は{/particle} 簡単{/noun} な{だ/aux} 授業{/noun} も{/particle} ある{/verb}
+1634742	ari_diary	ウォッカはどこですか？	ウォッカ{/noun} は{/particle} どこ{/noun} です{/aux} か{/particle}
+233823	mookeee	あなたと同様私も芸術家ではないのです。	あなた{/noun} と{/particle} 同様{/noun} 私{/noun} も{/particle} 芸術家{/noun} で{/particle} は{/particle} ない{/adj} の{/noun} です{/aux}
+11603941	small_snow	豪雨により、ダムが決壊しました。	豪{/name} 雨{/noun} により{/particle} ダム{/noun} が{/particle} 決壊{/noun} しました{する/verb}
+2244818	tommy_san	英語は好きですが話すのは苦手です。	英語{/noun} は{/particle} 好き{/noun} です{/aux} が{/particle} 話す{/verb} の{/noun} は{/particle} 苦手{/noun} です{/aux}
+3353086	tommy_san	やがて幽霊は深い霧の中へと消えていった。	やがて{/adv} 幽霊{/noun} は{/particle} 深い{/adj} 霧{/noun} の{/particle} 中{/noun} へ{/particle} と{/particle} 消えて{消える/verb} いった{いく/verb}
+11178857	bunbuku	家に帰ると必ずコートにブラシをかけるんです。	家{/noun} に{/particle} 帰る{/verb} と{/particle} 必ず{/adv} コート{/noun} に{/particle} ブラシ{/noun} を{/particle} かける{/verb} ん{/noun} です{/aux}
+79271	bunbuku	幽霊を信じますか。	幽霊{/noun} を{/particle} 信じます{信じる/verb} か{/particle}
+218813	KK_kaku_	これこそ求めていたものですよ。	これ{/noun} こそ{/particle} 求めて{求める/verb} いた{いる/verb} もの{/noun} です{/aux} よ{/particle}
+185033	bunbuku	海草を食べたのは初めてです。	海草{/noun} を{/particle} 食べた{食べる/verb} の{/noun} は{/particle} 初めて{/adv} です{/aux}
+9713281	bunbuku	このバナナ、腐っちゃったよ。	この{/adnominal} バナナ{/noun} 腐っちゃった{腐る/verb} よ{/particle}
+75162	fcbond	例文の選定がまずかったです。	例文{/noun} の{/particle} 選定{/noun} が{/particle} まずかったです{まずい/adj}
+11576598	small_snow	僕たち勉強してるんだ。	僕たち{/noun} 勉強{/noun} してる{する/verb} ん{/noun} だ{/aux}
+148268	KK_kaku_	周りには誰もいなかった。	周り{/noun} に{/particle} は{/particle} 誰{/noun} も{/particle} いなかった{いる/verb}
+11072633	bunbuku	あいつ、もう行っちゃったの？	あいつ{/noun} もう{/adv} 行っちゃった{行く/verb} の{/particle}
+10565930	small_snow	この使い方わかる？	この{/adnominal} 使い方{/noun} わかる{/verb}
+10081776	h_aibe	あなたの助けになれる人を何人か知っている。	あなた{/noun} の{/particle} 助け{/noun} に{/particle} なれる{/verb} 人{/noun} を{/particle} 何人{/noun} か{/particle} 知って{知る/verb} いる{/verb}
+12041695	small_snow	郵便局に直行しました。	郵便局{/noun} に{/particle} 直行{/noun} しました{する/verb}
+678891	qahwa	彼女は本を少し持っています。	彼女{/noun} は{/particle} 本{/noun} を{/particle} 少し{/adv} 持って{持つ/verb} います{いる/verb}
+202315	small_snow	できるだけ早く帰ってきてください。	できるだけ{/adv} 早く{早い/adj} 帰って{帰る/verb} きて{くる/verb} ください{くださる/verb}
+223484	bunbuku	このドアがどうしても開かないんだ。	この{/adnominal} ドア{/noun} が{/particle} どうしても{/adv} 開かない{開く/verb} ん{/noun} だ{/aux}
+9851515	bunbuku	季節性のアレルギーはお持ちですか？	季節性{/noun} の{/particle} アレルギー{/noun} は{/particle} お{/prefix} 持ち{持つ/verb} です{/aux} か{/particle}
+223276	bunbuku	このビデオはつまらないよ。	この{/adnominal} ビデオ{/noun} は{/particle} つまらない{/adj} よ{/particle}
+4888	bunbuku	外国人って面白いなあ。	外国人{/noun} って{/particle} 面白い{/adj} なあ{/particle}
+95926	small_snow	彼を一人にしておいてやりなさい。	彼{/noun} を{/particle} 一人{/noun} に{/particle} して{する/verb} おいて{おく/verb} やり{やる/verb} なさい{なさる/verb}
+3416602	arnab	彼女はビールを常飲し始めた。	彼女{/noun} は{/particle} ビール{/noun} を{/particle} 常{/prefix} 飲{/noun} し始めた{し始める/verb}
+3507380	arnab	私は内気ではない。	私{/noun} は{/particle} 内気{/noun} で{だ/aux} は{/particle} ない{/aux}
+145650	small_snow	寝る前に宿題を片づけなさい。	寝る{/verb} 前{/noun} に{/particle} 宿題{/noun} を{/particle} 片づけ{片づける/verb} なさい{なさる/verb}
+9496037	small_snow	今後は、フランス語で話します。	今後{/noun} は{/particle} フランス語{/noun} で{/particle} 話します{話す/verb}
+11263469	small_snow	あの足跡は、ラクダだよ。	あの{/adnominal} 足跡{/noun} は{/particle} ラクダ{/noun} だ{/aux} よ{/particle}
+186797	mookeee	果物を自由に召し上がってください。	果物{/noun} を{/particle} 自由{/noun} に{/particle} 召し上がって{召し上がる/verb} ください{くださる/verb}
+11093665	small_snow	暑さには慣れてるわ。	暑{暑い/adj} さ{/noun} に{/particle} は{/particle} 慣れてる{慣れる/verb} わ{/particle}
+108902	bunbuku	彼は角で左に曲がった。	彼{/noun} は{/particle} 角{/noun} で{/particle} 左{/noun} に{/particle} 曲がった{曲がる/verb}
+8793935	bunbuku	ケーキは用意できた？	ケーキ{/noun} は{/particle} 用意{/noun} できた{できる/verb}
+9287966	small_snow	学校は４月に始まるんだ。	学校{/noun} は{/particle} ４月{/noun} に{/particle} 始まる{/verb} ん{/noun} だ{/aux}
+10624197	small_snow	あなたがなんと言おうと、決まりは決まり。	あなた{/noun} が{/particle} なんと{/adv} 言おう{言う/verb} と{/particle} 決まり{/noun} は{/particle} 決まり{決まる/verb}
+195562	tommy__san	まず発声練習から始めましょう。	まず{/adv} 発声練習{/noun} から{/particle} 始めましょう{始める/verb}
+9639470	bunbuku	砂糖ってまだある？	砂糖{/noun} って{/particle} まだ{/adv} ある{/verb}
+196903	wat	フレッドはいつも嘘ばかり言っている。	フレッド{/name} は{/particle} いつも{/adv} 嘘{/noun} ばかり{/particle} 言って{言う/verb} いる{/verb}
+11455486	bunbuku	プールがあるの？	プール{/noun} が{/particle} ある{/verb} の{/particle}
+10899450	small_snow	あなたもよく働きますね。	あなた{/noun} も{/particle} よく{/adv} 働きます{働く/verb} ね{/particle}
+2457062	cheakira	船は明日の朝ホノルルを出る。	船{/noun} は{/particle} 明日{/noun} の{/particle} 朝{/noun} ホノルル{/name} を{/particle} 出る{/verb}
+1614545	Meow	彼はオレンジが好きではない。	彼{/noun} は{/particle} オレンジ{/noun} が{/particle} 好き{/noun} で{だ/aux} は{/particle} ない{/aux}
+9119896	bunbuku	子どもに包丁で遊ばせちゃ駄目だよ。	子ども{/noun} に{/particle} 包丁{/noun} で{/particle} 遊ばせちゃ{遊ぶ/verb} 駄目{/noun} だ{/aux} よ{/particle}
+125319	tommy__san	敵はもうそれ以上抵抗せずに降参した。	敵{/noun} は{/particle} もう{/adv} それ{/noun} 以上{/noun} 抵抗{/noun} せず{する/verb} に{/particle} 降参{/noun} した{する/verb}
+161482	small_snow	私はありとあらゆる方法をやってみました。	私{/noun} は{/particle} ありとあらゆる{/adnominal} 方法{/noun} を{/particle} やって{やる/verb} みました{みる/verb}
+109867	bunbuku	彼は一晩中寝返りをうった。	彼{/noun} は{/particle} 一晩中{/noun} 寝返り{/noun} を{/particle} うった{うつ/verb}
+10076166	Sim5634	少し休憩を取りましょう。	少し{/adv} 休憩{/noun} を{/particle} 取りましょう{取る/verb}
+10962436	bunbuku	何をするつもりだったのか？	何{/noun} を{/particle} する{/verb} つもり{/noun} だった{だ/aux} の{/noun} か{/particle}
+629363	satosi	僕も君を愛しているのだ。	僕{/noun} も{/particle} 君{/noun} を{/particle} 愛して{愛す/verb} いる{/verb} の{/noun} だ{/aux}
+86290	arnab	彼女は旅行中なくした指輪を見つけた。	彼女{/noun} は{/particle} 旅行中{旅行/noun} なく{ない/adj} した{する/verb} 指輪{/noun} を{/particle} 見つけた{見つける/verb}
+347229	mookeee	ソファーに腰をかけている。	ソファー{/noun} に{/particle} 腰{/noun} を{/particle} かけて{かける/verb} いる{/verb}
+2113117	Blanka_Meduzo	私たちにまっすぐな道を教えてください。	私たち{/noun} に{/particle} まっすぐ{/noun} な{だ/aux} 道{/noun} を{/particle} 教えて{教える/verb} ください{くださる/verb}
+122473	small_snow	日本は工業国だ。	日本{/name} は{/particle} 工業国{/noun} だ{/aux}
+77218	arnab	論文は時間をかけて書かなければならない。	論文{/noun} は{/particle} 時間{/noun} を{/particle} かけて{かける/verb} 書かなければ{書く/verb} ならない{なる/verb}
+1238523	mookeee	人は目にしたものを信じる。	人{/noun} は{/particle} 目{/noun} に{/particle} した{する/verb} もの{/noun} を{/particle} 信じる{/verb}
+83943	bunbuku	風邪を引いてしまった。	風邪{/noun} を{/particle} 引いて{引く/verb} しまった{しまう/verb}
+8850430	bunbuku	車の運転、教えてあげるよ。	車{/noun} の{/particle} 運転{/noun} 教えて{教える/verb} あげる{/verb} よ{/particle}
+146954	bunbuku	小声で話してください。	小声{/noun} で{/particle} 話して{話す/verb} ください{くださる/verb}
+158470	bunbuku	一人でこの犬小屋を作ったんだ。	一人{/noun} で{/particle} この{/adnominal} 犬小屋{/noun} を{/particle} 作った{作る/verb} ん{/noun} だ{/aux}
+13066029	Gardenia	机の上に、読みかけの本を置いたまま出かけた。	机{/noun} の{/particle} 上{/noun} に{/particle} 読みかけ{読みかける/verb} の{/particle} 本{/noun} を{/particle} 置いた{置く/verb} まま{/noun} 出かけた{出かける/verb}
+183151	bunbuku	気分転換に田舎にドライブに行かないかい。	気分転換{/noun} に{/particle} 田舎{/noun} に{/particle} ドライブ{/noun} に{/particle} 行かない{行く/verb} かい{/particle}
+8692046	bunbuku	みんな楽しんでる？	みんな{/noun} 楽しんでる{楽しむ/verb}
+11023219	small_snow	葬儀は我々で行います。	葬儀{/noun} は{/particle} 我々{/noun} で{/particle} 行います{行う/verb}
+124652	bunbuku	電話を切らずにそのまま待ってください。	電話{/noun} を{/particle} 切らず{切る/verb} に{/particle} そのまま{/adv} 待って{待つ/verb} ください{くださる/verb}
+8996657	bunbuku	どれでも好きなの取ってってよ。	どれ{/noun} でも{/particle} 好き{/noun} な{だ/aux} の{/noun} 取って{取る/verb} って{く/verb} よ{/particle}
+8995008	bunbuku	自分の仕事に満足してる？	自分{/noun} の{/particle} 仕事{/noun} に{/particle} 満足{/noun} してる{する/verb}
+10965454	small_snow	結果として愛好家は確実に減っていく。	結果{/noun} として{/particle} 愛好家{/noun} は{/particle} 確実{/noun} に{/particle} 減って{減る/verb} いく{/verb}
+10265470	small_snow	誰の車が一番古いかな？	誰{/noun} の{/particle} 車{/noun} が{/particle} 一番{/noun} 古い{/adj} か{/particle} な{/particle}
+3552046	arnab	椅子が一つ欲しい。	椅子{/noun} が{/particle} 一つ{/noun} 欲しい{/adj}
+234935	bunbuku	８時に起こして。	時{/noun} に{/particle} 起こして{起こす/verb}
+997215	mookeee	本気で一晩中運転しようと思っているんですか？	本気{/noun} で{/particle} 一晩中{/noun} 運転{/noun} しよう{する/verb} と{/particle} 思って{思う/verb} いる{/verb} ん{/noun} です{/aux} か{/particle}
+9057391	bunbuku	この風邪、治るのに時間がかかりそうだよ。	この{/adnominal} 風邪{/noun} 治る{/verb} の{/noun} に{/particle} 時間{/noun} が{/particle} かかり{かかる/verb} そう{/noun} だ{/aux} よ{/particle}
+11871073	small_snow	これ、生肉よ。	これ{/noun} 生肉{/noun} よ{/particle}
+10553423	small_snow	冷蔵庫にヨーグルトがあるよ。	冷蔵庫{/noun} に{/particle} ヨーグルト{/noun} が{/particle} ある{/verb} よ{/particle}
+10049977	small_snow	その本は売り切れです。	その{/adnominal} 本{/noun} は{/particle} 売り切れ{/noun} です{/aux}
+12437529	small_snow	いつでも、あなたの味方よ。	いつ{/noun} でも{/particle} あなた{/noun} の{/particle} 味方{/noun} よ{/particle}
+11603752	small_snow	両方とも合ってると思うよ。	両方{/noun} とも{/particle} 合ってる{合う/verb} と{/particle} 思う{/verb} よ{/particle}
+11559769	small_snow	こんな間近でライオンを見たのは初めてだった。	こんな{/adnominal} 間近{/noun} で{/particle} ライオン{/noun} を{/particle} 見た{見る/verb} の{/noun} は{/particle} 初めて{/adv} だった{だ/aux}
+10008427	Sim5634	私は運転するやり方を学んでるよ。	私{/noun} は{/particle} 運転{/noun} する{/verb} やり方{/noun} を{/particle} 学んでる{学ぶ/verb} よ{/particle}
+185504	tommy__san	我々は裏口から部屋に入った。	我々{/noun} は{/particle} 裏口{/noun} から{/particle} 部屋{/noun} に{/particle} 入った{入る/verb}
+194186	small_snow	もう私の腹は決まっている。	もう{/adv} 私{/noun} の{/particle} 腹{/noun} は{/particle} 決まって{決まる/verb} いる{/verb}
+2312026	tommy_san	すみません、間違えました。	すみません{/intj} 間違えました{間違える/verb}
+200979	small_snow	どこでも好きなところに座っていいよ。	どこ{/noun} でも{/particle} 好き{/noun} な{だ/aux} ところ{/noun} に{/particle} 座って{座る/verb} いい{/adj} よ{/particle}
+168867	mookeee	子どもに酒を飲ませてはいけない。	子ども{/noun} に{/particle} 酒{/noun} を{/particle} 飲ませて{飲む/verb} は{/particle} いけない{いける/verb}
+206724	KK_kaku_	棒のてっぺんには旗が付いていた。	棒{/noun} の{/particle} てっぺん{/noun} に{/particle} は{/particle} 旗{/noun} が{/particle} 付いて{付く/verb} いた{いる/verb}
+14052819	small_snow	良いことをすると、気分がいい。	良い{/adj} こと{/noun} を{/particle} する{/verb} と{/particle} 気分{/noun} が{/particle} いい{/adj}
+11605097	small_snow	雨が降ったら、映画にしようね。	雨{/noun} が{/particle} 降ったら{降る/verb} 映画{/noun} に{/particle} しよう{する/verb} ね{/particle}
+13492183	Gardenia	教室にざわめきが広がった。	教室{/noun} に{/particle} ざわめき{/noun} が{/particle} 広がった{広がる/verb}
+201911	bunbuku	ドアがどうしても開かないんだ。	ドア{/noun} が{/particle} どうしても{/adv} 開かない{開く/verb} ん{/noun} だ{/aux}
+10668522	small_snow	スイカは今が旬だよ。	スイカ{/noun} は{/particle} 今{/noun} が{/particle} 旬{/noun} だ{/aux} よ{/particle}
+8976682	bunbuku	何でいつもそのこと言うの？	何で{/adv} いつも{/adv} その{/adnominal} こと{/noun} 言う{/verb} の{/particle}
+234622	bunbuku	あいつは嫌な奴だ。	あいつ{/noun} は{/particle} 嫌{/noun} な{だ/aux} 奴{/noun} だ{/aux}
+75600	bunbuku	しもネタは禁止だよ～。	しも{/particle} ネタ{/noun} は{/particle} 禁止{/noun} だ{/aux} よ～{よー/particle}
+79051	small_snow	夕方が近づいていた。	夕方{/noun} が{/particle} 近づいて{近づく/verb} いた{いる/verb}
+10528421	bunbuku	私の分も残しといてよ。	私{/noun} の{/particle} 分{/noun} も{/particle} 残しといて{残す/verb} よ{/particle}
+154695	bunbuku	私は日曜日いつも暇であるとは限らない。	私{/noun} は{/particle} 日曜日{/noun} いつも{/adv} 暇{/noun} である{だ/aux} と{/particle} は{/particle} 限らない{限る/verb}
+4728	Sim5634	それはあなたが一人になりたくないからです。	それ{/noun} は{/particle} あなた{/noun} が{/particle} 一人{/noun} に{/particle} なりたくない{なる/verb} から{/particle} です{/aux}
+202858	bunbuku	ちょっとウエストがきついね。	ちょっと{/adv} ウエスト{/noun} が{/particle} きつい{/adj} ね{/particle}
+9176907	small_snow	１９８０年に生まれました。	年{/noun} に{/particle} 生まれました{生まれる/verb}
+3583308	arnab	私がなんとかしよう。	私{/noun} が{/particle} なんとか{/adv} しよう{する/verb}
+82169	bunbuku	僕の本の事を言ったの？	僕{/noun} の{/particle} 本{/noun} の{/particle} 事{/noun} を{/particle} 言った{言う/verb} の{/particle}
+9870226	bunbuku	最近、息切れを感じたことはありますか？	最近{/noun} 息切れ{/noun} を{/particle} 感じた{感じる/verb} こと{/noun} は{/particle} あります{ある/verb} か{/particle}
+11457594	bunbuku	明日は家にいないよ。	明日{/noun} は{/particle} 家{/noun} に{/particle} いない{いる/verb} よ{/particle}
+13389493	ok_jp	これは法的義務ではありません。	これ{/noun} は{/particle} 法的義務{/noun} で{/particle} は{/particle} ありません{ある/verb}
+138421	bunbuku	多くの学生が試験に落ちた。	多く{/noun} の{/particle} 学生{/noun} が{/particle} 試験{/noun} に{/particle} 落ちた{落ちる/verb}
+10906706	small_snow	僕はここにいる。	僕{/noun} は{/particle} ここ{/noun} に{/particle} いる{/verb}
+142305	KK_kaku_	積み荷は無事届きました。	積み荷{/noun} は{/particle} 無事{/noun} 届きました{届く/verb}
+1184310	mookeee	彼は以前はたくさんの文章を読んだものだ。	彼{/noun} は{/particle} 以前{/noun} は{/particle} たくさん{/noun} の{/particle} 文章{/noun} を{/particle} 読んだ{読む/verb} もの{/noun} だ{/aux}
+1073486	bunbuku	私は中国人です。	私{/noun} は{/particle} 中国人{/noun} です{/aux}
+91290	mookeee	彼女はりんごのいっぱい入った籠を持っていた。	彼女{/noun} は{/particle} りんご{/noun} の{/particle} いっぱい{/adv} 入った{入る/verb} 籠{/noun} を{/particle} 持って{持つ/verb} いた{いる/verb}
+152542	bunbuku	私は野球チームの一員です。	私{/noun} は{/particle} 野球チーム{/noun} の{/particle} 一員{/noun} です{/aux}
+75138	fcbond	状況証拠としちゃあ、十分だね。	状況証拠{/noun} と{/particle} し{する/verb} ちゃあ{/particle} 十分{/noun} だ{/aux} ね{/particle}
+13176027	Gardenia	学級会で出た意見が多数決で採用された。	学級会{/noun} で{/particle} 出た{出る/verb} 意見{/noun} が{/particle} 多数決{/noun} で{/particle} 採用{/noun} された{する/verb}
+12148248	small_snow	ボストンに戻らないといけないんです。	ボストン{/name} に{/particle} 戻らない{戻る/verb} と{/particle} いけない{いける/verb} ん{/noun} です{/aux}
+77965	mookeee	料金には箱代は含みません。	料金{/noun} に{/particle} は{/particle} 箱{/noun} 代{/noun} は{/particle} 含みません{含む/verb}
+221838	tommy__san	この仕事では経験がものを言う。	この{/adnominal} 仕事{/noun} で{/particle} は{/particle} 経験{/noun} が{/particle} もの{/noun} を{/particle} 言う{/verb}
+11013723	KK_kaku_	地獄の一日が始まった。	地獄{/noun} の{/particle} 一日{/noun} が{/particle} 始まった{始まる/verb}
+10049561	small_snow	君、学生だよね？	君{/noun} 学生{/noun} だ{/aux} よ{/particle} ね{/particle}
+236056	mookeee	１０時４０分から１１時まで休み時間です。	時{/noun} 分{/noun} から{/particle} 時{/noun} まで{/particle} 休み{休む/verb} 時間{/noun} です{/aux}
+12829700	small_snow	歌もよくご存じでしたよ。	歌{/noun} も{/particle} よく{/adv} ご存じ{/noun} でした{です/aux} よ{/particle}
+11530592	bunbuku	数分はかかります。	数分{/noun} は{/particle} かかります{かかる/verb}
+87331	bunbuku	彼女は彼の求婚に応じた。	彼女{/noun} は{/particle} 彼{/noun} の{/particle} 求婚{/noun} に{/particle} 応じた{応じる/verb}
+12952406	small_snow	今日、ママがアップルパイを作ったんだ。	今日{/noun} ママ{/noun} が{/particle} アップルパイ{/noun} を{/particle} 作った{作る/verb} ん{/noun} だ{/aux}
+199327	KK_kaku_	ナオキはカオリと同じ年です。	ナオキ{/noun} は{/particle} カオリ{/name} と{/particle} 同じ{/adnominal} 年{/noun} です{/aux}
+994059	mookeee	昔からの友だちに招待された。	昔{/noun} から{/particle} の{/particle} 友だち{/noun} に{/particle} 招待{/noun} された{する/verb}
+3357795	arnab	今日売らなくちゃいけないんだ。	今日{/noun} 売らなくちゃ{売る/verb} いけない{いける/verb} ん{/noun} だ{/aux}
+11784942	Masatami	言ってみろ。	言って{言う/verb} みろ{みる/verb}
+119427	bunbuku	彼が戻るまで待とう。	彼{/noun} が{/particle} 戻る{/verb} まで{/particle} 待とう{待つ/verb}
+11571303	small_snow	来月の誕生日まで、待てない。	来月{/noun} の{/particle} 誕生日{/noun} まで{/particle} 待てない{待てる/verb}
+778995	marloncori	自分の健康を大切にします。	自分{/noun} の{/particle} 健康{/noun} を{/particle} 大切{/noun} に{/particle} します{する/verb}
+84622	bunbuku	父は壊れたいすを修理した。	父{/noun} は{/particle} 壊れた{壊れる/verb} いす{/noun} を{/particle} 修理{/noun} した{する/verb}
+189090	tommy__san	英語をマスターするのは容易でない。	英語{/noun} を{/particle} マスター{/noun} する{/verb} の{/noun} は{/particle} 容易{/noun} でない{だ/aux}
+141092	tommy__san	船は無事に目的地に着いた。	船{/noun} は{/particle} 無事{/noun} に{/particle} 目的地{/noun} に{/particle} 着いた{着く/verb}
+4956	bunbuku	１か月あまり名古屋に居たことがある。	か月{/noun} あまり{/noun} 名古屋{/name} に{/particle} 居た{居る/verb} こと{/noun} が{/particle} ある{/verb}
+228016	arnab	ええ、じゃあ私の電話番号教えるね。	ええ{/intj} じゃあ{/conj} 私{/noun} の{/particle} 電話番号{/noun} 教える{/verb} ね{/particle}
+13204644	small_snow	お前、何してんだ？	お前{/noun} 何{/noun} して{する/verb} ん{/noun} だ{/aux}
+11332408	small_snow	自分のパソコンを修理しました。	自分{/noun} の{/particle} パソコン{/noun} を{/particle} 修理{/noun} しました{する/verb}
+7927694	Ninja	僕にはもっと広い部屋が必要です。	僕{/noun} に{/particle} は{/particle} もっと{/adv} 広い{/adj} 部屋{/noun} が{/particle} 必要{/noun} です{/aux}

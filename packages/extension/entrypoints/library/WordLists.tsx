@@ -105,7 +105,7 @@ function WordList({ lang, series, refresh }: { lang: string; series: string; ref
   return (
     <div className="lib-wordlist">
       <p>
-        {t('library.words.summary', { percent: coverage.total ? percent(coverage.known / coverage.total) : percent(0), title: list.title })} <DifficultyChip coverage={coverage} label={list.label} />
+        {t('library.words.summary', { percent: coverage.total ? percent(coverage.known / coverage.total) : percent(0), title: list.title })} <DifficultyChip coverage={coverage} label={list.label} pace={list.pace} />
       </p>
       {list.words.length ? <p className="muted">{t('library.words.covers', { count: list.words.length, percent: percent(list.list.covered) })}</p> : <p>{t('library.words.allKnown')}</p>}
       {list.words.length > 0 && (

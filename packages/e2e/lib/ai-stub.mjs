@@ -21,7 +21,7 @@ export const OLLAMA_MODELS = ['stub-llama:latest', 'stub-qwen:7b'];
 /** Which of mitaii's tasks a request is: from the schema's name (OpenAI), the schema's fields (Ollama) or the instructions. */
 function taskOf(body) {
   const name = body.response_format?.json_schema?.name;
-  if (name === 'word_senses' || name === 'line_explanation' || name === 'gloss_translation') return name;
+  if (name === 'word_senses' || name === 'line_explanation' || name === 'gloss_translation' || name === 'line_translation') return name;
   const props = body.format?.properties ?? {};
   if (props.lines) return 'word_senses';
   if (props.meaning) return 'line_explanation';
@@ -51,6 +51,8 @@ function answer(task, user) {
     const said = /Line to explain:\n"(.*)"/.exec(user)?.[1] ?? '';
     return { meaning: `STUB EXPLANATION of “${said}”.`, notes: [{ phrase: said.split(' ').slice(0, 2).join(' '), note: 'A stub note about these words.' }] };
   }
+  // W65: each line asked about (not the context lines) as "EN <line>"
+  if (task === 'line_translation') return { lines: [...user.matchAll(/^Line (\d+): ("(?:[^"\\]|\\.)*")$/gm)].map((m) => ({ line: Number(m[1]), text: `EN ${JSON.parse(m[2])}` })) };
   return { gloss: 'stub translation' };
 }
 

@@ -9,7 +9,7 @@ import { normalizeSpacing, type SpacingMode } from '../lang-details/spacing.ts';
 export interface OverlayWordSettings {
   /** The reading shown over Chinese words the learner does not know yet (LANG-52). */
   chineseReading: ChineseReading;
-  /** Colour each Chinese character in the line by its tone (LANG-53). Off by default. */
+  /** Colour each Chinese character (LANG-53) and Thai syllable (LANG-63) in the line by its tone. Off by default. */
   toneColours: boolean;
   /**
    * Show Chinese tones as said, after the tone-change rules (你好 ní hǎo, 不是 bú shì), in the readings
@@ -18,10 +18,12 @@ export interface OverlayWordSettings {
   toneChanges: boolean;
   /** W57 (LANG-54): thin spaces between Japanese and Chinese words; "auto" fades them as the line is known. */
   wordSpacing: SpacingMode;
+  /** W62 (LANG-09, LANG-69): Russian stress marks and Arabic vowel marks on words not known yet. On by default. */
+  wordMarks: boolean;
 }
 
 export const OVERLAY_WORDS_KEY = 'overlayWords';
-export const OVERLAY_WORDS_DEFAULTS: OverlayWordSettings = { chineseReading: 'pinyin', toneColours: false, toneChanges: true, wordSpacing: 'auto' };
+export const OVERLAY_WORDS_DEFAULTS: OverlayWordSettings = { chineseReading: 'pinyin', toneColours: false, toneChanges: true, wordSpacing: 'auto', wordMarks: true };
 
 export function normalizeOverlayWords(saved: Partial<OverlayWordSettings> | undefined): OverlayWordSettings {
   return {
@@ -29,6 +31,7 @@ export function normalizeOverlayWords(saved: Partial<OverlayWordSettings> | unde
     toneColours: saved?.toneColours === true,
     toneChanges: saved?.toneChanges !== false,
     wordSpacing: normalizeSpacing(saved?.wordSpacing),
+    wordMarks: saved?.wordMarks !== false,
   };
 }
 

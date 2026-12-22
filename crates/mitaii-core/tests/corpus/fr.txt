@@ -1,0 +1,39 @@
+# French corpus (W62): elision, inversion, forms of irregular verbs. Format: see tests/corpus.rs.
+
+> Aujourd'hui, il fait beau.
+Aujourd'hui{aujourd'hui} il fait{faire} beau
++ faire beau
+
+> Va-t-il venir demain ?
+Va{aller} il venir demain
+
+> J'ai vu l'homme qu'elle aime.
+J'{je} ai{avoir} vu{voir} l'{le} homme qu'{que} elle aime{aimer}
+
+> Je m'en vais.
+Je{je} m'{me} en vais{aller}
++ s'en aller
+
+> Si j'avais su, je serais venu.
+Si{si} j'{je} avais{avoir} su{savoir} je serais{être} venu{venir}
+
+> Qu'est-ce que tu veux ?
+Qu'{que} est{être} ce que tu veux{vouloir}
++ qu'est-ce que
+
+> Il y a des enfants dans le jardin.
+Il{il} y a{avoir} des{un} enfants{enfant} dans le jardin
++ il y a
+
+> Donne-le-moi.
+Donne{donner} le moi
+
+> Les chevaux courent vite.
+Les{le} chevaux{cheval} courent{courir} vite
+
+> Elle s'est levée tôt.
+Elle{elle} s'{se} est{être} levée tôt
+
+> D'accord, on y va.
+D'accord{d'accord} on y va{aller}
++ y aller

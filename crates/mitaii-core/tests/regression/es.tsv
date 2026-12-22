@@ -1,0 +1,301 @@
+# Sentences from Tatoeba (https://tatoeba.org), CC BY 2.0 FR: number, author, sentence, analysis as recorded (nobody checked it; see tests/regression.rs)
+13920357	rul	Eres una heroína a mis ojos.	Eres{ser/verb/prs.2s} una{uno/det/f} heroína{/noun/sg} a{/prep} mis{mi/noun} ojos{ojo/noun/pl}
+1904326	verver	Me saca de quicio que digas estas cosas.	Me{yo/pron/acc} saca{sacar/verb/prs.3s} de{/prep} quicio{/noun/sg} que{/conj} digas{decir/verb/prs.sbj.2s} estas{este/det/pl.f} cosas{cosa/noun/pl}
+1286070	enteka	¿Es usted chino o japonés?	Es{ser/verb/prs.3s} usted{/pron} chino{/adj/sg.m} o{/conj} japonés{/adj/sg.m}
+1667555	noams	En la vida nada es para siempre.	En{en/prep} la{/article} vida{/noun/sg} nada{/pron} es{ser/verb/prs.3s} para{/prep} siempre{/adv}
+1703081	marcelostockle	Siéntate en la banca.	Siéntate{sentir/verb/imp.ud} en{/prep} la{/article} banca{/noun/sg}
+818062	BraveSentry	Kenji juega al tenis.	Kenji{/name/sg} juega{jugar/verb/prs.3s} al{/prep} tenis{/noun/sg}
+10124647	manufrutos	Nuestra tienda no está abierta.	Nuestra{nuestro/det/f} tienda{/noun/sg} no{/adv} está{estar/verb/prs.3s} abierta{abierto/adj/sg.f}
+1336393	Kiraness	Le escribía a menudo cuando era un estudiante.	Le{le/pron} escribía{escribir/verb/impf.3s} a{/prep} menudo{/noun/sg} cuando{/conj} era{ser/verb/impf.3s} un{/article} estudiante{/noun/sg}
+345208	tatoerique	Él terminó la escuela en marzo.	Él{él/pron} terminó{terminar/verb/pret.3s} la{/article} escuela{/noun/sg} en{/prep} marzo{/noun/sg}
+5308030	xjjAstrus	Hay que juzgar la moralidad de una acción.	Hay{haber/verb/prs.3s} que{/pron} juzgar{/verb/inf} la{/article} moralidad{/noun/sg} de{/prep} una{uno/det/f} acción{/noun/sg}
+3418996	Shishir	Sé que no eres así.	Sé{saber/verb/prs.1s} que{/conj} no{/adv} eres{ser/verb/prs.2s} así{/adv}
+4940453	Estebitan	Estoy en la estación de Tokyo ahora.	Estoy{estar/verb/prs.1s} en{/prep} la{/article} estación{/noun/sg} de{/noun/sg} Tokyo{} ahora{/adv}
+5864195	albrusgher	Hay mucho en riesgo.	Hay{haber/verb/prs.3s} mucho{/adv} en{/prep} riesgo{/noun/sg}
+11882471	Seael	No hace falta dar portazos.	No{no/adv} hace{hacer/verb/prs.3s} falta{faltar/verb/prs.3s} dar{/verb/inf} portazos{portazo/noun/pl}
+1371563	wallebot	Los salmones remontan el río todos los años.	Los{el/article/pl} salmones{salmón/noun/pl} remontan{remontar/verb/prs.3p} el{/article} río{/noun/sg} todos{todo/det/pl.m} los{el/article/pl} años{año/noun/pl}
+2117641	hayastan	No puedo seguir así.	No{no/adv} puedo{poder/verb/prs.1s} seguir{/verb/inf} así{/adv}
+11514686	megamanenm	Ambos sabemos lo que estás haciendo.	Ambos{ambos/pron} sabemos{saber/verb/prs.1p} lo{/article} que{/pron} estás{estar/verb/prs.2s} haciendo{hacer/verb/ger}
+13483018	mexicanhere	¿Qué tan grueso es el libro?	Qué{qué/pron} tan{/adv} grueso{/adj/sg.m} es{ser/verb/prs.3s} el{/article} libro{/noun/sg}
+1172985	alexmarcelo	No me gusta la carne. Prefiero una dieta vegetariana.	No{no/adv} me{yo/pron/acc} gusta{gustar/verb/prs.3s} la{/article} carne{/noun/sg} Prefiero{preferir/verb/prs.1s} una{uno/det/f} dieta{/noun/sg} vegetariana{vegetariano/adj/sg.f}
+606038	arashi_29	Esa enfermedad es incurable.	Esa{ese/det/f} enfermedad{/noun/sg} es{ser/verb/prs.3s} incurable{/adj/sg}
+11948651	Eremon	Misión cumplida, general.	Misión{misión/noun/sg} cumplida{cumplido/adj/sg.f} general{/adj/sg}
+3672628	Seael	Hice lo que ella me pidió.	Hice{hacer/verb/pret.1s} lo{/article} que{/pron} ella{/pron} me{yo/pron/acc} pidió{pedir/verb/pret.3s}
+12795624	Tom9358	Tenemos diferentes listas.	Tenemos{tener/verb/prs.1p} diferentes{diferente/adj/pl} listas{lista/noun/pl}
+10480197	Shishir	Ella siempre lo hizo con maestría.	Ella{ella/pron} siempre{/adv} lo{/article} hizo{hacer/verb/pret.3s} con{/prep} maestría{/noun/sg}
+10265668	Seael	Los dispositivos incendiarios estaban sincronizados para activarse secuencialmente.	Los{el/article/pl} dispositivos{dispositivo/noun/pl} incendiarios{incendiario/adj/pl.m} estaban{estar/verb/impf.3p} sincronizados{sincronizado/adj/pl.m} para{/prep} activarse{activar/verb/inf} secuencialmente{/adv}
+13681906	Seael	¿Te queda mucho por ventilar?	Te{te/pron} queda{quedar/verb/prs.3s} mucho{/adv} por{/prep} ventilar{/verb/inf}
+13222256	frpzzd	Es una mosca cojonera.	Es{ser/verb/prs.3s} una{uno/det/f} mosca{/noun/sg} cojonera{}
+3353620	marcelostockle	La relevancia de la música es subestimada.	La{la/article} relevancia{/noun/sg} de{/prep} la{/article} música{/noun/sg} es{ser/verb/prs.3s} subestimada{subestimar/verb/ptcp.pst.sg.f}
+1594045	alexmarcelo	Estábamos tocando en el parque.	Estábamos{estar/verb/impf.1p} tocando{tocar/verb/ger} en{/prep} el{/article} parque{/noun/sg}
+1335469	Shishir	Tenemos que decidir cuándo empezamos.	Tenemos{tener/verb/prs.1p} que{/pron} decidir{/verb/inf} cuándo{/adv} empezamos{empezar/verb/prs.1p}
+750432	Shishir	Estudia astronomía, o la ciencia de las estrellas.	Estudia{estudiar/verb/prs.3s} astronomía{/noun/sg} o{/conj} la{/article} ciencia{/noun/sg} de{/prep} las{/article} estrellas{estrella/noun/pl}
+7579055	gianich73	Tus manos están manchadas de sangre.	Tus{} manos{mano/noun/pl} están{estar/verb/prs.3p} manchadas{manchar/verb/ptcp.pst.pl.f} de{/prep} sangre{/noun/sg}
+2761847	nancy	Hasta hoy fui tratado como un idiota.	Hasta{hasta/prep} hoy{/adv} fui{ser/verb/pret.1s} tratado{tratar/verb/ptcp.pst} como{/prep} un{/article} idiota{/noun/sg}
+998385	Shishir	Por favor, dime lo que quieres.	Por{por/prep} favor{/noun/sg} dime{decir/verb/imp.2s} lo{/article} que{/pron} quieres{querer/verb/prs.2s}
+3200578	cueyayotl	La película de vampiros los llenó de terror.	La{la/article} película{/noun/sg} de{/prep} vampiros{vampiro/noun/pl} los{/pron} llenó{llenar/verb/pret.3s} de{/prep} terror{/noun/sg}
+10067449	manufrutos	Quítate los zapatos antes de entrar a un templo.	Quítate{quitar/verb/imp.2s} los{el/article/pl} zapatos{zapato/noun/pl} antes{/adv} de{/prep} entrar{/verb/inf} a{/prep} un{/article} templo{/noun/sg}
+13695992	mervert1	Él volvió a reírse.	Él{él/pron} volvió{volver/verb/pret.3s} a{/prep} reírse{reír/verb/inf}
+10154460	saverius	En Perú hay muchas clases diferentes de papas.	En{en/prep} Perú{/name/sg} hay{haber/verb/prs.3s} muchas{mucho/det/pl.f} clases{clase/noun/pl} diferentes{diferente/adj/pl} de{/prep} papas{papa/noun/pl}
+2304613	Shishir	Se ruega no andar por el césped.	Se{se/pron} ruega{rogar/verb/prs.3s} no{/adv} andar{/verb/inf} por{/prep} el{/article} césped{/noun/sg}
+7282836	arh	No sabe nada de nada.	No{no/adv} sabe{saber/verb/prs.3s} nada{/pron} de{/prep} nada{/pron}
+2173046	Shishir	La comida ha estado deliciosa, ¿verdad?	La{la/article} comida{/noun/sg} ha{haber/verb/prs.3s} estado{/noun/sg} deliciosa{delicioso/adj/sg.f} verdad{/noun/sg}
+1945610	hayastan	Cualquier cosa, llamame.	Cualquier{cualquiera/det} cosa{/noun/sg} llamame{llamar/verb/imp.2s}
+1934778	marinoli	¡Ellos están todos muertos! ¡Todos muertos! ¡Todos muertos!	Ellos{él/pron/pl.m} están{estar/verb/prs.3p} todos{todo/det/pl.m} muertos{muerto/noun/pl} Todos{todo/det/pl.m} muertos{muerto/noun/pl} Todos{todo/det/pl.m} muertos{muerto/noun/pl}
+10201440	Teiruzu	¿No tienes ninguna pregunta?	No{no/adv} tienes{tener/verb/prs.2s} ninguna{ninguno/det/f} pregunta{/noun/sg}
+10742642	megamanenm	¿Dice la ley algo al respecto?	Dice{decir/verb/prs.3s} la{/article} ley{/noun/sg} algo{/pron} al{/prep} respecto{/noun/sg}
+7933902	Seael	La gente perezosa aquí no tiene mucho futuro.	La{la/article} gente{/noun/sg} perezosa{perezoso/adj/sg.f} aquí{/adv} no{/adv} tiene{tener/verb/prs.3s} mucho{/det} futuro{/noun/sg}
+1976619	camilou	Aunque él sea muy astuto, todavía puede estar equivocado.	Aunque{aunque/conj} él{/pron} sea{ser/verb/imp.3s} muy{/adv} astuto{/adj/sg.m} todavía{/adv} puede{poder/verb/prs.3s} estar{/verb/inf} equivocado{equivocar/verb/ptcp.pst}
+2384251	diegohn	Pasé toda la hora con el masajista.	Pasé{pasar/verb/pret.1s} toda{todo/det/f} la{/article} hora{/noun/sg} con{/prep} el{/article} masajista{/noun/sg}
+569595	winice	¿A quién se le ocurrió la idea primero?	A{a/prep} quién{/pron} se{/pron} le{/pron} ocurrió{ocurrir/verb/pret.3s} la{/article} idea{/noun/sg} primero{/adj/sg.m}
+3389970	marcelostockle	Mejoré la frase.	Mejoré{mejorar/verb/pret.1s} la{/article} frase{/noun/sg}
+13463096	Seael	No sé usarlo.	No{no/adv} sé{saber/verb/prs.1s} usarlo{usar/verb/inf.acc}
+1567968	Alba	Mamá estaba atareada cosiendo.	Mamá{mamá/noun/sg} estaba{estar/verb/impf.3s} atareada{atarear/verb/ptcp.pst.sg.f} cosiendo{coser/verb/ger}
+2789772	nancy	Esta es tu habitación.	Esta{este/det/f} es{ser/verb/prs.3s} tu{tuyo/det/sg} habitación{/noun/sg}
+1649190	alexmarcelo	La asociación tiene treinta miembros.	La{la/article} asociación{/noun/sg} tiene{tener/verb/prs.3s} treinta{/num} miembros{miembro/noun/pl}
+1317601	Shishir	Este pañuelo está hecho de papel.	Este{este/det} pañuelo{/noun/sg} está{estar/verb/prs.3s} hecho{hacer/verb/ptcp.pst} de{/prep} papel{/noun/sg}
+1423727	marcelostockle	Él juró dejar de fumar.	Él{él/pron} juró{jurar/verb/pret.3s} dejar{/verb/inf} de{/prep} fumar{/verb/inf}
+6703482	arh	Acabo de llorar.	Acabo{acabar/verb/prs.1s} de{/prep} llorar{/verb/inf}
+4952641	cueyayotl	Nomás me cambio de ropa y vuelvo.	Nomás{nomás/adv} me{yo/pron/acc} cambio{/noun/sg} de{/prep} ropa{/noun/sg} y{/conj} vuelvo{volver/verb/prs.1s}
+2051438	Shishir	Esta es tu casa.	Esta{este/det/f} es{ser/verb/prs.3s} tu{tuyo/det/sg} casa{/noun/sg}
+2502695	Shishir	La he visto paseando por el parque a medianoche.	La{la/article} he{haber/verb/prs.1s} visto{ver/verb/ptcp.pst} paseando{pasear/verb/ger} por{/prep} el{/article} parque{/noun/sg} a{/prep} medianoche{/noun/sg}
+13028687	Eremon	El ácido puede disolver la mayoría del material biológico.	El{el/article} ácido{/noun/sg} puede{poder/verb/prs.3s} disolver{/verb/inf} la{/article} mayoría{/noun/sg} del{/prep} material{/noun/sg} biológico{/adj/sg.m}
+872679	nevlanthiriel	Él acababa de llegar a casa cuando llamé.	Él{él/pron} acababa{acabar/verb/impf.3s} de{/prep} llegar{/verb/inf} a{/prep} casa{/noun/sg} cuando{/conj} llamé{llamar/verb/pret.1s}
+1476962	marcelostockle	Él habla bien inglés.	Él{él/pron} habla{hablar/verb/prs.3s} bien{/adv} inglés{/adj/sg.m}
+1445298	marcelostockle	Vayámonos tan pronto como él vuelva.	Vayámonos{ir/verb/imp.1p} tan{/adv} pronto{/adv} como{/conj} él{/pron} vuelva{volver/verb/imp.3s}
+9703974	Shishir	Presentaron una querella a las autoridades.	Presentaron{presentar/verb/pret.3p} una{uno/det/f} querella{/noun/sg} a{/prep} las{/article} autoridades{autoridad/noun/pl}
+1981295	Shishir	¿Hay escorpiones en Alemania?	Hay{haber/verb/prs.3s} escorpiones{escorpión/noun/pl} en{/prep} Alemania{/name/sg}
+2467109	hayastan	No hay señal de infección.	No{no/adv} hay{haber/verb/prs.3s} señal{/noun/sg} de{/prep} infección{/noun/sg}
+1332467	Shishir	Levanta la mano antes de responder.	Levanta{levantar/verb/prs.3s} la{/article} mano{/noun/sg} antes{/adv} de{/prep} responder{/verb/inf}
+11164476	carlosalberto	¿Cuál es la edad del elefante?	Cuál{cuál/pron} es{ser/verb/prs.3s} la{/article} edad{/noun/sg} del{/prep} elefante{/noun/sg}
+1676664	termito2nd	Llevaba puesto un vestido feo.	Llevaba{llevar/verb/impf.3s} puesto{poner/verb/ptcp.pst} un{/article} vestido{/noun/sg} feo{/adj/sg.m}
+1826782	marcelostockle	El admirador le pidió su autógrafo.	El{el/article} admirador{/noun/sg} le{/pron} pidió{pedir/verb/pret.3s} su{/det} autógrafo{/noun/sg}
+968553	hundo	No juzgues las cosas por su apariencia exterior.	No{no/adv} juzgues{juzgar/verb/prs.sbj.2s} las{/article} cosas{cosa/noun/pl} por{/prep} su{/det} apariencia{/noun/sg} exterior{/adj/sg}
+529714	darinmex	Dime si se lo vas a dar o no.	Dime{decir/verb/imp.2s} si{/conj} se{/pron} lo{/article} vas{ir/verb/prs.2s} a{/prep} dar{/verb/inf} o{/conj} no{/adv}
+1289060	marcelostockle	Si estudiaras arduamente, tendrías buenas calificaciones.	Si{si/conj} estudiaras{estudiar/verb/impf.sbj.2s} arduamente{/adv} tendrías{tener/verb/cond.2s} buenas{bueno/adj/pl.f} calificaciones{calificación/noun/pl}
+7973885	Seael	Carla es una superviviente nata.	Carla{/name/sg} es{ser/verb/prs.3s} una{uno/det/f} superviviente{/noun/sg} nata{nato/adj/sg.f}
+13679819	Seael	¿Cuántas más necesitas?	Cuántas{cuántas/pron} más{/adv} necesitas{necesitar/verb/prs.2s}
+2679132	Shishir	No soy lo suficientemente bueno.	No{no/adv} soy{ser/verb/prs.1s} lo{/article} suficientemente{/adv} bueno{/adj/sg.m}
+1355656	marcelostockle	El auto enfrente mío es de Karam.	El{el/article} auto{/noun/sg} enfrente{/adv} mío{/pron} es{ser/verb/prs.3s} de{/noun/sg} Karam{}
+11915650	JSKabylie15	No tengo las mismas ideas que vosotros.	No{no/adv} tengo{tener/verb/prs.1s} las{/article} mismas{mismo/adj/pl.f} ideas{idea/noun/pl} que{/conj} vosotros{/pron}
+1501341	marcelostockle	Le pido un breve momento de paciencia.	Le{le/pron} pido{pedir/verb/prs.1s} un{/article} breve{/adj/sg} momento{/noun/sg} de{/prep} paciencia{/noun/sg}
+4701788	ecorralest101	Ahí nos vidrios.	Ahí{ahí/adv} nos{/pron} vidrios{vidrio/noun/pl}
+1291804	marcelostockle	Usted no es ningún cobarde.	Usted{usted/pron} no{/adv} es{ser/verb/prs.3s} ningún{ninguno/det/m} cobarde{/adj/sg}
+6584006	arh	Mi coche tiene dos motores.	Mi{mío/det/sg} coche{/noun/sg} tiene{tener/verb/prs.3s} dos{/num} motores{motor/noun/pl}
+6156145	baudelaire	Este postre debería servirse frío.	Este{este/det} postre{/noun/sg} debería{deber/verb/cond.3s} servirse{servir/verb/inf} frío{/noun/sg}
+5818045	solmyrbcn	Sin poder la ira es vana.	Sin{sin/prep} poder{/verb/inf} la{/article} ira{/noun/sg} es{ser/verb/prs.3s} vana{vano/adj/sg.f}
+12034366	JSKabylie15	No habéis ido a Tazmalt.	No{no/adv} habéis{haber/verb/prs.2p} ido{ir/verb/ptcp.pst} a{A/noun/sg} Tazmalt{}
+12001592	JSKabylie15	Me lo habéis arreglado.	Me{yo/pron/acc} lo{/article} habéis{haber/verb/prs.2p} arreglado{arreglar/verb/ptcp.pst}
+3457152	cueyayotl	Esa novela fue muy leída.	Esa{ese/det/f} novela{/noun/sg} fue{ser/verb/pret.3s} muy{/adv} leída{leer/verb/ptcp.pst.sg.f}
+10920731	JSKabylie	La última persona que lo vio, fuiste tú.	La{la/article} última{último/adj/sg.f} persona{/noun/sg} que{/conj} lo{/article} vio{ver/verb/pret.3s} fuiste{ir/verb/pret.2s} tú{/pron}
+734138	darinmex	Mucha gente famosa viene aquí.	Mucha{mucho/det/f} gente{/noun/sg} famosa{famoso/adj/sg.f} viene{venir/verb/prs.3s} aquí{/adv}
+745556	Shishir	No sé quién hizo el pastel.	No{no/adv} sé{saber/verb/prs.1s} quién{/pron} hizo{hacer/verb/pret.3s} el{/article} pastel{/noun/sg}
+11778475	Seael	Asolaron la provincia.	Asolaron{asolar/verb/pret.3p} la{/article} provincia{/noun/sg}
+1594272	marcelostockle	"¿Por qué yo?" "Por descarte, no había otra opción."	Por{por/prep} qué{/pron} yo{/pron} Por{por/prep} descarte{/noun/sg} no{/adv} había{haber/verb/impf.3s} otra{otro/det/f} opción{/noun/sg}
+2716906	marcelostockle	Me gusta la matemática, es una asignatura interesante.	Me{yo/pron/acc} gusta{gustar/verb/prs.3s} la{/article} matemática{/noun/sg} es{ser/verb/prs.3s} una{uno/det/f} asignatura{/noun/sg} interesante{/adj/sg}
+5854124	arh	Se estaba volviendo más y más escandaloso.	Se{se/pron} estaba{estar/verb/impf.3s} volviendo{volver/verb/ger} más{/adv} y{/conj} más{/adv} escandaloso{/adj/sg.m}
+1644492	hayastan	Sin aire moriríamos.	Sin{sin/prep} aire{/noun/sg} moriríamos{morir/verb/cond.1p}
+5752570	arh	Soy de Boston.	Soy{ser/verb/prs.1s} de{/prep} Boston{/name/sg}
+7996546	arh	Su argumentación era falaz.	Su{su/det} argumentación{/noun/sg} era{ser/verb/impf.3s} falaz{/adj/sg}
+1758236	Shishir	Ayer se fue a Londres.	Ayer{ayer/adv} se{/pron} fue{ser/verb/pret.3s} a{/prep} Londres{/name/sg}
+5057454	don_ramon	Estoy cansada y me gustaría irme a mi casa.	Estoy{estar/verb/prs.1s} cansada{cansado/adj/sg.f} y{/conj} me{yo/pron/acc} gustaría{gustar/verb/cond.3s} irme{ir/verb/inf.1s} a{/prep} mi{mío/det/sg} casa{/noun/sg}
+5950041	arh	Dile lo que quieras.	Dile{decir/verb/imp.2s} lo{/article} que{/pron} quieras{querer/verb/prs.sbj.2s}
+11528448	carlosalberto	El Primer Ministro no habla inglés.	El{el/article} Primer{primero/adj/m} Ministro{ministro/noun/sg} no{/adv} habla{hablar/verb/prs.3s} inglés{/noun/sg}
+10306430	Seael	Los aspersores nos empaparon.	Los{el/article/pl} aspersores{aspersor/noun/pl} nos{/pron} empaparon{empapar/verb/pret.3p}
+2416386	Shishir	Soy un usuario de Windows.	Soy{ser/verb/prs.1s} un{/article} usuario{/noun/sg} de{/noun/sg} Windows{}
+10354228	Seael	¿Tan solo compuso dos sinfonías?	Tan{tan/adv} solo{/adv} compuso{componer/verb/pret.3s} dos{/num} sinfonías{sinfonía/noun/pl}
+8281714	GuidoW	Él es holandés.	Él{él/pron} es{ser/verb/prs.3s} holandés{/adj/sg.m}
+574798	Leono	Este puente está hecho de piedra.	Este{este/det} puente{/noun/sg} está{estar/verb/prs.3s} hecho{hacer/verb/ptcp.pst} de{/prep} piedra{/noun/sg}
+12000597	JSKabylie15	¿Te han hecho entrar?	Te{te/pron} han{haber/verb/prs.3p} hecho{hacer/verb/ptcp.pst} entrar{/verb/inf}
+613002	Dejo	Este hotel no sirve el almuerzo.	Este{este/det} hotel{/noun/sg} no{/adv} sirve{servir/verb/prs.3s} el{/article} almuerzo{/noun/sg}
+1211977	marcelostockle	Hay un par de desventajas en eso.	Hay{haber/verb/prs.3s} un{/article} par{/noun/sg} de{/prep} desventajas{desventaja/noun/pl} en{/prep} eso{ése/pron/n}
+1079817	Shishir	¿Puedes tranquilizarle, por favor?	Puedes{poder/verb/prs.2s} tranquilizarle{tranquilizar/verb/inf.dat} por{/prep} favor{/noun/sg}
+1237168	Shishir	El niño sabe andar.	El{el/article} niño{/noun/sg} sabe{saber/verb/prs.3s} andar{/verb/inf}
+1582601	termito2nd	No tengo tanto dinero como imaginas.	No{no/adv} tengo{tener/verb/prs.1s} tanto{/det} dinero{/noun/sg} como{/conj} imaginas{imaginar/verb/prs.2s}
+2126803	marcelostockle	Lo hicieron unas cuantas veces.	Lo{lo/article} hicieron{hacer/verb/pret.3p} unas{uno/det/pl.f} cuantas{cuanto/det/pl.f} veces{vez/noun/pl}
+11125413	iyibirinsan	¿Hace una diferencia?	Hace{hacer/verb/prs.3s} una{uno/det/f} diferencia{/noun/sg}
+2671706	Shishir	Estoy lista, ¿y vosotras?	Estoy{estar/verb/prs.1s} lista{/noun/sg} y{/conj} vosotras{/pron}
+736715	ventana	Él se raspó la rodilla en una caída.	Él{él/pron} se{/pron} raspó{raspar/verb/pret.3s} la{/article} rodilla{/noun/sg} en{/prep} una{uno/det/f} caída{/noun/sg}
+1962963	teskmon	Es un muchacho encantador.	Es{ser/verb/prs.3s} un{/article} muchacho{/noun/sg} encantador{/adj/sg.m}
+5024634	don_ramon	No necesitas apurarte.	No{no/adv} necesitas{necesitar/verb/prs.2s} apurarte{apurar/verb/inf}
+12443125	emma_zunz	No pasés mucho tiempo mirando televisión.	No{no/adv} pasés{pasar/verb/prs.sbj.2s.vos} mucho{/det} tiempo{/noun/sg} mirando{mirar/verb/ger} televisión{/noun/sg}
+890665	Shishir	Ella reveló su secreto.	Ella{ella/pron} reveló{revelar/verb/pret.3s} su{/det} secreto{/noun/sg}
+1429057	peibolvig	Si haces trampa, corres el riesgo de ser arrestado.	Si{si/conj} haces{hacer/verb/prs.2s} trampa{/noun/sg} corres{correr/verb/prs.2s} el{/article} riesgo{/noun/sg} de{/prep} ser{/verb/inf} arrestado{arrestar/verb/ptcp.pst}
+7956533	Seael	¿Por qué se bebió Marta tu cerveza?	Por{por/prep} qué{/pron} se{/pron} bebió{beber/verb/pret.3s} Marta{/name/sg} tu{tuyo/det/sg} cerveza{/noun/sg}
+8075837	Goatstein	Sami se metió en una lucha.	Sami{sami/noun/sg} se{/pron} metió{meter/verb/pret.3s} en{/prep} una{uno/det/f} lucha{/noun/sg}
+7974219	Seael	El pirómano nunca fue apresado.	El{el/article} pirómano{/noun/sg} nunca{/adv} fue{ser/verb/pret.3s} apresado{apresar/verb/ptcp.pst}
+7551080	arh	Me ha fallado el ordenador.	Me{yo/pron/acc} ha{haber/verb/prs.3s} fallado{fallar/verb/ptcp.pst} el{/article} ordenador{/noun/sg}
+13615843	Seael	Las hojas caídas de otoño dificultaron sobremanera nuestra búsqueda.	Las{las/article} hojas{hoja/noun/pl} caídas{caído/adj/pl.f} de{/prep} otoño{/noun/sg} dificultaron{dificultar/verb/pret.3p} sobremanera{/adv} nuestra{nuestro/det/f} búsqueda{/noun/sg}
+949160	hayastan	Veo a Dana y a Corina.	Veo{ver/verb/prs.1s} a{A/noun/sg} Dana{} y{/conj} a{/prep} Corina{/name/sg}
+1202355	marcelostockle	Hay botones en el abrigo.	Hay{haber/verb/prs.3s} botones{botón/noun/pl} en{/prep} el{/article} abrigo{/noun/sg}
+13845733	Seael	La osa repelió al glotón a zarpazos.	La{la/article} osa{oso/noun/f} repelió{repeler/verb/pret.3s} al{/prep} glotón{/noun/sg} a{/prep} zarpazos{zarpazo/noun/pl}
+11861275	Seael	Tuvo un divorcio complicado.	Tuvo{tener/verb/pret.3s} un{/article} divorcio{/noun/sg} complicado{/adj/sg.m}
+2027080	naikodemus	Queja no hecha, no es defensa.	Queja{quejar/verb/prs.3s} no{/adv} hecha{hecho/adj/sg.f} no{/adv} es{ser/verb/prs.3s} defensa{/noun/sg}
+1733922	marcelostockle	¿Qué tiene pensado hacer?	Qué{qué/pron} tiene{tener/verb/prs.3s} pensado{pensar/verb/ptcp.pst} hacer{/verb/inf}
+3837407	cueyayotl	¿A poco sí?	A{a/prep} poco{/det} sí{/particle}
+1958807	wallebot	La ciencia es su religión.	La{la/article} ciencia{/noun/sg} es{ser/verb/prs.3s} su{/det} religión{/noun/sg}
+525140	darinmex	Marilyn Monroe murió hace 33 años.	Marilyn{} Monroe{} murió{morir/verb/pret.3s} hace{hacer/verb/prs.3s} años{año/noun/pl}
+633566	Dejo	La escuela fue fundada en 1970.	La{la/article} escuela{/noun/sg} fue{ser/verb/pret.3s} fundada{fundar/verb/ptcp.pst.sg.f} en{/prep}
+10688387	Ekim	Nunca vuelve a vegetar.	Nunca{nunca/adv} vuelve{volver/verb/prs.3s} a{/prep} vegetar{/verb/inf}
+1332472	Shishir	Ojalá tuviera un coche.	Ojalá{ojalá/intj} tuviera{tener/verb/impf.sbj.3s} un{/article} coche{/noun/sg}
+5748711	arh	Se me estropeó el coche.	Se{se/pron} me{yo/pron/acc} estropeó{estropear/verb/pret.3s} el{/article} coche{/noun/sg}
+2717822	cueyayotl	Quiero ser periodista.	Quiero{querer/verb/prs.1s} ser{/verb/inf} periodista{/noun/sg}
+9060236	Galko	Voy a ir a Japón en el 2020.	Voy{ir/verb/prs.1s} a{/prep} ir{/verb/inf} a{/prep} Japón{/name/sg} en{/prep} el{/article}
+2314014	marcelostockle	No quiero saber qué averiguaste.	No{no/adv} quiero{querer/verb/prs.1s} saber{/verb/inf} qué{/pron} averiguaste{averiguar/verb/pret.2s}
+613041	Dejo	Permita que le presente a Mayuko.	Permita{permitir/verb/prs.sbj.3s} que{/conj} le{/pron} presente{/adj/sg} a{A/noun/sg} Mayuko{}
+7872727	arh	Le dije que no se inquietase.	Le{le/pron} dije{decir/verb/pret.1s} que{/conj} no{/adv} se{/pron} inquietase{inquietar/verb/impf.sbj.3s}
+11118002	Shishir	No tenemos seguro médico.	No{no/adv} tenemos{tener/verb/prs.1p} seguro{/adv} médico{/adj/sg.m}
+957628	hundo	La fealdad tiene una ventaja sobre la belleza: dura.	La{la/article} fealdad{/noun/sg} tiene{tener/verb/prs.3s} una{uno/det/f} ventaja{/noun/sg} sobre{/prep} la{/article} belleza{/noun/sg} dura{duro/adj/sg.f}
+1335533	marcelostockle	Él ha escrito cinco libros hasta ahora.	Él{él/pron} ha{haber/verb/prs.3s} escrito{escribir/verb/ptcp.pst} cinco{/num} libros{libro/noun/pl} hasta{/prep} ahora{/adv}
+2086681	Shishir	A María no le gusta mucho el fútbol.	A{a/prep} María{/name/sg} no{/adv} le{/pron} gusta{gustar/verb/prs.3s} mucho{/adv} el{/article} fútbol{/noun/sg}
+11681240	Seael	Bruno aprendió a coser.	Bruno{/name/sg} aprendió{aprender/verb/pret.3s} a{/prep} coser{/verb/inf}
+2094476	Shishir	No sé qué decirte.	No{no/adv} sé{saber/verb/prs.1s} qué{/pron} decirte{decir/verb/inf.2s}
+4306218	Chinija71	Ella no tiene gafas.	Ella{ella/pron} no{/adv} tiene{tener/verb/prs.3s} gafas{/noun}
+10639513	JSKabylie	No podemos trabajar en estas condiciones.	No{no/adv} podemos{poder/verb/prs.1p} trabajar{/verb/inf} en{/prep} estas{este/det/pl.f} condiciones{condición/noun/pl}
+7256697	arh	Vendrá como pueda.	Vendrá{venir/verb/fut.3s} como{/conj} pueda{poder/verb/imp.ud}
+5920178	arh	Era muy aficionado a los libros de caballeros andantes.	Era{ser/verb/impf.3s} muy{/adv} aficionado{/adj/sg.m} a{/prep} los{el/article/pl} libros{libro/noun/pl} de{/prep} caballeros{caballero/noun/pl} andantes{andante/adj/pl}
+1637265	wallebot	Estoy impaciente por volverte a ver.	Estoy{estar/verb/prs.1s} impaciente{/adj/sg} por{/prep} volverte{volver/verb/inf.2s} a{/prep} ver{/verb/inf}
+4903015	cueyayotl	¿Quién necesita aquello?	Quién{quién/pron} necesita{necesitar/verb/prs.3s} aquello{aquél/pron/n}
+10094886	Shishir	Su padre no le dirá que no.	Su{su/det} padre{/noun/sg} no{/adv} le{/pron} dirá{decir/verb/fut.3s} que{/conj} no{/adv}
+4712957	DarkHollow	Odio las vacaciones.	Odio{odiar/verb/prs.1s} las{/article} vacaciones{vacación/noun/pl}
+1660866	wallebot	Es inútil discutir con ella.	Es{ser/verb/prs.3s} inútil{/adj/sg} discutir{/verb/inf} con{/prep} ella{/pron}
+728677	Shishir	La causa principal de su fracaso es la pereza.	La{la/article} causa{/noun/sg} principal{/adj/sg} de{/prep} su{/det} fracaso{/noun/sg} es{ser/verb/prs.3s} la{/article} pereza{/noun/sg}
+7966041	Seael	Todo está patas arriba.	Todo{todo/pron} está{estar/verb/prs.3s} patas{pata/noun/pl} arriba{/adv}
+1859742	marcelostockle	Su hermano mayor es un famoso futbolista.	Su{su/det} hermano{/noun/sg} mayor{/adj/sg} es{ser/verb/prs.3s} un{/article} famoso{/adj/sg.m} futbolista{/noun/sg}
+1471259	marcelostockle	¡Quién viva, lo verá!	Quién{quién/pron} viva{vivir/verb/imp.ud} lo{/article} verá{ver/verb/fut.3s}
+12000535	JSKabylie15	No ha reculado.	No{no/adv} ha{haber/verb/prs.3s} reculado{recular/verb/ptcp.pst}
+2450978	Shishir	Está listo para trabajar.	Está{estar/verb/prs.3s} listo{/adj/sg.m} para{/prep} trabajar{/verb/inf}
+10111167	manufrutos	¿Desde cuándo has tenido este dolor?	Desde{desde/prep} cuándo{/adv} has{haber/verb/prs.2s} tenido{tener/verb/ptcp.pst} este{/det} dolor{/noun/sg}
+1198520	cueyayotl	Ése es mi lápiz.	Ése{ése/pron/sg.m} es{ser/verb/prs.3s} mi{mío/det/sg} lápiz{/noun/sg}
+11875691	JSKabylie15	Le dije que no arrojara piedras.	Le{le/pron} dije{decir/verb/pret.1s} que{/conj} no{/adv} arrojara{arrojar/verb/impf.sbj.3s} piedras{piedra/noun/pl}
+1859087	leoruilova	Él ya almorzó.	Él{él/pron} ya{/adv} almorzó{almorzar/verb/pret.3s}
+5011367	Helio	¡Que alguien me ayude!	Que{que/pron} alguien{/pron} me{yo/pron/acc} ayude{ayudar/verb/imp.ud}
+4347008	saverius	Últimamente tengo problemas para dormirme.	Últimamente{últimamente/adv} tengo{tener/verb/prs.1s} problemas{problema/noun/pl} para{/prep} dormirme{dormir/verb/inf.1s}
+10124368	saverius	¿Por qué no se une a nuestro partido?	Por{por/prep} qué{/pron} no{/adv} se{/pron} une{unir/verb/prs.3s} a{/prep} nuestro{/det} partido{/noun/sg}
+886067	Shishir	No me gusta deciros la verdad.	No{no/adv} me{yo/pron/acc} gusta{gustar/verb/prs.3s} deciros{decir/verb/inf.2p} la{/article} verdad{/noun/sg}
+738533	chinopinyin	La madre de la madre es enfermera.	La{la/article} madre{/noun/sg} de{/prep} la{/article} madre{/noun/sg} es{ser/verb/prs.3s} enfermera{enfermero/noun/f}
+591182	darinmex	¿Puedes prender la luz?	Puedes{poder/verb/prs.2s} prender{/verb/inf} la{/article} luz{/noun/sg}
+8022779	Seael	Ella ya no es mi amiga.	Ella{ella/pron} ya{/adv} no{/adv} es{ser/verb/prs.3s} mi{mío/det/sg} amiga{amigo/noun/f}
+9996600	manufrutos	Argelia tiene delante de sí una auténtica amenaza existencial.	Argelia{/name/sg} tiene{tener/verb/prs.3s} delante{/adv} de{/prep} sí{/pron} una{uno/det/f} auténtica{auténtico/adj/sg.f} amenaza{/noun/sg} existencial{/adj/sg}
+10286689	Seael	Esta ruta de cicloturismo es entretenidísima.	Esta{este/det/f} ruta{/noun/sg} de{/prep} cicloturismo{/noun/sg} es{ser/verb/prs.3s} entretenidísima{}
+2011250	leoruilova	Mi vocación es la medicina.	Mi{mío/det/sg} vocación{/noun/sg} es{ser/verb/prs.3s} la{/article} medicina{/noun/sg}
+13456161	Seael	Hay musulmanes como yo que comen cerdo.	Hay{haber/verb/prs.3s} musulmanes{musulmán/noun/pl} como{/conj} yo{/pron} que{/pron} comen{comer/verb/prs.3p} cerdo{/noun/sg}
+949158	hayastan	No se me cruzó por la cabeza.	No{no/adv} se{/pron} me{yo/pron/acc} cruzó{cruzar/verb/pret.3s} por{/prep} la{/article} cabeza{/noun/sg}
+1629069	teskmon	Ellos hacen sonar la campana a las ocho.	Ellos{él/pron/pl.m} hacen{hacer/verb/prs.3p} sonar{/verb/inf} la{/article} campana{/noun/sg} a{/prep} las{/article} ocho{/num}
+10226892	Seael	¿Por qué le echas pimentón a este sofrito?	Por{por/prep} qué{/pron} le{/pron} echas{echar/verb/prs.2s} pimentón{/noun/sg} a{/prep} este{/det} sofrito{/noun/sg}
+9777729	Ricardo14	Pensé mucho en ti el mes pasado.	Pensé{pensar/verb/pret.1s} mucho{/adv} en{/prep} ti{tú/pron/prp} el{/article} mes{/noun/sg} pasado{/adj/sg.m}
+5058534	don_ramon	María estaba orgullosa de su belleza.	María{/name/sg} estaba{estar/verb/impf.3s} orgullosa{orgulloso/adj/sg.f} de{/prep} su{/det} belleza{/noun/sg}
+1827502	marcelostockle	Un conjunto totalmente ordenado a menudo es llamado "cadena".	Un{un/article} conjunto{/noun/sg} totalmente{/adv} ordenado{ordenar/verb/ptcp.pst} a{/prep} menudo{/noun/sg} es{ser/verb/prs.3s} llamado{llamar/verb/ptcp.pst} cadena{/noun/sg}
+3250111	Shishir	Voy a ir de vacaciones a los Estados Unidos.	Voy{ir/verb/prs.1s} a{/prep} ir{/verb/inf} de{/prep} vacaciones{vacación/noun/pl} a{/prep} los{el/article/pl} Estados{estado/noun/pl} Unidos{unido/adj/pl.m}
+8293928	GuidoW	Lo peor que puedo enfrentar es un inconveniente.	Lo{lo/article} peor{malo/adj/cmp} que{/conj} puedo{poder/verb/prs.1s} enfrentar{/verb/inf} es{ser/verb/prs.3s} un{/article} inconveniente{/noun/sg}
+1359519	hayastan	¿Les gusta el risotto al azafrán?	Les{elles/pron/dat} gusta{gustar/verb/prs.3s} el{/article} risotto{/noun/sg} al{/prep} azafrán{/noun/sg}
+8302613	GuidoW	Vea este video.	Vea{ver/verb/prs.sbj.3s} este{/det} video{/noun/sg}
+10184852	Seael	Escasearán muchas cosas.	Escasearán{escasear/verb/fut.3p} muchas{mucho/det/pl.f} cosas{cosa/noun/pl}
+10266973	Seael	En la frontera tuve que mostrar el pasaporte.	En{en/prep} la{/article} frontera{/noun/sg} tuve{tener/verb/pret.1s} que{/pron} mostrar{/verb/inf} el{/article} pasaporte{/noun/sg}
+1420790	jolugaju	Ella miró a una nube errante.	Ella{ella/pron} miró{mirar/verb/pret.3s} a{/prep} una{uno/det/f} nube{/noun/sg} errante{/adj/sg}
+6150356	xjjAstrus	¿Éste es el coche de tu amigo?	Éste{éste/pron/sg.m} es{ser/verb/prs.3s} el{/article} coche{/noun/sg} de{/prep} tu{tuyo/det/sg} amigo{/noun/sg}
+5097785	don_ramon	Yo también tengo uno marrón.	Yo{yo/pron} también{/adv} tengo{tener/verb/prs.1s} uno{/pron} marrón{/adj/sg}
+10248355	Seael	Vas a perder ese tren.	Vas{ir/verb/prs.2s} a{/prep} perder{/verb/inf} ese{/det} tren{/noun/sg}
+6584291	arh	Menos que tú, no trabaja nadie.	Menos{menos/adv} que{/pron} tú{/pron} no{/adv} trabaja{trabajar/verb/imp.2s} nadie{/pron}
+5022958	don_ramon	No lo abra.	No{no/adv} lo{/article} abra{/noun/sg}
+1941439	alexmarcelo	Estos libros son muy buenos.	Estos{este/det/pl.m} libros{libro/noun/pl} son{ser/verb/prs.3p} muy{/adv} buenos{bueno/adj/pl.m}
+10909002	DJ_Saidez	Las ballenas no son peces, son mamíferos.	Las{las/article} ballenas{ballena/noun/pl} no{/adv} son{ser/verb/prs.3p} peces{pez/noun/pl} son{ser/verb/prs.3p} mamíferos{mamífero/noun/pl}
+480272	quarzoliquido	El fútbol es un juego emocionante.	El{el/article} fútbol{/noun/sg} es{ser/verb/prs.3s} un{/article} juego{/noun/sg} emocionante{/adj/sg}
+11398192	adaycito	En el bosque destaca el bambú.	En{en/prep} el{/article} bosque{/noun/sg} destaca{destacar/verb/prs.3s} el{/article} bambú{/noun/sg}
+5127785	makamoe	Dije que no estaba preparado.	Dije{decir/verb/pret.1s} que{/conj} no{/adv} estaba{estar/verb/impf.3s} preparado{preparar/verb/ptcp.pst}
+1676403	alexmarcelo	¿Necesitás un coche?	Necesitás{necesitar/verb/prs.2s.vos} un{/article} coche{/noun/sg}
+1876069	Shishir	Ella no se lo creerá.	Ella{ella/pron} no{/adv} se{/pron} lo{/article} creerá{creer/verb/fut.3s}
+989344	hayastan	Ella le preguntó si era feliz.	Ella{ella/pron} le{/pron} preguntó{preguntar/verb/pret.3s} si{/conj} era{ser/verb/impf.3s} feliz{/adj/sg}
+2051818	nancy	¿Esta es su casa?	Esta{este/det/f} es{ser/verb/prs.3s} su{/det} casa{/noun/sg}
+6692086	arh	Anoche quedé con algunos viejos amigos.	Anoche{anoche/adv} quedé{quedar/verb/pret.1s} con{/prep} algunos{alguno/det/pl.m} viejos{viejo/adj/pl.m} amigos{amigo/noun/pl}
+747667	darinmex	Linda entró al edificio.	Linda{lindar/verb/prs.3s} entró{entrar/verb/pret.3s} al{/prep} edificio{/noun/sg}
+2886619	teskmon	No te recrimino que pospusieras nuestro viaje.	No{no/adv} te{/pron} recrimino{recriminar/verb/prs.1s} que{/pron} pospusieras{posponer/verb/impf.sbj.2s} nuestro{/det} viaje{/noun/sg}
+592168	Leono	Eso no es asunto tuyo.	Eso{ése/pron/n} no{/adv} es{ser/verb/prs.3s} asunto{/noun/sg} tuyo{/pron}
+1878483	dyordedgar	El joyero disparó al ladrón.	El{el/article} joyero{/noun/sg} disparó{disparar/verb/pret.3s} al{/prep} ladrón{/noun/sg}
+1234352	nancy	La profesora y yo tuvimos la misma duda.	La{la/article} profesora{profesor/noun/f} y{/conj} yo{/pron} tuvimos{tener/verb/pret.1p} la{/article} misma{mismo/adj/sg.f} duda{/noun/sg}
+8908375	rafaeldejesus8199	Aprendimos la violencia de ustedes.	Aprendimos{aprender/verb/pret.1p} la{/article} violencia{/noun/sg} de{/prep} ustedes{/pron}
+6797216	arh	¿Por qué nos odian todos?	Por{por/prep} qué{/pron} nos{/pron} odian{odiar/verb/prs.3p} todos{todo/det/pl.m}
+5057801	albrusgher	Nosotros estamos escondidos.	Nosotros{nosotros/pron} estamos{estar/verb/prs.1p} escondidos{esconder/verb/ptcp.pst.pl.m}
+7850173	Seael	Ser conflictivo no te hace más interesante.	Ser{ser/verb/inf} conflictivo{/adj/sg.m} no{/adv} te{/pron} hace{hacer/verb/prs.3s} más{/adv} interesante{/adj/sg}
+6989197	cueyayotl	¡Espera un momentito!	Espera{esperar/verb/prs.3s} un{/article} momentito{momento/noun}
+4701811	cueyayotl	Los hemos perdonado.	Los{los/pron} hemos{haber/verb/prs.1p} perdonado{perdonar/verb/ptcp.pst}
+14135074	CrifMELLAL	Hace cinco años que se ha casado.	Hace{hacer/verb/prs.3s} cinco{/num} años{año/noun/pl} que{/conj} se{/pron} ha{haber/verb/prs.3s} casado{/adj/sg.m}
+8195109	arh	Paso de ir a la fiesta.	Paso{paso/noun/sg} de{/prep} ir{/verb/inf} a{/prep} la{/article} fiesta{/noun/sg}
+7551139	arh	Estoy al borde del colapso.	Estoy{estar/verb/prs.1s} al{/prep} borde{/noun/sg} del{/prep} colapso{/noun/sg}
+1947968	Shishir	Dale la vuelta a la hoja.	Dale{dar/verb/imp.2s} la{/article} vuelta{/noun/sg} a{/prep} la{/article} hoja{/noun/sg}
+5017274	don_ramon	María tiene ganas de vomitar.	María{/name/sg} tiene{tener/verb/prs.3s} ganas{gana/noun/pl} de{/prep} vomitar{/verb/inf}
+2125314	Shishir	Os doy las gracias en nombre de mi hijo.	Os{vosotros/pron/dat.acc} doy{dar/verb/prs.1s} las{/article} gracias{gracia/noun/pl} en{/prep} nombre{/noun/sg} de{/prep} mi{mío/det/sg} hijo{/noun/sg}
+4535694	Kiraness	¿Qué pasará con la economía japonesa?	Qué{qué/pron} pasará{pasar/verb/fut.3s} con{/prep} la{/article} economía{/noun/sg} japonesa{japonés/adj/sg.f}
+10179954	saverius	Yanni conoce su nombre.	Yanni{} conoce{conocer/verb/prs.3s} su{/det} nombre{/noun/sg}
+9694123	carlosalberto	El poder erosivo del viento es grande.	El{el/article} poder{/noun/sg} erosivo{/adj/sg.m} del{/prep} viento{/noun/sg} es{ser/verb/prs.3s} grande{/adj/sg}
+12055871	JSKabylie15	Me las contó.	Me{yo/pron/acc} las{/pron} contó{contar/verb/pret.3s}
+1296788	marcelostockle	Él siempre se pone del lado de ella.	Él{él/pron} siempre{/adv} se{/pron} pone{poner/verb/prs.3s} del{/prep} lado{/noun/sg} de{/prep} ella{/pron}
+2898184	hayastan	Cuando te sientas solo, llamame.	Cuando{cuando/conj} te{/pron} sientas{sentir/verb/prs.sbj.2s} solo{/adv} llamame{llamar/verb/imp.2s}
+1554482	marcelostockle	Háblame un poco de ti.	Háblame{hablar/verb/imp.2s} un{/article} poco{/adv} de{/prep} ti{tú/pron/prp}
+347000	tatoerique	Este coche está hecho en Japón.	Este{este/det} coche{/noun/sg} está{estar/verb/prs.3s} hecho{hacer/verb/ptcp.pst} en{/prep} Japón{/name/sg}
+3143796	cueyayotl	Él no es un criminal.	Él{él/pron} no{/adv} es{ser/verb/prs.3s} un{/article} criminal{/noun/sg}
+1178599	marcelostockle	Te hablo a ti.	Te{te/pron} hablo{hablar/verb/prs.1s} a{/prep} ti{tú/pron/prp}
+1136150	Shishir	¿Piensas lo mismo que yo?	Piensas{pensar/verb/prs.2s} lo{/article} mismo{/adj/sg.m} que{/conj} yo{/pron}
+2073226	Espi	¿Adónde ha ido este hombre?	Adónde{adónde/adv} ha{haber/verb/prs.3s} ido{ir/verb/ptcp.pst} este{/det} hombre{/noun/sg}
+11427723	Eremon	Ya lo dejaste suficientemente claro.	Ya{ya/adv} lo{/article} dejaste{dejar/verb/pret.2s} suficientemente{/adv} claro{/adj/sg.m}
+6153656	baudelaire	Los londinenses están muy orgullosos de este puente.	Los{el/article/pl} londinenses{londinense/noun/pl} están{estar/verb/prs.3p} muy{/adv} orgullosos{orgulloso/adj/pl.m} de{/prep} este{/det} puente{/noun/sg}
+3471036	gianich73	No es el mismo de antes.	No{no/adv} es{ser/verb/prs.3s} el{/article} mismo{/adj/sg.m} de{/prep} antes{/adv}
+790083	Espi	Le gusta la geografía y la historia.	Le{le/pron} gusta{gustar/verb/prs.3s} la{/article} geografía{/noun/sg} y{/conj} la{/article} historia{/noun/sg}
+10321843	Seael	A Trotsky lo mataron con un piolet.	A{/noun/sg} Trotsky{} lo{/article} mataron{matar/verb/pret.3p} con{/prep} un{/article} piolet{/noun/sg}
+1332039	hayastan	¿Cuál es tu comercial de TV preferido?	Cuál{cuál/pron} es{ser/verb/prs.3s} tu{tuyo/det/sg} comercial{/noun/sg} de{/prep} TV{tv/noun/sg} preferido{preferir/verb/ptcp.pst}
+1240480	Shishir	Lo conozco desde hace diez años.	Lo{lo/article} conozco{conocer/verb/prs.1s} desde{/prep} hace{hacer/verb/prs.3s} diez{/num} años{año/noun/pl}
+12021707	emma_zunz	La mujer de Peter tiene el pelo castaño.	La{la/article} mujer{/noun/sg} de{/noun/sg} Peter{} tiene{tener/verb/prs.3s} el{/article} pelo{/noun/sg} castaño{/adj/sg.m}
+13867924	Seael	Ten valor y hazlo.	Ten{tener/verb/imp.2s} valor{/noun/sg} y{/conj} hazlo{hacer/verb/imp.2s}
+8563744	arh	Se presentó sin previo aviso.	Se{se/pron} presentó{presentar/verb/pret.3s} sin{/prep} previo{/adj/sg.m} aviso{/noun/sg}
+3538582	marcelostockle	¿Tienes un tazón más grande?	Tienes{tener/verb/prs.2s} un{/article} tazón{/noun/sg} más{/adv} grande{/adj/sg}
+1834087	Shishir	El profesor responde a todas nuestras preguntas.	El{el/article} profesor{/noun/sg} responde{responder/verb/prs.3s} a{/prep} todas{todo/det/pl.f} nuestras{nuestro/det/pl.f} preguntas{pregunta/noun/pl}
+12349264	megamanenm	El círculo es rojo.	El{el/article} círculo{/noun/sg} es{ser/verb/prs.3s} rojo{/adj/sg.m}
+1429382	marcelostockle	Jamás aprietes este botón.	Jamás{jamás/adv} aprietes{apretar/verb/prs.sbj.2s} este{/det} botón{/noun/sg}
+4667906	Redwars22	Yo tengo 2 aviones.	Yo{yo/pron} tengo{tener/verb/prs.1s} aviones{avión/noun/pl}
+1502199	marcelostockle	Ella observa a mi buen amigo.	Ella{ella/pron} observa{observar/verb/prs.3s} a{/prep} mi{mío/det/sg} buen{bueno/adj/m} amigo{/noun/sg}
+576700	Shishir	El cachorro la miró con ojos muy tristes.	El{el/article} cachorro{/noun/sg} la{/pron} miró{mirar/verb/pret.3s} con{/prep} ojos{ojo/noun/pl} muy{/adv} tristes{triste/adj/pl}
+13688746	Seael	No deberíais ser tan traviesos.	No{no/adv} deberíais{deber/verb/cond.2p} ser{/verb/inf} tan{/adv} traviesos{travieso/adj/pl.m}
+493756	darinmex	La primavera viene después del invierno.	La{la/article} primavera{/noun/sg} viene{venir/verb/prs.3s} después{/adv} del{/prep} invierno{/noun/sg}
+13091927	frpzzd	Tengo que devolver unos libros a la biblioteca.	Tengo{tener/verb/prs.1s} que{/pron} devolver{/verb/inf} unos{uno/det/pl} libros{libro/noun/pl} a{/prep} la{/article} biblioteca{/noun/sg}
+2486809	marcelostockle	Aquí uno puede escribir comentarios.	Aquí{aquí/adv} uno{/pron} puede{poder/verb/prs.3s} escribir{/verb/inf} comentarios{comentario/noun/pl}
+10808661	Shishir	¿Usted conoce al chico de esta fotografía?	Usted{usted/pron} conoce{conocer/verb/prs.3s} al{/prep} chico{/noun/sg} de{/prep} esta{este/det/f} fotografía{/noun/sg}
+3976786	carlosalberto	Existe la limitación solo en la mente.	Existe{existir/verb/prs.3s} la{/article} limitación{/noun/sg} solo{/adj/sg.m} en{/prep} la{/article} mente{/noun/sg}
+11002687	JSKabylie	Se la han cambiado.	Se{se/pron} la{/pron} han{haber/verb/prs.3p} cambiado{cambiar/verb/ptcp.pst}
+14029804	mervert1	Este medicamento debería ayudar un poco.	Este{este/det} medicamento{/noun/sg} debería{deber/verb/cond.3s} ayudar{/verb/inf} un{/article} poco{/adv}
+742336	ventana	Las hermanas gemelas son como dos gotas de agua.	Las{las/article} hermanas{hermana/noun/pl} gemelas{gemelo/adj/pl.f} son{ser/verb/prs.3p} como{/prep} dos{/num} gotas{gota/noun/pl} de{/prep} agua{/noun/sg}
+13469130	Seael	¡Menudo testarazo te acabas de pegar!	Menudo{menudo/adj/sg.m} testarazo{/noun/sg} te{/pron} acabas{acabar/verb/prs.2s} de{/prep} pegar{/verb/inf}
+1447664	Espi	¿Cómo lo encontramos?	Cómo{cómo/adv} lo{/article} encontramos{encontrar/verb/prs.1p}
+11167428	DJ_Saidez	Si te mueves, te prenderás fuego.	Si{si/conj} te{/pron} mueves{mover/verb/prs.2s} te{/pron} prenderás{prender/verb/fut.2s} fuego{/noun/sg}
+4010499	mervert1	Este es tu vino.	Este{este/det} es{ser/verb/prs.3s} tu{tuyo/det/sg} vino{/noun/sg}
+5568925	swyter	Llamemos a la policía.	Llamemos{llamar/verb/prs.sbj.1p} a{/prep} la{/article} policía{/noun/sg}
+11255119	carlosalberto	¿Qué isla griega es famosa por sus esponjas?	Qué{qué/det} isla{/noun/sg} griega{griego/adj/sg.f} es{ser/verb/prs.3s} famosa{famoso/adj/sg.f} por{/prep} sus{su/det/pl} esponjas{esponja/noun/pl}
+750425	Shishir	La semana que viene estaré ocupado.	La{la/article} semana{/noun/sg} que{/conj} viene{venir/verb/prs.3s} estaré{estar/verb/fut.1s} ocupado{ocupar/verb/ptcp.pst}
+624108	Leono	Me duermo fácilmente mientras miro televisión.	Me{yo/pron/acc} duermo{dormir/verb/prs.1s} fácilmente{/adv} mientras{/conj} miro{mirar/verb/prs.1s} televisión{/noun/sg}
+10226310	Seael	Este catalejo perteneció al mismísimo Francis Drake.	Este{este/det} catalejo{/noun/sg} perteneció{pertenecer/verb/pret.3s} al{/prep} mismísimo{mismo/adj/sup} Francis{} Drake{}
+1752029	Shishir	¿Tienen una biblioteca en la escuela?	Tienen{tener/verb/prs.3p} una{uno/det/f} biblioteca{/noun/sg} en{/prep} la{/article} escuela{/noun/sg}
+5116091	helpa	Le voy a contar a los otros.	Le{le/pron} voy{ir/verb/prs.1s} a{/prep} contar{/verb/inf} a{/prep} los{el/article/pl} otros{otro/pron/pl}
+1551412	Shishir	La música es un regalo de Dios.	La{la/article} música{/noun/sg} es{ser/verb/prs.3s} un{/article} regalo{/noun/sg} de{/prep} Dios{/name/sg}
+5950056	arh	Levántate cuando quieras.	Levántate{levantar/verb/imp.2s} cuando{/conj} quieras{querer/verb/prs.sbj.2s}
+2119384	Shishir	Necesitamos más azúcar.	Necesitamos{necesitar/verb/prs.1p} más{/adv} azúcar{/noun/sg}
+4571341	cueyayotl	Contribuya a Tatoeba.	Contribuya{contribuir/verb/prs.sbj.3s} a{A/noun/sg} Tatoeba{}
+13702376	mervert1	No deberías decir cosas así cuando hay niños cerca.	No{no/adv} deberías{deber/verb/cond.2s} decir{/verb/inf} cosas{cosa/noun/pl} así{/adv} cuando{/conj} hay{haber/verb/prs.3s} niños{niño/noun/pl} cerca{/adv}
+8574776	adaycito	Hay una vela roja sobre el lavamanos.	Hay{haber/verb/prs.3s} una{uno/det/f} vela{/noun/sg} roja{rojo/adj/sg.f} sobre{/prep} el{/article} lavamanos{/noun/sg}
+7922471	Seael	Hay que reemplazar el fusible.	Hay{haber/verb/prs.3s} que{/pron} reemplazar{/verb/inf} el{/article} fusible{/adj/sg}
+2445196	fgreco	Tiene respeto por su padre.	Tiene{tener/verb/prs.3s} respeto{/noun/sg} por{/prep} su{/det} padre{/noun/sg}
+9751135	Shishir	Separó la yema de la clara.	Separó{separar/verb/pret.3s} la{/article} yema{/noun/sg} de{/prep} la{/article} clara{claro/adj/sg.f}
+4183399	Leono	Esta cuerda es fuerte.	Esta{este/det/f} cuerda{/noun/sg} es{ser/verb/prs.3s} fuerte{/adj/sg}
+1210394	cueyayotl	¿Cuál podría ser la razón?	Cuál{cuál/pron} podría{poder/verb/cond.3s} ser{/verb/inf} la{/article} razón{/noun/sg}
+4384236	saverius	Cuando haces ejercicio, tu corazón late más deprisa.	Cuando{cuando/conj} haces{hacer/verb/prs.2s} ejercicio{/noun/sg} tu{tuyo/det/sg} corazón{/noun/sg} late{latir/verb/imp.2s} más{/adv} deprisa{/adv}
+3791291	Seael	Ella ya apenas me habla.	Ella{ella/pron} ya{/adv} apenas{/adv} me{yo/pron/acc} habla{hablar/verb/prs.3s}
+2474718	hayastan	Soy tu amiga.	Soy{ser/verb/prs.1s} tu{tuyo/det/sg} amiga{amigo/noun/f}
+483010	Raimondi	Todos estamos de acuerdo contigo.	Todos{todo/det/pl.m} estamos{estar/verb/prs.1p} de{/prep} acuerdo{/noun/sg} contigo{/adv}
+797253	U2FS	Me sorprendió su perseverancia.	Me{yo/pron/acc} sorprendió{sorprender/verb/pret.3s} su{/det} perseverancia{/noun/sg}
+771887	Shishir	Sé que a Nancy le gusta la música.	Sé{saber/verb/prs.1s} que{/conj} a{A/noun/sg} Nancy{} le{/pron} gusta{gustar/verb/prs.3s} la{/article} música{/noun/sg}
+1000154	austriaa	Señora Izilda, sus hijas tienen habilidad para la danza.	Señora{señor/adj/sg.f} Izilda{} sus{su/det/pl} hijas{hija/noun/pl} tienen{tener/verb/prs.3p} habilidad{/noun/sg} para{/prep} la{/article} danza{/noun/sg}
+1097094	Shishir	Si tuviera tiempo, te ayudaría.	Si{si/conj} tuviera{tener/verb/impf.sbj.3s} tiempo{/noun/sg} te{/pron} ayudaría{ayudar/verb/cond.3s}
+10178356	saverius	Las plantas necesitan agua y luz principalmente para vivir.	Las{las/article} plantas{planta/noun/pl} necesitan{necesitar/verb/prs.3p} agua{/noun/sg} y{/conj} luz{/noun/sg} principalmente{/adv} para{/prep} vivir{/verb/inf}
+1118791	marcelostockle	¡Ponle mucha más sal a la sopa!	Ponle{poner/verb/imp.2s} mucha{mucho/det/f} más{/adv} sal{/noun/sg} a{/prep} la{/article} sopa{/noun/sg}
+3191633	cueyayotl	Me ha telefoneado.	Me{yo/pron/acc} ha{haber/verb/prs.3s} telefoneado{telefonear/verb/ptcp.pst}
+1935424	hayastan	Trabajé toda la noche.	Trabajé{trabajar/verb/pret.1s} toda{todo/det/f} la{/article} noche{/noun/sg}
+1719698	termito2nd	Los domingos no siempre estamos en casa.	Los{el/article/pl} domingos{domingo/noun/pl} no{/adv} siempre{/adv} estamos{estar/verb/prs.1p} en{/prep} casa{/noun/sg}
+8067445	baudelaire	Toco en una banda.	Toco{tocar/verb/prs.1s} en{/prep} una{uno/det/f} banda{/noun/sg}

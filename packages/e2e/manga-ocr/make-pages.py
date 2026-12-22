@@ -15,6 +15,9 @@ Writes, for every page, `<id>.png|jpg` and `<id>.json` in the shape of `MangaPag
 
   python3 make-pages.py --out target/wave10/w49/bench/synth [--seed 7] [--only ja-v] [--count N]
   python3 make-pages.py --out DIR --demo     # the one page of the browser check
+  python3 make-pages.py --out DIR --hand FONTS  # W65 (MANGA-12): pages whose side text is written by hand
+                                             # and whose sound effects are drawn; FONTS holds the open
+                                             # handwriting fonts named in HAND_FONTS (Google Fonts, OFL)
 """
 import argparse
 import json
@@ -22,7 +25,7 @@ import math
 import os
 import random
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, features
 
 SANS = '/usr/share/fonts/noto-cjk/NotoSansCJK-{}.ttc'
 SERIF = '/usr/share/fonts/noto-cjk/NotoSerifCJK-{}.ttc'
@@ -414,7 +417,103 @@ class Page:
         return True
 
 
-def make_page(rng, lang, mode, ruby_share, pid):
+    def note(self, panel, word, fonts):
+        """W65: a side note written by hand: a handwriting font, small, a little tilted, each letter a
+        little off its line, over the art."""
+        rng = self.rng
+        size = rng.randint(17, 28)
+        f = ImageFont.truetype(rng.choice(fonts['note'][self.lang]), size)
+        vertical = self.lang in ('ja', 'zh-Hant') and rng.random() < 0.6
+        letters = self.letters(word, lambda _: f, vertical, size, lambda: (rng.uniform(-0.05, 0.05) * size, rng.uniform(-0.04, 0.04) * size, 1.0, rng.uniform(-4, 4)))
+        return self.place(panel, letters.rotate(rng.uniform(-7, 7), expand=True, resample=Image.BICUBIC), word, 'hand', vertical, size)
+
+    def drawn(self, panel, word, fonts):
+        """W65: a sound effect as artists draw them: every letter with its own size, tilt and place, bent
+        strokes, solid black or white with a drawn outline."""
+        rng = self.rng
+        size = rng.randint(56, 110)
+        path = rng.choice(fonts['effect'][self.lang])
+        vertical = self.lang in ('ja', 'zh-Hant') and rng.random() < 0.6
+        im = self.letters(word, lambda k: ImageFont.truetype(path, max(8, int(size * k))), vertical, size, lambda: (rng.uniform(-0.18, 0.18) * size, rng.uniform(-0.1, 0.1) * size, rng.uniform(0.7, 1.35), rng.uniform(-22, 22)), outline=rng.random() < 0.5)
+        # bent strokes: rows and columns moved along slow waves
+        import numpy as np
+        a = np.asarray(im)
+        h, w = a.shape
+        yy, xx = np.mgrid[0:h, 0:w]
+        amp, wave = rng.uniform(2, 5), rng.uniform(45, 90)
+        p1, p2 = rng.uniform(0, 6.28), rng.uniform(0, 6.28)
+        sx = np.clip(xx + amp * np.sin(yy / wave * 6.28 + p1), 0, w - 1).astype(int)
+        sy = np.clip(yy + amp * np.sin(xx / wave * 6.28 + p2), 0, h - 1).astype(int)
+        return self.place(panel, Image.fromarray(a[sy, sx]).rotate(rng.uniform(-20, 20), expand=True, resample=Image.BICUBIC), word, 'drawn', vertical, size)
+
+    def letters(self, word, font_of, vertical, size, jitter, outline=False):
+        """The word letter by letter: 255 where ink goes, 128 where paper covers the art."""
+        side = int(size * (len(word) + 2) * 1.5)
+        im = Image.new('L', (side, side) if not vertical else (int(size * 3.2), side), 0)
+        at = size
+        for ch in word:
+            dx, dy, k, turn = jitter()
+            f = font_of(k)
+            step = f.getlength(ch) if not vertical else size * k
+            cell = Image.new('L', (int(size * 2.4), int(size * 2.4)), 0)
+            d = ImageDraw.Draw(cell)
+            o = (size * 1.2, size * 1.2)
+            edge = max(2, size // 22)
+            if outline:
+                d.text(o, ch, font=f, fill=128, anchor='mm', stroke_width=edge, stroke_fill=255)
+            else:
+                d.text(o, ch, font=f, fill=255, anchor='mm', stroke_width=edge if size > 40 else 0, stroke_fill=128)
+            cell = cell.rotate(turn, resample=Image.BICUBIC)
+            c = at + step / 2
+            x, y = (im.width / 2 + dx, c + dy) if vertical else (c + dx, size * 1.6 + dy)
+            # (the lighter of the two: no letter covers its neighbour's strokes)
+            spot = (int(x - cell.width / 2), int(y - cell.height / 2))
+            under = im.crop((*spot, spot[0] + cell.width, spot[1] + cell.height))
+            im.paste(ImageChops.lighter(under, cell), spot)
+            at += step * 1.02
+        return im.crop(im.getbbox())
+
+    def place(self, panel, tmp, word, kind, vertical, size):
+        rng = self.rng
+        px0, py0, px1, py1 = panel
+        w, h = tmp.size
+        if w > px1 - px0 - 20 or h > py1 - py0 - 20:
+            return False
+        for _ in range(40):
+            x = rng.uniform(px0 + 10, px1 - 10 - w)
+            y = rng.uniform(py0 + 10, py1 - 10 - h)
+            if self.free((x, y, x + w, y + h), pad=2):
+                break
+        else:
+            return False
+        self.taken.append((x, y, x + w, y + h))
+        if kind == 'hand':
+            # a pen's strokes, smooth; on most pages the art is kept off them a little
+            if rng.random() < 0.6:
+                self.img.paste(255, (int(x), int(y)), tmp.filter(ImageFilter.MaxFilter(5)).point(lambda v: 255 if v > 60 else 0))
+            self.img.paste(0, (int(x), int(y)), tmp.point(lambda v: min(255, int(v * 1.4))))
+        else:
+            self.img.paste(255, (int(x), int(y)), tmp.point(lambda v: 255 if 60 < v <= 190 else 0))
+            self.img.paste(0, (int(x), int(y)), tmp.point(lambda v: 255 if v > 190 else 0))
+        self.blocks.append({'kind': kind, 'box': [x, y, x + w, y + h], 'vertical': vertical, 'fontSize': size, 'lines': [word], 'linesCoords': [[[x, y], [x + w, y], [x + w, y + h], [x, y + h]]], 'ruby': []})
+        return True
+
+
+# W65: side notes as authors write them beside a figure, longer than SIDE's sighs.
+NOTES = {
+    'ja': ['ねむい…', 'またか', 'お腹すいた', '聞いてない', 'さっき食べたのに', '内緒だよ', 'うそつき', 'やれやれ', '本当かな？', 'もう帰りたい'],
+    'zh-Hant': ['好睏…', '又來了', '肚子餓了', '根本沒在聽', '這是祕密', '騙人的吧', '好想回家'],
+    'zh-Hans': ['好困…', '又来了', '肚子饿了', '根本没在听', '这是秘密', '骗人的吧', '好想回家'],
+    'de': ['schon wieder', 'so müde...', 'hört nicht zu', 'psst, geheim', 'ich will heim', 'von wegen!', 'Hunger'],
+}
+HAND_FONTS = {
+    'note': {'ja': ['Yomogi-Regular.ttf', 'KleeOne-Regular.ttf', 'HachiMaruPop-Regular.ttf'], 'zh-Hant': ['LongCang-Regular.ttf', 'MaShanZheng-Regular.ttf'], 'zh-Hans': ['LongCang-Regular.ttf', 'MaShanZheng-Regular.ttf'], 'de': ['PatrickHand-Regular.ttf', 'Kalam-Regular.ttf']},
+    'effect': {'ja': ['ReggaeOne-Regular.ttf', 'YuseiMagic-Regular.ttf', 'RocknRollOne-Regular.ttf'], 'zh-Hant': ['MaShanZheng-Regular.ttf'], 'zh-Hans': ['MaShanZheng-Regular.ttf'], 'de': ['Bangers-Regular.ttf']},
+}
+HAND_SETS = [('hand-ja', 'ja', 'v', 0.6, 8), ('hand-zh', 'zh-Hans', 'h', 0, 4), ('hand-de', 'de', 'h', 0, 4)]
+
+
+def make_page(rng, lang, mode, ruby_share, pid, hand=None):
     page = Page(rng, 1080, 1520, lang)
     pool = {'ja': JA, 'zh-Hant': ZH_HANT, 'zh-Hans': ZH_HANS, 'de': DE}[lang]
     panels = page.panels()
@@ -430,6 +529,12 @@ def make_page(rng, lang, mode, ruby_share, pid):
             with_ruby = rng.random() < ruby_share
             vertical = mode == 'v' or (mode == 'mixed' and rng.random() < 0.7)
             (page.vertical_block if vertical else page.horizontal_block)(p, markup, size, face, weight, with_ruby, shape)
+        if hand:
+            for _ in range(rng.choice([1, 2])):
+                page.note(p, rng.choice(NOTES[lang]), hand)
+            if rng.random() < 0.7:
+                page.drawn(p, rng.choice(SFX[lang]), hand)
+            continue
         if rng.random() < 0.3:
             page.sfx(p, rng.choice(SFX[lang]), 'sfx')
         if rng.random() < 0.15:
@@ -467,6 +572,7 @@ def main():
     ap.add_argument('--seed', type=int, default=7)
     ap.add_argument('--only')
     ap.add_argument('--count', type=int)
+    ap.add_argument('--hand', help='the folder of handwriting fonts: makes the pages of HAND_SETS instead')
     ap.add_argument('--demo', action='store_true', help='the browser check page only')
     a = ap.parse_args()
     if not features.check('raqm'):
@@ -485,13 +591,14 @@ def main():
         json.dump(truth, open(os.path.join(a.out, 'demo-ja.json'), 'w'), ensure_ascii=False, indent=1)
         print(f'demo-ja: {len(page.blocks)} blocks')
         return
-    for prefix, lang, mode, ruby_share, pages in SETS:
+    hand = a.hand and {use: {l: [os.path.join(a.hand, n) for n in names] for l, names in by.items()} for use, by in HAND_FONTS.items()}
+    for prefix, lang, mode, ruby_share, pages in HAND_SETS if hand else SETS:
         if a.only and prefix not in a.only.split(','):
             continue
         for n in range(a.count or pages):
             rng = random.Random(f'{a.seed}-{prefix}-{n}')
             pid = f'{prefix}-{n:02d}'
-            img, ext, truth = make_page(rng, lang, mode, ruby_share, pid)
+            img, ext, truth = make_page(rng, lang, mode, ruby_share, pid, hand)
             name = f'{pid}.{ext}'
             if ext == 'jpg':
                 img.save(os.path.join(a.out, name), quality=rng.randint(68, 85))

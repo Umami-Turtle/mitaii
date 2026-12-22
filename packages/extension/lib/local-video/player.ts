@@ -10,7 +10,7 @@
  */
 import type { Cue } from '@mitaii/engine/view';
 import { languageNameOf } from '../overlay/i18n.ts';
-import { cueText } from '../page-tracks.ts';
+import { cueLine } from '../lang-details/ruby.ts'; // W61 (LANG-64)
 import { guessLanguage } from '../language-guess.ts';
 import { send, type ParsedSubtitles, type SessionState, type Settings, type SourceOrigin, type SubtitleRole } from '../protocol.ts';
 import { toBase64, VideoSession } from '../session.ts';
@@ -66,7 +66,7 @@ async function readTextTrack(track: TextTrack): Promise<Cue[]> {
   if (track.mode !== 'showing') track.mode = 'hidden';
   for (let i = 0; i < 20 && !track.cues?.length; i++) await new Promise((r) => setTimeout(r, 250));
   return [...(track.cues ?? [])]
-    .map((c) => ({ startMs: Math.round(c.startTime * 1000), endMs: Math.round(c.endTime * 1000), text: cueText((c as VTTCue).text ?? '').trim() }))
+    .map((c) => ({ startMs: Math.round(c.startTime * 1000), endMs: Math.round(c.endTime * 1000), ...cueLine((c as VTTCue).text ?? '') }))
     .filter((c) => c.text && c.endMs > c.startMs)
     .sort((a, b) => a.startMs - b.startMs);
 }

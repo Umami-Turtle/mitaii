@@ -14,6 +14,8 @@ export interface EpubComic {
   direction?: 'ltr' | 'rtl';
   /** Paths of the page pictures inside the book, in reading order. */
   pages: string[];
+  /** W65: the book says of itself that it is a comic (Kindle's `book-type`, a comic subject). */
+  comic?: boolean;
 }
 
 export class EpubComicError extends Error {
@@ -76,5 +78,6 @@ export async function readEpubComic(file: Blob, entries: readonly ZipEntry[]): P
     pages.push(...naturalSortPaths(pictures, (p) => p));
   }
   if (!pages.length) throw new EpubComicError('noPictures');
-  return { title: meta('title'), lang: meta('language'), direction: progression === 'rtl' ? 'rtl' : progression === 'ltr' ? 'ltr' : undefined, pages };
+  const comic = byName(opf, 'meta').some((m) => m.getAttribute('name') === 'book-type' && m.getAttribute('content') === 'comic') || byName(opf, 'subject').some((s) => /comic|manga|graphic novel|漫画|漫畫|コミック|マンガ/i.test(s.textContent ?? ''));
+  return { ...(comic && { comic }), title: meta('title'), lang: meta('language'), direction: progression === 'rtl' ? 'rtl' : progression === 'ltr' ? 'ltr' : undefined, pages };
 }

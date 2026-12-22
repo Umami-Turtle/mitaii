@@ -87,7 +87,7 @@ const server = http.createServer((req, res) => {
   }
 });
 // 8791, or next to this lane's site when regress.mjs runs checks side by side.
-const MODEL_PORT = process.env.E2E_SITE_PORT ? Number(process.env.E2E_SITE_PORT) + 20 : 8791;
+const MODEL_PORT = process.env.E2E_SITE_PORT ? Number(process.env.E2E_SITE_PORT) + 120 : 8791;
 await new Promise((r) => server.listen(MODEL_PORT, '127.0.0.1', r));
 const MODEL_HOST = `http://127.0.0.1:${MODEL_PORT}`;
 
@@ -315,6 +315,12 @@ try {
   if (h.wants('library') || h.wants('import') || h.wants('side')) {
     await h.open(`${origin}${PAGE}`);
     await h.evaluate(PAGE, (base) => (globalThis.mitaiiMangaOcrHost(base), 1), MODEL_HOST);
+    // (W65: one level down once the page reader is there)
+    await h.until(() => h.evaluate(PAGE, () => {
+      const trigger = document.querySelector('.models [data-slot="collapsible-trigger"]');
+      if (trigger?.getAttribute('aria-expanded') === 'false') trigger.click();
+      return trigger?.getAttribute('aria-expanded') === 'true' || null;
+    }), 'the downloads section did not open');
     const models = await h.until(() => h.evaluate(PAGE, () => {
       const rows = [...document.querySelectorAll('.model-row')].map((r) => ({ name: r.getAttribute('aria-label'), text: r.innerText.replace(/\s+/g, ' '), buttons: [...r.querySelectorAll('[data-slot="button"], button')].map((x) => x.textContent) }));
       return rows.length === 2 ? rows : null;
@@ -327,6 +333,11 @@ try {
 
   if (h.wants('import') || h.wants('side')) {
     // the language list: Japanese, though the learned language is German
+    await h.until(() => h.evaluate(PAGE, () => {
+      const trigger = document.querySelector('.import-options [data-slot="collapsible-trigger"]');
+      if (trigger?.getAttribute('aria-expanded') === 'false') trigger.click();
+      return trigger?.getAttribute('aria-expanded') === 'true' || null;
+    }), 'the options for adding did not open');
     await h.evaluate(PAGE, () => {
       const trigger = [...document.querySelectorAll('.import-options [role="combobox"], .import-options button')].find((x) => /As the files say/.test(x.textContent));
       if (!trigger) throw new Error('no language list');
@@ -341,7 +352,7 @@ try {
     }), 'no Japanese in the language list');
     // reading on import is offered once the page reader is there for the language
     await h.until(() => h.evaluate(PAGE, () => {
-      const row = [...document.querySelectorAll('.import-options .setting')].find((r) => /Read the pages as they are imported/.test(r.textContent));
+      const row = [...document.querySelectorAll('.import .setting')].find((r) => /Read the pages as they are imported/.test(r.textContent));
       const sw = row?.querySelector('[role="switch"]');
       if (!sw) return null;
       if (sw.getAttribute('aria-checked') !== 'true') sw.click();
@@ -410,6 +421,8 @@ try {
     await h.open(`${origin}/reader.html`);
     await h.until(() => h.evaluate('/reader.html', () => document.querySelector('input[type="file"]') !== null || null), 'the reader did not show its file input');
     await h.evaluate('/reader.html', PUT_FILES, ['input[type="file"]', [[web('scan.pdf'), 'Scan.pdf']]]);
+    // (W65: the language is asked for first, the learned one chosen beforehand)
+    await h.until(() => h.evaluate('/reader.html', CLICK, ['^Open it$', '.scan-question']), 'the language of the scan was not asked for', 60);
     await h.until(async () => (await h.b.tabs()).some((u) => u.includes('/manga.html?v=')), 'the scan did not open in the manga reader', 60);
     const url = (await h.b.tabs()).find((u) => u.includes('/manga.html?v='));
     const id = decodeURIComponent(/v=([^&]+)/.exec(url)[1]);

@@ -55,6 +55,20 @@ export interface ReaderDoc {
   bytes?: number;
   /** READ-02: the page an article was taken from. */
   source?: DocSource;
+  /** W65 (READ-17): a web novel: its own address, each chapter's, and the next chapter's when there is one. */
+  novel?: { work: string; urls: string[]; next?: string };
+  /** W65: when its content last changed after it was opened (a chapter or a translation added), for backups. */
+  edited?: number;
+  /** W65 (READ-14): a translation shown beside the text. */
+  parallel?: ParallelFacts;
+}
+
+/** W65 (READ-14): the translation of a text: whose it is, and in which language. */
+export interface ParallelFacts {
+  lang: string;
+  /** From a file the learner chose, or made by machine translation, a chapter at a time. */
+  from: 'file' | 'machine';
+  title?: string;
 }
 
 export type ReaderTheme = 'light' | 'dark' | 'sepia';

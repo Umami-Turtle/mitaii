@@ -27,6 +27,9 @@ export interface SplitTarget {
   entryIds: number[];
 }
 
+/** W60: which target a card is about, when its entry id cannot tell (the entry was split too). */
+export type ChooseTarget = (card: Card) => SplitTarget | undefined;
+
 export interface SplitResult {
   events: number;
   cards: number;
@@ -40,8 +43,11 @@ type Row = KnowledgeEvent & { lang: string; key: string };
  * Splits item `from` into `targets` (the first is the main one). Card events move with their card
  * when the card was made from one of a target's entries and is the only card of the item; with
  * several cards, card events stay with the main item (their times cannot be told apart safely).
+ *
+ * W60: `choose` picks the target of a card instead of its entry id. What a target's item already holds
+ * (words met since the new dictionary came) stays and is counted in. One target other than `from` moves the item.
  */
-export async function splitItem(lang: string, from: string, targets: readonly SplitTarget[]): Promise<SplitResult> {
+export async function splitItem(lang: string, from: string, targets: readonly SplitTarget[], choose?: ChooseTarget): Promise<SplitResult> {
   if (!targets.length) throw new Error('splitItem: no target');
   const [db] = await Promise.all([main(), engineReady()]);
   const tx = db.transaction(['knowledge', 'events', 'cards', 'notes'], 'readwrite');
@@ -50,6 +56,7 @@ export async function splitItem(lang: string, from: string, targets: readonly Sp
   const main0 = targets[0]!.key;
   const cardsReq = tx.objectStore('cards').getAll();
   const keysReq = log.index('item').getAllKeys([lang, from]);
+  const others = targets.filter((t) => t.key !== from).map((t) => ({ key: t.key, rows: log.index('item').getAll([lang, t.key]) })); // W60
   const rowsReq = log.index('item').getAll([lang, from]);
   const noteReq = tx.objectStore('notes').get([lang, from]);
   rowsReq.onsuccess = () => {
@@ -58,14 +65,16 @@ export async function splitItem(lang: string, from: string, targets: readonly Sp
     const cards = (cardsReq.result as Card[]).filter((c) => c.lang === lang && c.itemKey === from);
     const cardTarget = new Map<string, string>();
     for (const card of cards) {
-      const target = targets.find((t) => card.entryId != null && t.entryIds.includes(card.entryId))?.key ?? main0;
+      const chosen = choose?.(card);
+      const target = (choose ? chosen : targets.find((t) => card.entryId != null && t.entryIds.includes(card.entryId)))?.key ?? main0;
       cardTarget.set(card.id, target);
-      tx.objectStore('cards').put({ ...card, itemKey: target });
+      const entryId = chosen?.entryIds[0];
+      tx.objectStore('cards').put({ ...card, itemKey: target, ...(entryId != null && { entryId }) });
       out.cards++;
     }
     const soleCard = cards.length === 1 ? cardTarget.get(cards[0]!.id) : undefined;
     const isCardEvent = (e: Row) => e.type === 'card' || e.type === 'cardRemoved' || e.type === 'earReview';
-    const moved = new Map<string, Row[]>();
+    const moved = new Map<string, Row[]>(others.map((o) => [o.key, o.rows.result as Row[]]));
     rows.forEach((row, i) => {
       const to = soleCard && isCardEvent(row) ? soleCard : main0;
       log.put({ ...row, key: to }, ids[i]!);
@@ -75,7 +84,7 @@ export async function splitItem(lang: string, from: string, targets: readonly Sp
     const store = tx.objectStore('knowledge');
     store.delete([lang, from]);
     for (const t of targets) {
-      const events = moved.get(t.key) ?? [];
+      const events = [...(moved.get(t.key) ?? [])].sort((a, b) => a.at - b.at);
       const record = events.length ? replayEvents(lang, t.key, events, KNOWLEDGE_RULES) : undefined;
       if (record) {
         store.put(record);
@@ -88,7 +97,13 @@ export async function splitItem(lang: string, from: string, targets: readonly Sp
     const note = noteReq.result as ({ lang: string; key: string } & Record<string, unknown>) | undefined;
     if (!note || main0 === from) return;
     tx.objectStore('notes').delete([lang, from]);
-    tx.objectStore('notes').put({ ...note, key: main0 });
+    // W60: a note the other item already has is kept, with this one under it.
+    const there = tx.objectStore('notes').get([lang, main0]);
+    there.onsuccess = () => {
+      const kept = there.result as { text?: string } | undefined;
+      const text = [kept?.text, note.text].filter((t) => typeof t === 'string' && t).join('\n');
+      tx.objectStore('notes').put({ ...note, ...kept, key: main0, ...(text && { text }) });
+    };
   };
   await done(tx);
   return out;

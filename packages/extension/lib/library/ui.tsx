@@ -8,6 +8,7 @@ import './library.css';
 import { formatNumber, formatPercent } from '../i18n/format.ts';
 import { t } from '../i18n/index.ts';
 import { labelFor, wordsToNextBand, type Coverage, type DifficultyLabel } from './difficulty.ts';
+import { labelAtPace, type Pace, type Rate } from './pace.ts'; // W64
 import type { PlaceLabel, UnitView } from './service.ts';
 
 /** "2 h 5 min", "25 minutes", "less than a minute". */
@@ -35,15 +36,27 @@ export function percent(ratio: number): string {
   return formatPercent(p >= 1 && ratio < 1 ? 0.999 : p);
 }
 
+/** W64 (LISTEN-02): an estimate, to the nearest 5 %, so it does not look measured. */
+export const roughPercent = (ratio: number) => formatPercent(Math.round(ratio * 20) / 20);
+
+/** W64 (LISTEN-07): "about 150 words a minute, faster than most of what you watch". */
+export function rateText(rate: Rate, pace?: Pace): string {
+  const about = t(`practice.pace.${rate.unit}`, { n: formatNumber(rate.perMinute) });
+  return pace ? `${about}, ${t(`practice.pace.${pace}`)}` : about;
+}
+
 export const labelName = (label: DifficultyLabel) => t(`library.label.${label}`);
 
 /** DISC-02: "A stretch", with the share known and how near the next band is as its description. */
-export function DifficultyChip({ coverage, label }: { coverage: Coverage | undefined; label?: DifficultyLabel }) {
-  const shown = label ?? labelFor(coverage);
+export function DifficultyChip({ coverage, label, pace }: { coverage: Coverage | undefined; label?: DifficultyLabel; pace?: Pace }) {
+  const byWords = labelFor(coverage);
+  const shown = label ?? labelAtPace(byWords, pace);
   if (!shown || !coverage?.total) return null;
   const why = t('library.label.why', { percent: percent(coverage.known / coverage.total) });
   const next = wordsToNextBand(coverage);
-  const title = next ? `${why}. ${t('library.label.next', { count: next.words, label: labelName(next.label) })}` : why;
+  const words = next ? `${why}. ${t('library.label.next', { count: next.words, label: labelName(next.label) })}` : why;
+  // W64 (LISTEN-07): fast speech moves a comfortable title one step.
+  const title = pace === 'fast' && shown !== byWords ? `${words}. ${t('practice.pace.harder')}` : words;
   return (
     <span className="difficulty" data-label={shown} title={title}>
       {labelName(shown)}

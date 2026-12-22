@@ -43,8 +43,11 @@ import { cursorStep, romanOver } from '../overlay/direction.ts'; // W56 (LANG-07
 import { sanitizeNode, parseMarkup } from './sanitize.ts';
 import { wordMarks } from '../knowledge/marks.ts'; // W54
 import { applySpacing, knownShare, spacingGap, type SpacingMode } from '../lang-details/spacing.ts'; // W57 (LANG-54)
-import { loadOverlayWords } from '../overlay/settings.ts'; // W57 (LANG-54)
-import { entryForReading, exposureKeys, NOT_VOCABULARY, piecesOf, rubyReading, sentenceAround, UNKNOWN, withRubyReading } from './words.ts';
+import { followWordSpacing } from '../lang-details/spacing-setting.ts'; // W61 (LANG-54)
+import { aiPickOf, type PreparedSenses } from '../ai/text-senses.ts';
+import type { SenseChoice } from '../ai/types.ts';
+import type { ParallelRow } from './parallel.ts';
+import { entryForChineseReading, entryForReading, exposureKeys, NOT_VOCABULARY, perCharacter, piecesOf, rubyReading, sentenceAround, UNKNOWN, withChineseReading, withRubyReading } from './words.ts';
 
 /** Paragraphs this close to the screen are analysed before they come into view. */
 const AHEAD_PX = 1200;
@@ -121,6 +124,8 @@ export interface ReaderViewOptions {
   placeUrl: (chapter: number, block: number) => string;
   /** The background calls; injectable for tests. */
   analyze?: (lang: string, lines: string[]) => Promise<AnalyzeResult>;
+  /** W65 (AI-17): meanings AI help prepared for this text (never asks for new ones). */
+  prepared?: Pick<PreparedSenses, 'choice'>;
   /** READ-05: turn pages instead of scrolling. */
   paged?: boolean;
   /** The learner's keys (the video's shortcuts, resolved); the defaults when absent. */
@@ -154,6 +159,8 @@ interface Active {
   /** The state when the popup opened: the popup shows it, not what this very look changed. */
   state: KnowledgeState;
   glanced: boolean;
+  /** W65 (AI-17): the meaning prepared for this sentence; null when there is none, absent before it is known. */
+  ai?: SenseChoice | null;
   /** Opened by the word cursor (READ-19): scrolling does not close it. */
   byCursor?: boolean;
 }
@@ -212,14 +219,15 @@ export class ReaderView {
   private lastPages = -1;
   /** W57 (LANG-54) */
   private wordSpacing: SpacingMode = 'auto';
+  private stopSpacing: () => void;
 
   constructor(options: ReaderViewOptions) {
     this.options = options;
     // W57 (LANG-54): the word spacing setting (Settings → General), shared with the subtitle line.
-    void loadOverlayWords().then((w) => {
-      this.wordSpacing = w.wordSpacing;
+    this.stopSpacing = followWordSpacing((mode) => {
+      this.wordSpacing = mode;
       for (const index of this.analysed.keys()) if (this.blocks[index]?.dataset.wrapped) this.paintBlock(index);
-    }, () => {});
+    });
     this.analyze = options.analyze ?? ((lang, lines) => send({ type: 'analyze', lang, lines }));
     this.host.dataset.mitaii = 'reader-popup';
     this.host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483646;';
@@ -249,6 +257,7 @@ export class ReaderView {
   }
 
   destroy(): void {
+    this.stopSpacing();
     this.reset();
     const { scroller } = this.options;
     scroller.removeEventListener('mouseover', this.onOver);
@@ -348,6 +357,7 @@ export class ReaderView {
     }
     this.applyPaged();
     this.paintMarks();
+    this.placeParallel();
     const anchored = options.anchor ? this.options.content.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(options.anchor)}"]`) : null;
     const anchorBlock = anchored ? Number((anchored.closest<HTMLElement>('[data-b]') ?? anchored.querySelector<HTMLElement>('[data-b]'))?.dataset.b) : NaN;
     if (!Number.isNaN(anchorBlock)) this.holdAt(anchorBlock, 0);
@@ -686,7 +696,7 @@ export class ReaderView {
         const bt = texts[k]!;
         const block = this.blocks[index]!;
         const entry: Analysed = { bt, tokens: result!.lines[k] ?? [], classes: result!.classes?.[k] ?? undefined, rubies: rubySpans(block, bt) };
-        if (entry.rubies.length && /^ja(-|$)/i.test(this.options.lang)) rubyFixes.push(this.applyRuby(entry));
+        if (entry.rubies.length && /^(ja|zh)(-|$)/i.test(this.options.lang)) rubyFixes.push(this.applyRuby(entry));
         this.analysed.set(index, entry);
       });
       await Promise.all(rubyFixes);
@@ -720,10 +730,13 @@ export class ReaderView {
    * the dictionary entry with the furigana's reading is put first, with its own item and meaning.
    */
   private async applyRuby(entry: Analysed): Promise<void> {
+    // W65 (READ-23): in Chinese, zhuyin or pinyin over the words
+    const chinese = /^zh(-|$)/i.test(this.options.lang);
+    const rubies = chinese ? perCharacter(entry.rubies, entry.bt.text) : entry.rubies;
     const changes: { index: number; reading: string }[] = [];
     entry.tokens.forEach((token, index) => {
-      if (!token.isWord) return;
-      const reading = rubyReading(token, entry.rubies);
+      if (!token.isWord || (chinese && (token.entryIds?.length ?? 0) < 2)) return;
+      const reading = rubyReading(token, rubies);
       if (reading && reading !== token.reading) changes.push({ index, reading });
     });
     if (!changes.length) return;
@@ -739,7 +752,9 @@ export class ReaderView {
     for (const { index, reading } of changes) {
       const token = entry.tokens[index]!;
       const own = (token.entryIds ?? []).map((id) => byId.get(id)).filter((e): e is Entry => Boolean(e));
-      const fixed = withRubyReading(token, reading, entryForReading(token, reading, own));
+      const chosen = chinese ? entryForChineseReading(reading, own) : entryForReading(token, reading, own);
+      if (chinese && !chosen) continue;
+      const fixed = chinese ? withChineseReading(token, chosen!) : withRubyReading(token, reading, chosen);
       entry.tokens[index] = fixed;
       if (fixed.itemKey && fixed.itemKey !== token.itemKey && !this.states.has(fixed.itemKey)) newKeys.push(fixed.itemKey);
     }
@@ -812,7 +827,7 @@ export class ReaderView {
       (i) => Boolean(entry.tokens[i]?.isWord) && !this.notVocabulary(entry, i),
       (i) => { const st = this.stateOf(entry.tokens[i]!); return st === 'known' || st === 'ignored'; },
     );
-    applySpacing(block, spacingGap(this.wordSpacing, this.options.lang, known));
+    applySpacing(block, spacingGap(this.wordSpacing, this.options.lang, known, entry.tokens));
   }
 
   private paint(span: HTMLElement, entry: Analysed): void {
@@ -1010,7 +1025,16 @@ export class ReaderView {
     const a = this.active;
     const token = a && this.tokenOf(a);
     if (!a || !token) return;
-    this.popup.show({ token, pinned: a.pinned, state: a.state, keys: () => defaultKeyHints(a.pinned), undoKey: UNDO_KEY }, a.el.isConnected ? a.el : (this.spansOf(a)[0] ?? a.el));
+    const show = () => this.popup.show({ token, pinned: a.pinned, state: a.state, keys: () => defaultKeyHints(a.pinned), undoKey: UNDO_KEY, ...(a.ai && { ai: a.ai }) }, a.el.isConnected ? a.el : (this.spansOf(a)[0] ?? a.el));
+    show();
+    // W65 (AI-17): the meaning AI help chose for this sentence, when the text was prepared
+    const entry = this.analysed.get(a.block);
+    if (a.ai !== undefined || !entry || !this.options.prepared) return;
+    void this.options.prepared.choice(entry.bt.text, entry.tokens, entry.tokens[a.token]!.partOf ?? a.token).then((choice) => {
+      if (this.active !== a || a.ai) return;
+      a.ai = choice ?? null;
+      if (choice) show();
+    });
   }
 
   close(): void {
@@ -1088,6 +1112,7 @@ export class ReaderView {
     } else if (action === 'nextWord' || action === 'prevWord') void this.moveWord(cursorStep(action === 'nextWord' ? 1 : -1, this.options.content.closest('[dir]')?.getAttribute('dir') ?? undefined)); // W56: follows the reading direction
     else if (action === 'nextLine' || action === 'prevLine') void this.moveSentence(action === 'nextLine' ? 1 : -1);
     else if (action === 'bookmarkLine' && this.options.onBookmarkKey) this.options.onBookmarkKey();
+    else if (action === 'revealTranslation' && this.revealHere()) void 0; // W65 (READ-14)
     else if (!this.active) return;
     else if (action === 'markKnown') void this.mark('known');
     else if (action === 'markIgnored') void this.mark('ignored');
@@ -1115,6 +1140,70 @@ export class ReaderView {
     } catch {
       // The word keeps its old state.
     }
+  }
+
+  // ---------------------------------------------------------------- W65 (READ-14): the translation beside the text
+
+  private parallel: { rows: readonly ParallelRow[]; lang: string; mode: 'beside' | 'under' | 'off'; clear: boolean } | undefined;
+  /** Translations the learner asked to see, by their first paragraph; the rest stay blurred. */
+  private readonly revealed = new Set<number>();
+
+  /** The chapter's translation and how it is shown. The place on screen is kept by the caller (`relayout`). */
+  setParallel(parallel: { rows: readonly ParallelRow[]; lang: string; mode: 'beside' | 'under' | 'off'; clear: boolean } | undefined): void {
+    if (parallel?.rows !== this.parallel?.rows) this.revealed.clear();
+    this.parallel = parallel;
+    this.placeParallel();
+  }
+
+  private placeParallel(): void {
+    const { content } = this.options;
+    for (const el of content.querySelectorAll('[data-parallel]')) el.remove();
+    const p = this.parallel;
+    // Beside needs room for two columns; in a narrow window the translation goes under its paragraph.
+    const narrow = this.options.scroller.clientWidth > 0 && this.options.scroller.clientWidth < 640 && !this.vertical();
+    const mode = !p?.rows.length ? 'off' : p.mode === 'beside' && narrow ? 'under' : p.mode;
+    content.classList.toggle('with-beside', mode === 'beside');
+    if (!p || mode === 'off') return;
+    for (const row of p.rows) {
+      const first = this.blocks[row.first];
+      const last = this.blocks[row.last];
+      if (!first || !last) continue;
+      const el = h('div', 'parallel', row.text);
+      el.setAttribute('data-parallel', String(row.first));
+      el.lang = p.lang;
+      el.dir = 'auto';
+      const shown = p.clear || this.revealed.has(row.first);
+      el.classList.toggle('veiled', !shown);
+      if (!shown) el.setAttribute('aria-hidden', 'true');
+      el.addEventListener('click', () => this.reveal(row.first));
+      // Inside the paragraph, where the reader's own text leaves it out (dom-text.ts): so numbers of
+      // paragraphs, marks and places stay as they are.
+      if (mode === 'beside') first.prepend(el);
+      else last.append(el);
+    }
+  }
+
+  /** Shows a paragraph's translation, or blurs it again. */
+  private reveal(first: number): void {
+    const el = this.options.content.querySelector<HTMLElement>(`[data-parallel="${first}"]`);
+    if (!el || this.parallel?.clear) return;
+    const show = !this.revealed.has(first);
+    if (show) this.revealed.add(first);
+    else this.revealed.delete(first);
+    el.classList.toggle('veiled', !show);
+    if (show) el.removeAttribute('aria-hidden');
+    else el.setAttribute('aria-hidden', 'true');
+  }
+
+  /** The translation of the paragraph pointed at, of the word looked up, or of the first one on screen. */
+  revealHere(): boolean {
+    if (!this.parallel || this.parallel.mode === 'off') return false;
+    const pointed = this.options.content.querySelector<HTMLElement>('.rblock:hover');
+    const block = pointed ? Number(pointed.dataset.b) : (this.active?.block ?? this.currentBlock);
+    // (a paragraph without one of its own: the nearest after it on screen)
+    const row = this.parallel.rows.find((r) => r.last >= block);
+    if (row) this.reveal(row.first);
+    return Boolean(row);
   }
 
   // ---------------------------------------------------------------- cards
@@ -1145,6 +1234,7 @@ export class ReaderView {
       pos: target.pos,
       gloss: target.gloss,
       entryId: target.entryIds[0],
+      ...aiPickOf(target.kind === 'word' ? a.ai : undefined),
       scene: {
         sentence,
         marks,

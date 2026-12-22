@@ -29,6 +29,8 @@ export interface AudioRequest {
 // -------------------------------------------------------------------- Tatoeba
 
 const TATOEBA = 'https://api.tatoeba.org/v1/sentences';
+/** A site that takes longer is left out, so it does not hold up the others' recordings. */
+const SOURCE_TIMEOUT_MS = 8000;
 /** Example sentences offered at most. */
 const MAX_SENTENCES = 3;
 
@@ -62,7 +64,7 @@ export async function searchTatoeba(lang: string, term: string, fetchImpl: typeo
   const code = ISO3[lang]?.[0];
   if (!code || !term.trim() || term.length > 80) return [];
   const params = new URLSearchParams({ lang: code, q: term, has_audio: 'yes', sort: 'words', include: 'audios', limit: '10' });
-  const res = await fetchImpl(`${TATOEBA}?${params}`);
+  const res = await fetchImpl(`${TATOEBA}?${params}`, { signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`Tatoeba answered ${res.status}`);
   const body = (await res.json()) as { data?: TatoebaSentence[] };
   return tatoebaClips(body.data ?? []);
@@ -79,7 +81,7 @@ export function fillTemplate(url: string, values: { term: string; reading?: stri
 export async function customClips(source: CustomAudioSource, request: AudioRequest, fetchImpl: typeof fetch = fetch): Promise<AudioClip[]> {
   const url = fillTemplate(source.url, { term: request.term, reading: request.reading, language: request.lang });
   if (source.type === 'audio') return [{ source: 'custom', kind: 'word', url, name: source.name }];
-  const res = await fetchImpl(url);
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`${source.name} answered ${res.status}`);
   const body = (await res.json()) as { type?: string; audioSources?: { name?: string; url?: string }[] };
   if (body.type !== 'audioSourceList' || !Array.isArray(body.audioSources)) return [];

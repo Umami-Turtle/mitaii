@@ -73,3 +73,13 @@
 .subtitles .toolbox-silences { border: none; padding: 0; margin: 12px 0 8px; display: flex; flex-direction: column; gap: 6px; }
 .subtitles .toolbox-silences legend { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 4px; }
 .subtitles .toolbox-export { margin: 8px 0; }
+
+/* W63 (ACQ-25, LEGAL-05): the OpenSubtitles account, downloads left, credits of sources. */
+.os-account { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ui-border); }
+.os-account p { margin: 0; }
+.os-account > div { align-self: stretch; }
+.os-account-title { font-weight: 600; }
+.os-account .row-buttons { align-items: center; }
+.os-account a, .source-credit a { color: var(--accent-new); }
+.downloads-left { margin: 8px 0 0; }
+.source-credit { display: flex; flex-wrap: wrap; gap: 12px; margin: 4px 0; }

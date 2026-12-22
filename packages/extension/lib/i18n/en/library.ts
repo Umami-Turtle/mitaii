@@ -4,7 +4,6 @@
  */
 export const library = {
   'library.title': 'Your library',
-  'library.popupLink': 'Your library',
   'library.intro': 'Everything you watched and read, in {language}.',
   'library.loading': 'Opening your library…',
   'library.error': 'Your library could not be opened: {error}',
@@ -47,12 +46,10 @@ export const library = {
   'library.entry.continue': 'Continue',
   'library.entry.continueName': 'Continue “{title}”',
   'library.entry.wordList': 'Word list',
-  'library.entry.wordListName': 'Word list for “{title}”',
   'library.entry.prime': 'Get ready',
   'library.entry.primeName': 'Get ready for “{title}”: two minutes on its key words',
   'library.entry.afterWatching': 'Words from this video',
   'library.entry.remove': 'Remove',
-  'library.entry.removeName': 'Remove “{title}” from the library',
   'library.entry.putBack': 'Put back',
   'library.entry.putBackName': 'Put back: “{title}”, in the library again',
   'library.entry.removed': '“{title}” is out of the library. What you learned from it stays.',
@@ -127,7 +124,7 @@ export const library = {
   'library.prime.cardMade': 'Card made',
 
   // Listening drills (LISTEN-03, SRS-33)
-  'library.drills.intro': 'Lines you already heard, played again: type what you hear, fill a gap, or hear the same line slower and faster.',
+  'library.drills.intro': 'Lines you already heard, played again: type what you hear, fill a gap, hear the same line slower and faster, or say it after.',
   'library.drills.none': 'Drills use lines whose sound you kept: cards with sound, and lines you saved while watching with their moment.',
   'library.drills.mode': 'Drill',
   'library.drills.mode.dictation': 'Type what you hear',
@@ -193,7 +190,6 @@ export const library = {
   'library.time.save': 'Add',
   'library.time.added': 'Added {time} of {kind}.',
   'library.time.bad': 'Give a day and some minutes.',
-  'library.time.manual': 'Added by you',
   'library.time.entry': '{date} · {kind} · {time}',
   'library.time.remove': 'Remove',
   'library.time.removeName': 'Remove {entry}',

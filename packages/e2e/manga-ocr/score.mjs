@@ -73,7 +73,14 @@ export function scoreBoxes(truth, read) {
   }
   for (const t of truth.blocks.filter((b) => !dialogue(b))) {
     s.sideTrue++;
-    for (const m of overlapping(t)) {
+    // W65 (MANGA-12): per kind (sfx, side, hand-written note, drawn sound effect): how many were found
+    // at all, how many read right, and the characters wrong in those found
+    const hits = overlapping(t);
+    const want = text(t);
+    const got = hits.map((m) => text(m.b)).join('');
+    const errors = hits.length ? Math.min(lev(got, want), [...want].length) : 0;
+    for (const [k, v] of Object.entries({ true: 1, found: hits.length ? 1 : 0, right: got && got === want ? 1 : 0, chars: hits.length ? [...want].length : 0, errors })) s[`${t.kind}.${k}`] = (s[`${t.kind}.${k}`] ?? 0) + v;
+    for (const m of hits) {
       used.add(m.i);
       if ((m.b.confidence ?? 1) <= SIDE) s.sideKept++;
       else s.sideLeaked++;
@@ -81,6 +88,25 @@ export function scoreBoxes(truth, read) {
   }
   s.invented = read.blocks.filter((b, i) => !used.has(i) && (b.confidence ?? 1) > SIDE).length;
   return s;
+}
+
+/**
+ * W65 (OCR-08): a picture that is not a comic: how many paragraphs came out as one block with the right
+ * text (`whole`), and how many of the neighbouring pairs of paragraphs are read in the right order.
+ */
+export function scoreOrder(truth, read) {
+  const got = read.blocks.map(text);
+  let from = 0;
+  const at = truth.blocks.map((t) => {
+    const want = text(t);
+    // the nearest block; the same text twice on a page is taken in turn
+    const near = got.map((g, i) => ({ i, e: lev(g, want) / Math.max(1, [...want].length) })).filter((m) => m.e < 0.3);
+    const best = near.find((m) => m.i >= from) ?? near[0];
+    if (best) from = best.i + 1;
+    return best?.i ?? -1;
+  });
+  const pairs = at.slice(1).map((b, i) => [at[i], b]);
+  return { paragraphs: at.length, whole: at.filter((i) => i >= 0).length, pairs: pairs.length, inOrder: pairs.filter(([a, b]) => a >= 0 && b >= 0 && a < b).length };
 }
 
 /**
@@ -162,6 +188,7 @@ export function summary(t, ms, pages) {
     ...(t.lines && { linesRight: `${t.linesRight}/${t.lines}` }),
     ...(t.rubyTrue && { ruby: `found ${t.rubyRight}/${t.rubyTrue} right, ${t.rubyFound - t.rubyRight} wrong` }),
     ...(t.sideTrue && { sideText: `${t.sideKept} kept apart, ${t.sideLeaked} read as dialogue, of ${t.sideTrue}` }),
+    ...Object.fromEntries(['sfx', 'side', 'hand', 'drawn'].filter((k) => t[`${k}.true`]).map((k) => [k, `${t[`${k}.found`]}/${t[`${k}.true`]} found, ${t[`${k}.right`]} right, CER of those found ${pct(t[`${k}.errors`], t[`${k}.chars`])}`])),
     secondsPerPage: +(ms / 1000 / Math.max(1, pages)).toFixed(2),
   };
 }

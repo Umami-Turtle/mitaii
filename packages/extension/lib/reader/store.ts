@@ -125,6 +125,31 @@ export async function getChapter(id: string, index: number): Promise<string | un
   return row?.html;
 }
 
+/**
+ * W65 (READ-17): one more chapter of a web novel, after those kept. A chapter that is there already
+ * (same address) is only brought up to date with the address of the next one.
+ */
+export async function addChapter(id: string, chapter: { title: string; chars: number; html: string; url: string; next?: string; remoteImages?: number }): Promise<{ chapter: number; added: boolean }> {
+  const d = await db();
+  const tx = d.transaction(['docs', 'chapters', 'analysis'], 'readwrite');
+  const doc = await result(tx.objectStore('docs').get(id) as IDBRequest<ReaderDoc | undefined>);
+  if (!doc) throw new Error('no such text');
+  const urls = doc.novel?.urls ?? [];
+  const at = urls.indexOf(chapter.url);
+  const index = at >= 0 ? at : doc.chapters.length;
+  const novel = { work: doc.novel?.work ?? '', urls: at >= 0 ? urls : [...urls, chapter.url], ...(index < doc.chapters.length - 1 ? doc.novel?.next && { next: doc.novel.next } : chapter.next && { next: chapter.next }) };
+  if (at >= 0) tx.objectStore('docs').put({ ...doc, novel });
+  else {
+    tx.objectStore('docs').put({ ...doc, novel, edited: Date.now(), chapters: [...doc.chapters, { title: chapter.title, chars: chapter.chars }], chars: doc.chars + chapter.chars, bytes: (doc.bytes ?? 0) + chapter.html.length * 2, remoteImages: (doc.remoteImages ?? 0) + (chapter.remoteImages ?? 0) });
+    tx.objectStore('chapters').put({ doc: id, index, html: chapter.html } satisfies StoredChapter);
+    // The words counted so far stay; only the new chapter is looked through.
+    const analysis = await result(tx.objectStore('analysis').get(id) as IDBRequest<{ chapters?: unknown[] } | undefined>);
+    if (analysis?.chapters?.length === index) tx.objectStore('analysis').put({ ...analysis, chapters: [...analysis.chapters, null], done: false });
+  }
+  await done(tx);
+  return { chapter: index, added: at < 0 };
+}
+
 /** A book's pictures, by path. */
 export async function getFiles(id: string): Promise<Map<string, Blob>> {
   const d = await db();

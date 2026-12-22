@@ -20,6 +20,8 @@ import type { RetireSuggestion } from './retire.ts';
 import type { RetiredCard } from './retiring.ts';
 import type { StarterInfo } from './starter.ts';
 import type { StarterResult } from '../onboarding/starter.ts';
+import type { Guess } from './guess.ts'; // W64 (DICT-13)
+import type { GuessRequest } from './guessing.ts'; // W64 (DICT-13)
 
 /** A review session as planned for today. */
 export interface SessionPlan extends ReviewQueue {
@@ -107,7 +109,9 @@ export type ReviewMessage =
   | { type: 'reviews:makePattern'; request: PatternRequest }
   /** W50 (SRS-28): the starter deck's levels and sizes, and a deck by level. */
   | { type: 'reviews:starter'; lang: string }
-  | { type: 'reviews:starterDeck'; lang: string; count: number; level?: string };
+  | { type: 'reviews:starterDeck'; lang: string; count: number; level?: string }
+  /** W64 (DICT-13): meanings to choose from, or null when the pack gives too few that fit. */
+  | ({ type: 'reviews:guess' } & GuessRequest);
 
 export interface ReviewResponses {
   'reviews:queue': SessionPlan;
@@ -138,6 +142,7 @@ export interface ReviewResponses {
   'reviews:makePattern': { card: Card; created: boolean };
   'reviews:starter': StarterInfo;
   'reviews:starterDeck': StarterResult;
+  'reviews:guess': Guess | null;
 }
 
 export function callReviews<T extends ReviewMessage>(message: T): Promise<ReviewResponses[T['type']]> {

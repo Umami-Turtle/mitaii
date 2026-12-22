@@ -55,10 +55,14 @@ import { DEFAULT_LINKS, loadLinks, watchLinks, type LinkOut } from './dictionari
 import { markNested, NestedLookup, nestedText } from './dictionaries/nested-lookup.ts'; // W45
 import { linksLine, openInDictionaryButton } from './dictionaries/panel-extras.ts'; // W45
 import { importantUsage, splitUsage, usageChips } from './dictionaries/usage-tags.ts'; // W45
+import type { GuessView } from './overlay/guess.ts'; // W64
 import { loadWatching } from './watching.ts'; // W45
 import { loadWordUses, wordUsesBody } from './library/panel.ts'; // W55 (DICT-08, DICT-11)
 import type { WordUses } from './library/service.ts'; // W55
 import { knowingBlock, loadKnowingPanel, type KnowingPanel } from './knowledge/panel.ts'; // W54 (KNOW-19, KNOW-20)
+import { germanLines, loadGermanFacts, quickGerman, type GermanFacts } from './lang-details/german.ts'; // W60
+import { formLine, GRAMMAR_FACTS, grammarLineIn, grammarLines, markedHeadword, nounGrammarIn, partLabel, quickGrammar, romanReading } from './lang-details/grammar.ts'; // W62
+import { CJK_FACTS, cjkLines, quickCjk } from './lang-details/cjk.ts'; // W61
 
 /** The popup's stylesheet: its theme variables (both themes) and the rules that use them. */
 export const WORD_POPUP_CSS = panelThemeCss() + nestedThemeCss() + css;
@@ -157,6 +161,8 @@ export interface WordView {
   ai?: { entryId: number; sense: number; gloss: string };
   /** W58 (AI-06): the follow-up chat under the AI's pick (lib/ai/chat-view.ts), owned by the overlay. */
   aiChat?: HTMLElement;
+  /** W64 (DICT-13): the meanings to choose from before the word's own shows, or how the guess went (lib/overlay/guess.ts). */
+  guess?: GuessView;
   /** The key that undoes an automatic change while pinned, shown on the Undo button ('' or absent: none). */
   undoKey?: string;
 }
@@ -207,6 +213,11 @@ interface PanelData {
   library?: WordUses;
   /** W54: read and by ear (KNOW-19), and the word's known relatives (KNOW-20). */
   knowing?: KnowingPanel;
+  /** W60: what the German pack knows about the word's use, and whether the confusable words are unfolded. */
+  german?: GermanFacts;
+  confusedOpen?: boolean;
+  /** W60: the item all this is about: the sense key can turn the line's word into another one (KNOW-15). */
+  item?: string;
 }
 
 interface Translation {
@@ -408,7 +419,8 @@ export class WordPopup {
   // ---------------------------------------------------------------- loading
 
   private async load(token: Token, pinned: boolean): Promise<void> {
-    const wanted = token.entryIds?.slice(0, pinned ? MAX_ENTRIES : 1) ?? [];
+    // W60: a German word the line leaves open is named with its twin at once.
+    const wanted = token.entryIds?.slice(0, pinned || token.homograph === 'unsure' ? MAX_ENTRIES : 1) ?? [];
     const missing = wanted.filter((id) => !this.entries.has(id));
     const settingsReady = pinned ? this.ensureSettings() : Promise.resolve();
     if (pinned) void this.ensureLinks(token);
@@ -454,6 +466,16 @@ export class WordPopup {
         ? callModule<Record<string, number>>({ type: 'depth:charsKnown', lang: this.lang, chars }).then(
             (known) => {
               panel.charsKnown = known;
+              redraw();
+            },
+            () => {},
+          )
+        : undefined,
+      // W60: words said with it, English relatives, words it is confused with.
+      this.lang === 'de' && token.itemKey
+        ? loadGermanFacts(this.lang, token.itemKey).then(
+            (facts) => {
+              panel.german = facts;
               redraw();
             },
             () => {},
@@ -505,6 +527,10 @@ export class WordPopup {
     return Boolean(e.glossLang && this.ownLang && e.glossLang !== this.lang && e.glossLang !== this.ownLang);
   }
 
+  private loadedEntries(token: Token): Entry[] {
+    return (token.entryIds ?? []).flatMap((id) => this.entries.get(id) ?? []);
+  }
+
   private async translate(token: Token, e: Entry): Promise<void> {
     const own = this.ownLang;
     if (!own) return;
@@ -533,8 +559,8 @@ export class WordPopup {
 
   private panelFor(token: Token): PanelData {
     let panel = this.panels.get(token);
-    if (!panel) {
-      panel = {};
+    if (!panel || panel.item !== token.itemKey) {
+      panel = { item: token.itemKey };
       this.panels.set(token, panel);
     }
     return panel;
@@ -610,17 +636,21 @@ export class WordPopup {
 
   /** At most four lines: headword, meaning, form breakdown, status. */
   private quickLook(token: Token, best: Entry | undefined): Child[] {
-    const grammar = nounGrammar(best);
+    const guess = this.view?.guess;
+    if (guess && guess.picked === undefined) return this.guessBody(token, guess.options); // W64
+    const grammar = nounGrammarIn(this.lang, best);
     const head = h(
       'div',
       'head',
       grammar?.article && h('span', `article ${grammar.gender}`, grammar.article),
-      h('span', 'headword', token.lemma ?? token.text),
+      h('span', 'headword', markedHeadword(this.lang, best) ?? token.lemma ?? token.text),
       token.reading && token.reading !== token.lemma && ((this.lang === 'ja' && best?.reading && toHiragana(best.reading) === toHiragana(token.reading) && accentView(token.reading, best)) || h('span', 'reading', token.reading)),
       token.pos && h('span', 'pos', token.pos),
       grammar?.plural && h('span', 'forms', `${PANEL_TEXT.plural} ${grammar.plural}`),
       // W37: verb forms, a measure word, the reading as said.
       ...quickDetails(token, best),
+      romanReading(this.lang, token, best), // W62
+      ...quickGrammar(this.lang, token, best),
       bandChip(best?.freq),
       // W45 (DICT-21): only the usage a learner must not miss, of the meaning shown.
       usageChips(importantUsage(best?.senses[best ? activeSense(token, best) : 0]?.tags)),
@@ -629,8 +659,12 @@ export class WordPopup {
     );
     const quickAudio = this.options.interactive ? this.panels.get(token)?.audio : undefined;
     const out: Child[] = [head, h('div', 'gloss', token.gloss ?? (token.entryIds ? '' : POPUP_TEXT.notInDictionary))];
+    if (guess?.options) out.splice(1, 0, h('div', guess.right ? 'guess-verdict right' : 'guess-verdict', guess.right ? t('practiceContent.guess.right') : t('practiceContent.guess.wrong', { meaning: guess.options[guess.picked!]! }))); // W64
+    if (this.lang === 'de') out.push(quickGerman(token, best, this.loadedEntries(token))); // W60
+    if (this.lang === 'ja' || this.lang === 'zh') out.push(quickCjk(token, best, this.lang)); // W61
+    out.push(formLine(this.lang, token)); // W62
     if (this.view?.ai) out.push(aiPickLine(this.view.ai.gloss));
-    if (token.parts?.length) out.push(partsLine(token));
+    if (token.parts?.length) out.push(partsLine(token, this.lang));
     // What played, kept to one line so the quick popup stays four lines (DICT-01).
     if (quickAudio?.line && quickAudio.line.kind !== 'loading') out.push(audioLine(quickAudio));
     // W35 (KNOW-10): why a word is taken as known, on one more line only for such words.
@@ -641,16 +675,36 @@ export class WordPopup {
     return out;
   }
 
+  /** W64 (DICT-13): the word alone, with the meanings to choose from (numbered as their keys). */
+  private guessBody(token: Token, options: readonly string[] | undefined): Child[] {
+    const head = h('div', 'head', h('span', 'headword', token.lemma ?? token.text), token.reading && token.reading !== token.lemma && h('span', 'reading', token.reading), token.pos && h('span', 'pos', token.pos));
+    if (!options) return [head, h('div', 'gloss guess-wait', t('practiceContent.guess.loading'))];
+    const list = h('ol', 'guess-list', ...options.map((option, i) => h('li', '', h('kbd', '', String(i + 1)), h('span', '', option))));
+    list.setAttribute('aria-label', t('practiceContent.guess.label'));
+    return [head, h('div', 'guess-ask', t('practiceContent.guess.label')), list];
+  }
+
   private fullPanel(view: WordView, best: Entry | undefined): Child[] {
     const { token } = view;
     const panel = this.panelFor(token);
     const hits = panel.hits ?? [];
     const out: Child[] = [this.panelHead(token, best, hits, panel), this.panelTools(token, best), this.stateReason(token, panel), knowingBlock(panel.knowing, this.view?.state, this.lang)]; // W54: knowingBlock
-    const grammar = grammarLine(best);
+    const grammar = grammarLineIn(this.lang, best);
     if (grammar) out.push(grammar);
     // W37: verb forms and auxiliary, measure words, tones as said, kind of name.
     out.push(...detailLines(token, best));
-    if (token.parts?.length) out.push(partsLine(token));
+    if (this.lang === 'ja' || this.lang === 'zh') out.push(...cjkLines(token, best, this.lang)); // W61
+    out.push(...grammarLines(this.lang, token, best)); // W62
+    if (this.lang === 'de') {
+      // W60: words written alike, old and short spellings, phrases, English relatives, confusable words.
+      out.push(
+        ...germanLines(token, best, this.loadedEntries(token), panel.german, Boolean(panel.confusedOpen), () => {
+          panel.confusedOpen = !panel.confusedOpen;
+          this.render();
+        }),
+      );
+    }
+    if (token.parts?.length) out.push(partsLine(token, this.lang));
     if (view.ai) out.push(this.aiBlock(token, view.ai));
     // W55 (DICT-11): the learner's own examples first, then the dictionaries'.
     const own = wordUsesBody(panel.library, this.lang);
@@ -797,8 +851,8 @@ export class WordPopup {
 
   /** Headword, reading with pitch, frequency, and the audio button. */
   private panelHead(token: Token, best: Entry | undefined, hits: DictionaryHit[], panel: PanelData): HTMLElement {
-    const grammar = nounGrammar(best);
-    const headword = best?.headword ?? token.lemma ?? token.text;
+    const grammar = nounGrammarIn(this.lang, best);
+    const headword = markedHeadword(this.lang, best) ?? best?.headword ?? token.lemma ?? token.text; // W62: with its marks
     const reading = best?.reading ?? token.reading;
     const readingKana = reading && this.lang === 'ja' ? toHiragana(reading) : undefined;
     // The first pitch any dictionary gives for this reading.
@@ -816,18 +870,19 @@ export class WordPopup {
         'head',
         grammar?.article && h('span', `article ${grammar.gender}`, grammar.article),
         h('span', 'headword', headword),
+        romanReading(this.lang, token, best), // W62
         reading && !pitch && !packAccent && reading !== headword && h('span', 'reading', this.lang === 'zh' ? pinyinMarks(reading) : reading),
         pitch && pitchView(pitch.reading, pitch.pitches[0]!),
         // W57 (LANG-34): the pack's own accent, when no imported dictionary gives one.
         packAccent,
-        h('span', 'play-group', playButton(audio), menuButton(audio, headword)),
+        h('span', 'play-group', playButton(audio), menuButton(audio, best?.headword ?? token.lemma ?? token.text)),
         bandChip(rank),
         rank != null && h('span', 'rank', rankText(rank)),
       ),
       this.readingChoice(token, best),
       audioLine(audio),
       audioOffer(audio),
-      audioMenu(audio, headword),
+      audioMenu(audio, best?.headword ?? token.lemma ?? token.text),
     );
     return head;
   }
@@ -919,9 +974,9 @@ export class WordPopup {
       const e = this.entries.get(id);
       if (!e) return;
       const facts = Object.entries(e.info ?? {})
-        .filter(([k]) => !['gender', 'usuallyKana', 'plural', 'genitive', 'audio', ...DETAIL_FACTS, ...DEPTH_FACTS].includes(k))
+        .filter(([k]) => !['gender', 'usuallyKana', 'plural', 'genitive', 'audio', ...DETAIL_FACTS, ...DEPTH_FACTS, ...CJK_FACTS, ...GRAMMAR_FACTS].includes(k))
         .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`);
-      const grammar = nounGrammar(e);
+      const grammar = nounGrammarIn(this.lang, e);
       const active = n === 0 ? activeSense(token, e) : -1;
       const ai = this.view?.ai?.entryId === e.id ? this.view.ai.sense : -1;
       const asked = this.panels.get(token)?.translations?.get(e.id);
@@ -941,7 +996,7 @@ export class WordPopup {
             e.forms?.length ? h('span', 'forms', e.forms.slice(0, 4).join(' · ')) : null,
             n > 0 ? bandChip(e.freq) : null,
           ),
-          n > 0 && grammar ? grammarLine(e) : null,
+          n > 0 && grammar ? grammarLineIn(this.lang, e) : null,
           facts.length ? h('div', 'facts', facts.join(' · ')) : null,
           glossLang ? h('div', `facts${glossLang === this.lang ? ' mono' : ''}`, PANEL_TEXT.monolingual(languageName(glossLang))) : null,
           this.translationControl(token, e),
@@ -1030,8 +1085,12 @@ function aiTranslationLine(text: string, source?: string, replaced = false): HTM
   );
 }
 
-function partsLine(token: Token): HTMLElement {
-  return h('div', 'parts', ...(token.parts ?? []).flatMap((p, i) => [i > 0 && h('span', 'plus', '+'), h('span', 'part', p.text, p.label && h('small', undefined, p.label))]));
+function partsLine(token: Token, lang: string): HTMLElement {
+  // W62: what a piece does comes as a code for the languages whose words are taken apart by rule.
+  return h('div', 'parts', ...(token.parts ?? []).flatMap((p, i) => {
+    const label = partLabel(lang, token, p);
+    return [i > 0 && h('span', 'plus', '+'), h('span', 'part', p.text, label && h('small', undefined, label))];
+  }));
 }
 
 /** Every written form worth asking the imported dictionaries about, best first. */

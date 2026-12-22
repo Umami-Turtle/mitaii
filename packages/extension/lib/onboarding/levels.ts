@@ -67,11 +67,11 @@ export const LEVELS: Record<string, { scale: LevelScale; levels: readonly Level[
  * W56: the languages with a pack built from Wiktionary that ranks words by frequency take the CEFR
  * levels, at the German sizes (**Assumed**: the CEFR does not count words, and these are rough for
  * every language); Korean takes TOPIK 1–6 at its commonly cited sizes (about 800, 1,500, 3,000, 4,500,
- * 6,500, 9,000 words; **Assumed**). Languages without frequency ranks (Thai) or without a pack have
- * no levels, and the level choice is not shown for them.
+ * 6,500, 9,000 words; **Assumed**). Thai (W62) takes the CEFR steps too, over the ranks from the Thai
+ * National Corpus. Languages without a pack have no levels, and the level choice is not shown for them.
  */
 const CEFR_ROUGH = LEVELS.de!.levels;
-for (const lang of ['es', 'fr', 'it', 'pt', 'ru', 'uk', 'pl', 'el', 'tr', 'ar', 'he', 'fa', 'nl', 'sv']) LEVELS[lang] = { scale: 'cefr', levels: CEFR_ROUGH };
+for (const lang of ['es', 'fr', 'it', 'pt', 'ru', 'uk', 'pl', 'el', 'tr', 'ar', 'he', 'fa', 'nl', 'sv', 'th']) LEVELS[lang] = { scale: 'cefr', levels: CEFR_ROUGH };
 LEVELS.ko = {
   scale: 'topik',
   levels: [

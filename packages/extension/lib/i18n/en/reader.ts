@@ -6,7 +6,7 @@ export const reader = {
   'reader.intro': 'Read your own texts and books with mitaii. Point at a word to look it up, click it for more, and press E to save it as a card.',
   'reader.open': 'Read a text or book',
   'reader.paste.label': 'Paste a text',
-  'reader.paste.hint': 'An article, a story, a page of a book: anything you want to read.',
+  'reader.paste.hint': 'An article, a story, a page of a book: anything you want to read. Or paste the address of a web page.',
   'reader.paste.read': 'Read this text',
   'reader.file.choose': 'Choose a file',
   'reader.file.hint': 'Text (.txt), Markdown (.md), web pages (.html), EPUB books and PDFs with text. Everything stays in your browser.',

@@ -90,11 +90,10 @@ export interface ListenView {
  * SUB-08, listen-first: the line playing appears only once it has ended, or at once when the learner asked
  * for it (`early`: the show key, "Didn't catch that"). While a line plays held back, the line heard before
  * it stays up; with nothing playing, the line heard last stays up for `LISTEN_KEEP_MS`. Sound-only lines
- * are not held back (there is nothing to listen for).
+ * are not held back (there is nothing to listen for), nor are the lines `atOnce` names (songs, SUB-79).
  */
-export function listenView(cues: readonly Cue[], nowMs: number, early: ReadonlySet<number>): ListenView {
-  const playing = findCueIndex(cues as Cue[], nowMs);
-  if (playing >= 0 && (early.has(playing) || soundOnly(cues[playing]!.text))) return { show: playing, held: -1 };
+export function listenView(cues: readonly Cue[], nowMs: number, early: ReadonlySet<number>, playing = findCueIndex(cues as Cue[], nowMs), atOnce: (index: number) => boolean = () => false): ListenView {
+  if (playing >= 0 && (early.has(playing) || soundOnly(cues[playing]!.text) || atOnce(playing))) return { show: playing, held: -1 };
   // The line heard last: the latest to end at or before now.
   let last = -1;
   for (let i = 0; i < cues.length && cues[i]!.startMs <= nowMs; i++) {

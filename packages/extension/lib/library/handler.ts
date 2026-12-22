@@ -14,6 +14,8 @@
  *   `library:addTime` `{entry}` → `ManualEntry`; `library:removeTime` `{id}` → the entry removed (DISC-13).
  * - `library:goals` `{lang}` → `GoalProgress[]`; `library:saveGoal` `{goal}`; `library:removeGoal` `{id}` (DISC-14).
  * - `library:progress` `{lang, weeks?}` → `LibraryProgress` (DISC-10).
+ * - `library:againLines` `{lang, source, since}` → `UnitView[]`: lines understood since the first watching (DISC-11, W64).
+ * - `library:missedLines` `{lang}` → `DrillLine[]` with the words most often missed by ear (KNOW-27, W64).
  * - `library:drillLines` `{lang}` → `DrillLine[]`; `library:drillResult` `{lang, caught, missed}` → null (LISTEN-03):
  *   words caught by ear get W54's `heard` event, words missed its `listenMiss` (as "Didn't catch that").
  */
@@ -33,6 +35,8 @@ import {
   libraryProgress,
   logTime,
   mineFromLibrary,
+  againLines,
+  missedLines,
   primeFor,
   removeGoal,
   removeManual,
@@ -125,6 +129,10 @@ function handle(m: ModuleMessage): Promise<unknown> | undefined {
       return libraryProgress(str(m.lang, 'lang', 16), Math.min(52, Math.max(4, num(m.weeks) ?? 12)));
     case 'library:drillLines':
       return drillLines(str(m.lang, 'lang', 16));
+    case 'library:againLines':
+      return againLines(str(m.lang, 'lang', 16), str(m.source, 'source'), Number(m.since) || 0);
+    case 'library:missedLines':
+      return missedLines(str(m.lang, 'lang', 16));
     case 'library:drillResult':
       return drillResult(str(m.lang, 'lang', 16), keys(m.caught), keys(m.missed));
   }

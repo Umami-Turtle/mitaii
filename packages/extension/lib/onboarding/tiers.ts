@@ -44,5 +44,13 @@ export const TIER_TEXT = {
   basic: { name: 'tier.basic', hint: 'tier.basicHint' },
 } as const satisfies Record<SupportTier, { name: string; hint: string }>;
 
+/** W62: languages with rules of their own say what "Good" means for them, and what is still missing. */
+const OWN_GOOD = { es: 'tier.good.es', fr: 'tier.good.fr', ru: 'tier.good.ru', ko: 'tier.good.ko', ar: 'tier.good.ar', th: 'tier.good.th' } as const;
+
+/** The explanation of a language's tier: its own where it has one, else the tier's. */
+export function tierHint(lang: string, tier: SupportTier) {
+  return tier === 'good' && lang in OWN_GOOD ? OWN_GOOD[lang as keyof typeof OWN_GOOD] : TIER_TEXT[tier].hint;
+}
+
 /** What the tier will become once the pack is downloaded. */
 export const UNTIL_TEXT = { full: 'tier.untilFull', good: 'tier.untilGood' } as const;

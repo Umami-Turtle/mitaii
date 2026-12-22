@@ -409,7 +409,7 @@ try {
     h.step = 'menu';
     const items = await h.message({ type: 'readerMenu:items' });
     const titles = items.map((x) => x.title);
-    assert.deepEqual(titles, ['Read selection in mitaii', 'Open this page in mitaii’s reader']);
+    assert.deepEqual(titles, ['Read selection in mitaii', 'Open this page in mitaii’s reader', 'Read this link in mitaii']);
     assert.deepEqual(items[0].contexts, ['selection']);
     await h.open(`${site}/selection.html`);
     const before = await h.evaluate('/selection.html', () => ({ html: document.documentElement.outerHTML.length, body: document.body.innerHTML, mitaii: document.querySelectorAll('[data-mitaii]').length }));
@@ -543,7 +543,7 @@ try {
     assert.equal(listed.list.length, 2);
     await h.evaluate(PAGE, () => { const s = document.querySelector('.reader-scroller'); s.scrollTop = s.scrollHeight; return 1; });
     await sleep(500);
-    await h.evaluate(PAGE, CLICK, [`^Go to “${chosen.text}`, '#reader-panel-marks']);
+    await h.evaluate(PAGE, CLICK, [`^Go there: “${chosen.text}`, '#reader-panel-marks']);
     const shown = await h.until(() => h.evaluate(PAGE, (b) => {
       const el = document.querySelector(`.rblock[data-b="${b}"]`);
       const view = document.querySelector('.reader-scroller').getBoundingClientRect();
@@ -722,13 +722,13 @@ try {
     facts.pdfDoc = docIdOf(state.url);
     await openStart();
     await h.evaluate(PAGE, PUT_BYTES, [makePdf([[], [], []], { scan: true }).toString('base64'), 'scan.pdf']);
-    // Since READ-24 a scan goes to the manga reader (wave11-manga.mjs checks that in full); here it
-    // is enough that it says so, or that the reader tab has already moved on to the manga reader.
+    // Since READ-24 a scan is read on the manga page (wave12-read.mjs and wave11-manga.mjs check that in
+    // full); here it is enough that the reader notices it and asks for its language.
     const alert = await h.until(async () => {
-      if ((await h.b.tabs()).some((u) => u.includes('/manga.html'))) return 'opened in the manga reader';
-      return (await h.evaluate(PAGE, STATE).catch(() => ({}))).alert ?? null;
-    }, 'a scan did not say it has no text', 60);
-    assert.match(alert, /no text in it|is a scan|manga reader/);
+      const heading = await h.evaluate(PAGE, () => document.querySelector('.scan-question h2')?.textContent ?? null);
+      return heading ?? ((a) => (a ? { error: a } : null))((await h.evaluate(PAGE, STATE)).alert);
+    }, 'a scan was not noticed', 60);
+    assert.match(alert, /pages of “.*” are pictures/i);
     h.say('pdf', `“${state.title}”, chapter “${state.chapter}”, “${state.text.slice(0, 80)}…”; a scan: “${alert.slice(0, 60)}…”`);
   }
 

@@ -27,7 +27,7 @@ export const mangaMore = {
   'mangaMore.again.hint': 'Pages read before manga-ocr was downloaded are read again with it. Pages you corrected stay as they are.',
 
   'mangaMore.side.label': 'Sound effects and side notes',
-  'mangaMore.side.hint': 'Shows text over the art, read with less certainty and marked with a dashed line. Left out of word lists.',
+  'mangaMore.side.hint': 'Shows text over the art, marked with a dashed line. Printed sound effects and notes are read with less certainty; hand-drawn ones are often missed or wrong. Left out of word lists.',
   'mangaMore.side.title': 'Sound effect or side note: read with less certainty',
 
   'mangaMore.import.language': 'Language of the pages',

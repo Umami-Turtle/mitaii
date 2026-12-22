@@ -10,8 +10,9 @@
  * - Mokuro output: `<volume>.mokuro` (or the older `<volume>.html`) next to the volume's folder or zip,
  *   matched by name, and `_ocr/<volume>/<page>.json` page files; a `.mokuro` file chosen alone adds its
  *   text to a volume already in the library with that name;
- * - CBR (RAR) is refused with a plain explanation: no RAR reader small and openly licensed enough was
- *   found (see docs/architecture.md), so the learner is asked to convert it to CBZ.
+ * - CBR (RAR 4 and 5), CB7 and CBT files (W65, MANGA-15), unpacked by libarchive in a worker loaded only
+ *   then; locked, split and damaged ones are refused, each with its own explanation. What an archive is
+ *   is read from its first bytes, not its name: many `.cbr` files are renamed ZIPs.
  *
  * Volumes are imported one page at a time (pictures cut straight out of the file, see zip.ts), with
  * progress after every page and a cancel that stops between pages and leaves nothing half-imported.
@@ -21,8 +22,12 @@ import { type MangaVolume, type VolumeSource } from './library.ts';
 import { matchMokuroPages, mokuroPage, parseMokuro, parseMokuroHtml, type MokuroPage, type MokuroVolume } from './mokuro.ts';
 import { baseName, cleanTitle, extensionOf, guessName, imageType, isJunk, naturalSortPaths, stripExtension } from './names.ts';
 import { readEpubComic } from './epub-comic.ts';
-import { dropOrphans, getPage, getVolume, listSeries, listVolumes, newMangaId, pageSizes, putPage, putText, putVolume, seriesFor, updateVolume } from './store.ts';
+import { savedVolume } from './save.ts';
+import { looksLikeScreenshot } from './screenshot.ts';
+import { dropOrphans, getPage, getVolume, listSeries, listVolumes, newMangaId, pageSizes, putPage, putText, putVolume, seriesFor, textsOf, updateMangaReading, updateVolume } from './store.ts';
+import type { OpenedRar } from './open-rar.ts';
 import type { MangaPageText } from './types.ts';
+import { archiveKind, RarError } from './unrar.ts';
 import { readZipDirectory, readZipEntry, readZipText, ZipError, type ZipEntry } from './zip.ts';
 
 export interface ImportFile {
@@ -31,7 +36,7 @@ export interface ImportFile {
   path: string;
 }
 
-export type ImportProblemReason = 'cbr' | 'archive' | 'notZip' | 'noPictures' | 'mokuroAlone' | 'mokuroBroken' | 'pdf' | 'storage' | 'other';
+export type ImportProblemReason = 'cbrLocked' | 'cbrParts' | 'cbrBig' | 'cbrBroken' | 'notZip' | 'noPictures' | 'mokuroAlone' | 'mokuroBroken' | 'pdf' | 'storage' | 'other';
 
 export interface ImportProblem {
   name: string;
@@ -63,6 +68,8 @@ export interface ImportOptions {
   onVolume?: (volume: MangaVolume) => void;
   signal?: AbortSignal;
   onProgress?: (progress: ImportProgress) => void;
+  /** W65: opens a CBR, CB7 or CBT file (injectable for tests; the worker by default). */
+  openRar?: (file: Blob) => Promise<OpenedRar>;
   /** PDF pages (injectable for tests; pdf.js by default). */
   openPdf?: (file: Blob) => Promise<{ count: number; page(index: number): Promise<{ blob: Blob; size: Size }>; close(): Promise<void> }>;
 }
@@ -77,9 +84,11 @@ export interface ImportResult {
 
 /** One volume to import, found in what was chosen. */
 export interface PlannedVolume {
-  kind: VolumeSource | 'cbr';
+  kind: VolumeSource;
   /** The folder or file name the volume is named after. */
   name: string;
+  /** W65: the folder an archive is in, to tell the `01.cbz` of one series from another's. */
+  folder?: string;
   /** The folder above it, for a volume folder named only by its number ("Yotsuba/03"). */
   parent?: string;
   /** The archive, EPUB or PDF file. */
@@ -92,10 +101,10 @@ export interface PlannedVolume {
 }
 
 const ARCHIVE = new Set(['cbz', 'zip']);
-const RAR = new Set(['cbr', 'rar']);
-const OTHER_ARCHIVE = new Set(['cb7', '7z', 'cbt', 'tar']);
+/** W65 (MANGA-15): unpacked by libarchive. */
+const RAR = new Set(['cbr', 'rar', 'cb7', '7z', 'cbt', 'tar']);
 
-export const MANGA_ACCEPT = ['.cbz', '.zip', '.cbr', '.rar', '.epub', '.pdf', '.mokuro', '.html', '.htm', '.json', 'image/*', '.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'];
+export const MANGA_ACCEPT = ['.cbz', '.zip', '.cbr', '.rar', '.cb7', '.7z', '.cbt', '.tar', '.epub', '.pdf', '.mokuro', '.html', '.htm', '.json', 'image/*', '.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif'];
 
 const isMokuroHtml = (path: string) => /\.html?$/i.test(path);
 
@@ -121,11 +130,10 @@ export function planImport(files: readonly ImportFile[]): { plans: PlannedVolume
       continue;
     }
     const name = baseName(path);
-    if (ARCHIVE.has(ext)) plans.push({ kind: 'cbz', name, parent: parts.at(-2), file: f.file });
+    if (ARCHIVE.has(ext)) plans.push({ kind: 'cbz', name, parent: parts.at(-2), folder: parts.slice(0, -1).join('/'), file: f.file });
     else if (ext === 'epub') plans.push({ kind: 'epub', name, parent: parts.at(-2), file: f.file });
     else if (ext === 'pdf') plans.push({ kind: 'pdf', name, parent: parts.at(-2), file: f.file });
-    else if (RAR.has(ext)) problems.push({ name, reason: 'cbr' });
-    else if (OTHER_ARCHIVE.has(ext)) problems.push({ name, reason: 'archive' });
+    else if (RAR.has(ext)) plans.push({ kind: 'cbr', name, parent: parts.at(-2), folder: parts.slice(0, -1).join('/'), file: f.file });
     else if (imageType(path)) {
       if (parts.length === 1) loose.push({ ...f, path });
       else {
@@ -154,7 +162,9 @@ export function planImport(files: readonly ImportFile[]): { plans: PlannedVolume
   const key = (name: string) => stripExtension(baseName(name)).trim().toLowerCase();
   const alone: ImportFile[] = [];
   for (const m of mokuros) {
-    const plan = plans.find((p) => !p.mokuro && key(p.name) === key(m.path)) ?? (plans.length === 1 && mokuros.length === 1 && !plans[0]!.mokuro ? plans[0] : undefined);
+    const beside = m.path.split('/').slice(0, -1).join('/');
+    const named = plans.filter((p) => !p.mokuro && key(p.name) === key(m.path));
+    const plan = named.find((p) => p.folder === beside) ?? named[0] ?? (plans.length === 1 && mokuros.length === 1 && !plans[0]!.mokuro ? plans[0] : undefined);
     if (plan) plan.mokuro = m;
     else alone.push(m);
   }
@@ -189,6 +199,8 @@ interface PageSource {
   lang?: string;
   direction?: 'ltr' | 'rtl';
   mokuro?: MokuroVolume;
+  /** W65: the order in which the pictures are cheapest to read (a CBR's own); reading order when absent. */
+  order?: number[];
   picture(index: number): Promise<{ blob: Blob; size?: Size }>;
   close?(): Promise<void>;
 }
@@ -216,8 +228,37 @@ async function pageFilesVolume(files: readonly ImportFile[]): Promise<MokuroPage
   return out;
 }
 
+/** W65 (MANGA-15): the pages of a CBR, CB7 or CBT file. */
+async function rarSource(file: Blob, options: ImportOptions): Promise<PageSource> {
+  const rar = await (options.openRar ?? (await import('./open-rar.ts')).openRar)(file);
+  try {
+    const byName = new Map(rar.entries.map((e) => [e.name, e]));
+    const names = naturalSortPaths(rar.entries.filter((e) => !isJunk(e.name) && imageType(e.name)).map((e) => e.name), (n) => n);
+    const inner = rar.entries.find((e) => extensionOf(e.name) === 'mokuro');
+    const mokuro = inner && parseMokuro(new TextDecoder().decode(await rar.read(inner.order)));
+    return {
+      names,
+      ...(mokuro && { mokuro }),
+      order: names.map((_, i) => i).sort((a, b) => byName.get(names[a]!)!.order - byName.get(names[b]!)!.order),
+      async picture(index) {
+        const name = names[index]!;
+        return { blob: new Blob([await rar.read(byName.get(name)!.order)], { type: imageType(name) ?? '' }) };
+      },
+      close: async () => rar.close(),
+    };
+  } catch (error) {
+    rar.close();
+    throw error;
+  }
+}
+
 async function sourceOf(plan: PlannedVolume, options: ImportOptions): Promise<PageSource> {
-  if (plan.kind === 'cbz' || plan.kind === 'epub') {
+  if (plan.kind === 'cbz' || plan.kind === 'cbr') {
+    // What the file is decides, not its name (a tar has no mark at its start: the name says it).
+    const kind = archiveKind(new Uint8Array(await plan.file!.slice(0, 8).arrayBuffer()));
+    if (kind === 'rar' || kind === '7z' || (plan.kind === 'cbr' && kind !== 'zip')) return rarSource(plan.file!, options);
+  }
+  if (plan.kind === 'cbr' || plan.kind === 'cbz' || plan.kind === 'epub') {
     const file = plan.file!;
     let entries: ZipEntry[];
     try {
@@ -285,7 +326,6 @@ export function nameOf(plan: Pick<PlannedVolume, 'name' | 'parent' | 'kind'>, mo
 
 /** Imports one planned volume; throws on a problem (the message is an ImportProblemReason). */
 async function importOne(plan: PlannedVolume, options: ImportOptions, report: (page: number, pages: number, title: string) => void): Promise<MangaVolume> {
-  if (plan.kind === 'cbr') throw new Error('cbr');
   const source = await sourceOf(plan, options);
   try {
     if (!source.names.length) throw new Error('noPictures');
@@ -301,18 +341,25 @@ async function importOne(plan: PlannedVolume, options: ImportOptions, report: (p
       const pages = await pageFilesVolume(plan.pageFiles);
       mokuro = { ...mokuro, pages: [...(mokuro?.pages ?? []), ...pages] };
     }
-    const texts = mokuro ? matchMokuroPages(source.names, mokuro.pages) : new Map<number, MangaPageText>();
-    const names = nameOf(plan, mokuro, source.title);
+    // W65 (MANGA-20): a volume mitaii saved comes back as it was
+    const saved = savedVolume(mokuro?.mitaii, source.names.length);
+    const texts = mokuro ? matchMokuroPages(source.names, saved ? mokuro.pages.filter((p) => !p.unread) : mokuro.pages) : new Map<number, MangaPageText>();
+    const here = saved && (await getVolume(saved.id));
+    if (here && here.pages === source.names.length && (await getPage(here.id, 0))) return await fillTexts(here, texts);
+    const names = saved ? { series: saved.series, title: saved.title, number: saved.number } : nameOf(plan, mokuro, source.title);
     // The book's own language (EPUB), Japanese for Mokuro's text (it reads only Japanese), else the learner's.
-    const lang = options.chosenLang || source.lang || (mokuro ? 'ja' : options.lang);
+    const lang = options.chosenLang || saved?.lang || source.lang || (mokuro ? 'ja' : options.lang);
     const series = await seriesFor(names.series);
     // A volume restored from a backup without its pictures takes them back instead of a second copy.
     const existing = (await listVolumes()).find((v) => v.series === series.id && v.title === names.title && v.pages === source.names.length);
     const reuse = existing && !(await getPage(existing.id, 0)) ? existing : undefined;
-    const id = reuse?.id ?? newMangaId();
+    // (its old number again, so cards made from it still find their page)
+    const id = reuse?.id ?? (saved && !here ? saved.id : newMangaId());
+    const known = reuse && saved ? await textsOf(id) : undefined;
     let bytes = 0;
     report(0, source.names.length, names.title);
-    for (let i = 0; i < source.names.length; i++) {
+    const order = source.order ?? source.names.map((_, i) => i);
+    for (const [done, i] of order.entries()) {
       if (options.signal?.aborted) throw abortError();
       const { blob, size } = await source.picture(i);
       let dims = size;
@@ -325,12 +372,13 @@ async function importOne(plan: PlannedVolume, options: ImportOptions, report: (p
       }
       try {
         await putPage({ volume: id, index: i, name: source.names[i]!, blob, width: dims.width, height: dims.height }, reuse ? undefined : texts.get(i));
-        if (reuse && texts.get(i)) await putText(id, i, texts.get(i)!);
+        // (what a backup brought back is newer than the saved file)
+        if (reuse && texts.get(i) && !known?.has(i)) await putText(id, i, texts.get(i)!);
       } catch (error) {
         throw new Error(`storage:${error instanceof Error ? error.message : String(error)}`);
       }
       bytes += blob.size;
-      report(i + 1, source.names.length, names.title);
+      report(done + 1, source.names.length, names.title);
     }
     const now = Date.now();
     const volume: MangaVolume = {
@@ -340,23 +388,32 @@ async function importOne(plan: PlannedVolume, options: ImportOptions, report: (p
       title: names.title,
       ...(names.number !== undefined && { number: names.number }),
       lang,
-      direction: source.direction ?? reuse?.direction ?? (/^ja(-|$)/i.test(lang) ? 'rtl' : 'ltr'),
-      source: plan.kind,
+      direction: saved?.direction ?? source.direction ?? reuse?.direction ?? (/^ja(-|$)/i.test(lang) ? 'rtl' : 'ltr'),
+      source: saved?.source ?? plan.kind,
       pages: source.names.length,
       bytes,
-      textPages: reuse ? Math.max(reuse.textPages, texts.size) : texts.size,
-      created: reuse?.created ?? now,
-      opened: reuse?.opened ?? now,
-      ...(mokuro && { mokuro: mokuro.volume || stripExtension(baseName(plan.mokuro?.path ?? plan.name)) }),
-      ...(options.document && { document: true }),
+      textPages: reuse ? new Set([...(known ?? (await textsOf(id))).keys(), ...texts.keys()]).size : texts.size,
+      created: reuse?.created ?? saved?.created ?? now,
+      opened: reuse?.opened ?? saved?.opened ?? now,
+      ...(saved ? { ...(saved.mokuro && { mokuro: saved.mokuro }), ...(saved.screenshots && { screenshots: true }) } : mokuro && { mokuro: mokuro.volume || stripExtension(baseName(plan.mokuro?.path ?? plan.name)) }),
+      // W65 (OCR-08): a dropped screenshot is a page of text by its name; it can be changed under Edit
+      ...((options.document || saved?.document || (plan.kind === 'images' && plan.pictures!.every((p) => looksLikeScreenshot(baseName(p.path))))) && { document: true }),
     };
     delete volume.missing;
     await putVolume(volume);
+    if (saved?.reading && !reuse) await updateMangaReading(id, () => ({ id, ...saved.reading! }));
     options.onVolume?.(volume);
     return volume;
   } finally {
     await source.close?.().catch(() => {});
   }
+}
+
+/** W65: a saved volume that is in the library already: only the pages without text get theirs. */
+async function fillTexts(volume: MangaVolume, texts: ReadonlyMap<number, MangaPageText>): Promise<MangaVolume> {
+  const known = await textsOf(volume.id);
+  for (const [i, text] of texts) if (!known.has(i)) await putText(volume.id, i, text);
+  return (await getVolume(volume.id)) ?? volume;
 }
 
 /** Adds a `.mokuro` file's text to the library volume of that name (its pictures already imported). */
@@ -378,8 +435,9 @@ async function addMokuroText(file: ImportFile): Promise<MangaVolume | undefined>
 const reasonOf = (error: unknown): ImportProblem['reason'] => {
   const message = error instanceof Error ? error.message : String(error);
   const head = message.split(':')[0]!;
-  if (error instanceof ZipError) return 'notZip';
-  if (['cbr', 'archive', 'notZip', 'noPictures', 'mokuroBroken', 'storage'].includes(head)) return head as ImportProblem['reason'];
+  if (error instanceof ZipError) return error.reason === 'locked' ? 'cbrLocked' : 'notZip';
+  if (error instanceof RarError) return ({ locked: 'cbrLocked', parts: 'cbrParts', tooBig: 'cbrBig', broken: 'cbrBroken' } as const)[error.reason];
+  if (['notZip', 'noPictures', 'mokuroBroken', 'storage'].includes(head)) return head as ImportProblem['reason'];
   if (head === 'pdf') return 'pdf';
   if (/EPUB comic: noPictures/.test(message)) return 'noPictures';
   if (/EPUB comic/.test(message) || /Mokuro/.test(message)) return message.includes('Mokuro') ? 'mokuroBroken' : 'notZip';
@@ -403,7 +461,7 @@ export async function importManga(files: readonly ImportFile[], options: ImportO
         break;
       }
       const message = error instanceof Error ? error.message : String(error);
-      out.problems.push({ name: plan.name, reason: reasonOf(error), detail: message.includes(':') ? message.slice(message.indexOf(':') + 1) : undefined });
+      out.problems.push({ name: plan.name, reason: reasonOf(error), detail: !(error instanceof RarError) && message.includes(':') ? message.slice(message.indexOf(':') + 1) : undefined });
     }
   }
   // Pages of a volume that was stopped halfway or failed are removed.

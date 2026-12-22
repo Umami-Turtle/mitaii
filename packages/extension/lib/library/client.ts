@@ -7,7 +7,7 @@ import { callModule } from '../modules/types.ts';
 import type { LibraryEntry } from './catalog.ts';
 import type { Unit } from './corpus.ts';
 import type { Goal, GoalProgress } from './goals.ts';
-import type { DrillLine, IndexStatus, LibraryMineResult, LibraryProgress, MineItem, Priming, SearchResult, SeriesInfo, SeriesWords, TimeView, WordUses } from './service.ts';
+import type { DrillLine, IndexStatus, LibraryMineResult, LibraryProgress, MineItem, Priming, SearchResult, SeriesInfo, SeriesWords, TimeView, UnitView, WordUses } from './service.ts';
 import type { ManualEntry, TimeKind } from './timelog.ts';
 
 export const library = {
@@ -31,5 +31,9 @@ export const library = {
   removeGoal: (id: string) => callModule<Goal | undefined>({ type: 'library:removeGoal', id }),
   progress: (lang: string, weeks?: number) => callModule<LibraryProgress>({ type: 'library:progress', lang, weeks }),
   drillLines: (lang: string) => callModule<DrillLine[]>({ type: 'library:drillLines', lang }),
+  /** W64 (DISC-11): lines understood since the first watching. */
+  againLines: (lang: string, source: string, since: number) => callModule<UnitView[]>({ type: 'library:againLines', lang, source, since }),
+  /** W64 (KNOW-27): lines with the words most often missed by ear. */
+  missedLines: (lang: string) => callModule<DrillLine[]>({ type: 'library:missedLines', lang }),
   drillResult: (lang: string, caught: string[], missed: string[]) => callModule<null>({ type: 'library:drillResult', lang, caught, missed }),
 };

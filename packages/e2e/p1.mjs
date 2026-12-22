@@ -166,11 +166,14 @@ const TABBABLES = () => {
 
 let catalogue;
 function englishLeft(text) {
+  const parts = new Set(text.split(' | '));
   catalogue ??= JSON.parse(execFileSync('bun', ['-e', "import {en} from './lib/i18n/en/index.ts'; import de from './lib/i18n/locales/de/index.ts'; console.log(JSON.stringify({en, de}))"], { cwd: EXTENSION, encoding: 'utf8' }));
   const found = [];
   for (const [key, value] of Object.entries(catalogue.en)) {
     if (typeof value !== 'string' || /[{<]/.test(value) || value.length < 10) continue;
     if (catalogue.de[key] === value) continue;
+    // The dictionary explains in English (*Fall*: “case (nominative, accusative …)”): a small label counts only on its own.
+    if (/^\p{Ll}/u.test(value) && !parts.has(value)) continue;
     if (text.includes(value)) found.push(`${key}: “${value}”`);
   }
   return found;
@@ -248,23 +251,22 @@ try {
     }
     h.say('tiers (welcome page)', Object.entries(seen).map(([k, v]) => `${k}: ${v.tier}`).join(', ') + ` · “${seen['welcome de'].text.slice(0, 110)}…”`);
     await h.shot('/onboarding.html', 'tiers-welcome');
-    // The toolbar popup: the note under the language choice follows the choice (set by keyboard).
+    // The toolbar popup: each language's tier in its list of languages.
     await h.open(`${origin}/popup.html`);
-    const popupBefore = await tierOf('/popup.html');
-    const settings = (await read('settings')) ?? {};
-    await store({ settings: { ...settings, targetLang: 'ja' } });
-    const popupJa = await h.until(async () => { const n = await tierOf('/popup.html'); return /Japanese|readings|Full/.test(n.text) && n.text !== popupBefore.text ? n : { error: n.text }; }, 'the popup did not follow the language', 15).catch(async () => {
-      await h.open(`${origin}/popup.html`);
-      return tierOf('/popup.html');
-    });
-    await store({ settings: { ...settings, targetLang: 'de' } });
-    h.say('tiers (popup)', `German: ${popupBefore.tier} “${popupBefore.text.slice(0, 60)}…”; Japanese: ${popupJa.tier}`);
+    const listed = await h.until(() => h.evaluate('/popup.html', () => {
+      const trigger = document.querySelector('.popup-head [data-slot="select-trigger"]');
+      if (trigger && !document.querySelector('[data-slot="select-item"]')) trigger.click();
+      const items = [...document.querySelectorAll('[data-slot="select-item"]')].map((x) => x.textContent);
+      return items.some((x) => /·/.test(x)) ? items : null;
+    }), 'the popup’s language list shows no tiers', 20);
+    for (const name of ['German', 'Japanese', 'Chinese']) assert.ok(listed.some((x) => new RegExp(`^${name}.* · Full support`).test(x)), `${name} in the popup’s list: ${listed.slice(0, 8).join(' | ')}`);
+    h.say('tiers (popup)', listed.slice(0, 4).join(' | '));
     await h.shot('/popup.html', 'tiers-popup');
-    // Settings → About: one sentence per pack.
-    await h.open(`${origin}/options.html#about`);
-    const about = await h.until(() => h.evaluate('/options.html', () => { const rows = [...document.querySelectorAll('.pack-row')].map((r) => ({ name: r.querySelector('strong')?.textContent, tier: r.querySelector('.tier-note')?.dataset.tier, text: r.querySelector('.tier-note')?.textContent })); return rows.length >= 3 && rows.every((r) => r.text) ? rows : null; }), 'Settings → About shows no tier per pack', 20);
-    h.say('tiers (About)', about.map((r) => `${r.name}: ${r.tier}`).join(', ') + ` (${seconds(t0)})`);
-    await h.shot('/options.html', 'tiers-about');
+    // Settings → Dictionaries: one sentence per pack.
+    await h.open(`${origin}/options.html#dictionaries`);
+    const about = await h.until(() => h.evaluate('/options.html', () => { const rows = [...document.querySelectorAll('.pack-row')].map((r) => ({ name: r.querySelector('strong')?.textContent, tier: r.querySelector('.tier-note')?.dataset.tier, text: r.querySelector('.tier-note')?.textContent })); return rows.length >= 3 && rows.every((r) => r.text) ? rows : { error: JSON.stringify({ url: location.href, rows }) }; }), 'Settings → Dictionaries shows no tier per pack', 20);
+    h.say('tiers (Settings)', about.map((r) => `${r.name}: ${r.tier}`).join(', ') + ` (${seconds(t0)})`);
+    await h.shot('/options.html', 'tiers-settings');
   }
 
   // ------------------------------------------------------------------ UX-01: the overlay in German
@@ -353,6 +355,7 @@ try {
     };
     await h.evaluate('/review.html', PLAYS);
     await h.evaluate('/review.html', async () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true, cancelable: true })); await new Promise((r) => setTimeout(r, 1200)); return 1; });
+    await h.evaluate('/review.html', CLICK, ['^Adjust the sound$', '.clip-adjust-more', '[data-slot="collapsible-trigger"]']); // W64: behind a tap since wave 12
     const group = await h.until(() => h.evaluate('/review.html', () => { const g = document.querySelector('[role="group"][aria-label="Adjust the sound"]'); return g ? { buttons: [...g.querySelectorAll('[data-slot="button"]')].map((x) => x.textContent), status: g.querySelector('[role="status"]').textContent } : null; }), 'no “Adjust the sound” on the answer', 10);
     const adjust = async (label) => {
       const n = await h.evaluate('/review.html', () => window.__plays.length);
@@ -384,7 +387,7 @@ try {
   // ------------------------------------------------------------------ AI-05: an OpenAI-compatible service and Ollama, stand-ins
   if (h.wants('ai')) {
     h.step = 'ai';
-    stub = await startAiStub();
+    stub = await startAiStub(process.env.E2E_SITE_PORT ? Number(process.env.E2E_SITE_PORT) + 110 : undefined);
     for (const which of ['openai', 'ollama']) {
       const t0 = Date.now();
       h.step = `ai ${which}`;
@@ -545,7 +548,7 @@ try {
     await h.until(() => h.evaluate('/options.html', (title) => ([...document.querySelectorAll('.dictionary-row b')].some((x) => x.textContent === title) ? 1 : null), SMALL_TITLE), 'the dictionary was not imported', 30);
     await h.evaluate('/options.html', (title) => { const b = [...document.querySelectorAll('[data-slot="button"]')].find((x) => x.getAttribute('aria-label')?.includes(title) && /^Remove/.test(x.getAttribute('aria-label'))); b.focus(); return 1; }, SMALL_TITLE);
     await press(b, '/options.html', 'Enter');
-    const landed = await h.until(async () => { const f = await h.evaluate('/options.html', FOCUSED); const said = await h.evaluate('/options.html', () => document.querySelector('.removed-note')?.textContent ?? ''); const moved = !f.none && !(f.label.includes(SMALL_TITLE) && /Remove/.test(f.label)); return said && moved ? { f, said } : { error: `${said} ${JSON.stringify(f)}` }; }, 'focus did not leave the removed row, or nothing was said', 10);
+    const landed = await h.until(async () => { const f = await h.evaluate('/options.html', FOCUSED); const said = await h.evaluate('/options.html', () => [...document.querySelectorAll('.removed-note')].map((x) => x.textContent).join('')); const moved = !f.none && !(f.label.includes(SMALL_TITLE) && /Remove/.test(f.label)); return said && moved ? { f, said } : { error: `${said} ${JSON.stringify(f)}` }; }, 'focus did not leave the removed row, or nothing was said', 10);
     assert.match(landed.said, /was removed/);
     assert.ok(!/Remove/.test(landed.f.label) || !landed.f.label.includes(SMALL_TITLE), `focus stayed on the removed row: ${JSON.stringify(landed.f)}`);
     assert.ok(landed.f.ring, `the focused neighbour shows no ring: ${JSON.stringify(landed.f)}`);

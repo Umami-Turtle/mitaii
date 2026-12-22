@@ -90,7 +90,7 @@ vi.mock('../lib/modules/types.ts', () => ({
 
 const i18n = await import('../lib/i18n/index.ts');
 const { ProgressPage } = await import('../entrypoints/progress/ProgressPage.tsx');
-const { ProgressLink } = await import('../lib/knowledge/ProgressLink.tsx');
+const { Suggestion } = await import('../entrypoints/popup/Notices.tsx');
 await i18n.ensureI18n();
 
 beforeEach(() => {
@@ -150,10 +150,11 @@ describe('the progress page', () => {
   });
 
   it('is linked from the toolbar popup, which says when the sweep is due', async () => {
-    render(<ProgressLink lang="de" />);
-    expect(await screen.findByText('5 words look known: check them')).toBeTruthy();
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Your progress' }));
-    expect(tabs).toEqual(['chrome-extension://test/progress.html']);
+    store.set('onboarding', { results: { de: { at: 1, known: 3000 } } });
+    render(<Suggestion lang="de" />);
+    expect(await screen.findByText('5 words look known')).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Check' }));
+    await waitFor(() => expect(tabs).toEqual(['chrome-extension://test/progress.html']));
   });
 
   it('draws in German', async () => {

@@ -7,6 +7,7 @@
  * lists its caption files in the playlist item, which saves waiting for it to fetch them.
  */
 import type { RawCue } from './page-tracks.ts';
+import type { AudioTrack } from './watch/dubbed.ts'; // W63
 
 export interface PlayerTrackInfo {
   /** Stable within the page: used to recognise a track already reported. */
@@ -17,12 +18,30 @@ export interface PlayerTrackInfo {
   url?: string;
 }
 
+/** Languages subtitle menus name most; any other name leaves the language to be read from the text. */
+const NAMED = 'ar bg ca cs da de el en es et fa fi fr he hi hr hu id is it ja ko lt lv ms nl no pl pt ro ru sk sl sr sv ta te th tr uk ur vi zh'.split(' ');
+let names: Map<string, string> | undefined;
+
+/** W63 (SUB-75): the language of a menu's entry that is just a language's name, in its own words, English or German. */
+export function namedLanguage(label: string): string | undefined {
+  if (!names) {
+    names = new Map();
+    for (const code of NAMED) for (const inLang of [code, 'en', 'de']) {
+      const name = new Intl.DisplayNames([inLang], { type: 'language', fallback: 'none' }).of(code);
+      if (name) names.set(name.toLowerCase(), code);
+    }
+  }
+  return names.get(label.trim().toLowerCase());
+}
+
 export interface PlayerAdapter {
   name: string;
   /** Whether this player is on the page (in this frame). */
   present(): boolean;
   tracks(): PlayerTrackInfo[];
   load(key: string): Promise<RawCue[]>;
+  /** W63 (ACQ-14): its sound tracks, where it lists them. */
+  audio?(): AudioTrack[];
   /** Stop the player drawing its own captions, or let it again. */
   setCaptionsHidden(hidden: boolean): void;
 }
@@ -187,4 +206,128 @@ function jwPlayer(): PlayerAdapter {
   };
 }
 
-export const PLAYERS: PlayerAdapter[] = [vidstack(), jwPlayer()];
+// ------------------------------------------------------------------------------- W63 (SUB-75)
+
+// Other known players need nothing here, checked against the libraries themselves or their documentation:
+// Plyr leaves its captions in the video's own `<track>`s; hls.js and Shaka read theirs from the stream's
+// manifest, which mitaii reads too (`page-tracks.ts`). Bitmovin's instances cannot be found from a page.
+
+interface VjsTrack {
+  kind: string;
+  label?: string;
+  language?: string;
+  mode: 'showing' | 'hidden' | 'disabled';
+  /** The file, for tracks the page gave one (Video.js draws them itself, outside the browser's own tracks). */
+  src?: string;
+}
+interface VjsAudio {
+  kind?: string;
+  label?: string;
+  language?: string;
+  enabled: boolean;
+}
+interface VjsList<T> {
+  length: number;
+  [index: number]: T;
+}
+interface VjsPlayer {
+  textTracks?: () => VjsList<VjsTrack>;
+  audioTracks?: () => VjsList<VjsAudio>;
+}
+
+const listOf = <T>(list: VjsList<T> | undefined): T[] => (list ? Array.from({ length: list.length }, (_, i) => list[i]!) : []);
+
+/** Video.js takes the page's `<track>`s away and keeps them in a list of its own (except in Safari). */
+function videoJs(): PlayerAdapter {
+  let hiddenByUs: VjsTrack[] = [];
+  const players = (): VjsPlayer[] => {
+    const vjs = (window as unknown as { videojs?: { getAllPlayers?: () => VjsPlayer[] } }).videojs;
+    return typeof vjs?.getAllPlayers === 'function' ? vjs.getAllPlayers() : [];
+  };
+  const all = () => players().flatMap((p) => listOf(p.textTracks?.()).filter((t) => SUBTITLE_KINDS.includes(t.kind)));
+  return {
+    name: 'videojs',
+    present: () => players().length > 0,
+    // Without a file they come from the stream, whose manifest is read elsewhere.
+    tracks: () =>
+      all()
+        .filter((t) => t.src)
+        .map((t) => {
+          const url = new URL(t.src!, location.href).href;
+          return { key: `vjs:${url}`, url, lang: t.language || undefined, label: t.label || undefined };
+        }),
+    load: () => Promise.reject(new Error('Video.js tracks are files')),
+    audio: () =>
+      players()
+        .map((p) => listOf(p.audioTracks?.()))
+        .filter((list) => list.length > 1)
+        .flatMap((list) => list.map((a) => ({ name: a.label || a.language || '', lang: a.language || undefined, on: a.enabled, ...(a.kind === 'translation' && { dubbed: true }) }))),
+    setCaptionsHidden(hidden) {
+      if (hidden) {
+        for (const t of all()) {
+          if (t.mode !== 'showing') continue;
+          if (!hiddenByUs.includes(t)) hiddenByUs.push(t);
+          t.mode = 'hidden';
+        }
+      } else {
+        for (const t of hiddenByUs) if (t.mode === 'hidden') t.mode = 'showing';
+        hiddenByUs = [];
+      }
+    },
+  };
+}
+
+interface ArtChoice {
+  html?: unknown;
+  name?: string;
+  url?: unknown;
+}
+interface ArtPlayer {
+  option?: { subtitle?: { url?: string; name?: string }; settings?: { selector?: ArtChoice[] }[] };
+  subtitle?: { show: boolean };
+}
+
+const SUBTITLE_FILE = /\.(?:vtt|srt|ass|ssa)$/i;
+
+/** ArtPlayer has one subtitle file at a time; the other languages are choices in the menu the page made. */
+function artPlayer(): PlayerAdapter {
+  let hiddenByUs: ArtPlayer[] = [];
+  const players = (): ArtPlayer[] => {
+    const list = (window as unknown as { Artplayer?: { instances?: ArtPlayer[] } }).Artplayer?.instances;
+    return Array.isArray(list) ? list : [];
+  };
+  const plain = (html: unknown) => (typeof html === 'string' ? html.replace(/<[^>]*>/g, '').trim() : '');
+  return {
+    name: 'artplayer',
+    present: () => players().length > 0,
+    tracks() {
+      const found = new Map<string, PlayerTrackInfo>();
+      const put = (address: unknown, label: string) => {
+        if (typeof address !== 'string' || !address) return;
+        const url = new URL(address, location.href);
+        // The first name wins; the menu's choices also hold qualities and episodes: only subtitle files count.
+        if (!found.has(url.href)) found.set(url.href, { key: `art:${url.href}`, url: url.href, lang: namedLanguage(label), label: label || undefined });
+      };
+      for (const p of players()) {
+        for (const s of p.option?.settings ?? []) for (const c of s.selector ?? []) if (typeof c.url === 'string' && SUBTITLE_FILE.test(c.url.split(/[?#]/)[0]!)) put(c.url, plain(c.html));
+        put(p.option?.subtitle?.url, p.option?.subtitle?.name ?? '');
+      }
+      return [...found.values()];
+    },
+    load: () => Promise.reject(new Error('ArtPlayer subtitles are files')),
+    setCaptionsHidden(hidden) {
+      if (hidden) {
+        for (const p of players()) {
+          if (!p.subtitle?.show) continue;
+          if (!hiddenByUs.includes(p)) hiddenByUs.push(p);
+          p.subtitle.show = false;
+        }
+      } else {
+        for (const p of hiddenByUs) if (p.subtitle) p.subtitle.show = true;
+        hiddenByUs = [];
+      }
+    },
+  };
+}
+
+export const PLAYERS: PlayerAdapter[] = [vidstack(), jwPlayer(), videoJs(), artPlayer()];

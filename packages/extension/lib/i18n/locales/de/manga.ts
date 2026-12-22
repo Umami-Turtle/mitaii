@@ -18,7 +18,7 @@ export const manga: Translation<typeof en> = {
   'manga.import.files': 'Dateien wählen',
   'manga.import.drop': 'Dateien oder Ordner irgendwo auf diese Seite ziehen',
   'manga.import.folder': 'Ordner wählen',
-  'manga.import.hint': 'CBZ- und ZIP-Dateien, EPUB-Comics, PDF-Dateien, ein Ordner mit Bildern oder die Bilder selbst. Jede Datei und jeder Ordner wird ein Band; Reihe und Bandnummer werden aus den Namen erraten, du kannst sie ändern. Alles bleibt in deinem Browser.',
+  'manga.import.hint': 'CBZ-, CBR- und ZIP-Dateien, EPUB-Comics, PDF-Dateien, ein Ordner mit Bildern oder die Bilder selbst. Jede Datei und jeder Ordner wird ein Band; Reihe und Bandnummer werden aus den Namen erraten, du kannst sie ändern. Alles bleibt in deinem Browser.',
   'manga.import.mokuro': 'Mit Mokuro-Dateien (.mokuro oder das ältere .html) kommt der Text jeder Sprechblase mit: füg sie zusammen mit den Bildern hinzu oder allein zu einem Band, der schon da ist.',
   'manga.import.progressLabel': 'Bände werden hinzugefügt',
   'manga.import.progress': 'Seite {page} von {pages}, Band {volume} von {volumes}',
@@ -31,8 +31,10 @@ export const manga: Translation<typeof en> = {
   'manga.import.nothing': 'In deiner Auswahl waren keine Bilder.',
   'manga.import.failed': 'Die Dateien konnten nicht hinzugefügt werden: {error}',
 
-  'manga.problem.cbr': '{name}: CBR-Dateien (RAR) können hier noch nicht geöffnet werden. Wandle die Datei in CBZ um (das kann jedes Comic- oder Packprogramm) und füg sie noch einmal hinzu.',
-  'manga.problem.archive': '{name}: Diese Art Archiv kann hier nicht geöffnet werden. CBZ und ZIP schon.',
+  'manga.problem.cbrLocked': '{name}: Diese Datei ist mit einem Passwort geschützt. Entpacke sie mit dem Passwort und füg dann den Ordner mit den Bildern hinzu.',
+  'manga.problem.cbrParts': '{name}: Das ist nur ein Teil eines Bandes, der auf mehrere Dateien verteilt ist. Entpacke alle Teile zusammen und füg dann den Ordner mit den Bildern hinzu.',
+  'manga.problem.cbrBig': '{name}: Diese Datei ist zu groß, um sie hier zu öffnen (höchstens etwa 1,9 GB). Entpacke sie und füg dann den Ordner mit den Bildern hinzu.',
+  'manga.problem.cbrBroken': '{name}: Diese Datei ist beschädigt oder kein Comic-Archiv und konnte nicht geöffnet werden.',
   'manga.problem.notZip': '{name}: Diese Datei ist keine lesbare ZIP-Datei.{detail}',
   'manga.problem.noPictures': '{name}: Darin sind keine Bilder.',
   'manga.problem.mokuroAlone': '{name}: Kein Band mit diesem Namen ist in deiner Bibliothek. Füg die Bilder zusammen mit der Mokuro-Datei hinzu.',
@@ -192,7 +194,6 @@ export const manga: Translation<typeof en> = {
   'manga.words.save': 'Karte speichern',
   'manga.words.saveName': '{word} als Karte speichern',
 
-  'manga.popupLink': 'Manga und Comics lesen',
   'manga.readerLink': 'Manga und Comics lesen',
   'manga.backupNote': 'Manga: Text, Lesestellen, Korrekturen und Wortlisten sind in der Sicherung, die Bilder nicht. Behalte deine Dateien, um sie wieder hinzuzufügen.',
 };

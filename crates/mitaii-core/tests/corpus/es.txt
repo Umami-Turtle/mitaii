@@ -1,0 +1,42 @@
+# Spanish corpus (W62): attached pronouns, forms that differ from their verb, contractions. Format: see tests/corpus.rs.
+
+> Dámelo ahora mismo.
+Dámelo{dar} ahora mismo
++ ahora mismo
+
+> Está levantándose muy temprano.
+Está{estar} levantándose{levantar} muy temprano
+
+> Si tuviera dinero, compraría la casa.
+Si{si} tuviera{tener} dinero compraría{comprar} la casa
+
+> Quiero irme del pueblo.
+Quiero{querer} irme{ir} del pueblo
+
+> No me lo digas.
+No{no} me{yo} lo digas{decir}
+
+> Las llaves están en la mesa.
+Las{las} llaves{llave} están{estar} en la mesa
+
+> Hace frío, sin embargo salimos.
+Hace{hacer} frío sin embargo salimos{salir}
++ sin embargo
+
+> ¿Puedes ayudarme con esto?
+Puedes{poder} ayudarme{ayudar} con esto
++ puede ayudarme
+
+> Vámonos de aquí.
+Vámonos{ir} de aquí
++ ir de
+
+> El agua está fría.
+El{el} agua está{estar} fría{frío}
+
+> Ayúdame, vete ya.
+Ayúdame{ayudar} vete{ir} ya
+
+# "ir de" (to pretend to be) is offered as an expression here; it is not one.
+>! Vete de aquí.
+Vete{ir} de aquí

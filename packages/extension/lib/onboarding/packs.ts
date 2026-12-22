@@ -72,15 +72,26 @@ export function dictionaryCheck(language: Language): DictionaryCheck {
   };
 }
 
+/** Languages whose ranks count written forms: Spanish "dejo" is common as "I leave", hardly as "aftertaste". */
+const FORM_RANKS: ReadonlySet<string> = new Set(['es', 'fr', 'ru', 'ko', 'ar', 'th']);
+
+/** W62: only the words a subtitle would show as this very word, so that no rare word stands in a common form's place. */
+function ownWords(lang: string, language: Language, words: RankedWord[]): RankedWord[] {
+  if (!FORM_RANKS.has(lang)) return words;
+  const lines = language.analyze(words.map((w) => w.headword));
+  return words.filter((w, i) => lines[i]!.some((t) => t.itemKey === w.key));
+}
+
 /** What the check needs from a loaded language (exported for tests with the real packs). */
 export function packWordsOf(lang: string, version: string, language: Language, seed = 1): PackWords {
   const words = rankedWords(lang, allEntries(language));
-  const testWords = distinctTestWords(lang, words);
+  const testWords = ownWords(lang, language, distinctTestWords(lang, words));
   const characters = words.filter((w) => w.rank <= 3000 && [...w.headword].length === 1).map((w) => w.headword);
   const pseudo = pseudoWords(lang, dictionaryCheck(language), {
     random: seededRandom(seed),
     count: PSEUDO_POOL,
     characters,
+    words: testWords.filter((w) => w.rank <= 5000).map((w) => w.headword), // W62
     avoid: new Set(testWords.map((w) => w.headword)),
   });
   return { lang, version, words, testWords, pseudo };

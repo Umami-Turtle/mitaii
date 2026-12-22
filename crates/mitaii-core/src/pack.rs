@@ -5,9 +5,9 @@
 //!
 //! ```text
 //! magic "MITAIIPK" · u32 format · u32 manifest length · u32 codec
-//! u32 entries per block · u32 entry count · u32 reserved
+//! u32 entries per block · u32 entry count · u32 grammar length
 //! u64 × 5 section lengths: strings, index, postings, block offsets, blocks
-//! manifest (JSON) · the five sections in that order
+//! manifest (JSON) · the five sections in that order · grammar
 //! ```
 //!
 //! * **strings**: short strings many entries share (parts of speech, tags),
@@ -19,8 +19,13 @@
 //!
 //! Format 2 added the frequency rank to entries (behind a flag bit); format 1
 //! packs, which never set that bit, read unchanged.
+//!
+//! W62 (LANG-68): the grammar part (`grammar.rs`) follows the sections. Its
+//! length sits in what was a reserved field, always 0 before: older engines
+//! ignore both, and older packs simply have none.
 
 use crate::dict::{Entry, Info, InfoValue, Lookup, PackManifest, Sense};
+use crate::grammar::Grammar;
 use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
@@ -327,6 +332,8 @@ pub struct DictionaryPack {
     postings: Range<usize>,
     block_offsets: Range<usize>,
     blocks: Range<usize>,
+    /// W62: forms, facts and usage, when the pack has them.
+    grammar: Option<Grammar>,
     cache: RefCell<Vec<Option<UnpackedBlock>>>,
 }
 
@@ -383,6 +390,9 @@ impl DictionaryPack {
             take(lengths[4])?,
         ];
 
+        let grammar_len = u32_at(&data, 28) as usize;
+        let grammar_range = if grammar_len == 0 { None } else { Some(take(grammar_len)?) };
+
         let manifest: PackManifest = serde_json::from_slice(&data[manifest_range])
             .map_err(|e| bad(format!("manifest: {e}")))?;
         let strings = Reader::new(&data[strings]).strings()?;
@@ -400,6 +410,7 @@ impl DictionaryPack {
             range: index,
         })
         .map_err(|e| bad(format!("index: {e}")))?;
+        let grammar = grammar_range.and_then(|range| Grammar::open(data.clone(), range));
         Ok(Self {
             data,
             manifest,
@@ -411,6 +422,7 @@ impl DictionaryPack {
             postings,
             block_offsets,
             blocks,
+            grammar,
             cache: RefCell::new(vec![None; CACHE_SLOTS]),
         })
     }
@@ -494,8 +506,26 @@ impl DictionaryPack {
         decode_entry(id, r.slice()?, &self.strings)
     }
 
-    /// The entry with this id (ids start at 1).
+    /// The pack's grammar part, when it has one.
+    pub fn grammar(&self) -> Option<&Grammar> {
+        self.grammar.as_ref()
+    }
+
+    /// The entry with this id (ids start at 1), with the facts of the
+    /// grammar part added to its own.
     pub fn entry(&self, id: u32) -> Option<Entry> {
+        let mut entry = self.stored_entry(id)?;
+        if let Some(grammar) = &self.grammar {
+            let facts = grammar.facts(id);
+            if !facts.is_empty() {
+                let info = entry.info.get_or_insert_with(Info::default);
+                facts.into_iter().for_each(|(k, v)| info.set_default(k, v));
+            }
+        }
+        Some(entry)
+    }
+
+    fn stored_entry(&self, id: u32) -> Option<Entry> {
         if id == 0 || id > self.entry_count {
             return None;
         }
@@ -573,6 +603,15 @@ impl DictionaryPack {
         read
     }
 
+    /// Every key, in byte order (W65: the text the search looks through for `*…` patterns).
+    pub fn for_each_key(&self, mut f: impl FnMut(&[u8])) {
+        use fst::Streamer;
+        let mut stream = self.index.stream();
+        while let Some((key, _)) = stream.next() {
+            f(key);
+        }
+    }
+
     /// Every key with its ids, in byte order. For tools and tests.
     pub fn keys(&self) -> impl Iterator<Item = (String, Vec<u32>)> + '_ {
         use fst::Streamer;
@@ -598,6 +637,10 @@ impl Lookup for DictionaryPack {
             .filter_map(|id| self.entry(id))
             .map(Rc::new)
             .collect()
+    }
+
+    fn grammar(&self) -> Option<&Grammar> {
+        self.grammar.as_ref()
     }
 }
 

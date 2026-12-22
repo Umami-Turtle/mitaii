@@ -2,6 +2,7 @@
 //! definitions, translations and noun forms from the German Wiktionary.
 
 use crate::glosses::{MAX_WORDS, file_date, push_sense};
+use crate::german_words::{self as words, Kind, Signature}; // W60
 use crate::sources::{Paths, Result, fetch, gunzip, today};
 use crate::{Built, Glosses, frequency, licenses};
 use mitaii_core::dict::{Entry, Info, InfoValue, PackManifest, Sense};
@@ -57,6 +58,30 @@ const KEEP_TAGS: &[&str] = &[
     "dialectal",
     "literary",
     "poetic",
+    // W60 (LANG-14): how a word is meant, and where it is said.
+    "derogatory",
+    "offensive",
+    "humorous",
+    "euphemistic",
+    "childish",
+    "nonstandard",
+    "Austrian",
+    "Swiss",
+    "Liechtenstein",
+    "Bavaria",
+    "Southern-Germany",
+    "Northern-Germany",
+    "Western-Germany",
+    "Eastern-Germany",
+    "Central-Germany",
+    "East-Germany",
+    "Upper-German",
+    "Rhineland",
+    "Westphalia",
+    "Berlin",
+    "Ruhrgebiet",
+    "Luxembourg",
+    "Namibia",
 ];
 /// Senses with one of these tags come after the everyday ones (DICT-28):
 /// Wiktionary lists senses roughly in historical order, not by how common
@@ -73,19 +98,38 @@ const LATER_TAGS: &[&str] = &[
     "Switzerland",
     "literary",
     "poetic",
+    // W60 (LANG-14)
+    "uncommon",
+    "Austrian",
+    "Swiss",
+    "Liechtenstein",
+    "Bavaria",
+    "Southern-Germany",
+    "Northern-Germany",
+    "Western-Germany",
+    "Eastern-Germany",
+    "Central-Germany",
+    "East-Germany",
+    "Upper-German",
+    "Rhineland",
+    "Westphalia",
+    "Berlin",
+    "Ruhrgebiet",
+    "Luxembourg",
+    "Namibia",
 ];
+
+/// Whether a sense is old, rare, regional or literary.
+pub fn is_later(s: &Sense) -> bool {
+    s.tags.iter().flatten().any(|t| LATER_TAGS.contains(&t.as_str()))
+}
 
 /// Moves senses marked old, rare, regional or literary after the others,
 /// keeping the order within each group. Returns true when the first sense
 /// changed.
 pub fn everyday_senses_first(senses: &mut [Sense]) -> bool {
-    let later = |s: &Sense| {
-        s.tags
-            .iter()
-            .flatten()
-            .any(|t| LATER_TAGS.contains(&t.as_str()))
-    };
-    let first_was_later = senses.first().is_some_and(later);
+    let later = is_later;
+    let first_was_later = senses.first().is_some_and(is_later);
     senses.sort_by_key(later);
     first_was_later && senses.first().is_some_and(|s| !later(s))
 }
@@ -356,9 +400,17 @@ fn add_key(entry: &mut Entry, key: &str) {
 pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
     let path = fetch(paths, "kaikki-de.jsonl.gz", ENGLISH_WIKTIONARY)?;
     let mut entries: Vec<Entry> = Vec::new();
-    // Entries are one per (word, part of speech); `by_id` finds them again.
-    let mut by_id: HashMap<(String, &'static str), usize> = HashMap::new();
+    // W60 (KNOW-15): entries are one per word, words written alike each their
+    // own; `by_id` finds those of a (spelling, part of speech), in the order
+    // Wiktionary has them.
+    let mut by_id: HashMap<(String, &'static str), Vec<usize>> = HashMap::new();
+    let mut signatures: Vec<Signature> = Vec::new();
+    // Entries that packs before W60 did not have: they go to the end, so the others keep their numbers.
+    let mut new_words: Vec<bool> = Vec::new();
+    // Meanings to be made from another word's: (entry, sense, kind, the other word).
+    let mut to_describe: Vec<(usize, String, Kind, String)> = Vec::new();
     let mut form_of: Vec<(String, String, &'static str)> = Vec::new();
+    let mut alt_of: Vec<(String, String, &'static str)> = Vec::new();
 
     for line in BufReader::new(gunzip(&path)?).lines() {
         let line = line?;
@@ -375,7 +427,10 @@ pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
         }
 
         let mut senses = Vec::new();
+        let mut own_words = 0;
+        let mut describes: Vec<(String, Kind, String)> = Vec::new();
         for s in &w.senses {
+            let gloss_text = s.glosses.as_ref().and_then(|g| g.last()).map_or("", String::as_str);
             let target = match s
                 .form_of
                 .as_ref()
@@ -394,8 +449,27 @@ pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
             if let Some(target) = target.filter(|t| !t.is_empty())
                 && w.pos != "contraction"
             {
-                if s.form_of.is_some() {
-                    form_of.push((w.word.clone(), target.to_owned(), pos));
+                // W60: "agent noun of lehren: one who teaches" is a word to learn.
+                let described = s.form_of.as_ref().and_then(|_| words::described(gloss_text, target)).filter(|_| matches!(pos, "noun" | "verb" | "adv"));
+                match described {
+                    Some(d) => {
+                        let plain = words::PLAIN_WORDS.iter().find(|(word, _, _)| *word == w.word).map(|(_, _, m)| (*m).to_owned());
+                        match d.meaning.or(plain) {
+                            Some(meaning) => senses.push(Sense { glosses: vec![meaning], tags: kept_tags(s, pos) }),
+                            None if matches!(d.kind, Kind::Agent | Kind::Female | Kind::Male | Kind::Diminutive) => {
+                                describes.push((gloss_text.to_owned(), d.kind, target.to_owned()));
+                                senses.push(Sense { glosses: vec![gloss_text.to_owned()], tags: kept_tags(s, pos) });
+                            }
+                            None => continue,
+                        }
+                        own_words += 1;
+                    }
+                    None if s.form_of.is_some() => {
+                        // "Lehrer:innen" is the plural of "Lehrer:in", which the data cuts at the colon.
+                        let target = w.word.strip_suffix(":innen").map_or(target.to_owned(), |stem| format!("{stem}:in"));
+                        form_of.push((w.word.clone(), target, pos));
+                    }
+                    None => alt_of.push((w.word.clone(), gloss_text.to_owned(), pos)),
                 }
                 continue;
             }
@@ -407,40 +481,56 @@ pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
             else {
                 continue;
             };
-            let tags: Vec<String> = s
-                .tags
-                .iter()
-                .flatten()
-                .filter(|t| KEEP_TAGS.contains(&t.as_str()))
-                .cloned()
-                .collect();
-            let mut tags = tags;
-            // LANG-24: the cases and prepositions verbs and adjectives govern, as `gov:` tags.
-            if matches!(pos, "verb" | "adj") {
-                let raw = s.raw_glosses.as_ref().and_then(|g| g.first()).map_or("", String::as_str);
-                let all_tags = s.tags.as_deref().unwrap_or(&[]);
-                tags.extend(governed(raw, all_tags).into_iter().map(|g| format!("{GOVERNS_TAG}{g}")));
-            }
             senses.push(Sense {
                 glosses: vec![gloss.clone()],
-                tags: (!tags.is_empty()).then_some(tags),
+                tags: kept_tags(s, pos),
             });
         }
         if senses.is_empty() {
             continue;
         }
 
-        let index = *by_id.entry((w.word.clone(), pos)).or_insert_with(|| {
-            entries.push(Entry {
-                headword: w.word.clone(),
-                pos: vec![pos.to_owned()],
-                keys: vec![w.word.clone()],
-                ..Default::default()
-            });
-            entries.len() - 1
-        });
+        // A bare "gerund of husten" beside *der Husten* is no word of its own.
+        let only_described = own_words == senses.len();
+        let template = w
+            .head_templates
+            .first()
+            .and_then(|h| h.args.as_ref())
+            .and_then(|a| a.get("1"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        let key = (w.word.clone(), pos);
+        if only_described && pos == "noun" && gerund(&w) && by_id.contains_key(&key) {
+            continue;
+        }
+        let signature = signature(&w, pos, template, &senses);
+        let found = by_id.entry(key).or_default();
+        let same = found.iter().copied().find(|i| !matches!(pos, "noun" | "verb") || signatures[*i].same_word(&signature, pos == "verb"));
+        let index = match same {
+            Some(i) => {
+                signatures[i].merge(signature);
+                i
+            }
+            None => {
+                let first = found.is_empty();
+                entries.push(Entry {
+                    headword: w.word.clone(),
+                    pos: vec![pos.to_owned()],
+                    keys: vec![w.word.clone()],
+                    ..Default::default()
+                });
+                signatures.push(signature);
+                new_words.push(!first || only_described);
+                found.push(entries.len() - 1);
+                entries.len() - 1
+            }
+        };
+        if !only_described && found[0] == index {
+            new_words[index] = false;
+        }
+        to_describe.extend(describes.into_iter().map(|(gloss, kind, target)| (index, gloss, kind, target)));
         let e = &mut entries[index];
-        let room = MAX_SENSES - e.senses.len();
+        let room = MAX_SENSES.saturating_sub(e.senses.len());
         e.senses.extend(senses.into_iter().take(room));
         if e.reading.is_none() {
             e.reading = w
@@ -481,13 +571,6 @@ pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
             drop(seen);
             e.keys.extend(added);
         }
-        let template = w
-            .head_templates
-            .first()
-            .and_then(|h| h.args.as_ref())
-            .and_then(|a| a.get("1"))
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
         if pos == "noun" {
             let from_template = template
                 .chars()
@@ -524,6 +607,30 @@ pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
         }
     }
 
+    // W60: meanings made from another word's: "driver (female)" for Fahrerin.
+    // Twice, for a feminine of an agent noun.
+    for _ in 0..2 {
+        for (index, gloss, kind, target) in &to_describe {
+            let other = ["noun", "verb", "name"].iter().find_map(|p| by_id.get(&(target.clone(), p))).and_then(|i| entries[i[0]].senses.first()).and_then(|s| s.glosses.first()).cloned();
+            let Some(other) = other.filter(|o| words::described(o, "").is_none()) else { continue };
+            let meaning = words::from_target(*kind, &other);
+            for s in &mut entries[*index].senses {
+                if s.glosses.first() == Some(gloss) {
+                    s.glosses = vec![meaning.clone()];
+                }
+            }
+        }
+    }
+
+    // A meaning made for an agent noun is only for those without one of their own.
+    for (index, _, kind, _) in &to_describe {
+        let senses = &mut entries[*index].senses;
+        let made = |s: &Sense| s.glosses.first().is_some_and(|g| g.starts_with(words::AGENT));
+        if *kind == words::Kind::Agent && senses.iter().any(|s| !made(s)) {
+            senses.retain(|s| !made(s));
+        }
+    }
+
     let mut reordered = 0;
     for e in &mut entries {
         reordered += usize::from(everyday_senses_first(&mut e.senses));
@@ -531,16 +638,168 @@ pub fn entries(paths: &Paths) -> Result<Vec<Entry>> {
     println!("  {reordered} entries now start with an everyday sense");
 
     // Inflected forms that have their own Wiktionary page point back at
-    // their lemma.
+    // their lemma: at the word that has the form, when two are written alike.
+    let mut homeless = Vec::new();
     for (form, lemma, pos) in form_of {
         if has_space(&form) {
             continue;
         }
-        if let Some(index) = by_id.get(&(lemma, pos)) {
-            add_key(&mut entries[*index], &form);
+        let Some(found) = by_id.get(&(lemma.clone(), pos)) else {
+            homeless.push((form, lemma));
+            continue;
+        };
+        if found.iter().any(|i| entries[*i].keys.contains(&form)) {
+            continue;
+        }
+        for i in found {
+            add_key(&mut entries[*i], &form);
         }
     }
-    Ok(entries)
+    // W60: "viele" is listed as a form of an adjective *viel*, which has its
+    // page as a determiner; "unserem" as one of a pronoun *unser*.
+    let known: HashSet<String> = entries.iter().flat_map(|e| e.keys.iter().cloned()).collect();
+    let mut housed = 0;
+    for (form, lemma) in homeless {
+        if known.contains(&form) {
+            continue;
+        }
+        if let Some(found) = ["det", "pron", "adj", "num"].iter().find_map(|p| by_id.get(&(lemma.clone(), p))) {
+            for i in found {
+                add_key(&mut entries[*i], &form);
+            }
+            housed += 1;
+        }
+    }
+    println!("  {housed} forms lead to a word listed as another part of speech");
+    let respelled = add_spellings(&mut entries, &by_id, &alt_of);
+    println!("  {respelled} other spellings lead to their word");
+
+    // The main word of those written alike takes the first one's place.
+    let mut homographs = 0;
+    for ((word, pos), found) in &by_id {
+        if found.len() < 2 {
+            continue;
+        }
+        homographs += 1;
+        if let Some(mark) = words::main_mark(word, pos) {
+            match found.iter().find(|i| signatures[**i].mark() == mark) {
+                Some(&main) => entries.swap(found[0], main),
+                None => println!("  no {pos} {word} with the mark {mark:?} (data/german-homographs.tsv)"),
+            }
+        }
+    }
+    println!("  {homographs} spellings are two words or more");
+
+    let (mut first, mut later) = (Vec::with_capacity(entries.len()), Vec::new());
+    for (e, new) in entries.into_iter().zip(new_words) {
+        if new { later.push(e) } else { first.push(e) }
+    }
+    println!("  {} words the packs before did not have", later.len());
+    first.extend(later);
+    Ok(first)
+}
+
+/// The labels of a sense the pack keeps, and what it governs.
+fn kept_tags(s: &WordSense, pos: &str) -> Option<Vec<String>> {
+    let raw = s.raw_glosses.as_ref().and_then(|g| g.first()).map_or("", String::as_str);
+    let mut tags: Vec<String> = s
+        .tags
+        .iter()
+        .flatten()
+        // W60 (LANG-14): "Austria" may only mark a second gender.
+        .filter(|t| KEEP_TAGS.contains(&t.as_str()) && words::region_label_holds(t, raw))
+        .cloned()
+        .collect();
+    // LANG-24: the cases and prepositions verbs and adjectives govern, as `gov:` tags.
+    if matches!(pos, "verb" | "adj") {
+        let all_tags = s.tags.as_deref().unwrap_or(&[]);
+        tags.extend(governed(raw, all_tags).into_iter().map(|g| format!("{GOVERNS_TAG}{g}")));
+    }
+    (!tags.is_empty()).then_some(tags)
+}
+
+/// Every sense only says that the word is a verb used as a noun.
+fn gerund(w: &Word) -> bool {
+    w.senses.iter().all(|s| s.glosses.iter().flatten().last().is_some_and(|g| g.starts_with("gerund of") || g.starts_with("verbal noun of")))
+}
+
+fn signature(w: &Word, pos: &str, template: &str, senses: &[Sense]) -> Signature {
+    let tagged = |tag: &str| -> Vec<String> {
+        w.forms
+            .iter()
+            .filter(|f| f.tags.len() == 1 && f.tags[0] == tag && !matches!(f.form.as_str(), "" | "-" | "—"))
+            .map(|f| f.form.clone())
+            .collect()
+    };
+    let mut genders = Vec::new();
+    let (mut plurals, mut past) = (Vec::new(), Vec::new());
+    if pos == "noun" {
+        genders = words::genders(template);
+        if genders.is_empty() {
+            for (tag, g) in [("masculine", 'm'), ("feminine", 'f'), ("neuter", 'n')] {
+                if w.senses.iter().any(|s| s.tags.iter().flatten().any(|t| t == tag)) {
+                    genders.push(g);
+                }
+            }
+        }
+        plurals = tagged("plural");
+    } else if pos == "verb" {
+        past = tagged("past");
+    }
+    Signature::new(genders, plurals, past, senses, !senses.is_empty() && senses.iter().all(is_later))
+}
+
+/// Kinds of other spelling that lead to the word (LANG-26). Abbreviations and
+/// the like are words with a meaning of their own.
+const SPELLING_OF: &[&str] = &[
+    "alternative form of ",
+    "alternative spelling of ",
+    "formerly standard spelling of ",
+    "switzerland and liechtenstein standard spelling of ",
+    "obsolete spelling of ",
+    "obsolete form of ",
+    "archaic spelling of ",
+    "archaic form of ",
+    "dated spelling of ",
+    "dated form of ",
+    "superseded spelling of ",
+    "rare spelling of ",
+    "rare form of ",
+    "uncommon spelling of ",
+    "nonstandard spelling of ",
+    "nonstandard form of ",
+    "pronunciation spelling of ",
+    "misspelling of ",
+];
+
+/// The word in "Formerly standard spelling of Abend which was deprecated in the spelling reform …".
+fn spelling_target(gloss: &str) -> Option<&str> {
+    let lower = gloss.to_ascii_lowercase();
+    let start = SPELLING_OF.iter().find(|s| lower.starts_with(**s))?;
+    let rest = &gloss[start.len()..];
+    let end = rest.find([' ', ',', ';', ':', '(', '.']).unwrap_or(rest.len());
+    Some(&rest[..end]).filter(|t| !t.is_empty())
+}
+
+/// Makes other spellings that Wiktionary lists and the dictionary has no word
+/// for lead to their word. Spellings the engine works out by rule (*daß*,
+/// *Strasse*) are left to it: it says which kind they are.
+fn add_spellings(entries: &mut [Entry], by_id: &HashMap<(String, &'static str), Vec<usize>>, alt_of: &[(String, String, &'static str)]) -> usize {
+    let mut known: HashSet<String> = entries.iter().flat_map(|e| e.keys.iter().cloned()).collect();
+    let mut added = 0;
+    for (form, gloss, pos) in alt_of {
+        let Some(target) = spelling_target(gloss) else { continue };
+        if has_space(form) || form.chars().count() < 3 || known.contains(form) || mitaii_core::lang::de_words::spellings(form).iter().any(|(w, _)| w == target) {
+            continue;
+        }
+        let Some(found) = by_id.get(&(target.to_owned(), *pos)) else { continue };
+        for i in found {
+            add_key(&mut entries[*i], form);
+        }
+        known.insert(form.clone());
+        added += 1;
+    }
+    added
 }
 
 const ENGLISH_WIKTIONARY: &str =
@@ -573,11 +832,14 @@ pub fn build(paths: &Paths) -> Result<Built> {
         percent(before),
         percent(after)
     );
+    // W60: which meaning is usual, and which words go together, from Tatoeba's sentence pairs.
+    let depth = crate::german_depth::study(paths, &mut entries)?;
     let mut sources = vec![licenses::english_wiktionary(file_date(&english))];
     if filled > 0 {
         sources.push(german_source);
     }
     sources.push(frequency::source());
+    sources.push(licenses::tatoeba_pairs(file_date(&paths.raw.join(crate::german_depth::GERMAN_SENTENCES))));
     let manifest = PackManifest {
         lang: "de".into(),
         version: today(),
@@ -589,6 +851,8 @@ pub fn build(paths: &Paths) -> Result<Built> {
         manifest,
         entries,
         glosses,
+        grammar: Default::default(),
+        extra: vec![(crate::german_depth::FILE.to_owned(), depth)],
     })
 }
 
@@ -686,6 +950,31 @@ fn noun_facts(w: &DeWord) -> [(&'static str, Option<String>); 4] {
     ]
 }
 
+/// W60 (KNOW-15): which of the words written alike a German Wiktionary entry
+/// is about, by gender and plural; the main one when neither tells.
+fn matching_word(entries: &[Entry], found: &[usize], w: &DeWord) -> usize {
+    if found.len() < 2 {
+        return found[0];
+    }
+    let facts = noun_facts(w);
+    let past = w.forms.iter().find(|f| f.tags.iter().any(|t| t == "past") && !f.form.is_empty()).map(|f| f.form.clone());
+    let score = |i: &usize| {
+        let has = |key: &str, value: Option<&String>| {
+            let info = entries[*i].info.as_ref().and_then(|x| x.get(key));
+            match (info, value) {
+                (Some(InfoValue::One(v)), Some(value)) if v == value => 1,
+                (Some(InfoValue::Many(v)), Some(value)) if v.contains(value) => 1,
+                (Some(_), Some(_)) => -1,
+                _ => 0,
+            }
+        };
+        has("gender", facts[0].1.as_ref()) + has("plural", facts[1].1.as_ref()) + has("past", past.as_ref())
+    };
+    // The first of the best: `max_by_key` would take the last.
+    let best = found.iter().map(&score).max().unwrap_or(0);
+    found.iter().copied().find(|i| score(i) == best).unwrap_or(found[0])
+}
+
 /// Reads the German Wiktionary: German definitions (monolingual glosses) and
 /// translations become gloss files lined up with `entries`, and nouns missing
 /// gender, plural or genitive get them filled in. Returns the gloss files and
@@ -695,11 +984,12 @@ fn german_wiktionary(
     entries: &mut [Entry],
     source: mitaii_core::dict::Source,
 ) -> Result<(Vec<Glosses>, usize)> {
-    let mut position: HashMap<(String, String), usize> = HashMap::new();
+    let mut position: HashMap<(String, String), Vec<usize>> = HashMap::new();
     for (i, e) in entries.iter().enumerate() {
         position
             .entry((e.headword.clone(), e.first_pos().to_owned()))
-            .or_insert(i);
+            .or_default()
+            .push(i);
     }
     let mut definitions = Glosses::new("de", vec![source.clone()], entries.len());
     let mut translations: Vec<Glosses> = TRANSLATION_LANGS
@@ -718,9 +1008,10 @@ fn german_wiktionary(
         let Some(pos) = pos_name(&w.pos) else {
             continue;
         };
-        let Some(&i) = position.get(&(w.word.clone(), pos.to_owned())) else {
+        let Some(found) = position.get(&(w.word.clone(), pos.to_owned())) else {
             continue;
         };
+        let i = matching_word(entries, found, &w);
         for s in w.senses.iter().filter(|s| s.form_of.is_none()) {
             if let Some(gloss) = s.glosses.last() {
                 push_sense(&mut definitions.senses[i], vec![gloss.clone()]);
